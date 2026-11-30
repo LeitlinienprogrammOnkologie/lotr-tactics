@@ -19,6 +19,8 @@ namespace LotrTactics.Core.Scenarios;
 /// { "kind": "destroyItem", "item": "item-id",
 ///   "holder": "character-id",        // optional: only if this character still holds it
 ///   "byForce": true }                // optional: destroyed even if the holder has claimed it
+/// { "kind": "adjustPool", "character": "character-id", "pool": "will" | "hope",
+///   "by": -20 }                      // not 0: up if more than 0, down if less; the pool stays from 0 to 100
 /// </code>
 /// An effect that can no longer apply when its anchor fires, such as one on a character who has been killed, is
 /// skipped, and the chronicle notes it. The templates the effects need:
@@ -30,7 +32,7 @@ namespace LotrTactics.Core.Scenarios;
 /// }
 /// </code>
 /// An anchor that subdues needs the "subdued" and "escape" templates, one that kills the "killed" template, and one that
-/// corrupts the "corrupted" template (see ScenarioFile.Sides.cs and ScenarioFile.Pools.cs).
+/// corrupts or lowers a will the "corrupted" template (see ScenarioFile.Sides.cs and ScenarioFile.Pools.cs).
 /// </summary>
 public static partial class ScenarioFile
 {
@@ -86,6 +88,20 @@ public static partial class ScenarioFile
             data.Holder is { } holder ? CharacterIn(characters, holder, $"{where}.holder") : null,
             data.ByForce);
 
+    private static AdjustPool AdjustPoolOf(AdjustPoolData data, string where, List<Character> characters)
+    {
+        var pool = data.Pool switch
+        {
+            "will" => Pool.Will,
+            "hope" => Pool.Hope,
+            _ => throw new FormatException($"{where}.pool must be \"will\" or \"hope\", but is '{data.Pool}'."),
+        };
+
+        return double.IsFinite(data.By) && data.By != 0
+            ? new AdjustPool(CharacterIn(characters, data.Character, $"{where}.character"), pool, data.By)
+            : throw new FormatException($"{where}.by must be a number other than 0, but is {data.By}.");
+    }
+
     private static string ItemIn(List<Item> items, string item, string where) =>
         items.Exists(i => string.Equals(i.Id, item, StringComparison.Ordinal))
             ? item
@@ -109,7 +125,7 @@ public static partial class ScenarioFile
         Check("subdued", templates.Subdued, NeededBy(e => e is ChangeState { To: CharacterState.Subdued }));
         Check("escape", templates.Escape, NeededBy(e => e is ChangeState { To: CharacterState.Subdued }));
         Check("killed", templates.Killed, NeededBy(e => e is ChangeState { To: CharacterState.Killed }));
-        Check("corrupted", templates.Corrupted, NeededBy(e => e is ChangeState { To: CharacterState.Corrupted }));
+        Check("corrupted", templates.Corrupted, NeededBy(e => e is ChangeState { To: CharacterState.Corrupted } or AdjustPool { Pool: Pool.Will, By: < 0 }));
         return templates;
 
         string? NeededBy(Func<AnchorEffect, bool> needs) => effects.Where(e => needs(e.Effect)).Select(e => e.Where).FirstOrDefault();
@@ -131,6 +147,8 @@ public static partial class ScenarioFile
     private sealed record ChangeStateData(string Character, string State, string? ByCompanyOf = null, bool ForGood = false) : EffectData;
 
     private sealed record TransferItemData(string Item, string To, string? From = null, bool ByForce = false) : EffectData;
+
+    private sealed record AdjustPoolData(string Character, string Pool, double By) : EffectData;
 
     private sealed record DestroyItemData(string Item, string? Holder = null, bool ByForce = false) : EffectData;
 }

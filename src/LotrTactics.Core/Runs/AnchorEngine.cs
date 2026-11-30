@@ -20,6 +20,9 @@ internal abstract record EffectOutcome;
 /// </summary>
 internal sealed record StateChanged(StateChange Change, string? ByName, IReadOnlyList<ItemTransfer> Taken) : EffectOutcome;
 
+/// <summary>A character's will failed, or they claimed an item, once the anchor's effects had applied (design §5).</summary>
+internal sealed record WillFailed(WillFailure Failure) : EffectOutcome;
+
 /// <summary>An item changed hands.</summary>
 internal sealed record ItemPassed(ItemTransfer Transfer) : EffectOutcome;
 
@@ -31,7 +34,9 @@ internal sealed record Skipped(SkippedEffect Effect, string SubjectName) : Effec
 /// rolled yet is considered in the order the scenario lists them. One whose preconditions all hold rolls, once and for
 /// all, and fires if its draw falls below its probability. A firing anchor applies its effects at once, in order, so an
 /// anchor later in the list already sees them, and sees it as fired. An effect that can no longer apply, such as one on
-/// a character who has been killed, is skipped (<see cref="Skipped"/>), and the others still apply.
+/// a character who has been killed, is skipped (<see cref="Skipped"/>), and the others still apply. Once they have, the
+/// wills as they stand are settled (<see cref="ItemEffects.SettleWills"/>), so a will an anchor spends fails that day,
+/// and a holder of low will claims an item an anchor hands them at once.
 /// </summary>
 /// <remarks>
 /// An anchor's draw is keyed by its id alone, not by the tick it rolls on (<see cref="Draw"/>), so for one seed an
@@ -47,6 +52,7 @@ internal sealed class AnchorEngine
     private readonly FateAccount _fate;
     private readonly CharacterStates _states;
     private readonly ItemHolders _items;
+    private readonly CharacterPools _pools;
     private readonly List<AnchorRoll> _rolls = [];
     private readonly Dictionary<string, AnchorRoll> _rolled = new(StringComparer.Ordinal);
     private readonly List<SkippedEffect> _skipped = [];
@@ -56,13 +62,15 @@ internal sealed class AnchorEngine
     /// The run's character states: only acting characters count as being at a place, and effects change them.
     /// </param>
     /// <param name="items">Who holds the run's items, which effects change.</param>
-    public AnchorEngine(Scenario scenario, ulong seed, FateAccount fate, CharacterStates states, ItemHolders items)
+    /// <param name="pools">The run's pools, which effects change.</param>
+    public AnchorEngine(Scenario scenario, ulong seed, FateAccount fate, CharacterStates states, ItemHolders items, CharacterPools pools)
     {
         _scenario = scenario;
         _random = new KeyedRandom(seed);
         _fate = fate;
         _states = states;
         _items = items;
+        _pools = pools;
     }
 
     /// <summary>Every roll so far, in the order they happened.</summary>
@@ -100,6 +108,9 @@ internal sealed class AnchorEngine
                 {
                     Apply(effect, firing);
                 }
+
+                firing.Outcomes.AddRange(
+                    ItemEffects.SettleWills(_scenario, companies, _states, _pools, _items, tick).Select(f => new WillFailed(f)));
 
                 fired.Add(new AnchorFiring(anchor, firing.Outcomes));
             }
@@ -141,6 +152,12 @@ internal sealed class AnchorEngine
                 break;
             case TransferItem transfer:
                 Apply(transfer, firing);
+                break;
+            case AdjustPool adjust when _states.Of(adjust.Character) != CharacterState.Killed:
+                _pools.Adjust(adjust.Character, adjust.Pool, adjust.By);
+                break;
+            case AdjustPool adjust:
+                SkipForCharacter(adjust, adjust.Character, firing);
                 break;
             case DestroyItem destroy:
                 if (IsHeldAsNamed(destroy.Item, destroy.Holder) && _items.Destroy(destroy.Item, firing.Tick, destroy.ByForce) is not null)

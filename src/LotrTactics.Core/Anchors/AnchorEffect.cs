@@ -64,3 +64,9 @@ public sealed record TransferItem(string Item, string To, string? From = null, b
 /// </summary>
 /// <param name="Holder">The id of the character who must hold the item for it to be destroyed, or null if anyone may.</param>
 public sealed record DestroyItem(string Item, string? Holder = null, bool ByForce = false) : AnchorEffect;
+
+/// <summary>
+/// <paramref name="Character"/>'s <paramref name="Pool"/> moves by <paramref name="By"/>, staying from 0 to 100 (design
+/// §5). A will this spends fails on the same day. Skipped for a character who is killed.
+/// </summary>
+public sealed record AdjustPool(string Character, Pool Pool, double By) : AnchorEffect;
