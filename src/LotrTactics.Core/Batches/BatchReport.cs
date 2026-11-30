@@ -1,0 +1,70 @@
+using System.Globalization;
+using System.Text;
+
+namespace LotrTactics.Core.Batches;
+
+/// <summary>What a batch of runs of one scenario came to. It is plain data (ADR-0004).</summary>
+/// <param name="Scenario">The scenario's name.</param>
+/// <param name="Seeds">The seeds played, one run each.</param>
+/// <param name="Anchors">Every anchor of the scenario, in scenario order, including those that never rolled.</param>
+/// <param name="Endings">
+/// Every end condition of the scenario, in scenario order, including those no run ended on. Any other way a run ended
+/// comes after them, in the order the seeds first met it.
+/// </param>
+public sealed record BatchReport(
+    string Scenario,
+    SeedRange Seeds,
+    IReadOnlyList<AnchorTally> Anchors,
+    IReadOnlyList<EndingTally> Endings)
+{
+    private const string ColumnGap = "   ";
+
+    /// <summary>
+    /// The report as text: a line naming the scenario and the seeds, then a table of the anchors and a table of the
+    /// endings, each count followed by its share of the batch's runs. Every line ends in "\n" on every platform.
+    /// </summary>
+    public string ToText()
+    {
+        var text = new StringBuilder();
+        text.Append(Scenario).Append(": ").Append(Seeds.Count == 1
+            ? string.Create(CultureInfo.InvariantCulture, $"1 run, seed {Seeds.First}")
+            : string.Create(CultureInfo.InvariantCulture, $"{Seeds.Count} runs, seeds {Seeds.First} to {Seeds.Last}"));
+        text.Append("\n\n");
+        AppendTable(
+            text,
+            ["Anchor", "Rolled", "Fired", "Name"],
+            Anchors.Select(a => new[] { a.Anchor, Share(a.Rolled), Share(a.Fired), a.Name }));
+        text.Append('\n');
+        AppendTable(
+            text,
+            ["Ending", "Runs", "First seed"],
+            Endings.Select(e => new[] { e.Ending, Share(e.Runs), e.FirstSeed?.ToString(CultureInfo.InvariantCulture) ?? "" }));
+        return text.ToString();
+    }
+
+    /// <summary>A number of runs and its share of the batch, such as "853 (85.3%)".</summary>
+    private string Share(int runs) =>
+        string.Create(CultureInfo.InvariantCulture, $"{runs} ({((double)runs / Seeds.Count).ToString("0.0%", CultureInfo.InvariantCulture)})");
+
+    /// <summary>Writes a header and rows in columns, each but the last padded to its widest cell.</summary>
+    private static void AppendTable(StringBuilder text, string[] header, IEnumerable<string[]> rows)
+    {
+        List<string[]> lines = [header, .. rows];
+        var widths = Enumerable.Range(0, header.Length).Select(column => lines.Max(line => line[column].Length)).ToArray();
+        foreach (var line in lines)
+        {
+            string row = string.Join(ColumnGap, line.Select((cell, column) => column == line.Length - 1 ? cell : cell.PadRight(widths[column])));
+            text.Append(row.TrimEnd()).Append('\n');
+        }
+    }
+}
+
+/// <summary>In how many runs of a batch an anchor rolled, and in how many of those it fired.</summary>
+/// <param name="Anchor">The anchor's id.</param>
+/// <param name="Name">The anchor's name.</param>
+public sealed record AnchorTally(string Anchor, string Name, int Rolled, int Fired);
+
+/// <summary>How many runs of a batch ended one way.</summary>
+/// <param name="Ending">What ended the runs: the id of an end condition, as <c>Run.EndedBy</c> gives it.</param>
+/// <param name="FirstSeed">The lowest seed in the batch whose run ended this way, to replay it; null if none did.</param>
+public sealed record EndingTally(string Ending, int Runs, ulong? FirstSeed);
