@@ -36,6 +36,9 @@ public sealed record Scenario(
     /// <summary>The items characters hold (design §5), and who holds each when a run starts.</summary>
     public IReadOnlyList<Item> Items { get; init; } = [];
 
+    /// <summary>The ending rule's lengths and closing entries (design §10). The end conditions add to it.</summary>
+    public EndingRule EndingRule { get; init; } = EndingRule.Default;
+
     /// <exception cref="KeyNotFoundException">The scenario has no character with this id.</exception>
     public Character Character(string id) =>
         Characters.FirstOrDefault(c => string.Equals(c.Id, id, StringComparison.Ordinal))
@@ -127,8 +130,9 @@ public sealed record ScenarioTemplates(
 }
 
 /// <summary>
-/// An extra way the scenario can end a run, checked at the end of every tick in the order the scenario
-/// lists them. The first that holds ends the run, and its template writes the chronicle's closing entry.
+/// An extra way the scenario can end a run, on top of the ending rule (<see cref="EndingRule"/>), checked at the end
+/// of every tick in the order the scenario lists them, before the ending rule. The first that holds ends the run, and
+/// its template writes the chronicle's closing entry.
 /// </summary>
 public abstract record EndCondition(string Id, ChronicleTemplate Template);
 

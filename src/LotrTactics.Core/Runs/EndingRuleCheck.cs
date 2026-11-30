@@ -1,0 +1,74 @@
+using LotrTactics.Core.Characters;
+using LotrTactics.Core.Factions;
+using LotrTactics.Core.Scenarios;
+
+namespace LotrTactics.Core.Runs;
+
+/// <summary>
+/// The ending rule of a run (design §10), checked at the end of every tick: the last stand of each side, and the stall
+/// rule. Only named characters on a side count, and only while they are active, so neutrals never hold a last stand
+/// open. A side's last stand opens on the first tick it has no active character, after having had one; a side no
+/// character has stood for never falls. Whatever gives it an active character again, such as an escape, closes its last
+/// stand, and it can fall again later.
+/// </summary>
+internal sealed class EndingRuleCheck
+{
+    private static readonly Side[] Sides = [Side.Good, Side.Evil];
+
+    private readonly EndingRule _rule;
+    private readonly Scenario _scenario;
+    private readonly CharacterStates _states;
+    private readonly Dictionary<Side, bool> _hasStood = [];
+    private readonly Dictionary<Side, int> _lastStands = [];
+
+    public EndingRuleCheck(Scenario scenario, CharacterStates states)
+    {
+        _rule = scenario.EndingRule;
+        _scenario = scenario;
+        _states = states;
+        foreach (var side in Sides)
+        {
+            _hasStood[side] = HasActiveCharacter(side);
+        }
+    }
+
+    /// <summary>The tick <paramref name="side"/>'s last stand opened on, or null if it has none open.</summary>
+    public int? LastStandOf(Side side) => _lastStands.TryGetValue(side, out int since) ? since : null;
+
+    /// <summary>
+    /// Opens or closes last stands as the sides stand at the end of <paramref name="tick"/>, then gives the ending the
+    /// rule brings on this tick, or null if the run goes on. A last stand that closes with its side still empty gives the
+    /// other side the win, or a draw if the other side has no active character either; when both close on one tick,
+    /// that is a draw. Otherwise, the stall rule ends the run as undecided once no character has changed state for as long
+    /// as it waits since the last change, or since the start.
+    /// </summary>
+    public string? OneTick(int tick)
+    {
+        foreach (var side in Sides)
+        {
+            if (HasActiveCharacter(side))
+            {
+                _hasStood[side] = true;
+                _lastStands.Remove(side);
+            }
+            else if (_hasStood[side])
+            {
+                _lastStands.TryAdd(side, tick);
+            }
+        }
+
+        foreach (var side in Sides)
+        {
+            if (_lastStands.TryGetValue(side, out int since) && tick - since >= _rule.LastStandDays)
+            {
+                return HasActiveCharacter(side.Opposite()) ? EndingRule.Wins(side.Opposite()) : EndingRule.Draw;
+            }
+        }
+
+        int lastChange = _states.Changes.Count == 0 ? 0 : _states.Changes[^1].Tick;
+        return tick - lastChange >= _rule.StallDays ? EndingRule.Undecided : null;
+    }
+
+    private bool HasActiveCharacter(Side side) =>
+        _scenario.Characters.Any(c => _states.Of(c.Id) == CharacterState.Active && _states.SideOf(c.Id) == side);
+}

@@ -38,14 +38,15 @@ namespace LotrTactics.Core.Scenarios;
 ///   } ],
 ///   "companies": [ { "id": "...", "name": "...", "members": [ "character-id", ... ], "at": "place-id" } ],
 ///   "factions": [ { "id": "...", "name": "...", "members": [ "character-id", ... ], "disposition": -100 to 100 } ],  // optional; disposition 0 by default
-///   "endConditions": [
+///   "endConditions": [                                  // optional: the ending rule ends every run in any case
 ///     { "kind": "date", "id": "...", "date": "30 October 3018", "template": "{date}: ..." },
 ///     { "kind": "reaches", "id": "...", "character": "...", "place": "...", "template": "{date}: {character} ... {place}." },
 ///     { "kind": "heldBy", ... }                         // see ScenarioFile.Items.cs
 ///   ],
 ///   "items": [ ... ],                                   // optional, see ScenarioFile.Items.cs
 ///   "anchors": [ ... ],                                 // optional, see ScenarioFile.Anchors.cs
-///   "fate": { "budget": 12, "costPer10Points": 1 }      // optional, see ScenarioFile.Fate.cs
+///   "fate": { "budget": 12, "costPer10Points": 1 },     // optional, see ScenarioFile.Fate.cs
+///   "endingRule": { ... }                               // optional unless its runs can reach it, see ScenarioFile.EndingRule.cs
 /// }
 /// </code>
 /// Every character must be in exactly one company, and at most one faction.
@@ -72,12 +73,12 @@ public static partial class ScenarioFile
             CheckHuntedItems(characters, items);
             templates = WithItemTemplates(templates, data.Templates, items.Count > 0);
             factions = WithBelievedHolders(factions, data.Factions ?? [], items, characters);
-            return new Scenario(
+            var scenario = new Scenario(
                 data.Name,
                 calendar,
                 At("start", () => calendar.Parse(data.Start)),
                 templates,
-                EndConditions(data.EndConditions, calendar, characters, map, items),
+                EndConditions(data.EndConditions ?? [], calendar, characters, map, items),
                 map,
                 characters,
                 companies,
@@ -87,6 +88,7 @@ public static partial class ScenarioFile
                 Fate = Fate(data.Fate),
                 Items = items,
             };
+            return scenario with { EndingRule = EndingRule(data.EndingRule, scenario) };
         }
         catch (FormatException e)
         {
@@ -290,11 +292,6 @@ public static partial class ScenarioFile
     private static List<EndCondition> EndConditions(
         IReadOnlyList<EndConditionData> data, Calendar calendar, List<Character> characters, Map map, List<Item> items)
     {
-        if (data.Count == 0)
-        {
-            throw new FormatException("endConditions must list at least one end condition, or the run would never end.");
-        }
-
         var conditions = new List<EndCondition>();
         for (int i = 0; i < data.Count; i++)
         {
@@ -352,14 +349,15 @@ public static partial class ScenarioFile
         string Calendar,
         string Start,
         TemplatesData Templates,
-        IReadOnlyList<EndConditionData> EndConditions,
+        IReadOnlyList<EndConditionData>? EndConditions = null,
         string? Map = null,
         IReadOnlyList<CharacterData>? Characters = null,
         IReadOnlyList<CompanyData>? Companies = null,
         IReadOnlyList<FactionData>? Factions = null,
         IReadOnlyList<AnchorData>? Anchors = null,
         FateData? Fate = null,
-        IReadOnlyList<ItemData>? Items = null);
+        IReadOnlyList<ItemData>? Items = null,
+        EndingRuleData? EndingRule = null);
 
     private sealed record TemplatesData(
         string Start,

@@ -66,7 +66,7 @@ public class ScenarioFileTests
     }
 
     [Fact]
-    public void AScenarioWithoutEndConditionsIsRejected()
+    public void AScenarioWithoutEndConditionsNeedsTheClosingEntryOfTheStallRule()
     {
         string json = TestScenario.Json(start: "23 September 3018", end: "30 October 3018");
         int start = json.IndexOf('[', StringComparison.Ordinal);
@@ -74,7 +74,7 @@ public class ScenarioFileTests
 
         var e = Assert.Throws<ScenarioException>(() => TestScenario.Load(json[..(start + 1)] + json[end..]));
 
-        Assert.Contains("endConditions", e.Message, StringComparison.Ordinal);
+        Assert.Contains("endingRule.templates.undecided", e.Message, StringComparison.Ordinal);
     }
 
     [Fact]
