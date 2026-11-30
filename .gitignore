@@ -1,0 +1,7 @@
+# This repo is public, so third-party map material stays local. See docs/design.md §13.
+
+# Map posters (Tokie Pang's artwork): copyrighted, and too large for GitHub.
+images/
+
+# Raw ME-GIS layers (github.com/andrewheiss/ME-GIS): no licence, use on request.
+data/gis/

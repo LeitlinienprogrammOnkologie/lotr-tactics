@@ -51,6 +51,11 @@ A pure re-enactment would be a cutscene. A pure simulation would lose most runs 
 
 A graph of named **places** (about 80–150 in the full map) joined by **routes** that carry travel time, terrain and danger. It's not a hex or tile grid.
 
+**Geometry source: ME-GIS** ([andrewheiss/ME-GIS](https://github.com/andrewheiss/ME-GIS)). Its layers are a named-place point layer, roads, rivers and the coastline, in UTM zone 31N metres. A one-off tool converts them into the map data:
+- **Positions**: each place keeps its GIS coordinates in metres. Places, coastline and rivers therefore line up with no extra alignment.
+- **Topology**: routes follow the road lines, with places snapped to them. Places the layer lacks, such as Crickhollow, the Brandywine Bridge, Bucklebury Ferry, the Last Bridge and the Ford of Bruinen, are added by hand at road and river crossings.
+- **Travel times come from the books, not from GIS lengths.** ME-GIS isn't drawn to Tolkien's scale: its Shire is about 50 miles across, where the Prologue says 120, and the Rivers layer cites MERP maps as its origin. Route travel times are calibrated against the dated journeys in Appendix B, for example Bree on 29 September, Weathertop on 6 October and the Ford of Bruinen on 20 October 3018. GIS lengths serve only to split a journey between its routes in proportion.
+
 ### Factions and sides
 
 - A **faction** is a people or power: Gondor, Rohan, Mordor, Isengard, Lórien, the Ents, Dunland and so on.
@@ -178,7 +183,7 @@ The war plays out until one side has fallen ([ADR-0003](adr/0003-run-until-one-s
 - Each entry records **which factions know about it**, so the viewer can show the true history or one side's picture of events.
 - No LLM narration for now. A post-run "retell this chronicle as prose" feature using the local Ollama setup is a possible later addition.
 - The viewer is a Godot app with four parts:
-  - a 2D stylised map of the place graph, with tokens moving along routes
+  - a 2D stylised map of the place graph, drawn from the GIS coastline and rivers, with tokens moving along routes
   - the chronicle
   - an **anchor panel** showing pending anchors, their current probabilities and where fate has been placed
   - time controls: pause, speed and step one tick
@@ -204,6 +209,11 @@ The project follows the layout of the sibling `new-tellus` repo ([ADR-0004](adr/
 
 - I (Claude) draft the map and scenario data from facts in the books: names, Appendix B dates, routes and travel times. You review it, especially the anchor list and its probabilities, because that's where the game's feel lives.
 - Every chronicle template and anchor description is written in our own words. Text from the books is never quoted.
+- **Third-party map material stays out of git, because this repo is public.**
+  - The raw ME-GIS layers live in `data/gis/me-gis/`. ME-GIS has no licence; its README asks people to request permission and says personal and educational use is usually approved.
+  - The map posters in `images/` are Tokie Pang's copyrighted artwork. They're kept only as a visual reference.
+  - Both folders are in `.gitignore`.
+- **Open question:** the map data derived from ME-GIS, place coordinates and route geometry, will be committed. It's worth asking the ME-GIS authors before that's published.
 
 ## 14. Milestones
 
