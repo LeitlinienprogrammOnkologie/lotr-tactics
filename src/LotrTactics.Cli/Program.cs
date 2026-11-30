@@ -5,7 +5,7 @@ using ScenarioRun = LotrTactics.Core.Runs.Run;
 
 namespace LotrTactics.Cli;
 
-public static class Program
+public static partial class Program
 {
     public const int Success = 0;
     public const int ScenarioError = 1;
@@ -21,13 +21,20 @@ public static class Program
         Usage: lotr-tactics [command]
 
         Commands:
-          run <scenario.json> [--seed <n>] [--place <anchor>:<shift>[@<tick>]]... [--withdraw <anchor>@<tick>]...
+          run <scenario.json> [--seed <n>] [--faction <id>]
+              [--place <anchor>:<shift>[@<tick>]]... [--withdraw <anchor>@<tick>]...
                   Run the scenario once and print its chronicle. The seed is a whole number
                   from 0 up, and defaults to 1. The same scenario and seed always give the same run.
+                  The chronicle is the true one, unless --faction names one of the scenario's
+                  factions: then it is that faction's view, with only the entries it knows about.
                   As Fate, --place shifts an anchor's probability by a signed number of percentage
                   points, such as some-anchor:-30@2, from the tick given (0, the start, if left out),
                   and --withdraw takes back the placements on an anchor on a tick, refunding them if
                   it has not rolled yet. A run with placements ends with an account of Fate's points.
+          batch <scenario.json> [--runs <n>] [--first-seed <n>]
+                  Run the scenario once for each of n seeds in a row, 1000 by default, starting from the
+                  first seed, 1 by default. Print how often each anchor rolled and fired, and how many
+                  runs ended on each end condition. The same seeds always give the same report.
           help    Print this usage. Also -h and --help, or no command at all.
 
         """;
@@ -52,12 +59,18 @@ public static class Program
             return RunScenario(args.Skip(1).ToList(), output, error);
         }
 
+        if (args[0] == "batch")
+        {
+            return RunBatch(args.Skip(1).ToList(), output, error);
+        }
+
         return Misused(error, $"Unknown command '{args[0]}'.");
     }
 
     private static int RunScenario(List<string> args, TextWriter output, TextWriter error)
     {
         string? scenarioPath = null;
+        string? faction = null;
         ulong seed = DefaultSeed;
         var fate = new List<FateInput>();
         for (int i = 0; i < args.Count; i++)
@@ -78,6 +91,15 @@ public static class Program
 
                 i++;
             }
+            else if (args[i] == "--faction")
+            {
+                if (i + 1 == args.Count || args[i + 1].StartsWith('-'))
+                {
+                    return Misused(error, "--faction needs the id of one of the scenario's factions.");
+                }
+
+                faction = args[++i];
+            }
             else if (args[i].StartsWith('-'))
             {
                 return Misused(error, $"Unknown option '{args[i]}'.");
@@ -97,15 +119,28 @@ public static class Program
             return Misused(error, "run needs a scenario file.");
         }
 
-        ScenarioRun run;
+        Scenario scenario;
         try
         {
-            run = ScenarioRun.Complete(ScenarioFile.Load(scenarioPath), seed, fate);
+            scenario = ScenarioFile.Load(scenarioPath);
         }
         catch (ScenarioException e)
         {
             error.WriteLine(e.Message);
             return ScenarioError;
+        }
+
+        if (faction is not null && !scenario.HasFaction(faction))
+        {
+            string factions = scenario.Factions.Count == 0 ? "none" : string.Join(", ", scenario.Factions.Select(f => f.Id));
+            error.WriteLine($"The scenario has no faction '{faction}'. Its factions are: {factions}.");
+            return UsageError;
+        }
+
+        ScenarioRun run;
+        try
+        {
+            run = ScenarioRun.Complete(scenario, seed, fate);
         }
         catch (FateException e)
         {
@@ -113,7 +148,7 @@ public static class Program
             return PlacementError;
         }
 
-        output.Write(run.Chronicle.ToText());
+        output.Write(faction is null ? run.Chronicle.ToText() : run.Chronicle.ToText(faction));
         if (fate.Count > 0)
         {
             output.Write("\n");

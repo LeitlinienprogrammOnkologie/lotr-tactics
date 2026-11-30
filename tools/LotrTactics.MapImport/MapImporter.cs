@@ -1,0 +1,288 @@
+using System.Globalization;
+using System.Text;
+using System.Text.Json;
+using LotrTactics.Core.Maps;
+
+namespace LotrTactics.MapImport;
+
+/// <summary>The files an import writes: the map, which may be committed, and the positions, which must not be.</summary>
+public sealed record ImportResult(string MapPath, string MapJson, string PositionsPath, string PositionsJson, IReadOnlyList<string> Report);
+
+/// <summary>
+/// Turns place, road and river layers into a map of places and routes, as an import recipe describes (design §5).
+/// The map holds only places, routes, terrain, danger and travel days. Coordinates and route lines go to a separate
+/// positions file, because they come from the layers, which may not be published.
+/// </summary>
+public static class MapImporter
+{
+    public const string FetchHint = "Fetch the map layers with tools/fetch-map-data.ps1.";
+
+    /// <exception cref="MapImportException">The recipe or a layer is missing, or the recipe cannot be carried out.</exception>
+    public static ImportResult Import(string recipePath)
+    {
+        ArgumentNullException.ThrowIfNull(recipePath);
+
+        var recipe = Recipe.Load(recipePath);
+        string directory = Path.GetDirectoryName(Path.GetFullPath(recipePath))!;
+        string Resolve(string relative) => Path.GetFullPath(Path.Combine(directory, relative));
+
+        var layers = new[] { recipe.Layers.Places, recipe.Layers.Roads, recipe.Layers.Rivers }.Select(Resolve).ToList();
+        foreach (string layer in layers)
+        {
+            foreach (string extension in new[] { ".shp", ".dbf" })
+            {
+                if (!File.Exists(layer + extension))
+                {
+                    throw new MapImportException($"The map layer file '{layer + extension}' is missing. {FetchHint}");
+                }
+            }
+        }
+
+        var placeLayer = Shapefile.Read(layers[0]);
+        var roads = new RoadNetwork(Shapefile.Read(layers[1]).SelectMany(f => f.Parts), recipe.JoinMetres);
+        var rivers = Shapefile.Read(layers[2]);
+
+        var located = new Dictionary<string, LocatedPlace>(StringComparer.Ordinal);
+        var byHand = new List<RecipePlace>();
+        foreach (var place in recipe.Places)
+        {
+            if (recipe.Places.Count(p => string.Equals(p.Id, place.Id, StringComparison.Ordinal)) > 1)
+            {
+                throw new MapImportException($"The place id '{place.Id}' is used twice.");
+            }
+
+            if (new object?[] { place.Gis, place.Crossing, place.Along }.Count(how => how is not null) != 1)
+            {
+                throw new MapImportException($"The place '{place.Id}' needs exactly one of \"gis\", \"crossing\" and \"along\".");
+            }
+
+            if (place.Gis is not null)
+            {
+                located.Add(place.Id, LocateFromLayer(place, placeLayer, roads, recipe.MaxSnapMetres));
+            }
+            else
+            {
+                byHand.Add(place);
+            }
+        }
+
+        // A place added by hand hangs off the road between two other places, which must be placed first.
+        while (byHand.Count > 0)
+        {
+            var ready = byHand.Find(p => RoadOf(p).All(located.ContainsKey))
+                ?? throw new MapImportException(
+                    $"The place '{byHand[0].Id}' lies on the road between '{string.Join("' and '", RoadOf(byHand[0]))}', which are not both places that can be placed first.");
+            located.Add(ready.Id, LocateByHand(ready, located, roads, rivers));
+            byHand.Remove(ready);
+        }
+
+        var routes = recipe.Routes.Select((route, i) => Trace(route, i, located, roads, recipe.KmPerDay)).ToList();
+
+        var map = Validate(recipe, routes);
+        return new ImportResult(
+            Resolve(recipe.Map),
+            MapJson(map),
+            Resolve(recipe.Positions),
+            PositionsJson(map, recipe.Places.Select(p => located[p.Id]).ToList(), routes),
+            Report(map, routes, Resolve(recipe.Map), Resolve(recipe.Positions)));
+    }
+
+    private static LocatedPlace LocateFromLayer(RecipePlace place, IReadOnlyList<Feature> layer, RoadNetwork roads, double maxSnapMetres)
+    {
+        var matches = layer.Where(f => string.Equals(f.Name, place.Gis, StringComparison.Ordinal)).ToList();
+        if (matches.Count != 1)
+        {
+            throw new MapImportException(matches.Count == 0
+                ? $"The place '{place.Id}' should be '{place.Gis}' in the place layer, which has no place of that name."
+                : $"The place '{place.Id}' should be '{place.Gis}' in the place layer, which has {matches.Count} places of that name.");
+        }
+
+        var source = matches[0].Parts[0][0];
+        if (place.OffRoad)
+        {
+            return new LocatedPlace(place.Id, source, source, null);
+        }
+
+        var location = roads.Locate(source);
+        if (location.Distance > maxSnapMetres)
+        {
+            throw new MapImportException(
+                $"The place '{place.Id}' is {Metres(location.Distance)} m from the nearest road, more than the {Metres(maxSnapMetres)} m it may be snapped. Mark it \"offRoad\" if it lies off the roads.");
+        }
+
+        return new LocatedPlace(place.Id, source, location.At, roads.Insert(location));
+    }
+
+    private static IReadOnlyList<string> RoadOf(RecipePlace place) => place.Crossing?.Road ?? place.Along?.Road ?? [];
+
+    private static LocatedPlace LocateByHand(
+        RecipePlace place, Dictionary<string, LocatedPlace> located, RoadNetwork roads, IReadOnlyList<Feature> rivers)
+    {
+        var road = RoadOf(place);
+        if (road.Count != 2)
+        {
+            throw new MapImportException($"The place '{place.Id}' must lie on the road between exactly two places, but names {road.Count}.");
+        }
+
+        var (from, to) = (located[road[0]], located[road[1]]);
+        foreach (var end in new[] { from, to }.Where(e => e.Node is null))
+        {
+            throw new MapImportException($"The place '{place.Id}' lies on a road from '{end.Id}', but '{end.Id}' is off the road.");
+        }
+
+        string onRoad = $"The place '{place.Id}' lies on the road from '{from.Id}' to '{to.Id}'";
+        var path = roads.ShortestPath(from.Node!.Value, to.Node!.Value)
+            ?? throw new MapImportException($"{onRoad}, but no road leads from '{from.Id}' to '{to.Id}'.");
+
+        double distance;
+        if (place.Crossing is { River: var river })
+        {
+            var lines = rivers.Where(f => string.Equals(f.Name, river, StringComparison.Ordinal)).SelectMany(f => f.Parts).ToList();
+            if (lines.Count == 0)
+            {
+                throw new MapImportException($"{onRoad} where it crosses a river, but the river layer has no river named '{river}'.");
+            }
+
+            var crossings = Geometry.Crossings(path.Points, lines);
+            if (crossings.Count != 1)
+            {
+                throw new MapImportException($"{onRoad} where it crosses a river, but that road crosses the river '{river}' {crossings.Count} times.");
+            }
+
+            distance = crossings[0];
+        }
+        else
+        {
+            double fraction = place.Along!.Fraction;
+            if (!(fraction is > 0 and < 1))
+            {
+                throw new MapImportException($"{onRoad}, so its fraction of the way must be more than 0 and less than 1, but is {fraction}.");
+            }
+
+            distance = fraction * path.Length;
+        }
+
+        int node = roads.InsertAlong(path, distance);
+        return new LocatedPlace(place.Id, null, roads.PointOf(node), node);
+    }
+
+    private static TracedRoute Trace(
+        RecipeRoute route, int index, Dictionary<string, LocatedPlace> places, RoadNetwork roads, IReadOnlyDictionary<string, double> kmPerDay)
+    {
+        string where = $"routes[{index}]";
+        if (route.Between.Count != 2)
+        {
+            throw new MapImportException($"{where}.between must name exactly two places, but names {route.Between.Count}.");
+        }
+
+        var ends = route.Between.Select(id => places.TryGetValue(id, out var place)
+            ? place
+            : throw new MapImportException($"{where} leads to '{id}', which is not a place in the recipe.")).ToList();
+        string id = $"{ends[0].Id}-{ends[1].Id}";
+
+        if (!kmPerDay.TryGetValue(route.Terrain, out double pace) || !(pace > 0))
+        {
+            throw new MapImportException($"{where} has the terrain '{route.Terrain}', which has no kmPerDay of more than 0.");
+        }
+
+        IReadOnlyList<Point> line;
+        double length;
+        switch (route.Way)
+        {
+            case "road":
+                foreach (var end in ends.Where(e => e.Node is null))
+                {
+                    throw new MapImportException($"{where} follows the road, but '{end.Id}' is off the road.");
+                }
+
+                var path = roads.ShortestPath(ends[0].Node!.Value, ends[1].Node!.Value)
+                    ?? throw new MapImportException($"{where}: no road leads from '{ends[0].Id}' to '{ends[1].Id}'.");
+                (line, length) = (path.Points, path.Length);
+                break;
+            case "crossCountry":
+                (line, length) = ([ends[0].At, ends[1].At], ends[0].At.DistanceTo(ends[1].At));
+                break;
+            default:
+                throw new MapImportException($"{where}.way must be \"road\" or \"crossCountry\", but is '{route.Way}'.");
+        }
+
+        decimal days = Math.Max(0.1m, Math.Round((decimal)(length / (pace * 1000)), 1, MidpointRounding.AwayFromZero));
+        return new TracedRoute(new Route(id, ends[0].Id, ends[1].Id, days, route.Terrain, route.Danger), line, length);
+    }
+
+    /// <summary>Checks the result as scenarios will load it.</summary>
+    private static Map Validate(Recipe recipe, List<TracedRoute> routes)
+    {
+        try
+        {
+            return new Map(recipe.Name, recipe.Places.Select(p => new Place(p.Id, p.Name)).ToList(), routes.Select(r => r.Route).ToList());
+        }
+        catch (ArgumentException e)
+        {
+            throw new MapImportException($"The imported map would not be valid: {e.Message}", e);
+        }
+    }
+
+    private static string MapJson(Map map)
+    {
+        var json = new StringBuilder();
+        json.Append("{\n");
+        json.Append($"  \"name\": {Text(map.Name)},\n");
+        json.Append("  \"places\": [");
+        json.AppendJoin(",", map.Places.Select(p => $"\n    {{ \"id\": {Text(p.Id)}, \"name\": {Text(p.Name)} }}"));
+        json.Append(map.Places.Count > 0 ? "\n  ],\n" : "],\n");
+        json.Append("  \"routes\": [");
+        json.AppendJoin(",", map.Routes.Select(r =>
+            $"\n    {{ \"id\": {Text(r.Id)}, \"between\": [{Text(r.PlaceA)}, {Text(r.PlaceB)}], " +
+            $"\"travelDays\": {r.TravelDays.ToString(CultureInfo.InvariantCulture)}, \"terrain\": {Text(r.Terrain)}, " +
+            $"\"danger\": {r.Danger.ToString(CultureInfo.InvariantCulture)} }}"));
+        json.Append(map.Routes.Count > 0 ? "\n  ]\n" : "]\n");
+        json.Append("}\n");
+        return json.ToString();
+    }
+
+    private static string PositionsJson(Map map, List<LocatedPlace> places, List<TracedRoute> routes)
+    {
+        var json = new StringBuilder();
+        json.Append("{\n");
+        json.Append($"  \"map\": {Text(map.Name)},\n");
+        json.Append("  \"note\": \"Coordinates in metres, taken from the map layers. Never commit this file (docs/design.md, section 13).\",\n");
+        json.Append("  \"places\": [");
+        json.AppendJoin(",", places.Select(p => p.Source is { } source
+            ? $"\n    {{ \"id\": {Text(p.Id)}, \"at\": {Coordinates(p.At)}, \"source\": {Coordinates(source)}, \"snapMetres\": {Number(source.DistanceTo(p.At))} }}"
+            : $"\n    {{ \"id\": {Text(p.Id)}, \"at\": {Coordinates(p.At)} }}"));
+        json.Append(places.Count > 0 ? "\n  ],\n" : "],\n");
+        json.Append("  \"routes\": [");
+        json.AppendJoin(",", routes.Select(r =>
+            $"\n    {{ \"id\": {Text(r.Route.Id)}, \"lengthMetres\": {Number(r.Length)}, \"line\": [{string.Join(", ", r.Line.Select(Coordinates))}] }}"));
+        json.Append(routes.Count > 0 ? "\n  ]\n" : "]\n");
+        json.Append("}\n");
+        return json.ToString();
+    }
+
+    private static List<string> Report(Map map, List<TracedRoute> routes, string mapPath, string positionsPath) =>
+    [
+        $"Imported {map.Places.Count} places and {map.Routes.Count} routes into {mapPath}.",
+        $"Positions, which must stay out of git, went to {positionsPath}.",
+        .. routes.Select(r => string.Create(
+            CultureInfo.InvariantCulture,
+            $"  {r.Route.Id,-32} {r.Length / 1000,6:0.0} km {r.Route.TravelDays,5} days  {r.Route.Terrain}")),
+    ];
+
+    private static string Text(string value) => JsonSerializer.Serialize(value);
+
+    private static string Coordinates(Point p) => $"[{Number(p.X)}, {Number(p.Y)}]";
+
+    /// <summary>Metres to the nearest tenth, written the same on every machine.</summary>
+    private static string Number(double metres) => (Math.Round(metres, 1) + 0.0).ToString("0.#", CultureInfo.InvariantCulture);
+
+    private static string Metres(double metres) => Math.Round(metres).ToString("0", CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// A recipe place with its point in the place layer (<see cref="Source"/>, null for a place added by hand), where
+    /// it ends up (<see cref="At"/>) and its road node, if it is on the road.
+    /// </summary>
+    private sealed record LocatedPlace(string Id, Point? Source, Point At, int? Node);
+
+    private sealed record TracedRoute(Route Route, IReadOnlyList<Point> Line, double Length);
+}

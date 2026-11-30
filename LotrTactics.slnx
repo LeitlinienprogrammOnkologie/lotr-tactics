@@ -6,4 +6,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/LotrTactics.Tests/LotrTactics.Tests.csproj" />
   </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/LotrTactics.MapImport/LotrTactics.MapImport.csproj" />
+  </Folder>
 </Solution>

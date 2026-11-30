@@ -18,5 +18,6 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\LotrTactics.Core\LotrTactics.Core.csproj" />
     <ProjectReference Include="..\..\src\LotrTactics.Cli\LotrTactics.Cli.csproj" />
+    <ProjectReference Include="..\..\tools\LotrTactics.MapImport\LotrTactics.MapImport.csproj" />
   </ItemGroup>
 </Project>
