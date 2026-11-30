@@ -4,7 +4,8 @@ using LotrTactics.Core.Maps;
 namespace LotrTactics.Core.Beliefs;
 
 /// <summary>
-/// What one faction believes about where characters and companies are, and who holds each item (design §6, ADR-0002).
+/// What one faction believes about where characters and companies are, who holds each item, and which items have been
+/// destroyed (design §6, ADR-0002).
 /// Its members share these beliefs. They change only when the faction learns something, such as a sighting or an item
 /// changing hands; otherwise they keep their last-known positions and holders while they age. Whatever a faction
 /// decides must read these, never the run's true positions or holders. Beliefs are immutable: learning gives new ones.
@@ -17,20 +18,25 @@ public sealed class FactionBeliefs
     private static readonly ImmutableSortedDictionary<string, HolderBelief> NoHolders =
         ImmutableSortedDictionary.Create<string, HolderBelief>(StringComparer.Ordinal);
 
+    private static readonly ImmutableSortedSet<string> NoneDestroyed = ImmutableSortedSet.Create<string>(StringComparer.Ordinal);
+
     private readonly ImmutableSortedDictionary<string, PositionBelief> _characters;
     private readonly ImmutableSortedDictionary<string, PositionBelief> _companies;
     private readonly ImmutableSortedDictionary<string, HolderBelief> _holders;
+    private readonly ImmutableSortedSet<string> _destroyed;
 
     private FactionBeliefs(
         string faction,
         ImmutableSortedDictionary<string, PositionBelief> characters,
         ImmutableSortedDictionary<string, PositionBelief> companies,
-        ImmutableSortedDictionary<string, HolderBelief> holders)
+        ImmutableSortedDictionary<string, HolderBelief> holders,
+        ImmutableSortedSet<string> destroyed)
     {
         Faction = faction;
         _characters = characters;
         _companies = companies;
         _holders = holders;
+        _destroyed = destroyed;
     }
 
     /// <summary>The id of the faction that holds these beliefs.</summary>
@@ -49,7 +55,7 @@ public sealed class FactionBeliefs
     public static FactionBeliefs None(string faction)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(faction);
-        return new FactionBeliefs(faction, Nothing, Nothing, NoHolders);
+        return new FactionBeliefs(faction, Nothing, Nothing, NoHolders, NoneDestroyed);
     }
 
     /// <summary>Where the faction believes <paramref name="character"/> is, or null if it has never learned.</summary>
@@ -57,6 +63,19 @@ public sealed class FactionBeliefs
 
     /// <summary>Who the faction believes holds <paramref name="item"/>, or null if it has never learned.</summary>
     public HolderBelief? WhoHolds(string item) => _holders.GetValueOrDefault(item);
+
+    /// <summary>Whether the faction believes <paramref name="item"/> has been destroyed, so that no one holds it.</summary>
+    public bool BelievesDestroyed(string item) => _destroyed.Contains(item);
+
+    /// <summary>
+    /// These beliefs after learning that <paramref name="item"/> has been destroyed: no one holds it any more, so what the
+    /// faction believed about its holder is forgotten.
+    /// </summary>
+    public FactionBeliefs LearnDestroyed(string item)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(item);
+        return new FactionBeliefs(Faction, _characters, _companies, _holders.Remove(item), _destroyed.Add(item));
+    }
 
     /// <summary>
     /// These beliefs after learning that <paramref name="item"/> is held by the character in <paramref name="belief"/>.
@@ -66,7 +85,7 @@ public sealed class FactionBeliefs
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(item);
         ArgumentNullException.ThrowIfNull(belief);
-        return new FactionBeliefs(Faction, _characters, _companies, _holders.SetItem(item, belief));
+        return new FactionBeliefs(Faction, _characters, _companies, _holders.SetItem(item, belief), _destroyed.Remove(item));
     }
 
     /// <summary>
@@ -78,7 +97,7 @@ public sealed class FactionBeliefs
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(character);
         ArgumentNullException.ThrowIfNull(belief);
-        return new FactionBeliefs(Faction, _characters.SetItem(character, belief), _companies, _holders);
+        return new FactionBeliefs(Faction, _characters.SetItem(character, belief), _companies, _holders, _destroyed);
     }
 
     /// <summary>Where the faction believes <paramref name="company"/> is, or null if it has never learned.</summary>
@@ -123,6 +142,7 @@ public sealed class FactionBeliefs
             Faction,
             _characters.SetItems(sighting.Members.Select(member => KeyValuePair.Create(member, belief))),
             _companies.SetItem(sighting.Company, belief),
-            _holders);
+            _holders,
+            _destroyed);
     }
 }

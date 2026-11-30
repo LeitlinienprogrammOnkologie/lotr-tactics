@@ -1,6 +1,7 @@
 using LotrTactics.Core.Anchors;
 using LotrTactics.Core.Calendars;
 using LotrTactics.Core.Characters;
+using LotrTactics.Core.Decisions;
 using LotrTactics.Core.Items;
 using LotrTactics.Core.Beliefs;
 using LotrTactics.Core.Maps;
@@ -182,6 +183,7 @@ internal sealed class AnchorEngine
             case DestroyItem destroy:
                 if (IsHeldAsNamed(destroy.Item, destroy.Holder, firing.Items) && firing.Items.Destroy(destroy.Item, firing.Tick, destroy.ByForce) is not null)
                 {
+                    TellTheHunters(destroy.Item, firing);
                     break;
                 }
 
@@ -263,6 +265,21 @@ internal sealed class AnchorEngine
             }
 
             firing.Beliefs.Teach(plant.Faction, beliefs => beliefs.LearnPosition(character, new PositionBelief(position, firing.Tick, firing.Date)));
+        }
+    }
+
+    /// <summary>
+    /// Every faction hunting <paramref name="item"/>, whose members' goals include a hunt for it, learns that it has been
+    /// destroyed, so their hunt is over.
+    /// </summary>
+    private void TellTheHunters(string item, Firing firing)
+    {
+        foreach (var faction in _scenario.Factions)
+        {
+            if (faction.Members.Any(m => firing.Context.Goals.Of(m).OfType<HuntItemGoal>().Any(h => string.Equals(h.Item, item, StringComparison.Ordinal))))
+            {
+                firing.Beliefs.Teach(faction.Id, beliefs => beliefs.LearnDestroyed(item));
+            }
         }
     }
 
