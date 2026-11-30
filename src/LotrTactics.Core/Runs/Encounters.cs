@@ -156,7 +156,9 @@ internal static class Encounters
                 }
             }
 
-            var transfers = changes.SelectMany(change => items.TakeFrom(change, companies, states, context.Tick)).ToList();
+            var transfers = changes
+                .SelectMany(change => items.TakeFrom(change, atRisk.First(r => r.Character == change.Character).Own.Members, companies, states, context.Tick))
+                .ToList();
             encounters.Add(new Encounter(searcher, spotted, changes, knownTo, transfers) { PutOns = putOns });
         }
 

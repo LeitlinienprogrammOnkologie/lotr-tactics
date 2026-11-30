@@ -216,13 +216,14 @@ internal sealed class AnchorEngine
             by = companies.CompanyOf(change.Character);
         }
 
+        var companions = companies.CompanyOf(change.Character)?.Members ?? [];
         if (firing.States.Change(change.Character, change.To, firing.Tick, companies, by?.Id, change.ForGood) is not { } changed)
         {
             SkipForCharacter(change, change.Character, firing);
             return;
         }
 
-        var taken = firing.Items.TakeFrom(changed, companies, firing.States, firing.Tick);
+        var taken = firing.Items.TakeFrom(changed, companions, companies, firing.States, firing.Tick);
         firing.Outcomes.Add(new StateChanged(changed, by?.Name, taken));
     }
 
