@@ -25,12 +25,13 @@ namespace LotrTactics.Core.Scenarios;
 ///   "endConditions": [
 ///     { "kind": "date", "id": "...", "date": "30 October 3018", "template": "{date}: ..." },
 ///     { "kind": "reaches", "id": "...", "character": "...", "place": "...", "template": "{date}: {character} ... {place}." }
-///   ]
+///   ],
+///   "anchors": [ ... ]                                  // optional, see ScenarioFile.Anchors.cs
 /// }
 /// </code>
 /// Every character must be in exactly one company.
 /// </summary>
-public static class ScenarioFile
+public static partial class ScenarioFile
 {
     /// <exception cref="ScenarioException">The file, or a file it references, is missing or invalid.</exception>
     public static Scenario Load(string path)
@@ -52,7 +53,10 @@ public static class ScenarioFile
                 EndConditions(data.EndConditions, calendar, characters, map),
                 map,
                 characters,
-                companies);
+                companies)
+            {
+                Anchors = Anchors(data.Anchors ?? [], calendar, characters, map),
+            };
         }
         catch (FormatException e)
         {
@@ -218,7 +222,8 @@ public static class ScenarioFile
         IReadOnlyList<EndConditionData> EndConditions,
         string? Map = null,
         IReadOnlyList<CharacterData>? Characters = null,
-        IReadOnlyList<CompanyData>? Companies = null);
+        IReadOnlyList<CompanyData>? Companies = null,
+        IReadOnlyList<AnchorData>? Anchors = null);
 
     private sealed record TemplatesData(string Start, string? Departure = null, string? Arrival = null);
 

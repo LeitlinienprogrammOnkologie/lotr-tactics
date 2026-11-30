@@ -1,7 +1,7 @@
+using LotrTactics.Core.Anchors;
 using LotrTactics.Core.Calendars;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Chronicles;
-using LotrTactics.Core.Maps;
 using LotrTactics.Core.Scenarios;
 
 namespace LotrTactics.Core.Runs;
@@ -13,6 +13,7 @@ namespace LotrTactics.Core.Runs;
 public sealed class Run
 {
     private readonly List<Company> _companies;
+    private readonly AnchorEngine _anchors;
 
     private Run(Scenario scenario, ulong seed)
     {
@@ -20,6 +21,7 @@ public sealed class Run
         Seed = seed;
         Date = scenario.Start;
         _companies = [.. scenario.Companies];
+        _anchors = new AnchorEngine(scenario, seed);
         Write(scenario.Templates.Start);
     }
 
@@ -35,8 +37,14 @@ public sealed class Run
 
     public Chronicle Chronicle { get; } = new();
 
-    /// <summary>The companies and where they stand, in the order the scenario lists them.</summary>
+    /// <summary>
+    /// The companies and where they stand, in the order the scenario lists them. Anchors can change them: a company that
+    /// loses its last member is gone, and one formed during the run comes after those already there.
+    /// </summary>
     public IReadOnlyList<Company> Companies => _companies;
+
+    /// <summary>Every anchor that has rolled so far, in the order they rolled, and whether it fired.</summary>
+    public IReadOnlyList<AnchorRoll> AnchorRolls => _anchors.Rolls;
 
     /// <summary>The id of the end condition that ended the run, or null while it is still going.</summary>
     public string? EndedBy { get; private set; }
@@ -63,9 +71,9 @@ public sealed class Run
     }
 
     /// <summary>
-    /// Simulates the current tick, moving every company in the order the scenario lists them, then checks the end
-    /// conditions. If one holds, the run ends on this tick with that condition's closing entry. Otherwise the run
-    /// moves on to the next day.
+    /// Simulates the current tick, moving every company in the order the scenario lists them, then rolling the anchors
+    /// that are due, then checking the end conditions. If one holds, the run ends on this tick with that condition's
+    /// closing entry. Otherwise the run moves on to the next day.
     /// </summary>
     /// <exception cref="InvalidOperationException">The run is over.</exception>
     public void Step()
@@ -84,6 +92,11 @@ public sealed class Run
         foreach (var movement in movements)
         {
             Write(movement);
+        }
+
+        foreach (var anchor in _anchors.Roll(Tick, Date, _companies, movements))
+        {
+            Write(anchor.Template);
         }
 
         foreach (var condition in Scenario.EndConditions)
@@ -111,11 +124,7 @@ public sealed class Run
 
     /// <summary>Whether <paramref name="character"/>'s company is at <paramref name="place"/>, or arrived there this tick.</summary>
     private bool HasReached(string character, string place, List<Movement> movements) =>
-        _companies.Exists(c => IsAt(c, place) && c.Members.Contains(character, StringComparer.Ordinal))
-        || movements.Exists(m => m is Arrival && IsAt(m.Company, place) && m.Company.Members.Contains(character, StringComparer.Ordinal));
-
-    private static bool IsAt(Company company, string place) =>
-        company.Position is AtPlace at && string.Equals(at.Place, place, StringComparison.Ordinal);
+        Whereabouts.IsAt(character, place, _companies, movements);
 
     private void WriteEnd(EndCondition condition)
     {
