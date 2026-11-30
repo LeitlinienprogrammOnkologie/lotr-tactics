@@ -6,6 +6,7 @@ images/
 # Downloaded map layers, such as data/gis/me-gis/ from github.com/andrewheiss/ME-GIS
 # (no licence, use on request). Fetch them with tools/fetch-map-data.ps1. The
 # manifests in data/gis/*.manifest.json, which pin each source and its hashes, are tracked.
+# The map import writes the coordinates it derives from them to data/gis/positions/.
 data/gis/*/
 
 # .NET build output and editor state

@@ -52,9 +52,9 @@ A pure re-enactment would be a cutscene. A pure simulation would lose most runs 
 
 A graph of named **places** (about 80–150 in the full map) joined by **routes** that carry travel time, terrain and danger. It's not a hex or tile grid.
 
-**Geometry source: ME-GIS** ([andrewheiss/ME-GIS](https://github.com/andrewheiss/ME-GIS)). Its layers are a named-place point layer, roads, rivers and the coastline, in UTM zone 31N metres. A one-off tool converts them into the map data:
-- **Positions**: each place keeps its GIS coordinates in metres. Places, coastline and rivers therefore line up with no extra alignment.
-- **Topology**: routes follow the road lines, with places snapped to them. Places the layer lacks, such as Crickhollow, the Brandywine Bridge, Bucklebury Ferry, the Last Bridge and the Ford of Bruinen, are added by hand at road and river crossings.
+**Geometry source: ME-GIS** ([andrewheiss/ME-GIS](https://github.com/andrewheiss/ME-GIS)). Its layers are a named-place point layer, roads, rivers and the coastline, in UTM zone 31N metres. A one-off tool, `tools/LotrTactics.MapImport`, converts them into the map data, following an import recipe (`data/maps/*.import.json`) that names the places and routes:
+- **Positions**: each place keeps its GIS coordinates in metres, together with each route's line, in a positions file under the git-ignored `data/gis/positions/` (§13). Places, coastline and rivers therefore line up with no extra alignment. The committed map holds no coordinates.
+- **Topology**: routes follow the road lines, with places snapped to them. Places the layer lacks, such as Crickhollow, the Brandywine Bridge, Bucklebury Ferry, the Last Bridge and the Ford of Bruinen, are added by hand at road and river crossings. Ways off the roads, such as through the Old Forest, run straight from place to place.
 - **Travel times come from the books, not from GIS lengths.** ME-GIS isn't drawn to Tolkien's scale: its Shire is about 50 miles across, where the Prologue says 120, and the Rivers layer cites MERP maps as its origin. Route travel times are calibrated against the dated journeys in Appendix B, for example Bree on 29 September, Weathertop on 6 October and the Ford of Bruinen on 20 October 3018. GIS lengths serve only to split a journey between its routes in proportion.
 
 ### Factions and sides
@@ -214,8 +214,9 @@ The project follows the layout of the sibling `new-tellus` repo ([ADR-0004](adr/
   - The raw ME-GIS layers live in `data/gis/me-gis/`. ME-GIS has no licence; its README asks people to request permission and says personal and educational use is usually approved.
   - Running `tools/fetch-map-data.ps1` after cloning downloads them. The script reads `data/gis/*.manifest.json`, which is committed and pins each source at an exact commit with every file's SHA-256 hash. It skips files that are already correct and fails if anything doesn't match, so every machine runs on identical map data.
   - The map posters in `images/` are Tokie Pang's copyrighted artwork. They're kept only as a visual reference.
-  - Both folders are in `.gitignore`.
-- **Open question:** the map data derived from ME-GIS, place coordinates and route geometry, will be committed. It's worth asking the ME-GIS authors before that's published.
+  - Coordinates and route geometry derived from ME-GIS stay local too. The map import writes them to `data/gis/positions/`, where a viewer can read them.
+  - All of these folders are in `.gitignore`.
+- **Settled (was an open question):** no coordinates or geometry derived from ME-GIS are committed, because ME-GIS has no licence. The committed map (`data/maps/*.json`) holds only places, routes, terrain, danger and travel days, and its import recipe holds only names and choices. Anyone with the layers can rebuild the positions by running the import. Committing positions would still need the ME-GIS authors' permission first.
 
 ## 14. Milestones
 
