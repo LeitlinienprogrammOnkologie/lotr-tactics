@@ -75,8 +75,9 @@ public class StriderAtBreeTests
 
         var runs = Enumerable.Range(1, 50).Select(seed => Run.Complete(stayInBuckland, (ulong)seed)).ToList();
 
-        // Taken by the Black Riders, Frodo may yet get away from them at Bree. Otherwise he never comes there.
-        var neverAtBree = runs.Where(r => r.EndedBy == "out-of-time").ToList();
+        // Taken by the Black Riders, Frodo may yet get away from them at Bree. Otherwise he never comes there: time runs
+        // out, or the riders take the Ring from him and the run ends there.
+        var neverAtBree = runs.Where(r => r.EndedBy != "frodo-reaches-bree").ToList();
         Assert.True(neverAtBree.Count > 40, $"Frodo came to Bree in {runs.Count - neverAtBree.Count} of {runs.Count} runs.");
         foreach (var run in neverAtBree)
         {

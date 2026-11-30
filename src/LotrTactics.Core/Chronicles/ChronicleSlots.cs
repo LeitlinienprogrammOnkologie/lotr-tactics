@@ -23,4 +23,10 @@ public static class ChronicleSlots
 
     /// <summary>The name of the company that made a sighting.</summary>
     public const string Searcher = "searcher";
+
+    /// <summary>The name of the item the event happened to.</summary>
+    public const string Item = "item";
+
+    /// <summary>The name of the character who holds the item the event happened to.</summary>
+    public const string Holder = "holder";
 }

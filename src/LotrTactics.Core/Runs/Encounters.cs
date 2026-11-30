@@ -1,6 +1,7 @@
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Contests;
 using LotrTactics.Core.Factions;
+using LotrTactics.Core.Items;
 using LotrTactics.Core.Knowledge;
 using LotrTactics.Core.Randomness;
 using LotrTactics.Core.Scenarios;
@@ -13,7 +14,9 @@ namespace LotrTactics.Core.Runs;
 /// </summary>
 /// <param name="Changes">The characters subdued or killed, in the order they were settled.</param>
 /// <param name="KnownTo">The factions of both companies' active characters, in the scenario's faction order.</param>
-internal sealed record Encounter(Company Searcher, Company Spotted, IReadOnlyList<StateChange> Changes, IReadOnlyList<string> KnownTo)
+/// <param name="Transfers">The items the winners took from those they overcame, in the order of <paramref name="Changes"/>.</param>
+internal sealed record Encounter(
+    Company Searcher, Company Spotted, IReadOnlyList<StateChange> Changes, IReadOnlyList<string> KnownTo, IReadOnlyList<ItemTransfer> Transfers)
 {
     /// <summary>The name of the company a change was brought about by: one of the two in the encounter.</summary>
     public string NameOf(string company) =>
@@ -33,7 +36,8 @@ internal sealed record Encounter(Company Searcher, Company Spotted, IReadOnlyLis
 /// overpowered and taken, subdued and held by the enemy company; if not, they fight on until they are killed. So an
 /// outmatched character is mostly taken alive, and an even fight is the deadliest. If both companies spotted each other,
 /// the characters of both are at risk. Every outcome is settled against the companies as they stood before the
-/// encounter, then applied.
+/// encounter, then applied. Once all are applied, the winners take what those they overcame carried
+/// (<see cref="ItemHolders.TakeFrom"/>).
 /// </para>
 /// <para>
 /// A company that spotted more than one enemy meets them one after the other, in the order of the sightings, as it
@@ -51,8 +55,15 @@ internal static class Encounters
 
     /// <summary>Settles the encounters that <paramref name="sightings"/>, the day's detections, bring about.</summary>
     /// <param name="companies">The companies where they stand at the end of the tick, which the encounters change.</param>
+    /// <param name="items">Who holds each item, which changes as the winners take what those they overcame carried.</param>
     public static List<Encounter> OneTick(
-        IReadOnlyList<Sighting> sightings, List<Company> companies, CharacterStates states, Scenario scenario, KeyedRandom random, int tick)
+        IReadOnlyList<Sighting> sightings,
+        List<Company> companies,
+        CharacterStates states,
+        ItemHolders items,
+        Scenario scenario,
+        KeyedRandom random,
+        int tick)
     {
         var detections = sightings.Select(s => (s.Searcher, Spotted: s.Company)).Distinct().ToList();
         var pairs = new List<(string Searcher, string Spotted)>();
@@ -97,7 +108,8 @@ internal static class Encounters
                 }
             }
 
-            encounters.Add(new Encounter(searcher, spotted, changes, knownTo));
+            var transfers = changes.SelectMany(change => items.TakeFrom(change, companies, states, tick)).ToList();
+            encounters.Add(new Encounter(searcher, spotted, changes, knownTo, transfers));
         }
 
         return encounters;

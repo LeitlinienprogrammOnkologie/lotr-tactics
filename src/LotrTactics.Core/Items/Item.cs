@@ -1,0 +1,18 @@
+namespace LotrTactics.Core.Items;
+
+/// <summary>
+/// An object a character holds (design §5), whose effects come from scenario data (ADR-0005). The engine knows no item
+/// by name: everything an item does is in <paramref name="Effects"/>.
+/// </summary>
+/// <param name="Holder">The id of the character who holds the item when a run starts.</param>
+/// <param name="Effects">What the item does, in the order the scenario lists them.</param>
+public sealed record Item(string Id, string Name, string Holder, IReadOnlyList<ItemEffect> Effects);
+
+/// <summary><paramref name="Item"/>, held by the character <paramref name="Holder"/>.</summary>
+public sealed record ItemHolding(string Item, string Holder);
+
+/// <summary>
+/// One of an item's effects, from the fixed set of design §5: drain, worn, lure, restricted destruction, claim, bound
+/// and returned to maker. Each kind is a record deriving from this one, read from the item's "effects" list.
+/// </summary>
+public abstract record ItemEffect;

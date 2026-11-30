@@ -20,3 +20,12 @@ public sealed record ReachPlaceGoal(string Place, double Weight) : Goal(Weight);
 /// How many travel days the search around a stale sighting reaches further out for each day it has been stale.
 /// </param>
 public sealed record HuntGoal(string Character, int StaleAfter, double SearchWidening, double Weight) : Goal(Weight);
+
+/// <summary>
+/// To find whoever holds <paramref name="Item"/>, going only by what the hunter's faction believes about who holds it
+/// and where they are (design §6, §7, ADR-0002). It hunts the believed holder as a <see cref="HuntGoal"/> would, and
+/// is over while the faction believes one of its own members holds the item.
+/// </summary>
+/// <param name="StaleAfter">As for a <see cref="HuntGoal"/>, for sightings of the holder.</param>
+/// <param name="SearchWidening">As for a <see cref="HuntGoal"/>.</param>
+public sealed record HuntItemGoal(string Item, int StaleAfter, double SearchWidening, double Weight) : Goal(Weight);

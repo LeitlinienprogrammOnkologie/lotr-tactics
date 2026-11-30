@@ -1,0 +1,144 @@
+using LotrTactics.Core.Characters;
+using LotrTactics.Core.Chronicles;
+using LotrTactics.Core.Decisions;
+using LotrTactics.Core.Factions;
+using LotrTactics.Core.Items;
+
+namespace LotrTactics.Core.Scenarios;
+
+/// <summary>
+/// The scenario's items (design §5), optional. Each one's shape:
+/// <code>
+/// "items": [ {
+///   "id": "...",
+///   "name": "...",
+///   "holder": "character-id",     // who holds it when the run starts
+///   "effects": [ ... ]            // optional: what it does, each { "kind": "...", ... }
+/// } ]
+/// </code>
+/// A scenario with items needs the template for an item changing hands:
+/// <code>
+/// "templates": { "itemTaken": "{date}: {holder} ... {item} ... {character}." }   // the new holder, the item, the one it was taken from
+/// </code>
+/// An end condition can end the run once an item is held by a character on a side (the side they are on now):
+/// <code>
+/// { "kind": "heldBy", "id": "...", "item": "item-id", "side": "good" | "evil" | "neutral", "template": "{date}: {holder} ... {item} ..." }
+/// </code>
+/// A faction always knows what its own members hold. It can also start out believing, rightly or wrongly, who holds
+/// another item:
+/// <code>
+/// "factions": [ { "id": "...", ..., "beliefs": { "holders": [ { "item": "item-id", "holder": "character-id" } ] } } ]
+/// </code>
+/// </summary>
+public static partial class ScenarioFile
+{
+    private static List<Item> Items(IReadOnlyList<ItemData> data, List<Character> characters)
+    {
+        var items = new List<Item>();
+        for (int i = 0; i < data.Count; i++)
+        {
+            string where = $"items[{i}]";
+            var item = data[i];
+            if (string.IsNullOrWhiteSpace(item.Id) || items.Exists(x => string.Equals(x.Id, item.Id, StringComparison.Ordinal)))
+            {
+                throw new FormatException($"{where}.id must be present and unique, but is '{item.Id}'.");
+            }
+
+            var effects = (item.Effects ?? []).Select((e, n) => ItemEffect(e, $"{where}.effects[{n}]")).ToList();
+            items.Add(new Item(item.Id, item.Name, CharacterIn(characters, item.Holder, $"{where}.holder"), effects));
+        }
+
+        return items;
+    }
+
+    /// <summary>Gives each faction the holders its data says it believes in when a run starts.</summary>
+    private static List<Faction> WithBelievedHolders(List<Faction> factions, IReadOnlyList<FactionData> data, List<Item> items, List<Character> characters)
+    {
+        for (int i = 0; i < data.Count; i++)
+        {
+            string where = $"factions[{i}].beliefs.holders";
+            var holders = new List<ItemHolding>();
+            var beliefs = data[i].Beliefs?.Holders ?? [];
+            for (int n = 0; n < beliefs.Count; n++)
+            {
+                var belief = beliefs[n];
+                if (!items.Exists(item => string.Equals(item.Id, belief.Item, StringComparison.Ordinal)))
+                {
+                    throw new FormatException($"{where}[{n}].item names '{belief.Item}', which is not one of the scenario's items.");
+                }
+
+                if (holders.Exists(h => string.Equals(h.Item, belief.Item, StringComparison.Ordinal)))
+                {
+                    throw new FormatException($"{where}[{n}].item names '{belief.Item}', which the faction already believes someone holds.");
+                }
+
+                holders.Add(new ItemHolding(belief.Item, CharacterIn(characters, belief.Holder, $"{where}[{n}].holder")));
+            }
+
+            factions[i] = factions[i] with { BelievedHolders = holders };
+        }
+
+        return factions;
+    }
+
+    private static HeldByEndCondition HeldBy(HeldByEndConditionData data, string where, List<Item> items) =>
+        new(
+            data.Id,
+            items.Exists(i => string.Equals(i.Id, data.Item, StringComparison.Ordinal))
+                ? data.Item
+                : throw new FormatException($"{where}.item names '{data.Item}', which is not one of the scenario's items."),
+            data.Side switch
+            {
+                "good" => Side.Good,
+                "evil" => Side.Evil,
+                "neutral" => Side.Neutral,
+                _ => throw new FormatException($"{where}.side must be \"good\", \"evil\" or \"neutral\", but is '{data.Side}'."),
+            },
+            At($"{where}.template", () => ChronicleTemplate.Parse(data.Template, ChronicleSlots.Date, ChronicleSlots.Holder, ChronicleSlots.Item)));
+
+    private static ScenarioTemplates WithItemTemplates(ScenarioTemplates templates, TemplatesData data, bool hasItems) =>
+        templates with
+        {
+            ItemTaken = data.ItemTaken is { } text
+                ? At("templates.itemTaken", () => ChronicleTemplate.Parse(
+                    text, ChronicleSlots.Date, ChronicleSlots.Holder, ChronicleSlots.Item, ChronicleSlots.Character))
+                : hasItems ? throw new FormatException("templates.itemTaken is needed, because the scenario has items.")
+                : null,
+        };
+
+    /// <summary>Checks that every item a character's hunt goal names is one of the scenario's items.</summary>
+    private static void CheckHuntedItems(List<Character> characters, List<Item> items)
+    {
+        for (int i = 0; i < characters.Count; i++)
+        {
+            for (int g = 0; g < characters[i].Goals.Count; g++)
+            {
+                if (characters[i].Goals[g] is HuntItemGoal hunt && !items.Exists(item => string.Equals(item.Id, hunt.Item, StringComparison.Ordinal)))
+                {
+                    throw new FormatException($"characters[{i}].goals[{g}].item names '{hunt.Item}', which is not one of the scenario's items.");
+                }
+            }
+        }
+    }
+
+    private static ItemEffect ItemEffect(ItemEffectData data, string where) =>
+        data switch
+        {
+            _ => throw new FormatException($"{where} has a kind this version cannot read."),
+        };
+
+    private sealed record ItemData(string Id, string Name, string Holder, IReadOnlyList<ItemEffectData>? Effects = null);
+
+    private sealed record HeldByEndConditionData(string Id, string Item, string Side, string Template) : EndConditionData(Id, Template);
+
+    private sealed record FactionBeliefsData(IReadOnlyList<ItemHoldingData>? Holders = null);
+
+    private sealed record ItemHoldingData(string Item, string Holder);
+
+    /// <summary>
+    /// An item effect. Each kind derives from this record, with a <c>[JsonDerivedType]</c> naming its "kind", under
+    /// <c>[JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]</c>, which needs at least one kind to be declared.
+    /// Until then, any effect is a load error.
+    /// </summary>
+    private abstract record ItemEffectData;
+}

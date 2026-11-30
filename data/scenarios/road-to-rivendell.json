@@ -13,11 +13,13 @@
     "encounterOnRoute": "{date}: {searcher} fall upon {company} on the way from {from} to {to}.",
     "subdued": "{date}: {character} is overpowered and taken captive by {company}.",
     "killed": "{date}: {character} is slain by {company}.",
-    "escape": "{date}: {character} slips away from {company}."
+    "escape": "{date}: {character} slips away from {company}.",
+    "itemTaken": "{date}: {holder} takes {item} from {character}."
   },
   "factions": [
     { "id": "free-peoples", "name": "The Free Peoples", "disposition": 100, "members": ["frodo", "sam", "merry", "pippin", "strider"] },
-    { "id": "mordor", "name": "Mordor", "disposition": -100, "members": ["black-rider-1", "black-rider-2"] }
+    { "id": "mordor", "name": "Mordor", "disposition": -100, "members": ["black-rider-1", "black-rider-2"],
+      "beliefs": { "holders": [ { "item": "one-ring", "holder": "frodo" } ] } }
   ],
   "characters": [
     { "id": "frodo", "name": "Frodo", "goals": [ { "kind": "reachPlace", "place": "bree", "weight": 1 } ] },
@@ -26,9 +28,12 @@
     { "id": "pippin", "name": "Pippin" },
     { "id": "strider", "name": "Strider" },
     { "id": "black-rider-1", "name": "The first Black Rider", "ratings": { "perception": 7 },
-      "goals": [ { "kind": "hunt", "character": "frodo", "staleAfter": 2, "searchWidening": 1, "weight": 1 } ] },
+      "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 1, "weight": 1 } ] },
     { "id": "black-rider-2", "name": "The second Black Rider", "ratings": { "perception": 7 },
-      "goals": [ { "kind": "hunt", "character": "frodo", "staleAfter": 2, "searchWidening": 1, "weight": 1 } ] }
+      "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 1, "weight": 1 } ] }
+  ],
+  "items": [
+    { "id": "one-ring", "name": "the One Ring", "holder": "frodo", "effects": [] }
   ],
   "companies": [
     { "id": "hobbits", "name": "Frodo and his companions", "members": ["frodo", "sam", "merry", "pippin"], "at": "hobbiton" },
@@ -57,6 +62,13 @@
       "character": "frodo",
       "place": "bree",
       "template": "{date}: {character} has come as far as {place}, and this stretch of the chronicle closes."
+    },
+    {
+      "kind": "heldBy",
+      "id": "ring-lost",
+      "item": "one-ring",
+      "side": "evil",
+      "template": "{date}: {holder} rides off with {item}, which is lost to the Enemy, and this stretch of the chronicle closes."
     },
     {
       "kind": "date",

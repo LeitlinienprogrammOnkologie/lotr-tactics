@@ -4,25 +4,33 @@ using LotrTactics.Core.Maps;
 namespace LotrTactics.Core.Knowledge;
 
 /// <summary>
-/// What one faction believes about where characters and companies are (design §6, ADR-0002). Its members share these
-/// beliefs. They change only when the faction learns something, such as a sighting; otherwise they keep their last-known
-/// positions while they age. Whatever a faction decides must read these, never the run's true positions.
-/// Beliefs are immutable: learning gives new ones.
+/// What one faction believes about where characters and companies are, and who holds each item (design §6, ADR-0002).
+/// Its members share these beliefs. They change only when the faction learns something, such as a sighting or an item
+/// changing hands; otherwise they keep their last-known positions and holders while they age. Whatever a faction
+/// decides must read these, never the run's true positions or holders. Beliefs are immutable: learning gives new ones.
 /// </summary>
 public sealed class FactionBeliefs
 {
     private static readonly ImmutableSortedDictionary<string, PositionBelief> Nothing =
         ImmutableSortedDictionary.Create<string, PositionBelief>(StringComparer.Ordinal);
 
+    private static readonly ImmutableSortedDictionary<string, HolderBelief> NoHolders =
+        ImmutableSortedDictionary.Create<string, HolderBelief>(StringComparer.Ordinal);
+
     private readonly ImmutableSortedDictionary<string, PositionBelief> _characters;
     private readonly ImmutableSortedDictionary<string, PositionBelief> _companies;
+    private readonly ImmutableSortedDictionary<string, HolderBelief> _holders;
 
     private FactionBeliefs(
-        string faction, ImmutableSortedDictionary<string, PositionBelief> characters, ImmutableSortedDictionary<string, PositionBelief> companies)
+        string faction,
+        ImmutableSortedDictionary<string, PositionBelief> characters,
+        ImmutableSortedDictionary<string, PositionBelief> companies,
+        ImmutableSortedDictionary<string, HolderBelief> holders)
     {
         Faction = faction;
         _characters = characters;
         _companies = companies;
+        _holders = holders;
     }
 
     /// <summary>The id of the faction that holds these beliefs.</summary>
@@ -34,15 +42,32 @@ public sealed class FactionBeliefs
     /// <summary>Where the faction believes each company it has learned of is, by company id in ordinal order.</summary>
     public IReadOnlyDictionary<string, PositionBelief> Companies => _companies;
 
+    /// <summary>Who the faction believes holds each item it has learned of, by item id in ordinal order.</summary>
+    public IReadOnlyDictionary<string, HolderBelief> Holders => _holders;
+
     /// <summary>The beliefs of a faction that has learned nothing yet.</summary>
     public static FactionBeliefs None(string faction)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(faction);
-        return new FactionBeliefs(faction, Nothing, Nothing);
+        return new FactionBeliefs(faction, Nothing, Nothing, NoHolders);
     }
 
     /// <summary>Where the faction believes <paramref name="character"/> is, or null if it has never learned.</summary>
     public PositionBelief? WhereIs(string character) => _characters.GetValueOrDefault(character);
+
+    /// <summary>Who the faction believes holds <paramref name="item"/>, or null if it has never learned.</summary>
+    public HolderBelief? WhoHolds(string item) => _holders.GetValueOrDefault(item);
+
+    /// <summary>
+    /// These beliefs after learning that <paramref name="item"/> is held by the character in <paramref name="belief"/>.
+    /// What the faction believed about its holder before is replaced.
+    /// </summary>
+    public FactionBeliefs LearnHolder(string item, HolderBelief belief)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(item);
+        ArgumentNullException.ThrowIfNull(belief);
+        return new FactionBeliefs(Faction, _characters, _companies, _holders.SetItem(item, belief));
+    }
 
     /// <summary>Where the faction believes <paramref name="company"/> is, or null if it has never learned.</summary>
     public PositionBelief? WhereIsCompany(string company) => _companies.GetValueOrDefault(company);
@@ -85,6 +110,7 @@ public sealed class FactionBeliefs
         return new FactionBeliefs(
             Faction,
             _characters.SetItems(sighting.Members.Select(member => KeyValuePair.Create(member, belief))),
-            _companies.SetItem(sighting.Company, belief));
+            _companies.SetItem(sighting.Company, belief),
+            _holders);
     }
 }

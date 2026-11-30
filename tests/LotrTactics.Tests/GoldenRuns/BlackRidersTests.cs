@@ -1,4 +1,5 @@
 using LotrTactics.Core.Decisions;
+using LotrTactics.Core.Items;
 using LotrTactics.Core.Runs;
 using LotrTactics.Core.Scenarios;
 
@@ -6,7 +7,8 @@ namespace LotrTactics.Tests.GoldenRuns;
 
 /// <summary>
 /// The Nazgûl in the milestone-1 scenario: Black Riders of the Mordor faction, riding as a company with a goal to hunt
-/// the Ring-bearer, Frodo, on Mordor's beliefs. Everything about them is scenario data (ADR-0005).
+/// the Ring, following whoever Mordor believes holds it: at first Frodo, the Ring-bearer. Everything about them is
+/// scenario data (ADR-0005).
 /// </summary>
 public class BlackRidersTests
 {
@@ -15,17 +17,18 @@ public class BlackRidersTests
     private static readonly Scenario Scenario = ScenarioFile.Load(RoadToRivendellTests.ScenarioPath);
 
     [Fact]
-    public void TheBlackRidersRideTogetherForMordorAndEachHuntsFrodo()
+    public void TheBlackRidersRideTogetherForMordorAndEachHuntsTheRingWhichMordorBelievesFrodoHolds()
     {
         var mordor = Assert.Single(Scenario.Factions, f => f.Id == Mordor);
         Assert.NotEmpty(mordor.Members);
+        Assert.Equal([new ItemHolding("one-ring", "frodo")], mordor.BelievedHolders);
 
         var riders = Assert.Single(Scenario.Companies, c => c.Members.Intersect(mordor.Members).Any());
         Assert.Equal(mordor.Members, riders.Members);
         Assert.All(riders.Members, rider =>
         {
-            var hunt = Assert.IsType<HuntGoal>(Assert.Single(Scenario.Character(rider).Goals));
-            Assert.Equal("frodo", hunt.Character);
+            var hunt = Assert.IsType<HuntItemGoal>(Assert.Single(Scenario.Character(rider).Goals));
+            Assert.Equal("one-ring", hunt.Item);
         });
     }
 

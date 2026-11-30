@@ -20,7 +20,8 @@ namespace LotrTactics.Core.Runs;
 /// faction. A company's movements, and its member reaching a place, are known to its members' factions and to any
 /// faction that sighted it that day. A sighting is known to the factions that made it. An anchor firing is known to the
 /// factions of the characters it names, or to every faction if it names none. Encounters, changes of state and escapes
-/// are known as <see cref="SettleEncountersAndEscapes"/> says. A company's factions are those of its active members.
+/// are known as <see cref="SettleEncountersAndEscapes"/> says, and so is an item the winners of an encounter take. A
+/// company's factions are those of its active members.
 /// </remarks>
 public sealed partial class Run
 {
@@ -29,6 +30,7 @@ public sealed partial class Run
     private readonly KeyedRandom _random;
     private readonly AnchorEngine _anchors;
     private readonly CharacterStates _states;
+    private readonly ItemHolders _items;
 
     private Run(Scenario scenario, ulong seed, IReadOnlyList<FateInput> fate)
     {
@@ -36,10 +38,11 @@ public sealed partial class Run
         Seed = seed;
         Date = scenario.Start;
         _companies = [.. scenario.Companies];
-        _beliefs = [.. scenario.Factions.Select(f => FactionBeliefs.None(f.Id))];
+        _beliefs = [.. scenario.Factions.Select(StartingBeliefs)];
         _random = new KeyedRandom(seed);
         Fate = new FateAccount(scenario.Fate, fate);
         _states = new CharacterStates(scenario);
+        _items = new ItemHolders(scenario);
         _anchors = new AnchorEngine(scenario, seed, Fate, _states);
         Write(scenario.Templates.Start, EveryFaction);
         Fate.MakeDue(Tick);
@@ -192,6 +195,7 @@ public sealed partial class Run
         {
             DateEndCondition date => Date >= date.Date,
             ReachesEndCondition reaches => HasReached(reaches.Character, reaches.Place, movements),
+            HeldByEndCondition heldBy => IsHeldBy(heldBy),
             _ => throw new NotSupportedException($"End condition '{condition.Id}' is a {condition.GetType().Name}, which runs cannot check yet."),
         };
 
@@ -250,6 +254,9 @@ public sealed partial class Run
                     KnowersOf(company.Id, sightings),
                     (ChronicleSlots.Character, Scenario.Character(reaches.Character).Name),
                     (ChronicleSlots.Place, Scenario.Map.Place(reaches.Place).Name));
+                break;
+            case HeldByEndCondition heldBy:
+                WriteEnd(heldBy);
                 break;
             default:
                 Write(condition.Template, EveryFaction);
