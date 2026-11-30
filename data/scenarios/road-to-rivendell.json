@@ -1,11 +1,30 @@
 {
   "name": "The road to Rivendell",
   "calendar": "../calendars/shire-reckoning.json",
+  "map": "../maps/hobbiton-to-bree.json",
   "start": "23 September 3018",
   "templates": {
-    "start": "{date}: The chronicle opens in the Shire. The Ring must leave Bag End before the Enemy's riders come looking for it."
+    "start": "{date}: The chronicle opens in the Shire. The Ring must leave Bag End before the Enemy's riders come looking for it.",
+    "departure": "{date}: {company} set out from {from}, making for {to}.",
+    "arrival": "{date}: {company} come to {place}."
   },
+  "characters": [
+    { "id": "frodo", "name": "Frodo", "goals": [ { "kind": "reachPlace", "place": "bree", "weight": 1 } ] },
+    { "id": "sam", "name": "Sam" },
+    { "id": "merry", "name": "Merry" },
+    { "id": "pippin", "name": "Pippin" }
+  ],
+  "companies": [
+    { "id": "hobbits", "name": "Frodo and his companions", "members": ["frodo", "sam", "merry", "pippin"], "at": "hobbiton" }
+  ],
   "endConditions": [
+    {
+      "kind": "reaches",
+      "id": "frodo-reaches-bree",
+      "character": "frodo",
+      "place": "bree",
+      "template": "{date}: {character} has come as far as {place}, and this stretch of the chronicle closes."
+    },
     {
       "kind": "date",
       "id": "out-of-time",

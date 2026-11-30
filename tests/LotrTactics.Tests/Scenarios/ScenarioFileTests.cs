@@ -27,6 +27,44 @@ public class ScenarioFileTests
         Assert.Contains(expectedReason, e.Message, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("\"place\": \"coldwell\"", "\"place\": \"eastmoor\"", "characters[0].goals[0].place", "eastmoor")]
+    [InlineData("\"weight\": 1 }", "\"weight\": 0 }", "characters[0].goals[0].weight", "more than 0")]
+    [InlineData("\"kind\": \"reachPlace\"", "\"kind\": \"conquer\"", "conquer", "")]
+    [InlineData("{ \"id\": \"friend\"", "{ \"id\": \"walker\"", "characters[1].id", "walker")]
+    [InlineData("\"members\": [\"walker\", \"friend\"]", "\"members\": [\"walker\", \"stranger\"]", "companies[0].members", "stranger")]
+    [InlineData("\"members\": [\"walker\", \"friend\"]", "\"members\": [\"walker\", \"friend\", \"walker\"]", "companies[0].members", "already in the company")]
+    [InlineData("\"members\": [\"walker\", \"friend\"]", "\"members\": [\"walker\"]", "friend", "in no company")]
+    [InlineData("\"members\": [\"walker\", \"friend\"]", "\"members\": []", "companies[0].members", "at least one")]
+    [InlineData("\"at\": \"ashford\"", "\"at\": \"eastmoor\"", "companies[0].at", "eastmoor")]
+    [InlineData("\"departure\": \"{date}: {company} set out from {from} for {to}.\",", "", "templates.departure", "companies")]
+    [InlineData("\"arrival\": \"{date}: {company} arrive at {place}.\"", "\"arrival\": \"{date}: {company} arrive from {from}.\"", "templates.arrival", "{from}")]
+    [InlineData("\"character\": \"walker\"", "\"character\": \"stranger\"", "endConditions[0].character", "stranger")]
+    [InlineData("\"place\": \"brookend\"", "\"place\": \"eastmoor\"", "endConditions[0].place", "eastmoor")]
+    [InlineData("{character} has reached {place}", "{company} has reached {place}", "endConditions[0].template", "{company}")]
+    public void InvalidCharactersCompaniesAndGoalsAreRejectedWithTheirLocation(string valid, string invalid, string expectedLocation, string expectedReason)
+    {
+        string json = TestScenario.TravelJson(walkerGoes: "coldwell", ends: TestScenario.Reaches("walker", "brookend") + ",");
+        Assert.Contains(valid, json, StringComparison.Ordinal);
+
+        var e = Assert.Throws<ScenarioException>(
+            () => TestScenario.Load(json.Replace(valid, invalid, StringComparison.Ordinal), TestScenario.TravelMap));
+
+        Assert.Contains("scenario.json", e.Message, StringComparison.Ordinal);
+        Assert.Contains(expectedLocation, e.Message, StringComparison.Ordinal);
+        Assert.Contains(expectedReason, e.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void CharactersAndCompaniesNeedAMapForTheirPlaces()
+    {
+        string json = TestScenario.TravelJson(walkerGoes: "coldwell").Replace("\"map\": \"map.json\",", "", StringComparison.Ordinal);
+
+        var e = Assert.Throws<ScenarioException>(() => TestScenario.Load(json));
+
+        Assert.Contains("characters[0].goals[0].place", e.Message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void AScenarioWithoutEndConditionsIsRejected()
     {

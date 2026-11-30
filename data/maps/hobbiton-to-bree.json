@@ -1,0 +1,25 @@
+{
+  "name": "Hobbiton to Bree, drawn by hand",
+  "places": [
+    { "id": "hobbiton", "name": "Hobbiton" },
+    { "id": "frogmorton", "name": "Frogmorton" },
+    { "id": "woodhall", "name": "Woodhall" },
+    { "id": "stock", "name": "Stock" },
+    { "id": "bucklebury-ferry", "name": "Bucklebury Ferry" },
+    { "id": "crickhollow", "name": "Crickhollow" },
+    { "id": "brandywine-bridge", "name": "Brandywine Bridge" },
+    { "id": "bree", "name": "Bree" }
+  ],
+  "routes": [
+    { "id": "hobbiton-frogmorton", "between": ["hobbiton", "frogmorton"], "travelDays": 1.5, "terrain": "road", "danger": 0 },
+    { "id": "frogmorton-brandywine-bridge", "between": ["frogmorton", "brandywine-bridge"], "travelDays": 1.5, "terrain": "road", "danger": 0 },
+    { "id": "brandywine-bridge-bree", "between": ["brandywine-bridge", "bree"], "travelDays": 2, "terrain": "road", "danger": 1 },
+    { "id": "hobbiton-woodhall", "between": ["hobbiton", "woodhall"], "travelDays": 1.5, "terrain": "track", "danger": 0 },
+    { "id": "woodhall-stock", "between": ["woodhall", "stock"], "travelDays": 1, "terrain": "open", "danger": 0 },
+    { "id": "frogmorton-stock", "between": ["frogmorton", "stock"], "travelDays": 1, "terrain": "road", "danger": 0 },
+    { "id": "stock-bucklebury-ferry", "between": ["stock", "bucklebury-ferry"], "travelDays": 0.5, "terrain": "road", "danger": 0 },
+    { "id": "bucklebury-ferry-crickhollow", "between": ["bucklebury-ferry", "crickhollow"], "travelDays": 0.5, "terrain": "road", "danger": 0 },
+    { "id": "crickhollow-brandywine-bridge", "between": ["crickhollow", "brandywine-bridge"], "travelDays": 1, "terrain": "road", "danger": 0 },
+    { "id": "crickhollow-bree", "between": ["crickhollow", "bree"], "travelDays": 3, "terrain": "forest", "danger": 3 }
+  ]
+}
