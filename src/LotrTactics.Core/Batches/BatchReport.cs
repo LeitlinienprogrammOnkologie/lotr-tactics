@@ -8,8 +8,8 @@ namespace LotrTactics.Core.Batches;
 /// <param name="Seeds">The seeds played, one run each.</param>
 /// <param name="Anchors">Every anchor of the scenario, in scenario order, including those that never rolled.</param>
 /// <param name="Endings">
-/// Every end condition of the scenario, in scenario order, including those no run ended on. Any other way a run ended
-/// comes after them, in the order the seeds first met it.
+/// Every end condition of the scenario, in scenario order, including those no run ended on. Any other way a run ended,
+/// by the ending rule, comes after them, in the order the seeds first met it.
 /// </param>
 public sealed record BatchReport(
     string Scenario,
@@ -65,6 +65,9 @@ public sealed record BatchReport(
 public sealed record AnchorTally(string Anchor, string Name, int Rolled, int Fired);
 
 /// <summary>How many runs of a batch ended one way.</summary>
-/// <param name="Ending">What ended the runs: the id of an end condition, as <c>Run.EndedBy</c> gives it.</param>
+/// <param name="Ending">
+/// What ended the runs, as <c>Run.EndedBy</c> gives it: the id of an end condition, or one of the ending rule's own
+/// endings, such as "evil-wins" or "undecided".
+/// </param>
 /// <param name="FirstSeed">The lowest seed in the batch whose run ended this way, to replay it; null if none did.</param>
 public sealed record EndingTally(string Ending, int Runs, ulong? FirstSeed);

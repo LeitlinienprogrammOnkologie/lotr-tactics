@@ -34,7 +34,8 @@ public static partial class Program
           batch <scenario.json> [--runs <n>] [--first-seed <n>]
                   Run the scenario once for each of n seeds in a row, 1000 by default, starting from the
                   first seed, 1 by default. Print how often each anchor rolled and fired, and how many
-                  runs ended on each end condition. The same seeds always give the same report.
+                  runs ended each way: on each end condition, or by the ending rule, with a side
+                  winning, a draw or undecided. The same seeds always give the same report.
           help    Print this usage. Also -h and --help, or no command at all.
 
         """;
