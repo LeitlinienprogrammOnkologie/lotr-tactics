@@ -7,3 +7,11 @@ images/
 # (no licence, use on request). Fetch them with tools/fetch-map-data.ps1. The
 # manifests in data/gis/*.manifest.json, which pin each source and its hashes, are tracked.
 data/gis/*/
+
+# .NET build output and editor state
+bin/
+obj/
+*.user
+.vs/
+.vscode/
+TestResults/

@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>LotrTactics.Cli</RootNamespace>
+    <AssemblyName>lotr-tactics</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\LotrTactics.Core\LotrTactics.Core.csproj" />
+  </ItemGroup>
+</Project>

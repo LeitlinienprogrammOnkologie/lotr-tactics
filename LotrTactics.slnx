@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/LotrTactics.Core/LotrTactics.Core.csproj" />
+    <Project Path="src/LotrTactics.Cli/LotrTactics.Cli.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/LotrTactics.Tests/LotrTactics.Tests.csproj" />
+  </Folder>
+</Solution>

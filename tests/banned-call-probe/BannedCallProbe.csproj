@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    This project MUST fail to build. It inherits Directory.Build.props (the banned-call analyzer,
+    warnings as errors) and calls every symbol in BannedSymbols.txt, one per line.
+    It is deliberately not part of LotrTactics.slnx. BuildRuleTests builds it and checks the errors.
+  -->
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <RootNamespace>BannedCallProbe</RootNamespace>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,24 @@
+T:System.Random;Not reproducible across runtimes. Use LotrTactics.Core.Randomness.KeyedRandom (Philox4x64-10 keyed draws).
+T:System.Security.Cryptography.RandomNumberGenerator;Not reproducible. Use LotrTactics.Core.Randomness.KeyedRandom.
+M:System.Guid.NewGuid;Random identifiers are banned. Derive identifiers from scenario data.
+P:System.DateTime.Now;Wall-clock time is banned. Use the run's tick and calendar date.
+P:System.DateTime.UtcNow;Wall-clock time is banned. Use the run's tick and calendar date.
+P:System.DateTime.Today;Wall-clock time is banned. Use the run's tick and calendar date.
+P:System.DateTimeOffset.Now;Wall-clock time is banned. Use the run's tick and calendar date.
+P:System.DateTimeOffset.UtcNow;Wall-clock time is banned. Use the run's tick and calendar date.
+P:System.TimeProvider.System;Wall-clock time is banned. Use the run's tick and calendar date.
+P:System.Environment.TickCount;Wall-clock time is banned. Use the run's tick and calendar date.
+P:System.Environment.TickCount64;Wall-clock time is banned. Use the run's tick and calendar date.
+P:System.Environment.ProcessorCount;Work partitioning must not depend on the machine.
+T:System.Diagnostics.Stopwatch;Timing must never reach the state of a run.
+T:System.HashCode;Hash seeds are randomised per process. Use SHA-256 for anything persisted or ordered.
+M:System.String.GetHashCode;Randomised per process. Use ordinal comparison or SHA-256.
+M:System.String.GetHashCode(System.StringComparison);Randomised per process. Use ordinal comparison or SHA-256.
+M:System.String.GetHashCode(System.ReadOnlySpan{System.Char});Randomised per process. Use ordinal comparison or SHA-256.
+M:System.String.GetHashCode(System.ReadOnlySpan{System.Char},System.StringComparison);Randomised per process. Use ordinal comparison or SHA-256.
+M:System.StringComparer.GetHashCode(System.String);Randomised per process. Use ordinal comparison or SHA-256.
+M:System.StringComparer.GetHashCode(System.Object);Randomised per process. Use ordinal comparison or SHA-256.
+M:System.Object.GetHashCode;The default hash code is an object's identity, which differs between runs. Use records or SHA-256.
+M:System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(System.Object);An object's identity differs between runs. Use records or SHA-256.
+T:System.Threading.Tasks.Parallel;Unordered reductions are non-deterministic. Combine results in a fixed order.
+T:System.Linq.ParallelEnumerable;Unordered reductions are non-deterministic. Combine results in a fixed order.
