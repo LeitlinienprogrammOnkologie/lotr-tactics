@@ -2,6 +2,7 @@ using LotrTactics.Core.Anchors;
 using LotrTactics.Core.Calendars;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Chronicles;
+using LotrTactics.Core.Decisions;
 using LotrTactics.Core.Knowledge;
 using LotrTactics.Core.Maps;
 using LotrTactics.Core.Placements;
@@ -116,11 +117,15 @@ public sealed class Run
     }
 
     /// <summary>
-    /// Simulates the current tick: moving every company in the order the scenario lists them, then letting companies
-    /// detect each other where they stand at the end of the day, then rolling the anchors that are due, then checking
-    /// the end conditions. If one holds, the run ends on this tick with that condition's closing entry. Otherwise the
-    /// run moves on to the next day.
+    /// Simulates the current tick: moving every company in the order the scenario lists them, each deciding on what its
+    /// factions believed at the start of the day, then letting companies detect each other where they stand at the end
+    /// of the day, then rolling the anchors that are due, then checking the end conditions. If one holds, the run ends
+    /// on this tick with that condition's closing entry. Otherwise the run moves on to the next day.
     /// </summary>
+    /// <remarks>
+    /// Every sighting renews its faction's beliefs, but the chronicle only has an entry for one that is news to the
+    /// faction (<see cref="FactionBeliefs.IsNews"/>), and only for the first company to make it that day.
+    /// </remarks>
     /// <exception cref="InvalidOperationException">The run is over.</exception>
     public void Step()
     {
@@ -130,12 +135,14 @@ public sealed class Run
         }
 
         var movements = new List<Movement>();
+        var context = new DecisionContext(Scenario, Tick, _random, [.. _beliefs]);
         for (int i = 0; i < _companies.Count; i++)
         {
-            _companies[i] = Travel.OneTick(_companies[i], Scenario, movements);
+            _companies[i] = Travel.OneTick(_companies[i], context, movements);
         }
 
         var sightings = Detection.OneTick(_companies, Scenario, _random, Tick, Date);
+        var news = sightings.Where(s => BeliefsOf(s.Faction).IsNews(s)).DistinctBy(s => (s.Faction, s.Company)).ToList();
         foreach (var sighting in sightings)
         {
             int i = _beliefs.FindIndex(b => string.Equals(b.Faction, sighting.Faction, StringComparison.Ordinal));
@@ -147,7 +154,7 @@ public sealed class Run
             Write(movement, KnowersOf(movement.Company.Id, sightings));
         }
 
-        foreach (var detection in sightings.GroupBy(s => (s.Searcher, s.Company)))
+        foreach (var detection in news.GroupBy(s => (s.Searcher, s.Company)))
         {
             Write(detection.First(), Ordered(detection.Select(s => s.Faction)));
         }

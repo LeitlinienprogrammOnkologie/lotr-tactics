@@ -24,7 +24,11 @@ namespace LotrTactics.Core.Scenarios;
 ///     "sightingOnRoute": "{date}: {searcher} ... {company} ... {from} ... {to}." // required when there are factions
 ///   },
 ///   "characters": [ {
-///     "id": "...", "name": "...", "goals": [ { "kind": "reachPlace", "place": "...", "weight": 1 } ],
+///     "id": "...", "name": "...",
+///     "goals": [                                        // optional
+///       { "kind": "reachPlace", "place": "...", "weight": 1 },
+///       { "kind": "hunt", "character": "...", "staleAfter": 2, "searchWidening": 1, "weight": 1 }  // see HuntGoal
+///     ],
 ///     "ratings": { "prowess": 1-10, "stealth": ..., "perception": ..., "leadership": ..., "persuasion": ... }  // optional, each defaults to 5
 ///   } ],
 ///   "companies": [ { "id": "...", "name": "...", "members": [ "character-id", ... ], "at": "place-id" } ],
@@ -125,6 +129,7 @@ public static partial class ScenarioFile
 
     private static List<Character> Characters(IReadOnlyList<CharacterData> data, Map map)
     {
+        var ids = data.Select(c => c.Id).ToList();
         var characters = new List<Character>();
         for (int i = 0; i < data.Count; i++)
         {
@@ -135,7 +140,7 @@ public static partial class ScenarioFile
                 throw new FormatException($"{where}.id must be present and unique, but is '{character.Id}'.");
             }
 
-            var goals = (character.Goals ?? []).Select((goal, g) => ToGoal(goal, $"{where}.goals[{g}]", map)).ToList();
+            var goals = (character.Goals ?? []).Select((goal, g) => ToGoal(goal, $"{where}.goals[{g}]", character.Id, ids, map)).ToList();
             characters.Add(new Character(character.Id, character.Name, goals, ToRatings(character.Ratings, $"{where}.ratings")));
         }
 
@@ -162,7 +167,9 @@ public static partial class ScenarioFile
             };
     }
 
-    private static Goal ToGoal(GoalData data, string where, Map map)
+    /// <param name="owner">The id of the character whose goal this is.</param>
+    /// <param name="characters">The ids of every character in the scenario.</param>
+    private static Goal ToGoal(GoalData data, string where, string owner, List<string> characters, Map map)
     {
         if (!(data.Weight > 0))
         {
@@ -172,8 +179,34 @@ public static partial class ScenarioFile
         return data switch
         {
             ReachPlaceGoalData reach => new ReachPlaceGoal(PlaceOn(map, reach.Place, $"{where}.place"), reach.Weight),
+            HuntGoalData hunt => ToHuntGoal(hunt, where, owner, characters),
             _ => throw new FormatException($"{where} has a kind this version cannot read."),
         };
+    }
+
+    private static HuntGoal ToHuntGoal(HuntGoalData hunt, string where, string owner, List<string> characters)
+    {
+        if (!characters.Contains(hunt.Character, StringComparer.Ordinal))
+        {
+            throw new FormatException($"{where}.character names '{hunt.Character}', who is not one of the scenario's characters.");
+        }
+
+        if (string.Equals(hunt.Character, owner, StringComparison.Ordinal))
+        {
+            throw new FormatException($"{where}.character names '{owner}', who cannot hunt themselves.");
+        }
+
+        if (hunt.StaleAfter < 0)
+        {
+            throw new FormatException($"{where}.staleAfter must be 0 or more, but is {hunt.StaleAfter}.");
+        }
+
+        if (!(hunt.SearchWidening > 0))
+        {
+            throw new FormatException($"{where}.searchWidening must be more than 0, but is {hunt.SearchWidening}.");
+        }
+
+        return new HuntGoal(hunt.Character, hunt.StaleAfter, hunt.SearchWidening, hunt.Weight);
     }
 
     private static List<Company> Companies(IReadOnlyList<CompanyData> data, List<Character> characters, Map map)
@@ -308,9 +341,12 @@ public static partial class ScenarioFile
 
     [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
     [JsonDerivedType(typeof(ReachPlaceGoalData), "reachPlace")]
+    [JsonDerivedType(typeof(HuntGoalData), "hunt")]
     private abstract record GoalData(double Weight);
 
     private sealed record ReachPlaceGoalData(string Place, double Weight) : GoalData(Weight);
+
+    private sealed record HuntGoalData(string Character, int StaleAfter, double SearchWidening, double Weight) : GoalData(Weight);
 
     private sealed record CompanyData(string Id, string Name, IReadOnlyList<string> Members, string At);
 

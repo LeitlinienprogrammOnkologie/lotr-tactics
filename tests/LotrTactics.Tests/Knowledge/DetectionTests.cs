@@ -113,6 +113,58 @@ public class DetectionTests
     }
 
     [Fact]
+    public void ASightingIsWrittenInTheChronicleOnlyWhenItSeesTheCompanySomewhereNew()
+    {
+        // The watch walks beside the walkers to Brookend, and they all stay there. The watch renews its sighting every day.
+        var run = Run.Start(
+            WatchScenario.Load(WatchScenario.Json(
+                walkersGo: "brookend", watchAt: "ashford", watchGoes: "brookend", walkerStealth: 1, friendStealth: 1, watcherPerception: 10)),
+            seed: 1);
+
+        Step(run, times: 10);
+
+        Assert.Equal(9, run.BeliefsOf(WatchScenario.Watchers).WhereIsCompany("walkers")?.Tick);
+        Assert.Equal(
+            [
+                "23 September 3018: The watch spot The walkers between Ashford and Brookend.",
+                "24 September 3018: The watch spot The walkers at Brookend.",
+            ],
+            run.Chronicle.Entries.Select(e => e.Text).Where(t => t.Contains("The watch spot", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void ASightingAfterADayWithoutOneIsWrittenAgain()
+    {
+        // The walkers join the watch at Brookend on the second day. With even ratings, the watch sees them on about
+        // half the days after that.
+        var scenario = WatchScenario.Load(WatchScenario.Json(walkersGo: "brookend"));
+        int quietened = 0, rewritten = 0;
+
+        for (ulong seed = 1; seed <= 5; seed++)
+        {
+            var run = Run.Start(scenario, seed);
+            var seenOn = new List<int>();
+            for (int tick = 0; tick < 20; tick++)
+            {
+                run.Step();
+                if (run.BeliefsOf(WatchScenario.Watchers).WhereIsCompany("walkers")?.Tick == tick)
+                {
+                    seenOn.Add(tick);
+                }
+            }
+
+            var news = seenOn.Where(tick => !seenOn.Contains(tick - 1)).ToList();
+            Assert.Equal(
+                news,
+                run.Chronicle.Entries.Where(e => e.Text.Contains("The watch spot The walkers at Brookend.", StringComparison.Ordinal)).Select(e => e.Tick));
+            quietened += seenOn.Count - news.Count;
+            rewritten += news.Count - 1;
+        }
+
+        Assert.True(quietened > 0 && rewritten > 0, $"{quietened} sightings were quietened and {rewritten} written again.");
+    }
+
+    [Fact]
     public void TheSameSeedAlwaysGivesTheSameSightings()
     {
         var scenario = WatchScenario.Load(WatchScenario.Json(walkersGo: "coldwell", watchGoes: "ashford"));
