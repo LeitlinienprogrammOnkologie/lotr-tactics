@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The one-off map import (design §5): turns the fetched ME-GIS layers into a map of places and routes, as an
+    import recipe in data/maps/*.import.json describes. Only the tool and the core know about it; the core never
+    references the tool.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>LotrTactics.MapImport</RootNamespace>
+    <AssemblyName>map-import</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\LotrTactics.Core\LotrTactics.Core.csproj" />
+  </ItemGroup>
+</Project>

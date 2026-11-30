@@ -1,7 +1,7 @@
 {
   "name": "The road to Rivendell",
   "calendar": "../calendars/shire-reckoning.json",
-  "map": "../maps/hobbiton-to-bree.json",
+  "map": "../maps/road-to-rivendell.json",
   "start": "23 September 3018",
   "templates": {
     "start": "{date}: The chronicle opens in the Shire. The Ring must leave Bag End before the Enemy's riders come looking for it.",
