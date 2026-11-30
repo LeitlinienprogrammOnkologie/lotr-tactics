@@ -11,7 +11,8 @@ public sealed partial class Run
 
     /// <summary>
     /// Writes an anchor firing, then what came of its effects in order: changes of state, each followed by the items taken
-    /// from that character, and effects skipped. All are known to those who know the anchor fired.
+    /// from that character, items changing hands, and effects skipped. All are known to those who know the anchor fired,
+    /// who believe an item's new holder has it. An item destroyed has no entry but the anchor's own.
     /// </summary>
     private void Write(AnchorFiring firing)
     {
@@ -28,6 +29,9 @@ public sealed partial class Run
                         Write(transfer, knownTo);
                     }
 
+                    break;
+                case ItemPassed passed:
+                    Write(passed.Transfer, knownTo);
                     break;
                 case Skipped skipped:
                     Write(

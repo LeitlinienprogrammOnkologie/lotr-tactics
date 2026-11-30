@@ -47,3 +47,20 @@ public sealed record LeaveCompany(string Character) : AnchorEffect;
 /// </param>
 /// <param name="ForGood">Whether the change can never be undone: only giving up (by leaving) or being killed can be.</param>
 public sealed record ChangeState(string Character, CharacterState To, string? ByCompanyOf = null, bool ForGood = false) : AnchorEffect;
+
+/// <summary>
+/// <paramref name="Item"/> passes to <paramref name="To"/>: handed over by its holder, who refuses if they have claimed it
+/// (design §5), or taken from them <paramref name="ByForce"/>, which a claim does not stop. Skipped if the holder refuses,
+/// the item has been destroyed, <paramref name="From"/> is given and no longer holds it, or <paramref name="To"/> is
+/// killed or holds it already.
+/// </summary>
+/// <param name="From">The id of the character who must hold the item for it to pass, or null if anyone may.</param>
+public sealed record TransferItem(string Item, string To, string? From = null, bool ByForce = false) : AnchorEffect;
+
+/// <summary>
+/// <paramref name="Item"/> is destroyed: from then on no one holds it and its effects stop. Its holder refuses if they
+/// have claimed it (design §5), unless it is destroyed <paramref name="ByForce"/>. Skipped if the holder refuses, the item
+/// has been destroyed already, or <paramref name="Holder"/> is given and no longer holds it.
+/// </summary>
+/// <param name="Holder">The id of the character who must hold the item for it to be destroyed, or null if anyone may.</param>
+public sealed record DestroyItem(string Item, string? Holder = null, bool ByForce = false) : AnchorEffect;

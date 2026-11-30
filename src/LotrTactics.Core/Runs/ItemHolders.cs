@@ -8,8 +8,9 @@ namespace LotrTactics.Core.Runs;
 /// <summary>
 /// Who holds each item in a run (design §5), and the two ways any item changes hands: <see cref="HandOver"/>, which a
 /// holder who has claimed the item refuses, and <see cref="Take"/>, by force, which a claim does not stop. Every item
-/// starts with the holder the scenario gives it. Whatever passes an item on (captors taking it, later an anchor or the
-/// lure of an item) goes through one of them, so claims and the record of transfers are kept in one place.
+/// starts with the holder the scenario gives it. Whatever passes an item on (captors taking it, an anchor, later the
+/// lure of an item) goes through one of them, so claims and the record of transfers are kept in one place. An anchor can
+/// also destroy an item (<see cref="Destroy"/>), after which no one holds it.
 /// </summary>
 internal sealed class ItemHolders
 {
@@ -18,6 +19,7 @@ internal sealed class ItemHolders
     private readonly List<ItemTransfer> _transfers = [];
     private readonly List<ItemClaim> _claims = [];
     private readonly HashSet<string> _claimed = new(StringComparer.Ordinal);
+    private readonly List<ItemDestruction> _destructions = [];
 
     public ItemHolders(Scenario scenario)
     {
@@ -51,33 +53,65 @@ internal sealed class ItemHolders
         return claim;
     }
 
-    /// <summary>The id of the character who holds <paramref name="item"/> now.</summary>
+    /// <summary>Every item destroyed so far, in the order it happened.</summary>
+    public IReadOnlyList<ItemDestruction> Destructions => _destructions;
+
+    /// <summary>
+    /// The id of the character who holds <paramref name="item"/> now, or who held it last if it has been destroyed
+    /// (<see cref="IsDestroyed"/>).
+    /// </summary>
     /// <exception cref="KeyNotFoundException">The scenario has no item with this id.</exception>
     public string HolderOf(string item) =>
         _holders.TryGetValue(item, out string? holder) ? holder : throw new KeyNotFoundException($"The scenario has no item '{item}'.");
 
-    /// <summary>The ids of the items <paramref name="character"/> holds now, in the scenario's order.</summary>
+    /// <summary>Whether <paramref name="item"/> has been destroyed: no one holds it, and it never changes hands again.</summary>
+    public bool IsDestroyed(string item) => _destructions.Exists(d => string.Equals(d.Item, item, StringComparison.Ordinal));
+
+    /// <summary>The ids of the items <paramref name="character"/> holds now, in the scenario's order. Destroyed items are held by no one.</summary>
     public List<string> HeldBy(string character) =>
-        _scenario.Items.Select(i => i.Id).Where(i => string.Equals(_holders[i], character, StringComparison.Ordinal)).ToList();
+        _scenario.Items.Select(i => i.Id)
+            .Where(i => string.Equals(_holders[i], character, StringComparison.Ordinal) && !IsDestroyed(i))
+            .ToList();
+
+    /// <summary>
+    /// <paramref name="item"/> is destroyed on <paramref name="tick"/> (design §4). Like a hand-over, the holder refuses if
+    /// they have claimed it, unless it is done <paramref name="byForce"/>.
+    /// </summary>
+    /// <returns>The destruction, or null if the item has been destroyed already or the holder refuses.</returns>
+    public ItemDestruction? Destroy(string item, int tick, bool byForce)
+    {
+        if (IsDestroyed(item) || (IsClaimed(item) && !byForce))
+        {
+            return null;
+        }
+
+        var destruction = new ItemDestruction(tick, item, HolderOf(item));
+        _destructions.Add(destruction);
+        _claimed.Remove(item);
+        return destruction;
+    }
 
     /// <summary>
     /// The holder of <paramref name="item"/> hands it to <paramref name="to"/> on <paramref name="tick"/> of their own
     /// accord, unless they have claimed it: then they refuse, and keep it.
     /// </summary>
-    /// <returns>The transfer, or null if the holder refuses (<see cref="IsClaimed"/>) or <paramref name="to"/> holds it already.</returns>
+    /// <returns>
+    /// The transfer, or null if the holder refuses (<see cref="IsClaimed"/>), <paramref name="to"/> holds it already or it
+    /// has been destroyed.
+    /// </returns>
     public ItemTransfer? HandOver(string item, string to, int tick) => IsClaimed(item) ? null : Transfer(item, to, tick);
 
     /// <summary>
     /// <paramref name="by"/> takes <paramref name="item"/> from its holder by force on <paramref name="tick"/>. A claim
     /// does not stop it, and lapses: the new holder has not claimed the item.
     /// </summary>
-    /// <returns>The transfer, or null if <paramref name="by"/> holds it already.</returns>
+    /// <returns>The transfer, or null if <paramref name="by"/> holds it already or it has been destroyed.</returns>
     public ItemTransfer? Take(string item, string by, int tick) => Transfer(item, by, tick);
 
     private ItemTransfer? Transfer(string item, string to, int tick)
     {
         string from = HolderOf(item);
-        if (string.Equals(from, to, StringComparison.Ordinal))
+        if (string.Equals(from, to, StringComparison.Ordinal) || IsDestroyed(item))
         {
             return null;
         }

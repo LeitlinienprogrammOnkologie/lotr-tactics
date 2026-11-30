@@ -1,6 +1,7 @@
 using LotrTactics.Core.Anchors;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Chronicles;
+using LotrTactics.Core.Items;
 
 namespace LotrTactics.Core.Scenarios;
 
@@ -12,6 +13,12 @@ namespace LotrTactics.Core.Scenarios;
 ///   "state": "active" | "corrupted" | "subdued" | "gaveUp" | "killed",
 ///   "byCompanyOf": "character-id",   // only and always for "subdued" and "killed": whose company holds or kills them
 ///   "forGood": true }                // optional, only for "gaveUp" and "killed": the change can never be undone
+/// { "kind": "transferItem", "item": "item-id", "to": "character-id",
+///   "from": "character-id",          // optional: only if this character still holds it
+///   "byForce": true }                // optional: taken, even if the holder has claimed it; otherwise handed over
+/// { "kind": "destroyItem", "item": "item-id",
+///   "holder": "character-id",        // optional: only if this character still holds it
+///   "byForce": true }                // optional: destroyed even if the holder has claimed it
 /// </code>
 /// An effect that can no longer apply when its anchor fires, such as one on a character who has been killed, is
 /// skipped, and the chronicle notes it. The templates the effects need:
@@ -61,6 +68,29 @@ public static partial class ScenarioFile
         return new ChangeState(character, to, by, data.ForGood);
     }
 
+    private static TransferItem TransferItemOf(TransferItemData data, string where, List<Character> characters, List<Item> items)
+    {
+        string to = CharacterIn(characters, data.To, $"{where}.to");
+        string? from = data.From is { } f ? CharacterIn(characters, f, $"{where}.from") : null;
+        if (string.Equals(from, to, StringComparison.Ordinal))
+        {
+            throw new FormatException($"{where}.from names '{from}', who is also the character the item goes to.");
+        }
+
+        return new TransferItem(ItemIn(items, data.Item, $"{where}.item"), to, from, data.ByForce);
+    }
+
+    private static DestroyItem DestroyItemOf(DestroyItemData data, string where, List<Character> characters, List<Item> items) =>
+        new(
+            ItemIn(items, data.Item, $"{where}.item"),
+            data.Holder is { } holder ? CharacterIn(characters, holder, $"{where}.holder") : null,
+            data.ByForce);
+
+    private static string ItemIn(List<Item> items, string item, string where) =>
+        items.Exists(i => string.Equals(i.Id, item, StringComparison.Ordinal))
+            ? item
+            : throw new FormatException($"{where} names '{item}', which is not one of the scenario's items.");
+
     /// <summary>Reads the templates the scenario's anchor effects need, and checks those they share with other events.</summary>
     private static ScenarioTemplates WithAnchorTemplates(ScenarioTemplates templates, TemplatesData data, List<Anchor> anchors)
     {
@@ -99,4 +129,8 @@ public static partial class ScenarioFile
     }
 
     private sealed record ChangeStateData(string Character, string State, string? ByCompanyOf = null, bool ForGood = false) : EffectData;
+
+    private sealed record TransferItemData(string Item, string To, string? From = null, bool ByForce = false) : EffectData;
+
+    private sealed record DestroyItemData(string Item, string? Holder = null, bool ByForce = false) : EffectData;
 }

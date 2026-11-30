@@ -243,6 +243,8 @@ public sealed partial class Run
                 JoinCompany join => [join.Character, join.CompanyOf],
                 LeaveCompany leave => [leave.Character],
                 ChangeState change => change.ByCompanyOf is { } by ? [change.Character, by] : [change.Character],
+                TransferItem transfer => transfer.From is { } from ? [transfer.To, from] : [transfer.To],
+                DestroyItem destroy => destroy.Holder is { } holder ? [holder] : [],
                 _ => throw new NotSupportedException($"A {effect.GetType().Name} has no rule yet for which factions know about it."),
             };
     }

@@ -137,6 +137,8 @@ public static partial class ScenarioFile
                     : CharacterIn(characters, join.CompanyOf, $"{where}.companyOf")),
             LeaveCompanyData leave => new LeaveCompany(CharacterIn(characters, leave.Character, $"{where}.character")),
             ChangeStateData change => ChangeStateOf(change, where, characters),
+            TransferItemData transfer => TransferItemOf(transfer, where, characters, items),
+            DestroyItemData destroy => DestroyItemOf(destroy, where, characters, items),
             _ => throw new FormatException($"{where} has a kind this version cannot read."),
         };
 
@@ -168,6 +170,8 @@ public static partial class ScenarioFile
     [JsonDerivedType(typeof(JoinCompanyData), "joinCompany")]
     [JsonDerivedType(typeof(LeaveCompanyData), "leaveCompany")]
     [JsonDerivedType(typeof(ChangeStateData), "changeState")]
+    [JsonDerivedType(typeof(TransferItemData), "transferItem")]
+    [JsonDerivedType(typeof(DestroyItemData), "destroyItem")]
     private abstract record EffectData;
 
     private sealed record MoveCharacterData(string Character, string Place) : EffectData;

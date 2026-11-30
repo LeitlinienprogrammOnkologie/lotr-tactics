@@ -20,6 +20,9 @@ internal abstract record EffectOutcome;
 /// </summary>
 internal sealed record StateChanged(StateChange Change, string? ByName, IReadOnlyList<ItemTransfer> Taken) : EffectOutcome;
 
+/// <summary>An item changed hands.</summary>
+internal sealed record ItemPassed(ItemTransfer Transfer) : EffectOutcome;
+
 /// <summary>An effect was skipped (<see cref="SkippedEffect"/>); <paramref name="SubjectName"/> names what it could not apply to.</summary>
 internal sealed record Skipped(SkippedEffect Effect, string SubjectName) : EffectOutcome;
 
@@ -136,6 +139,17 @@ internal sealed class AnchorEngine
             case ChangeState change:
                 Apply(change, firing);
                 break;
+            case TransferItem transfer:
+                Apply(transfer, firing);
+                break;
+            case DestroyItem destroy:
+                if (IsHeldAsNamed(destroy.Item, destroy.Holder) && _items.Destroy(destroy.Item, firing.Tick, destroy.ByForce) is not null)
+                {
+                    break;
+                }
+
+                SkipForItem(destroy, destroy.Item, firing);
+                break;
             default:
                 throw new NotSupportedException($"A {effect.GetType().Name} cannot be applied yet.");
         }
@@ -175,8 +189,35 @@ internal sealed class AnchorEngine
         firing.Outcomes.Add(new StateChanged(changed, by?.Name, taken));
     }
 
+    /// <summary>
+    /// Passes an item on: handed over by its holder, who refuses if they have claimed it, or taken by force (the run's two
+    /// ways, <see cref="ItemHolders.HandOver"/> and <see cref="ItemHolders.Take"/>). Skipped if it does not pass, or if
+    /// it is not held by the character the effect names or would go to a character who is killed.
+    /// </summary>
+    private void Apply(TransferItem transfer, Firing firing)
+    {
+        bool canPass = IsHeldAsNamed(transfer.Item, transfer.From) && _states.Of(transfer.To) != CharacterState.Killed;
+        var passed = !canPass ? null
+            : transfer.ByForce ? _items.Take(transfer.Item, transfer.To, firing.Tick)
+            : _items.HandOver(transfer.Item, transfer.To, firing.Tick);
+        if (passed is null)
+        {
+            SkipForItem(transfer, transfer.Item, firing);
+            return;
+        }
+
+        firing.Outcomes.Add(new ItemPassed(passed));
+    }
+
+    /// <summary>Whether <paramref name="item"/> still exists and, if <paramref name="holder"/> is given, they hold it.</summary>
+    private bool IsHeldAsNamed(string item, string? holder) =>
+        !_items.IsDestroyed(item) && (holder is null || string.Equals(_items.HolderOf(item), holder, StringComparison.Ordinal));
+
     private void SkipForCharacter(AnchorEffect effect, string character, Firing firing) =>
         Skip(effect, character, _scenario.Character(character).Name, firing);
+
+    private void SkipForItem(AnchorEffect effect, string item, Firing firing) =>
+        Skip(effect, item, _scenario.Item(item).Name, firing);
 
     private void Skip(AnchorEffect effect, string subject, string subjectName, Firing firing)
     {
