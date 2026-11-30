@@ -28,6 +28,11 @@ internal static class Travel
     /// <returns>The company where it stands at the end of the tick.</returns>
     public static Company OneTick(Company company, DecisionContext context, List<Movement> movements)
     {
+        if (!company.Members.Any(context.Acts))
+        {
+            return company; // with no one to act, a company stops where it is, even part way along a route
+        }
+
         var scenario = context.Scenario;
         decimal left = DaysPerTick;
         while (left > 0)

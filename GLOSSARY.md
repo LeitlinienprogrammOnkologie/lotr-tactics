@@ -186,6 +186,10 @@ _Avoid_: Objective, mission, order, quest
 An opposed test of one rating against another, settled by chance.
 _Avoid_: Roll, check, test
 
+**Encounter**:
+A company falling upon a company of the other side that it has spotted, settled by prowess contests: each character at risk escapes, is subdued or is killed.
+_Avoid_: Skirmish, combat, ambush, fight
+
 **Army**:
 A body of nameless troops with strength and morale. Armies never count towards the ending.
 _Avoid_: Unit, host, troops, force

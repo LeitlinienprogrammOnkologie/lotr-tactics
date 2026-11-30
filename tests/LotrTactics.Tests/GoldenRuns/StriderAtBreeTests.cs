@@ -1,4 +1,5 @@
 using LotrTactics.Core.Anchors;
+using LotrTactics.Core.Characters;
 using LotrTactics.Core.Decisions;
 using LotrTactics.Core.Maps;
 using LotrTactics.Core.Runs;
@@ -32,7 +33,7 @@ public class StriderAtBreeTests
     }
 
     [Fact]
-    public void InEveryRunTheAnchorRollsOnTheDayTheHobbitsReachBreeAndStriderJoinsThemOnlyWhereItFires()
+    public void TheAnchorRollsOnTheDayFrodoReachesBreeWhileStriderIsThereAndStriderJoinsHimOnlyWhereItFires()
     {
         var anchor = Assert.Single(Scenario.Anchors, a => a.Id == AnchorId);
         string joining = anchor.Template.Text.Replace("{date}: ", "", StringComparison.Ordinal);
@@ -41,18 +42,27 @@ public class StriderAtBreeTests
 
         foreach (var run in runs)
         {
-            var roll = Assert.Single(run.AnchorRolls, r => r.Anchor == AnchorId);
-            Assert.Equal("27 September 3018", Scenario.Calendar.Format(run.Date));
-            Assert.Equal(run.Tick, roll.Tick);
+            var strider = run.Companies.SingleOrDefault(c => c.Members.Contains("strider"));
+            bool striderWaits = run.StateOf("strider") == CharacterState.Active && strider?.Position == new AtPlace("bree");
+            if (run.AnchorRolls.SingleOrDefault(r => r.Anchor == AnchorId) is not { } roll)
+            {
+                // Frodo never came to Bree, killed or taken on the way, or Strider was no longer there to meet him.
+                Assert.True(run.EndedBy != "frodo-reaches-bree" || !striderWaits);
+                Assert.DoesNotContain(run.Chronicle.Entries, e => e.Text.EndsWith(joining, StringComparison.Ordinal));
+                continue;
+            }
 
+            Assert.Equal(("frodo-reaches-bree", run.Tick), (run.EndedBy, roll.Tick));
             var hobbits = Assert.Single(run.Companies, c => c.Members.Contains("frodo"));
             Assert.Equal(roll.Fired, hobbits.Members.Contains("strider"));
             Assert.Equal(roll.Fired ? 1 : 0, run.Chronicle.Entries.Count(e => e.Text.EndsWith(joining, StringComparison.Ordinal)));
         }
 
-        double rate = runs.Count(r => r.AnchorRolls.Single().Fired) / (double)runs.Count;
+        var rolled = runs.Where(r => r.AnchorRolls.Count > 0).ToList();
+        Assert.True(rolled.Count > runs.Count / 2, $"The anchor rolled in only {rolled.Count} of {runs.Count} runs.");
+        double rate = rolled.Count(r => r.AnchorRolls.Single().Fired) / (double)rolled.Count;
         Assert.InRange(rate, anchor.Probability - 0.05, anchor.Probability + 0.05);
-        Assert.Contains(runs, r => !r.AnchorRolls.Single().Fired);
+        Assert.Contains(rolled, r => !r.AnchorRolls.Single().Fired);
     }
 
     [Fact]
@@ -63,14 +73,15 @@ public class StriderAtBreeTests
             Characters = [.. Scenario.Characters.Select(c => c.Id == "frodo" ? c with { Goals = [new ReachPlaceGoal("crickhollow", 1)] } : c)],
         };
 
-        foreach (ulong seed in Enumerable.Range(1, 50).Select(s => (ulong)s))
-        {
-            var run = Run.Complete(stayInBuckland, seed);
+        var runs = Enumerable.Range(1, 50).Select(seed => Run.Complete(stayInBuckland, (ulong)seed)).ToList();
 
-            Assert.Equal("out-of-time", run.EndedBy);
+        // Taken by the Black Riders, Frodo may yet get away from them at Bree. Otherwise he never comes there.
+        var neverAtBree = runs.Where(r => r.EndedBy == "out-of-time").ToList();
+        Assert.True(neverAtBree.Count > 40, $"Frodo came to Bree in {runs.Count - neverAtBree.Count} of {runs.Count} runs.");
+        foreach (var run in neverAtBree)
+        {
             Assert.Empty(run.AnchorRolls);
-            var strider = Assert.Single(run.Companies, c => c.Members.Contains("strider"));
-            Assert.Equal((1, new AtPlace("bree")), (strider.Members.Count, strider.Position));
+            Assert.DoesNotContain(run.Companies, c => c.Members.Contains("frodo") && c.Members.Contains("strider") && run.StateOf("strider") == CharacterState.Active);
         }
     }
 }

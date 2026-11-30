@@ -12,6 +12,12 @@ namespace LotrTactics.Core.Decisions;
 /// <param name="Beliefs">What each faction believes at the start of the tick, in the scenario's faction order.</param>
 internal sealed record DecisionContext(Scenario Scenario, int Tick, KeyedRandom Random, IReadOnlyList<FactionBeliefs> Beliefs)
 {
+    /// <summary>
+    /// Whether a character acts (<see cref="Characters.StateRules.Acts"/>), as at the start of the tick. Only their goals
+    /// count, and a company none of whose members act stays where it is. Everyone acts unless the run says otherwise.
+    /// </summary>
+    public Func<string, bool> Acts { get; init; } = _ => true;
+
     /// <summary>What <paramref name="character"/>'s faction believes, or null if they are factionless and believe nothing.</summary>
     public FactionBeliefs? BeliefsOf(string character) =>
         Scenario.FactionOf(character) is { } faction

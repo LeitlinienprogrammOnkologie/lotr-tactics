@@ -2,12 +2,21 @@
 23 September 3018: Frodo and his companions set out from Hobbiton, making for Frogmorton.
 23 September 3018: The Black Riders set out from Hobbiton, making for Frogmorton.
 23 September 3018: The Black Riders catch sight of Frodo and his companions on the way from Hobbiton to Frogmorton.
+23 September 3018: The Black Riders fall upon Frodo and his companions on the way from Hobbiton to Frogmorton.
+23 September 3018: Merry is slain by The Black Riders.
+23 September 3018: Pippin is overpowered and taken captive by The Black Riders.
 24 September 3018: Frodo and his companions come to Frogmorton.
 24 September 3018: Frodo and his companions set out from Frogmorton, making for Brandywine Bridge.
 24 September 3018: The Black Riders come to Frogmorton.
 25 September 3018: Frodo and his companions come to Brandywine Bridge.
 25 September 3018: Frodo and his companions set out from Brandywine Bridge, making for Bree.
+25 September 3018: Pippin slips away from The Black Riders.
+26 September 3018: The Black Riders catch sight of Pippin at Frogmorton.
+26 September 3018: The Black Riders fall upon Pippin at Frogmorton.
 27 September 3018: Frodo and his companions come to Bree.
+27 September 3018: Pippin catch sight of The Black Riders at Frogmorton.
+27 September 3018: The Black Riders fall upon Pippin at Frogmorton.
+27 September 3018: Pippin is overpowered and taken captive by The Black Riders.
 27 September 3018: Frodo has come as far as Bree, and this stretch of the chronicle closes.
 
 Fate points: budget 12, spent 1, refunded 1.5, locked 0, unused 11.

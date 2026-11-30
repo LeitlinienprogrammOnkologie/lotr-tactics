@@ -22,6 +22,7 @@ namespace LotrTactics.Core.Scenarios;
 ///     "arrival": "{date}: {company} ... {place}.",            // required when there are companies
 ///     "sightingAtPlace": "{date}: {searcher} ... {company} ... {place}.",        // required when there are factions
 ///     "sightingOnRoute": "{date}: {searcher} ... {company} ... {from} ... {to}." // required when there are factions
+///     // and five templates for encounters and changes of state, required when a character is on a side: see ScenarioFile.Sides.cs
 ///   },
 ///   "characters": [ {
 ///     "id": "...", "name": "...",
@@ -29,10 +30,11 @@ namespace LotrTactics.Core.Scenarios;
 ///       { "kind": "reachPlace", "place": "...", "weight": 1 },
 ///       { "kind": "hunt", "character": "...", "staleAfter": 2, "searchWidening": 1, "weight": 1 }  // see HuntGoal
 ///     ],
-///     "ratings": { "prowess": 1-10, "stealth": ..., "perception": ..., "leadership": ..., "persuasion": ... }  // optional, each defaults to 5
+///     "ratings": { "prowess": 1-10, "stealth": ..., "perception": ..., "leadership": ..., "persuasion": ... },  // optional, each defaults to 5
+///     "disposition": -100 to 100                        // optional, 0 by default; only for a character in no faction
 ///   } ],
 ///   "companies": [ { "id": "...", "name": "...", "members": [ "character-id", ... ], "at": "place-id" } ],
-///   "factions": [ { "id": "...", "name": "...", "members": [ "character-id", ... ] } ],  // optional
+///   "factions": [ { "id": "...", "name": "...", "members": [ "character-id", ... ], "disposition": -100 to 100 } ],  // optional; disposition 0 by default
 ///   "endConditions": [
 ///     { "kind": "date", "id": "...", "date": "30 October 3018", "template": "{date}: ..." },
 ///     { "kind": "reaches", "id": "...", "character": "...", "place": "...", "template": "{date}: {character} ... {place}." }
@@ -58,11 +60,14 @@ public static partial class ScenarioFile
             var characters = Characters(data.Characters ?? [], map);
             var companies = Companies(data.Companies ?? [], characters, map);
             var factions = Factions(data.Factions ?? [], characters);
+            CheckOwnDispositions(data.Characters ?? [], factions);
+            var templates = WithEncounterTemplates(
+                Templates(data.Templates, companies.Count > 0, factions.Count > 0), data.Templates, HasSides(characters, factions));
             return new Scenario(
                 data.Name,
                 calendar,
                 At("start", () => calendar.Parse(data.Start)),
-                Templates(data.Templates, companies.Count > 0, factions.Count > 0),
+                templates,
                 EndConditions(data.EndConditions, calendar, characters, map),
                 map,
                 characters,
@@ -121,7 +126,10 @@ public static partial class ScenarioFile
                 }
             }
 
-            factions.Add(new Faction(faction.Id, faction.Name, faction.Members));
+            factions.Add(new Faction(faction.Id, faction.Name, faction.Members)
+            {
+                Disposition = Disposition(faction.Disposition, $"{where}.disposition"),
+            });
         }
 
         return factions;
@@ -141,7 +149,10 @@ public static partial class ScenarioFile
             }
 
             var goals = (character.Goals ?? []).Select((goal, g) => ToGoal(goal, $"{where}.goals[{g}]", character.Id, ids, map)).ToList();
-            characters.Add(new Character(character.Id, character.Name, goals, ToRatings(character.Ratings, $"{where}.ratings")));
+            characters.Add(new Character(character.Id, character.Name, goals, ToRatings(character.Ratings, $"{where}.ratings"))
+            {
+                Disposition = Disposition(character.Disposition, $"{where}.disposition"),
+            });
         }
 
         return characters;
@@ -331,11 +342,17 @@ public static partial class ScenarioFile
         string? Departure = null,
         string? Arrival = null,
         string? SightingAtPlace = null,
-        string? SightingOnRoute = null);
+        string? SightingOnRoute = null,
+        string? EncounterAtPlace = null,
+        string? EncounterOnRoute = null,
+        string? Subdued = null,
+        string? Killed = null,
+        string? Escape = null);
 
-    private sealed record FactionData(string Id, string Name, IReadOnlyList<string> Members);
+    private sealed record FactionData(string Id, string Name, IReadOnlyList<string> Members, int? Disposition = null);
 
-    private sealed record CharacterData(string Id, string Name, IReadOnlyList<GoalData>? Goals = null, RatingsData? Ratings = null);
+    private sealed record CharacterData(
+        string Id, string Name, IReadOnlyList<GoalData>? Goals = null, RatingsData? Ratings = null, int? Disposition = null);
 
     private sealed record RatingsData(int? Prowess = null, int? Stealth = null, int? Perception = null, int? Leadership = null, int? Persuasion = null);
 

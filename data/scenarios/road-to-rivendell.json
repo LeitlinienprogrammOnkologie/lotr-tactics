@@ -8,11 +8,16 @@
     "departure": "{date}: {company} set out from {from}, making for {to}.",
     "arrival": "{date}: {company} come to {place}.",
     "sightingAtPlace": "{date}: {searcher} catch sight of {company} at {place}.",
-    "sightingOnRoute": "{date}: {searcher} catch sight of {company} on the way from {from} to {to}."
+    "sightingOnRoute": "{date}: {searcher} catch sight of {company} on the way from {from} to {to}.",
+    "encounterAtPlace": "{date}: {searcher} fall upon {company} at {place}.",
+    "encounterOnRoute": "{date}: {searcher} fall upon {company} on the way from {from} to {to}.",
+    "subdued": "{date}: {character} is overpowered and taken captive by {company}.",
+    "killed": "{date}: {character} is slain by {company}.",
+    "escape": "{date}: {character} slips away from {company}."
   },
   "factions": [
-    { "id": "free-peoples", "name": "The Free Peoples", "members": ["frodo", "sam", "merry", "pippin", "strider"] },
-    { "id": "mordor", "name": "Mordor", "members": ["black-rider-1", "black-rider-2"] }
+    { "id": "free-peoples", "name": "The Free Peoples", "disposition": 100, "members": ["frodo", "sam", "merry", "pippin", "strider"] },
+    { "id": "mordor", "name": "Mordor", "disposition": -100, "members": ["black-rider-1", "black-rider-2"] }
   ],
   "characters": [
     { "id": "frodo", "name": "Frodo", "goals": [ { "kind": "reachPlace", "place": "bree", "weight": 1 } ] },
