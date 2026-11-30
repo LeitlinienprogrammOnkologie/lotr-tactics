@@ -122,16 +122,27 @@ public class CaptivityTests
     public void ACompanyWithNoActiveCharactersStopsWhereItIsUntilItsPrisonersGetAwayFreely()
     {
         // All three companies set out from Ashford for Brookend and meet on the way. The riders, well led, take the
-        // walker; then the guard's champion, who hunts the rider, takes the rider. The riders' company, now only the walker, has no one to act:
-        // it stops part way along the road, and that evening, with no captor left, the walker simply gets away and walks on.
-        var scenario = EncounterScenario.Load(EncounterScenario.Json(
+        // walker; then, that evening, an anchor has the guard's champion take the rider (the rider, having been in one
+        // encounter that day, can be in no other). The riders' company, now only the walker, has no one to act: it stops
+        // part way along the road, and the next evening, with no captor left, the walker simply gets away and walks on.
+        string json = EncounterScenario.Json(
             walker: new Stats(Prowess: 1, Stealth: 1, Perception: 1, Leadership: 1),
             walkerGoes: "coldwell",
             rider: new Stats(Prowess: 5, Stealth: 1, Perception: 8, Leadership: 9),
             riderGoes: "brookend",
             champion: new Stats(Prowess: 10, Stealth: 10, Perception: 10, Leadership: 10),
-            guardGoes: "brookend",
-            championHunts: EncounterScenario.TheRider));
+            guardGoes: "brookend");
+        json = json.Replace("\"templates\": {", "\"templates\": {\n    \"effectSkipped\": \"{date}: part of {anchor} comes to nothing for {subject}.\",", StringComparison.Ordinal);
+        var scenario = EncounterScenario.Load(Scenarios.TestScenario.WithAnchors(
+            json,
+            """
+            {
+              "id": "rescue", "name": "the rescue", "probability": 1,
+              "preconditions": [ { "kind": "dateWindow", "from": "23 September 3018", "to": "23 September 3018" } ],
+              "effects": [ { "kind": "changeState", "character": "rider", "state": "subdued", "byCompanyOf": "champion" } ],
+              "template": "{date}: the champion takes the rider."
+            }
+            """));
         var partWay = new OnRoute("ashford-brookend", From: "ashford", To: "brookend", DaysTravelled: 1);
         int checkedRuns = 0;
 

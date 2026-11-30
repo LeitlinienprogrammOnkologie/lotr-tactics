@@ -180,6 +180,36 @@ public class EncounterTests
     }
 
     [Fact]
+    public void ACharacterTakesPartInAtMostOneEncounterADay()
+    {
+        // Everyone is at Ashford and everyone spots everyone (0.989). The riders hunt the walker, and the guard's
+        // champion hunts the rider. The riders fall upon the walkers first; the rider, having taken part in that
+        // encounter, is in no other that day, so the guard falls upon the riders only from the next day.
+        var scenario = EncounterScenario.Load(EncounterScenario.Json(
+            walker: new Stats(Stealth: 1, Perception: 10),
+            rider: new Stats(Stealth: 1, Perception: 10),
+            champion: new Stats(Stealth: 1, Perception: 10),
+            championHunts: EncounterScenario.TheRider));
+        int both = 0;
+
+        for (ulong seed = 1; seed <= 40; seed++)
+        {
+            var run = Run.Start(scenario, seed);
+            run.SimulateTicks(2);
+
+            var firstDay = run.Chronicle.Entries.Where(e => e.Tick == 0 && e.Text.Contains("fall upon", StringComparison.Ordinal)).ToList();
+            Assert.True(firstDay.Count <= 1, $"Seed {seed}: {string.Join(" / ", firstDay.Select(e => e.Text))}");
+            if (firstDay.Any(e => e.Text.StartsWith("23 September 3018: The riders fall upon The walkers", StringComparison.Ordinal))
+                && run.Chronicle.Entries.Any(e => e.Tick == 1 && e.Text.Contains("The guard fall upon The riders", StringComparison.Ordinal)))
+            {
+                both++;
+            }
+        }
+
+        Assert.True(both >= 10, $"The guard fell upon the riders the day after in {both} of 40 runs.");
+    }
+
+    [Fact]
     public void AKilledCharacterLeavesTheirCompanyForGoodWhileTheRestOfItTravelsOn()
     {
         // In an even contest the walker is killed one time in four. The friend, a far better fighter, gets away.

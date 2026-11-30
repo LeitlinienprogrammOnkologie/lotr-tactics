@@ -55,10 +55,11 @@ internal sealed record Encounter(
 /// best perception among the enemy's active characters. Slipping away, they escape; failing, they make the contests above.
 /// </para>
 /// <para>
-/// A company that spotted more than one enemy meets them one after the other, in the order of the sightings, as it
-/// stands after the encounters before. The contests draw from the streams "encounter", "encounter capture" and
-/// "encounter slip" at (the character's id, the tick, the enemy company's id), so no draw depends on the order of
-/// companies in a scenario.
+/// A character takes part in at most one encounter a day: once the characters of two companies who act have met in
+/// one, any other encounter that would involve one of them that day does not happen, so a company that spotted more
+/// than one enemy falls upon the first of them in the order of the sightings. The contests draw from the streams
+/// "encounter", "encounter capture" and "encounter slip" at (the character's id, the tick, the enemy company's id), so
+/// no draw depends on the order of companies in a scenario.
 /// </para>
 /// </remarks>
 internal static class Encounters
@@ -99,10 +100,12 @@ internal static class Encounters
 
         var decisions = context.Decisions;
         var encounters = new List<Encounter>();
+        var engaged = new HashSet<string>(StringComparer.Ordinal);
         foreach (var (first, second) in pairs)
         {
             if (companies.WithId(first) is not { } a || companies.WithId(second) is not { } b || !AreEnemies(a, b, states)
-                || !Detection.Meet(a.Position, b.Position))
+                || !Detection.Meet(a.Position, b.Position)
+                || a.Members.Concat(b.Members).Any(engaged.Contains))
             {
                 continue;
             }
@@ -115,6 +118,7 @@ internal static class Encounters
             }
 
             var (searcher, spotted) = aFallsUponB ? (a, b) : (b, a);
+            engaged.UnionWith(a.Members.Concat(b.Members).Where(states.Acts));
             var atRisk = new List<(string Character, Company Own, Company Enemy)>();
             if (aFallsUponB)
             {
