@@ -23,7 +23,7 @@ internal sealed record WillFailure(StateChange? Change, IReadOnlyList<ItemClaim>
 /// <remarks>
 /// <para>
 /// First the drains: in the scenario's order of items, each drain lowers its holder's will by its rate, unless the
-/// holder is killed.
+/// holder is killed. Then each character who put on an item that day loses its worn effect's extra drain as well.
 /// </para>
 /// <para>
 /// Then, in the scenario's order of characters, each who acts claims every item they hold whose claim threshold their
@@ -41,6 +41,7 @@ internal static class ItemEffects
         Scenario scenario, List<Company> companies, CharacterStates states, CharacterPools pools, ItemHolders items, int tick)
     {
         Drain(scenario, states, pools, items);
+        DrainWearers(scenario, states, pools, items, tick);
         return SettleWills(scenario, companies, states, pools, items, tick);
     }
 
@@ -92,6 +93,21 @@ internal static class ItemEffects
             foreach (var drain in item.Effects.OfType<Drain>())
             {
                 pools.Adjust(holder, Pool.Will, -drain.PerDay);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Lowers the will of each character who put on an item today by its worn effect's extra drain, in the order they
+    /// put them on, unless they are killed. It falls on whoever wore the item, even if it was taken from them later that day.
+    /// </summary>
+    private static void DrainWearers(Scenario scenario, CharacterStates states, CharacterPools pools, ItemHolders items, int tick)
+    {
+        foreach (var worn in items.Wearings.Where(w => w.Tick == tick))
+        {
+            if (states.Of(worn.Holder) != CharacterState.Killed && Wearing.EffectOf(scenario.Item(worn.Item)) is { } effect)
+            {
+                pools.Adjust(worn.Holder, Pool.Will, -effect.ExtraDrain);
             }
         }
     }

@@ -17,6 +17,8 @@
     "itemTaken": "{date}: {holder} takes {item} from {character}.",
     "corrupted": "{date}: The will of {character} is spent, and {character} turns against old friends.",
     "claim": "{date}: {holder} claims {item} as his own and will not part with it.",
+    "worn": "{date}: {holder} slips {item} onto his finger and fades from sight.",
+    "lureAttempt": "{date}: {character}, in the grip of {item}, tries to take it from {holder}.",
     "effectSkipped": "{date}: Part of {anchor} comes to nothing, for {subject} is beyond its reach."
   },
   "factions": [
@@ -38,7 +40,9 @@
   "items": [
     { "id": "one-ring", "name": "the One Ring", "holder": "frodo", "effects": [
       { "kind": "drain", "perDay": 0.5 },
-      { "kind": "claim", "willAtMost": 0 }
+      { "kind": "claim", "willAtMost": 0 },
+      { "kind": "worn", "stealthBonus": 5, "extraDrain": 5, "signalTo": "mordor" },
+      { "kind": "lure", "strength": 4, "range": 1 }
     ] }
   ],
   "companies": [

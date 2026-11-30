@@ -102,6 +102,19 @@ public class AnchorItemEffectTests
     }
 
     [Fact]
+    public void ADestroyedItemLuresNoOne()
+    {
+        string json = WillScenario.WithPools(EffectScenario.Json(WillScenario.Item("trinket", "walker", LureScenario.Lure(strength: 10))), "friend", "\"will\": 10");
+        json = ItemScenario.Replace(json, "\"templates\": {", "\"templates\": {\n    " + LureScenario.Template);
+        var run = Run.Start(EffectScenario.Load(json, EffectScenario.Anchor("unmaking", """{ "kind": "destroyItem", "item": "trinket" }""")), seed: 1);
+        Assert.NotEmpty(run.LureGoalsOf("friend"));
+
+        run.Step();
+
+        Assert.Empty(run.LureGoalsOf("friend"));
+    }
+
+    [Fact]
     public void AHolderWhoHasClaimedAnItemWillNotDestroyItUnlessItIsDoneByForce()
     {
         var refused = FirstDay(ClaimedMap("""{ "kind": "destroyItem", "item": "map" }"""));

@@ -1,6 +1,7 @@
 using LotrTactics.Core.Decisions;
 using LotrTactics.Core.Runs;
 using LotrTactics.Core.Scenarios;
+using LotrTactics.Tests.Items;
 using LotrTactics.Tests.Scenarios;
 
 namespace LotrTactics.Tests.Runs;
@@ -49,6 +50,23 @@ public class AnchorGoalEffectTests
 
         Assert.Empty(run.GoalsOf("walker"));
         Assert.Equal("walker", Assert.Single(run.SkippedEffects).Subject);
+    }
+
+    [Fact]
+    public void ACharacterInTheGripOfALureWeighsTheGoalsTheyHaveNowAgainstIt()
+    {
+        // The friend's will of 10 feels the trinket's pull, but staying at Ashford weighs far more with them, until the
+        // anchor takes that goal away on the first evening. From the next day, they try to take the trinket.
+        string json = WillScenario.WithPools(EffectScenario.Json(WillScenario.Item("trinket", "walker", LureScenario.Lure(strength: 10))), "friend", "\"will\": 10");
+        json = ItemScenario.Replace(json, "\"templates\": {", "\"templates\": {\n    " + LureScenario.Template);
+        json = LureScenario.WithGoal(json, "friend", """{ "kind": "reachPlace", "place": "ashford", "weight": 100 }""");
+        var run = Run.Start(EffectScenario.Load(json, EffectScenario.Anchor("doubt", """{ "kind": "rewriteGoals", "character": "friend", "goals": [] }""")), seed: 1);
+
+        run.Step();
+        Assert.Empty(run.LureAttempts);
+        run.Step();
+
+        Assert.Equal(("friend", 1), (Assert.Single(run.LureAttempts).Character, run.LureAttempts[0].Tick));
     }
 
     private static string Anchor(string id, string effects) =>

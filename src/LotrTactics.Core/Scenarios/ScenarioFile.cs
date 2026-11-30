@@ -75,6 +75,9 @@ public static partial class ScenarioFile
             CheckHuntedItems(characters, items);
             templates = WithItemTemplates(templates, data.Templates, items.Count > 0);
             templates = WithWillTemplates(templates, data.Templates, characters, items);
+            templates = WithWornTemplate(templates, data.Templates, items);
+            CheckSignalledFactions(items, factions);
+            templates = WithLureTemplates(templates, data.Templates, items);
             factions = WithBelievedHolders(factions, data.Factions ?? [], items, characters);
             var anchors = Anchors(data.Anchors ?? [], calendar, characters, map, items, factions);
             templates = WithAnchorTemplates(templates, data.Templates, anchors);
@@ -379,6 +382,8 @@ public static partial class ScenarioFile
         string? ItemTaken = null,
         string? Corrupted = null,
         string? Claim = null,
+        string? Worn = null,
+        string? LureAttempt = null,
         string? GaveUp = null,
         string? Restored = null,
         string? EffectSkipped = null);

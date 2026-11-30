@@ -28,7 +28,7 @@ public sealed partial class Run
     /// </summary>
     private void SettleEncountersAndEscapes(List<Sighting> sightings)
     {
-        foreach (var encounter in Encounters.OneTick(sightings, _companies, _states, _items, Scenario, _random, Tick))
+        foreach (var encounter in Encounters.OneTick(sightings, _companies, _states, _items, _pools, Scenario, _random, Tick))
         {
             Write(encounter);
         }
@@ -64,6 +64,11 @@ public sealed partial class Run
                 break;
             default:
                 throw new NotSupportedException($"An encounter at a {encounter.Spotted.Position.GetType().Name} has no chronicle entry yet.");
+        }
+
+        foreach (var putOn in encounter.PutOns)
+        {
+            Write(putOn);
         }
 
         foreach (var change in encounter.Changes)
