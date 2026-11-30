@@ -1,7 +1,9 @@
 using LotrTactics.Core.Calendars;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Chronicles;
+using LotrTactics.Core.Knowledge;
 using LotrTactics.Core.Maps;
+using LotrTactics.Core.Randomness;
 using LotrTactics.Core.Scenarios;
 
 namespace LotrTactics.Core.Runs;
@@ -10,9 +12,16 @@ namespace LotrTactics.Core.Runs;
 /// One play-through of a scenario. Tick 0 is the scenario's start date, and each tick is one day on the
 /// scenario's calendar. Everything a run does is a pure function of its scenario and seed (ADR-0004).
 /// </summary>
+/// <remarks>
+/// Each chronicle entry records which factions know about it. The start and a date ending are known to every
+/// faction. A company's movements, and its member reaching a place, are known to its members' factions and to any
+/// faction that sighted it that day. A sighting is known to the factions that made it.
+/// </remarks>
 public sealed class Run
 {
     private readonly List<Company> _companies;
+    private readonly List<FactionBeliefs> _beliefs;
+    private readonly KeyedRandom _random;
 
     private Run(Scenario scenario, ulong seed)
     {
@@ -20,7 +29,9 @@ public sealed class Run
         Seed = seed;
         Date = scenario.Start;
         _companies = [.. scenario.Companies];
-        Write(scenario.Templates.Start);
+        _beliefs = [.. scenario.Factions.Select(f => FactionBeliefs.None(f.Id))];
+        _random = new KeyedRandom(seed);
+        Write(scenario.Templates.Start, EveryFaction);
     }
 
     public Scenario Scenario { get; }
@@ -38,10 +49,19 @@ public sealed class Run
     /// <summary>The companies and where they stand, in the order the scenario lists them.</summary>
     public IReadOnlyList<Company> Companies => _companies;
 
+    /// <summary>What each faction believes, in the order the scenario lists the factions.</summary>
+    public IReadOnlyList<FactionBeliefs> Beliefs => _beliefs;
+
     /// <summary>The id of the end condition that ended the run, or null while it is still going.</summary>
     public string? EndedBy { get; private set; }
 
     public bool IsOver => EndedBy is not null;
+
+    /// <summary>What <paramref name="faction"/> believes now.</summary>
+    /// <exception cref="KeyNotFoundException">The scenario has no faction with this id.</exception>
+    public FactionBeliefs BeliefsOf(string faction) =>
+        _beliefs.Find(b => string.Equals(b.Faction, faction, StringComparison.Ordinal))
+        ?? throw new KeyNotFoundException($"The scenario has no faction '{faction}'.");
 
     /// <summary>Starts a run on its scenario's start date. The chronicle holds the start entry.</summary>
     public static Run Start(Scenario scenario, ulong seed)
@@ -63,9 +83,9 @@ public sealed class Run
     }
 
     /// <summary>
-    /// Simulates the current tick, moving every company in the order the scenario lists them, then checks the end
-    /// conditions. If one holds, the run ends on this tick with that condition's closing entry. Otherwise the run
-    /// moves on to the next day.
+    /// Simulates the current tick, moving every company in the order the scenario lists them, then lets companies
+    /// detect each other where they stand at the end of the day, then checks the end conditions. If one holds, the run
+    /// ends on this tick with that condition's closing entry. Otherwise the run moves on to the next day.
     /// </summary>
     /// <exception cref="InvalidOperationException">The run is over.</exception>
     public void Step()
@@ -81,9 +101,22 @@ public sealed class Run
             _companies[i] = Travel.OneTick(_companies[i], Scenario, movements);
         }
 
+
+        var sightings = Detection.OneTick(_companies, Scenario, _random, Tick, Date);
+        foreach (var sighting in sightings)
+        {
+            int i = _beliefs.FindIndex(b => string.Equals(b.Faction, sighting.Faction, StringComparison.Ordinal));
+            _beliefs[i] = _beliefs[i].Learn(sighting);
+        }
+
         foreach (var movement in movements)
         {
-            Write(movement);
+            Write(movement, KnowersOf(movement.Company.Id, sightings));
+        }
+
+        foreach (var detection in sightings.GroupBy(s => (s.Searcher, s.Company)))
+        {
+            Write(detection.First(), Ordered(detection.Select(s => s.Faction)));
         }
 
         foreach (var condition in Scenario.EndConditions)
@@ -91,7 +124,7 @@ public sealed class Run
             if (Holds(condition, movements))
             {
                 EndedBy = condition.Id;
-                WriteEnd(condition);
+                WriteEnd(condition, sightings);
                 return;
             }
         }
@@ -117,23 +150,44 @@ public sealed class Run
     private static bool IsAt(Company company, string place) =>
         company.Position is AtPlace at && string.Equals(at.Place, place, StringComparison.Ordinal);
 
-    private void WriteEnd(EndCondition condition)
+    /// <summary>
+    /// The factions that know what <paramref name="company"/> did this tick: its own members' factions, and those that
+    /// sighted it.
+    /// </summary>
+    private List<string> KnowersOf(string company, List<Sighting> sightings) =>
+        Ordered([
+            .. Detection.FactionsOf(CompanyWithId(company), Scenario),
+            .. sightings.Where(s => string.Equals(s.Company, company, StringComparison.Ordinal)).Select(s => s.Faction)]);
+
+    /// <summary><paramref name="factions"/> once each, in the scenario's faction order.</summary>
+    private List<string> Ordered(IEnumerable<string> factions) =>
+        Scenario.Factions.Select(f => f.Id).Where(f => factions.Contains(f, StringComparer.Ordinal)).ToList();
+
+    private List<string> EveryFaction => [.. Scenario.Factions.Select(f => f.Id)];
+
+    /// <summary>
+    /// Writes the closing entry. Reaching a place is known to those who know where the character's company is this
+    /// tick; any other ending, such as a date passing, to every faction.
+    /// </summary>
+    private void WriteEnd(EndCondition condition, List<Sighting> sightings)
     {
         switch (condition)
         {
             case ReachesEndCondition reaches:
+                var company = _companies.Find(c => c.Members.Contains(reaches.Character, StringComparer.Ordinal))!;
                 Write(
                     reaches.Template,
+                    KnowersOf(company.Id, sightings),
                     (ChronicleSlots.Character, Scenario.Character(reaches.Character).Name),
                     (ChronicleSlots.Place, Scenario.Map.Place(reaches.Place).Name));
                 break;
             default:
-                Write(condition.Template);
+                Write(condition.Template, EveryFaction);
                 break;
         }
     }
 
-    private void Write(Movement movement)
+    private void Write(Movement movement, List<string> knownTo)
     {
         var map = Scenario.Map;
         switch (movement)
@@ -141,6 +195,7 @@ public sealed class Run
             case Departure departure:
                 Write(
                     Scenario.Templates.Departure!,
+                    knownTo,
                     (ChronicleSlots.Company, departure.Company.Name),
                     (ChronicleSlots.From, map.Place(departure.From).Name),
                     (ChronicleSlots.To, map.Place(departure.To).Name));
@@ -148,6 +203,7 @@ public sealed class Run
             case Arrival arrival:
                 Write(
                     Scenario.Templates.Arrival!,
+                    knownTo,
                     (ChronicleSlots.Company, arrival.Company.Name),
                     (ChronicleSlots.Place, map.Place(arrival.Place).Name));
                 break;
@@ -156,9 +212,41 @@ public sealed class Run
         }
     }
 
-    private void Write(ChronicleTemplate template, params ReadOnlySpan<(string Slot, string Value)> values)
+    private void Write(Sighting sighting, List<string> knownTo)
+    {
+        var map = Scenario.Map;
+        string searcher = CompanyWithId(sighting.Searcher).Name;
+        string company = CompanyWithId(sighting.Company).Name;
+        switch (sighting.Position)
+        {
+            case AtPlace at:
+                Write(
+                    Scenario.Templates.SightingAtPlace!,
+                    knownTo,
+                    (ChronicleSlots.Searcher, searcher),
+                    (ChronicleSlots.Company, company),
+                    (ChronicleSlots.Place, map.Place(at.Place).Name));
+                break;
+            case OnRoute on:
+                Write(
+                    Scenario.Templates.SightingOnRoute!,
+                    knownTo,
+                    (ChronicleSlots.Searcher, searcher),
+                    (ChronicleSlots.Company, company),
+                    (ChronicleSlots.From, map.Place(on.From).Name),
+                    (ChronicleSlots.To, map.Place(on.To).Name));
+                break;
+            default:
+                throw new NotSupportedException($"A sighting at a {sighting.Position.GetType().Name} has no chronicle entry yet.");
+        }
+    }
+
+    private Company CompanyWithId(string id) => _companies.Find(c => string.Equals(c.Id, id, StringComparison.Ordinal))!;
+
+    /// <param name="knownTo">The ids of the factions that know about the event, in the scenario's faction order.</param>
+    private void Write(ChronicleTemplate template, List<string> knownTo, params ReadOnlySpan<(string Slot, string Value)> values)
     {
         string date = Scenario.Calendar.Format(Date);
-        Chronicle.Add(new ChronicleEntry(Tick, date, template.Render([(ChronicleSlots.Date, date), .. values])));
+        Chronicle.Add(new ChronicleEntry(Tick, date, template.Render([(ChronicleSlots.Date, date), .. values])) { KnownTo = knownTo });
     }
 }

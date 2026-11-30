@@ -20,4 +20,7 @@ public static class ChronicleSlots
 
     /// <summary>The name of the place a company set out for.</summary>
     public const string To = "to";
+
+    /// <summary>The name of the company that made a sighting.</summary>
+    public const string Searcher = "searcher";
 }

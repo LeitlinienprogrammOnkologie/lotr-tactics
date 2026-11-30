@@ -6,8 +6,14 @@
   "templates": {
     "start": "{date}: The chronicle opens in the Shire. The Ring must leave Bag End before the Enemy's riders come looking for it.",
     "departure": "{date}: {company} set out from {from}, making for {to}.",
-    "arrival": "{date}: {company} come to {place}."
+    "arrival": "{date}: {company} come to {place}.",
+    "sightingAtPlace": "{date}: {searcher} catch sight of {company} at {place}.",
+    "sightingOnRoute": "{date}: {searcher} catch sight of {company} on the way from {from} to {to}."
   },
+  "factions": [
+    { "id": "free-peoples", "name": "The Free Peoples", "members": ["frodo", "sam", "merry", "pippin"] },
+    { "id": "mordor", "name": "Mordor", "members": [] }
+  ],
   "characters": [
     { "id": "frodo", "name": "Frodo", "goals": [ { "kind": "reachPlace", "place": "bree", "weight": 1 } ] },
     { "id": "sam", "name": "Sam" },
