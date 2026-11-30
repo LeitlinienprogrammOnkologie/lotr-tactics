@@ -1,0 +1,256 @@
+# lotr-tactics: design
+
+Agreed on 2026-11-30 in a design grilling session. Terms in **bold** are defined in [GLOSSARY.md](../GLOSSARY.md); the load-bearing decisions have ADRs in [docs/adr/](adr/).
+
+## 1. What it is
+
+A strategy simulation of the War of the Ring that mostly plays itself. Each **run** replays the events of *The Lord of the Rings* on a map of Middle-earth, but the book's events happen only if the simulation leads there, so runs diverge into many different outcomes. The player is **Fate**: they watch and occasionally tip the odds.
+
+- **Personal and non-commercial.** It's not for public release, so canon names and lore can be used freely.
+- **Source canon is the books**, including the appendices, never the films. Appendix B, "The Tale of Years", is the backbone for the anchor timeline.
+
+## 2. Scenarios and time
+
+- A **scenario** is pure data: calendar and start date, the starting world (who is where, army strengths, item holders, dispositions), **anchors**, extra **end conditions** and the **fate budget**. The engine has no Middle-earth content of its own ([ADR-0005](adr/0005-engine-knows-no-middle-earth.md)).
+- The **map** is shared data that scenarios reference.
+- One **tick** is one day. The calendar belongs to the scenario. The default uses Shire Reckoning, twelve 30-day months plus the extra days.
+- The **default scenario** starts on 23 September 3018, when Frodo leaves Bag End. It runs until the ending rule (§9) fires, not to a fixed date. Other scenarios can start at other points or set other situations up.
+
+## 3. The player: Fate
+
+- Fate takes no side and has no objective. A run ends on its own terms and leaves a **chronicle**.
+- Fate acts **only on anchors**. Spending fate points raises or lowers an anchor's probability, towards canon or away from it.
+- A **placement** can be made at any time, even before the anchor's preconditions arise. It applies if and when the anchor rolls.
+- A placement can be withdrawn for a refund until its anchor rolls. If the anchor never becomes possible, the points stay locked: committing early is the gamble.
+- The budget is fixed per scenario, with no regeneration. Starting values are about 12 points for the default scenario and 1 point per 10 percentage points of shift, both to be tuned.
+- Events with no canonical basis, such as "the Eagles come", are anchors with a near-zero base probability that Fate can raise.
+- Every placement is recorded as a timestamped input, so a run stays reproducible.
+
+## 4. Canon and emergence: anchors
+
+A pure re-enactment would be a cutscene. A pure simulation would lose most runs to Sauron, because the canonical victory is a long shot by design. Anchors sit in between ([ADR-0001](adr/0001-canon-as-conditional-anchors.md)).
+
+- An **anchor** is a canonical event with **preconditions** on the run's state (who is where, a date window, which anchors have already fired) and a **base probability**.
+- It rolls only when its preconditions hold. If the Fellowship took the Gap of Rohan, "Gandalf falls in Khazad-dûm" never rolls.
+- Anchors chain: preconditions can name other anchors that have fired.
+- When an anchor fires, it applies effects from a fixed set:
+  - change a character's **state**
+  - move characters
+  - transfer or destroy an **item**
+  - rewrite **goals**
+  - shift a **disposition**
+  - add or remove an **army**
+  - adjust a **pool**
+  - **plant a belief**, true or false
+- Examples: the Council of Elrond rewrites the company's goal to "destroy the Ring at Sammath Naur". Pippin's look into the palantír plants a false belief in Sauron that a hobbit carries the Ring towards Isengard.
+- Canon is also nudged softly: the goal weights and route preferences in the scenario data lean towards what happened in the books, so the conditions for anchors arise often without being forced.
+
+## 5. World model
+
+### Map
+
+A graph of named **places** (about 80–150 in the full map) joined by **routes** that carry travel time, terrain and danger. It's not a hex or tile grid.
+
+### Factions and sides
+
+- A **faction** is a people or power: Gondor, Rohan, Mordor, Isengard, Lórien, the Ents, Dunland and so on.
+- Every faction, and every character outside a faction, has a **disposition** from −100 (evil) to +100 (good). The **side** follows from it.
+  - Crossing **±60** joins that side.
+  - Falling back inside **±30** returns to **neutral**. The gap between the two thresholds stops flip-flopping.
+- Some dispositions are **fixed** in data: Mordor, Isengard while Saruman leads it, and the Nazgûl.
+- Characters inherit their faction's side. Characters without a faction (Beorn, Bombadil, Radagast, Gollum) carry their own disposition.
+- A faction's **leader** drives it:
+  - A corrupted or dominated leader drags the faction's disposition towards the corrupter. Théoden under Saruman means a passive Rohan.
+  - A leader who has given up stalls the faction, as with Denethor's Gondor.
+
+### Characters
+
+**Ratings** run from 1 to 10 and are mostly fixed:
+
+| Rating | Used for |
+| --- | --- |
+| Prowess | Fighting and duels |
+| Stealth | Avoiding detection |
+| Perception | Detecting others |
+| Leadership | Army morale, battle bonuses, holding a company together |
+| Persuasion | Swaying neutrals as an envoy |
+
+**Pools** run from 0 to 100, drain and recover:
+
+| Pool | Guards against | At zero |
+| --- | --- | --- |
+| Will | Corruption | The character becomes corrupted |
+| Hope | Despair | The character gives up |
+
+Hope reacts to **beliefs**, not the truth. A faction that believes the Ring-bearer is dead loses hope even if he's alive.
+
+### Character states
+
+| State | Meaning | Reversible? |
+| --- | --- | --- |
+| Active | In play for their side | n/a |
+| Corrupted | Will broken. The character **switches side**: a broken Boromir to evil, a turned Sméagol to good | Yes, through specific events (Gandalf freeing Théoden) |
+| Subdued | Captured, imprisoned or dominated | Yes, by rescue or escape |
+| Gave up | Hope at zero | Despair yes, if hope is restored. Leaving Middle-earth (sailing West) no |
+| Killed | Dead | No |
+
+Individual corruption pulls one character out of their faction's side. Boromir breaking doesn't take Gondor with him.
+
+### Companies, armies, places, items
+
+- A **company** is a group of characters travelling together and moving as one. A member whose own best action differs strongly from the company's leaves it, and the leader's leadership holds the group together. The Fellowship can therefore break up on its own, not only through the Amon Hen anchor.
+- An **army** has strength, morale, a faction and an optional leader. Armies and nameless troops never count towards the ending.
+- A **place** has an owner, fortifications and a garrison.
+- An **item** has a holder and effects defined in data. The effect types are:
+
+| Effect | Meaning (One Ring example) |
+| --- | --- |
+| Drain | The holder's will drains daily, faster while worn |
+| Worn | A large stealth bonus, but each use sends a **signal** to a named faction (Mordor) that becomes a **sighting** |
+| Lure | Characters nearby want to take it, scaled by the item's power against their will. This is how Boromir's breaking and Gollum's pursuit emerge |
+| Restricted destruction | It can only be destroyed at one place (Sammath Naur) |
+| Claim | A holder whose will runs out claims it and won't give it up or destroy it |
+| Bound | When it's destroyed, bound characters are killed (Sauron, the Nazgûl) and bound factions' armies suffer a morale collapse |
+| Returned to maker | If the maker holds it again, their faction's armies gain strength and morale, and every good character's hope drains daily |
+
+The Ring is ordinary data built from these effects. Gollum at the Cracks of Doom is an anchor, not special code.
+
+## 6. Knowledge: beliefs
+
+Each faction acts on its own **beliefs**, not the true state of the world ([ADR-0002](adr/0002-utility-ai-on-faction-beliefs.md)).
+
+- Beliefs are last-known positions that age, rumours and reports.
+- They're updated by scouting, **detection**, messengers, palantíri, **signals** and anchors that plant beliefs.
+- Characters in a faction share its beliefs instantly. How fast news travels inside a faction is deferred.
+- This is what makes the plot possible. Sauron learns where the Ring is only in flashes (Weathertop, Amon Hen, the palantír), and he assumes his enemies want to wield it, not destroy it.
+
+## 7. How characters and factions decide
+
+- **Utility AI**: each decision-maker scores its possible actions against its goals, using its faction's beliefs, and picks the best ([ADR-0002](adr/0002-utility-ai-on-faction-beliefs.md)).
+- **Goals** come from a fixed generic vocabulary:
+  - reach a place
+  - carry an item to a place
+  - destroy an item
+  - acquire an item
+  - hunt a character or item
+  - protect a character or place
+  - hold a place
+  - capture a place
+  - sway a faction
+- Scenario data gives each character and faction a weighted goal list. Anchors can rewrite goals.
+
+## 8. Swaying neutrals
+
+Neutrals are in play, and either side can win them over. That's a major source of different outcomes.
+
+- **Envoys**: a character travels to a neutral and wins a persuasion **contest**. Examples are Gandalf at Edoras and Saruman's agents in Dunland.
+- **Events**: something a neutral cares about is helped or harmed. What they care about is tagged in data: forests, their land, their people, an oath. Isengard felling Fangorn pushes the Ents towards good. Orcs raiding Beorn's land does the same for Beorn.
+- Swaying acts on a faction as a whole: win over Théoden, and Rohan rides. Characters without a faction are swayed individually.
+- Allies can drift back to neutral when their disposition falls inside ±30, as the Dunlendings might once Saruman abandons them.
+
+## 9. Conflict
+
+- A **contest** sets one rating against another. The chance of success is a logistic curve of the rating difference, adjusted for terrain, a worn item, fortifications and so on, and drawn from the deterministic randomness source.
+- **Detection** is a daily contest between the hunters' perception and the weakest stealth in the target company, with a large bonus to the hunters if the Ring is worn.
+- **Battles**: hostile armies at the same place fight one **round** per day.
+  - Casualties come from strength, modified by fortifications, terrain, leaders and morale, plus seeded noise.
+  - When morale breaks, the army retreats along a route or routs.
+  - A **siege** is a battle at a fortified place that lasts several days.
+  - Characters present add their leadership, and each has a chance of being wounded, killed or captured.
+  - Supply and attrition are deferred.
+
+## 10. How a run ends
+
+The war plays out until one side has fallen ([ADR-0003](adr/0003-run-until-one-side-falls.md)).
+
+- **Ending rule**: checked at the end of every tick. When a side has no active characters, a **last stand** of 90 days opens.
+  - During the last stand, anything that gives the fallen side an active character revives it, and the run continues: a neutral swayed by events, a subdued character escaping, a character in despair regaining hope, a corrupted character redeemed.
+  - If the last stand closes with the side still empty, the other side wins.
+  - If both sides are empty in the same tick, the run is a draw.
+- **Who counts**: named characters on a side. Neutrals count for neither side, and a neutral who stays neutral never holds a last stand open.
+- **Stall rule**: if no character changes state for 365 days, the run ends as **undecided**, with a summary of where things stand.
+- **Turning points, not endings**: the Ring being destroyed (its "bound" effect fires) or reclaimed by its maker changes the war decisively, but the run plays on. After the Ring's destruction comes the mop-up of Saruman, Wormtongue and the rest. In the books Saruman lasts until the Scouring of the Shire.
+- **End conditions** in a scenario add to the ending rule and never replace it. Slice scenarios use them (see milestone 1).
+
+## 11. Chronicle and viewer
+
+- Every notable event produces a **chronicle entry** from a template in data: anchors firing, battles, changes of state, sightings, sides changing. Templates have slots for names, places and dates.
+- Each entry records **which factions know about it**, so the viewer can show the true history or one side's picture of events.
+- No LLM narration for now. A post-run "retell this chronicle as prose" feature using the local Ollama setup is a possible later addition.
+- The viewer is a Godot app with four parts:
+  - a 2D stylised map of the place graph, with tokens moving along routes
+  - the chronicle
+  - an **anchor panel** showing pending anchors, their current probabilities and where fate has been placed
+  - time controls: pause, speed and step one tick
+
+  A run ends with a summary comparing it against canon, such as "19 of 31 anchors happened".
+
+## 12. Architecture and stack
+
+The project follows the layout of the sibling `new-tellus` repo ([ADR-0004](adr/0004-deterministic-headless-core.md)):
+
+- **Core**: a .NET 10 class library with no user interface. All state in a run is a pure function of (scenario, seed, fate placements, engine version).
+- **CLI**: single runs that print the chronicle, plus **batch** runs across many seeds that report how often each anchor fired. Batch runs are how anchor probabilities, goal weights and the fate budget get tuned.
+- **Tests**: xUnit.
+- **Viewer**: Godot 4.7 in C#. It only reads the core's state and event stream, and the core never references Godot.
+- **Data**: the map and scenarios are JSON files.
+- **Determinism is enforced at build time**:
+  - `BannedSymbols.txt` (RS0030) bans `System.Random`, wall-clock time, `Guid.NewGuid`, `Stopwatch`, hash codes that vary between runs, and parallel loops.
+  - All randomness goes through a counter-based keyed random source, **copied** from `new-tellus` (`Tellus.Core.Randomness.KeyedRandom`), not shared, so the two repos stay independent.
+  - Loops that combine results run in a fixed order.
+- **Saves and replays** follow from determinism: a run is fully described by its scenario, seed and timestamped fate placements.
+
+## 13. Content rules
+
+- I (Claude) draft the map and scenario data from facts in the books: names, Appendix B dates, routes and travel times. You review it, especially the anchor list and its probabilities, because that's where the game's feel lives.
+- Every chronicle template and anchor description is written in our own words. Text from the books is never quoted.
+
+## 14. Milestones
+
+### Milestone 1: The road to Rivendell (core and CLI only)
+
+- **Dates**: 23 September 3018 to about 20 October 3018. That's when Frodo reaches Rivendell.
+- **Map**: about 15–20 places from Hobbiton to Rivendell.
+- **Characters**: Frodo, Sam, Merry, Pippin, Strider, the Nazgûl and Glorfindel.
+- **Mechanics**: the Ring's item effects, belief-driven hunting by the Nazgûl, detection, companies, 4–6 anchors (the Black Riders in the Shire, Weathertop, the Ford of Bruinen), and fate placements through CLI flags.
+- **Output**: a dated chronicle for a single run, and anchor frequencies across N seeds in batch mode.
+- **End conditions**: the Ring-bearer reaches Rivendell, the Ring is lost to the enemy, or the date reaches 30 October 3018. The universal ending rule still applies.
+- **Not included**: armies, battles, swaying and the viewer.
+
+### Later
+
+- **Milestone 2**: armies and battles.
+- The Godot viewer starts once there's something worth watching.
+- The full default scenario grows out of the milestones.
+
+## 15. Definition of done
+
+As in `new-tellus`:
+
+- Every exit check is an automated xUnit test, and a milestone closes only when all of them pass.
+- The core is built test-first.
+- A **golden-run test** pins the chronicle for a fixed scenario and seed, so any change in behaviour shows up.
+- A **batch-speed check** proves tuning is practical: for example, 1,000 milestone-1 runs in under a minute on the development machine.
+
+## 16. Tuning values
+
+Every number below is a starting value. Batch runs will settle them.
+
+| Value | Starting point |
+| --- | --- |
+| Fate budget, default scenario | ~12 points |
+| Fate cost | 1 point per 10 percentage points |
+| Disposition join / revert thresholds | ±60 / ±30 |
+| Last stand | 90 days |
+| Stall rule | 365 days without a change of state |
+| Ratings / pools | 1–10 / 0–100 |
+| Contest curve steepness, anchor base probabilities, goal weights, drain rates | Set during milestone 1 |
+
+## 17. Deliberately deferred
+
+- How fast news travels inside a faction
+- Supply and attrition
+- Aftermath and epilogue effects after a turning point
+- LLM narration of the chronicle
+- Scored challenges for the player
+- The viewer's art style

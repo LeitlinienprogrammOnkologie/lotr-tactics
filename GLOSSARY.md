@@ -1,0 +1,225 @@
+# lotr-tactics
+
+A strategy simulation of the War of the Ring that mostly plays itself. The book's events happen only when the simulation leads to them, and the player, as Fate, tips the odds.
+
+## Language
+
+### Runs and scenarios
+
+**Run**:
+One play-through of a scenario, from its start date to its ending.
+_Avoid_: Game, match, playthrough, session
+
+**Scenario**:
+The data a run starts from: calendar, starting world, anchors, end conditions and fate budget.
+_Avoid_: Level, mission, setup
+
+**Tick**:
+One simulated day.
+_Avoid_: Turn, step
+
+**Chronicle**:
+The dated record of the notable events of a run, written as narrative.
+_Avoid_: Log, history, journal
+
+**Chronicle entry**:
+One event in the chronicle, together with which factions know about it.
+_Avoid_: Log line, message
+
+### Canon and Fate
+
+**Canon**:
+The events of the books, with Appendix B as the reference timeline. It's never the films.
+_Avoid_: Lore, the script, the story
+
+**Anchor**:
+A canonical event that rolls only when its preconditions arise in a run, then fires with a probability.
+_Avoid_: Scripted event, trigger, story beat
+
+**Fate**:
+The player's role: a power on no side that shifts anchor probabilities by spending fate points.
+_Avoid_: Player intervention, influence, cheat
+
+**Placement**:
+Fate points put on one anchor to raise or lower its probability. It can be withdrawn until that anchor rolls.
+_Avoid_: Bet, wager, boost
+
+**Fate budget**:
+The fixed number of fate points a scenario gives the player.
+_Avoid_: Mana, energy
+
+### World
+
+**Map**:
+The network of places and routes that scenarios share.
+_Avoid_: World graph, board
+
+**Place**:
+A named location on the map, such as Bree, Moria or Edoras.
+_Avoid_: Node, location, region, tile, hex
+
+**Route**:
+A way between two places, with its travel time, terrain and danger.
+_Avoid_: Edge, path, road, link
+
+**Faction**:
+A people or power with its own leader and disposition, such as Gondor, Mordor or the Ents.
+_Avoid_: Nation, kingdom, team, player
+
+**Leader**:
+The character whose state drives a faction's disposition and conduct.
+_Avoid_: Ruler, commander, king
+
+**Side**:
+Good or evil: the two allegiances whose survival decides a run.
+_Avoid_: Team, alliance, alignment
+
+**Neutral**:
+A faction or character currently on neither side.
+_Avoid_: Unaligned, independent
+
+**Disposition**:
+How far a faction or factionless character leans towards good or evil. It determines their side.
+_Avoid_: Loyalty, alignment, attitude, reputation
+
+**Sway**:
+To move a disposition, either through an envoy or through events.
+_Avoid_: Recruit, convince, convert
+
+**Envoy**:
+A character who travels to a faction or neutral character to sway them.
+_Avoid_: Diplomat, ambassador, emissary
+
+### Characters and their condition
+
+**Character**:
+A named individual, such as Frodo, Saruman or Beorn.
+_Avoid_: Unit, hero, agent, NPC
+
+**Company**:
+A group of characters travelling together as one. The Fellowship is one company.
+_Avoid_: Party, group, squad, band
+
+**Rating**:
+A character's mostly fixed measure of one ability: prowess, stealth, perception, leadership or persuasion.
+_Avoid_: Attribute, skill, stat
+
+**Pool**:
+A character's measure of inner strength that drains and recovers: will or hope.
+_Avoid_: Meter, resource, gauge
+
+**Will**:
+The pool that resists corruption.
+_Avoid_: Willpower, resolve, sanity
+
+**Hope**:
+The pool that resists despair. It responds to what the character's faction believes, not to the truth.
+_Avoid_: Morale (which belongs to armies), courage
+
+**State**:
+Where a character stands in the war: active, corrupted, subdued, gave up or killed.
+_Avoid_: Status, condition
+
+**Active**:
+In play for their side.
+_Avoid_: Alive, free
+
+**Corrupted**:
+Will broken, so the character has switched to the other side.
+_Avoid_: Turned, fallen, evil
+
+**Subdued**:
+Captured, imprisoned or dominated, and able to come back through rescue or escape.
+_Avoid_: Captured (too narrow), defeated
+
+**Gave up**:
+Hope gone, either in despair or by leaving Middle-earth.
+_Avoid_: Despaired, retired, fled
+
+**Killed**:
+Dead, permanently out of the war.
+_Avoid_: Destroyed, eliminated
+
+### Items
+
+**Item**:
+An object a character holds whose effects come from data. The One Ring is an item.
+_Avoid_: Artifact, relic, object
+
+**Holder**:
+The character who currently has an item. The Ring-bearer is the Ring's holder.
+_Avoid_: Owner, carrier, wielder
+
+**Claim**:
+When a holder whose will is spent refuses to give up or destroy an item.
+_Avoid_: Seize, possess
+
+**Bound**:
+Tied in existence to an item, so that destroying the item brings down the character or faction bound to it.
+_Avoid_: Linked, dependent
+
+### Knowledge
+
+**Belief**:
+Something a faction holds to be true about the world. It may be stale or false.
+_Avoid_: Knowledge, intel, fog of war, awareness
+
+**Signal**:
+News an item's use sends straight to a named faction, such as wearing the Ring alerting Mordor.
+_Avoid_: Ping, alert
+
+**Sighting**:
+A belief that a faction has gained through detection or a signal.
+_Avoid_: Reveal, spotting
+
+**Detection**:
+A contest between a searcher's perception and a target's stealth.
+_Avoid_: Spotting, scouting roll
+
+### Decisions and conflict
+
+**Goal**:
+Something a character or faction strives for, such as carrying an item to a place or holding a place, weighted in scenario data.
+_Avoid_: Objective, mission, order, quest
+
+**Contest**:
+An opposed test of one rating against another, settled by chance.
+_Avoid_: Roll, check, test
+
+**Army**:
+A body of nameless troops with strength and morale. Armies never count towards the ending.
+_Avoid_: Unit, host, troops, force
+
+**Battle**:
+Hostile armies fighting at one place, one round per day, until one side breaks.
+_Avoid_: Combat, engagement, fight
+
+**Round**:
+One day of a battle.
+_Avoid_: Turn, phase
+
+**Siege**:
+A battle at a fortified place that lasts several days.
+_Avoid_: Assault (one round of a siege)
+
+### Endings
+
+**Ending rule**:
+The rule that a run ends once one side has no active characters and its last stand has passed.
+_Avoid_: Win condition, game over
+
+**Last stand**:
+The window after a side has lost its last active character, during which any change that gives it an active character again revives it.
+_Avoid_: Grace period, overtime
+
+**Stall rule**:
+The rule that a run in which no character changes state for a long stretch ends as undecided.
+_Avoid_: Timeout, stalemate
+
+**Turning point**:
+An event that decides the war's course without ending the run, such as the Ring's destruction.
+_Avoid_: Ending, victory
+
+**End condition**:
+An extra way a scenario can end a run, on top of the ending rule.
+_Avoid_: Win condition, exit condition
