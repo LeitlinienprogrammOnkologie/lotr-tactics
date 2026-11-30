@@ -65,7 +65,7 @@ internal static class Hunting
             return Destination(hunt.Item, hunt.StaleAfter, hunt.SearchWidening, belief: null, company, place, context);
         }
 
-        return string.Equals(context.Scenario.FactionOf(holder.Holder), beliefs.Faction, StringComparison.Ordinal)
+        return string.Equals(context.FactionOf(holder.Holder), beliefs.Faction, StringComparison.Ordinal)
             ? null
             : Destination(holder.Holder, hunt.StaleAfter, hunt.SearchWidening, beliefs.WhereIs(holder.Holder), company, place, context);
     }

@@ -52,6 +52,25 @@ internal sealed class CharacterStates
     }
 
     /// <summary>
+    /// The faction <paramref name="character"/> is in now, which they search for, tell what they see and decide by: the
+    /// one they start in, or once they have switched side, the first faction in the scenario's order on the side they
+    /// switched to, since a corrupted character serves that side (design §5). A character who switches to a side no
+    /// faction is on, or who starts in no faction, is in none.
+    /// </summary>
+    /// <exception cref="KeyNotFoundException">The scenario has no character with this id.</exception>
+    public string? FactionOf(string character)
+    {
+        string? faction = _scenario.FactionOf(character);
+        if (!StandingOf(character).Switched || faction is null)
+        {
+            return faction;
+        }
+
+        var side = SideOf(character);
+        return _scenario.Factions.FirstOrDefault(f => Dispositions.SideOf(f.Disposition) == side)?.Id;
+    }
+
+    /// <summary>
     /// The state a subdued <paramref name="character"/> goes back to when they get free: corrupted if they were
     /// corrupted when they were taken, otherwise active.
     /// </summary>

@@ -169,7 +169,7 @@ public sealed partial class Run
             }
         }
 
-        var sightings = Detection.OneTick(_companies, Scenario, _random, Tick, Date, _states.Acts);
+        var sightings = Detection.OneTick(_companies, Scenario, _random, Tick, Date, _states);
         var news = sightings.Where(s => BeliefsOf(s.Faction).IsNews(s)).DistinctBy(s => (s.Faction, s.Company)).ToList();
         foreach (var sighting in sightings)
         {
@@ -255,7 +255,7 @@ public sealed partial class Run
     /// </summary>
     private List<string> KnowersOf(Company company, List<Sighting> sightings) =>
         Scenario.InFactionOrder([
-            .. Detection.FactionsOf(company, Scenario, _states.Acts),
+            .. Detection.FactionsOf(company, Scenario, _states),
             .. sightings.Where(s => string.Equals(s.Company, company.Id, StringComparison.Ordinal)).Select(s => s.Faction)]);
 
     /// <summary>
@@ -281,7 +281,7 @@ public sealed partial class Run
             .ToList();
         return characters.Count == 0 && plantedIn.Count == 0
             ? EveryFaction
-            : Scenario.InFactionOrder([.. characters.Select(Scenario.FactionOf).OfType<string>(), .. plantedIn]);
+            : Scenario.InFactionOrder([.. characters.Select(_states.FactionOf).OfType<string>(), .. plantedIn]);
     }
 
     private List<string> EveryFaction => [.. Scenario.Factions.Select(f => f.Id)];

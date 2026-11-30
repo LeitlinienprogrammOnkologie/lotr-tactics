@@ -24,7 +24,13 @@ internal sealed record DecisionContext(Scenario Scenario, int Tick, KeyedRandom 
     /// </summary>
     public Func<string, IReadOnlyList<Goal>> GoalsOf { get; init; } = character => Scenario.Character(character).Goals;
 
+    /// <summary>
+    /// The faction a character is in, as at the start of the tick: the one the scenario puts them in, unless the run says
+    /// otherwise, as for a corrupted character, who serves the side they switched to.
+    /// </summary>
+    public Func<string, string?> FactionOf { get; init; } = character => Scenario.FactionOf(character);
+
     /// <summary>What <paramref name="character"/>'s faction believes, or null if they are factionless and believe nothing.</summary>
     public FactionBeliefs? BeliefsOf(string character) =>
-        Scenario.FactionOf(character) is { } faction ? Beliefs.Of(faction) : null;
+        FactionOf(character) is { } faction ? Beliefs.Of(faction) : null;
 }

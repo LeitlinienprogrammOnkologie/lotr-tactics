@@ -92,7 +92,7 @@ internal static class Lures
                 attempts.Add(new TakingAttempt(
                     new LureAttempt(tick, item.Id, character, holder, Took: transfer is not null),
                     transfer,
-                    Detection.FactionsOf(company, scenario, context.States.Acts)));
+                    Detection.FactionsOf(company, scenario, context.States)));
             }
         }
 

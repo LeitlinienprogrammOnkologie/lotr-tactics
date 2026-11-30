@@ -106,7 +106,7 @@ Hope reacts to **beliefs**, not the truth. A faction that believes the Ring-bear
 
 Individual corruption pulls one character out of their faction's side. Boromir breaking doesn't take Gondor with him.
 
-- A corrupted character is in play for the side they switched to: they act for it and count for it in the ending rule (§10). They leave companions of their old side and go on alone.
+- A corrupted character is in play for the side they switched to: they act for it and count for it in the ending rule (§10). They leave companions of their old side and go on alone, and they search for, report to and decide by the first faction in the scenario on the side they switched to (none if no faction is on it).
 - They stay on that side if they're then subdued or killed. A corrupted character who escapes is corrupted again, and only redemption back to active returns them to their old side.
 
 ### Companies, armies, places, items

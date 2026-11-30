@@ -93,7 +93,7 @@ internal static class Wearing
     /// </summary>
     public static (int Perception, double Bonus) SharpestEyes(Company enemy, Worn worn, TickContext context) =>
         ActingMembers.Of(enemy, context.Scenario, context.States.Acts)
-            .Select(m => (Perception: m.Ratings.Perception, Bonus: worn.BonusAgainst(context.Scenario.FactionOf(m.Id))))
+            .Select(m => (Perception: m.Ratings.Perception, Bonus: worn.BonusAgainst(context.States.FactionOf(m.Id))))
             .MaxBy(eyes => eyes.Perception - eyes.Bonus);
 
     private static double SignalCostOf(string character, Company enemy, Worn worn, TickContext context)
@@ -101,7 +101,7 @@ internal static class Wearing
         var (scenario, states) = (context.Scenario, context.States);
         var faction = scenario.Factions.First(f => string.Equals(f.Id, worn.SignalTo, StringComparison.Ordinal));
         bool isEnemy = Dispositions.SideOf(faction.Disposition).Opposes(states.SideOf(character));
-        bool knows = Detection.FactionsOf(enemy, scenario, states.Acts).Contains(faction.Id, StringComparer.Ordinal);
+        bool knows = Detection.FactionsOf(enemy, scenario, states).Contains(faction.Id, StringComparer.Ordinal);
         return isEnemy && !knows ? SignalCost : 0;
     }
 

@@ -5,6 +5,7 @@ using LotrTactics.Core.Runs;
 using LotrTactics.Core.Scenarios;
 using LotrTactics.Tests.Encounters;
 using LotrTactics.Tests.Endings;
+using LotrTactics.Tests.Runs;
 
 namespace LotrTactics.Tests.Items;
 
@@ -41,6 +42,37 @@ public class CorruptionTests
                 "23 September 3018: The walker claims the trinket and will not give it up. [travellers]",
             ],
             run.Chronicle.Entries.Skip(1).Select(EncounterTests.Known));
+    }
+
+    [Fact]
+    public void ACorruptedCharacterSearchesForAndTellsTheFactionOfTheSideTheySwitchedTo()
+    {
+        // Corrupted on the first evening, the sharp-eyed walker stays at Ashford beside the friend's company. From the
+        // next day the walker searches it for the hunters, the faction of the side they switched to, and no longer for
+        // the travellers they left.
+        var scenario = EncounterScenario.Load(WillScenario.WithPools(
+            WillScenario.WithItems(
+                EncounterScenario.Json(walker: new Stats(Perception: 10), friend: new Stats(Stealth: 1), ridersAt: "coldwell"),
+                Trinket),
+            "walker",
+            "\"will\": 4"));
+        int told = 0;
+
+        for (ulong seed = 1; seed <= 10; seed++)
+        {
+            var run = Run.Start(scenario, seed);
+            run.SimulateTicks(2);
+
+            var spotted = run.Chronicle.Entries.Where(e => e.Text.StartsWith("24 September 3018: The walker spot The walkers", StringComparison.Ordinal)).ToList();
+            Assert.All(spotted, e => Assert.Equal([EncounterScenario.Hunters], e.KnownTo));
+            if (spotted.Count > 0)
+            {
+                told++;
+                Assert.Equal(new AtPlace("ashford"), run.BeliefsOf(EncounterScenario.Hunters).WhereIsCompany("walkers")?.Position);
+            }
+        }
+
+        Assert.True(told >= 8, $"The walker told the hunters of the friend's company in {told} of 10 runs.");
     }
 
     [Fact]

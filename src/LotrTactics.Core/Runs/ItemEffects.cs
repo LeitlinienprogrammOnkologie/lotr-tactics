@@ -69,7 +69,7 @@ internal static class ItemEffects
             }
 
             var company = companies.CompanyOf(character)!;
-            var knownTo = Detection.FactionsOf(company, scenario, states.Acts);
+            var knownTo = Detection.FactionsOf(company, scenario, states);
             var change = fails ? states.Change(character, CharacterState.Corrupted, tick, companies) : null;
             failures.Add(new WillFailure(change, [.. claimed.Select(i => items.Claim(i, tick)!)], knownTo));
         }

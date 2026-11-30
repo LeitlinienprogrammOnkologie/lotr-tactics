@@ -3,6 +3,7 @@ using LotrTactics.Core.Characters;
 using LotrTactics.Core.Contests;
 using LotrTactics.Core.Maps;
 using LotrTactics.Core.Randomness;
+using LotrTactics.Core.Runs;
 using LotrTactics.Core.Scenarios;
 
 namespace LotrTactics.Core.Beliefs;
@@ -18,7 +19,8 @@ namespace LotrTactics.Core.Beliefs;
 /// </summary>
 /// <remarks>
 /// Only characters who act (<see cref="Characters.StateRules.Acts"/>) search, hide and tell their factions: a company's
-/// factions are those of its active members. A subdued character held in a company is seen with it, but neither
+/// factions are those of its active members, each in the faction they are in now, which for a corrupted character is
+/// one on the side they switched to (<see cref="CharacterStates.FactionOf"/>). A subdued character held in a company is seen with it, but neither
 /// searches, hides nor sends news, so a company with no active members doesn't search, and is as easy to spot as its
 /// least stealthy member.
 /// </remarks>
@@ -35,15 +37,15 @@ internal static class Detection
     /// <paramref name="companies"/>, and so do the companies each one searches. Each sighting is for one faction, and
     /// the sightings of one detection follow each other in the scenario's faction order.
     /// </summary>
-    /// <param name="acts">Whether a character acts; everyone does if null.</param>
+    /// <param name="states">Who acts, and the faction each character is in now.</param>
     public static List<Sighting> OneTick(
-        IReadOnlyList<Company> companies, Scenario scenario, KeyedRandom random, int tick, CalendarDate date, Func<string, bool>? acts = null)
+        IReadOnlyList<Company> companies, Scenario scenario, KeyedRandom random, int tick, CalendarDate date, CharacterStates states)
     {
-        acts ??= _ => true;
+        var acts = states.Acts;
         var sightings = new List<Sighting>();
         foreach (var searcher in companies)
         {
-            var searcherFactions = FactionsOf(searcher, scenario, acts);
+            var searcherFactions = FactionsOf(searcher, scenario, states);
             foreach (var target in companies)
             {
                 if (string.Equals(searcher.Id, target.Id, StringComparison.Ordinal)
@@ -52,7 +54,7 @@ internal static class Detection
                     continue;
                 }
 
-                var targetFactions = FactionsOf(target, scenario, acts);
+                var targetFactions = FactionsOf(target, scenario, states);
                 var learners = searcherFactions.Where(f => !targetFactions.Contains(f, StringComparer.Ordinal)).ToList();
                 if (learners.Count == 0)
                 {
@@ -71,14 +73,11 @@ internal static class Detection
     }
 
     /// <summary>
-    /// The factions <paramref name="company"/>'s members are in, in the scenario's faction order. With
-    /// <paramref name="acts"/>, only the members who act count.
+    /// The factions <paramref name="company"/>'s members who act are in now (<see cref="CharacterStates.FactionOf"/>), in
+    /// the scenario's faction order.
     /// </summary>
-    public static List<string> FactionsOf(Company company, Scenario scenario, Func<string, bool>? acts = null) =>
-        scenario.Factions
-            .Where(f => company.Members.Any(m => (acts is null || acts(m)) && f.Members.Contains(m, StringComparer.Ordinal)))
-            .Select(f => f.Id)
-            .ToList();
+    public static List<string> FactionsOf(Company company, Scenario scenario, CharacterStates states) =>
+        scenario.InFactionOrder(company.Members.Where(states.Acts).Select(states.FactionOf).OfType<string>());
 
     /// <summary>
     /// Whether companies at these positions meet, so that they can fall upon each other: they are at the same place, or

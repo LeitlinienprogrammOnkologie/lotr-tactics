@@ -39,6 +39,7 @@ internal sealed record TickContext(
             return new DecisionContext(Scenario, Tick, Random, [.. Beliefs])
             {
                 Acts = States.Acts,
+                FactionOf = States.FactionOf,
                 GoalsOf = character =>
                     [.. Goals.Of(character), .. pulls.Where(p => string.Equals(p.Character, character, StringComparison.Ordinal)).Select(p => p.Goal)],
             };

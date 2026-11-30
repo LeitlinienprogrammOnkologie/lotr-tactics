@@ -131,7 +131,7 @@ internal static class Encounters
             }
 
             var knownTo = scenario.InFactionOrder(
-                [.. Detection.FactionsOf(searcher, scenario, states.Acts), .. Detection.FactionsOf(spotted, scenario, states.Acts)]);
+                [.. Detection.FactionsOf(searcher, scenario, states), .. Detection.FactionsOf(spotted, scenario, states)]);
             var putOns = new List<PutOn>();
             var outcomes = new List<(string Character, CharacterState Outcome, string By)>();
             foreach (var (character, own, enemy) in atRisk)
@@ -141,7 +141,7 @@ internal static class Encounters
                 var worn = item is null ? null : Wearing.EffectOf(scenario.Item(item));
                 if (item is not null && items.Wear(item, context.Tick) is { } use)
                 {
-                    putOns.Add(new PutOn(use, own, scenario.InFactionOrder([.. Detection.FactionsOf(own, scenario, states.Acts), worn!.SignalTo])));
+                    putOns.Add(new PutOn(use, own, scenario.InFactionOrder([.. Detection.FactionsOf(own, scenario, states), worn!.SignalTo])));
                 }
 
                 outcomes.Add((character, Outcome(character, own, enemy, worn, context), enemy.Id));
