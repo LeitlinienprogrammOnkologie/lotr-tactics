@@ -35,7 +35,7 @@ public sealed partial class Run
 
         foreach (var escape in Captivity.OneTick(_companies, _states, Scenario, _random, Tick))
         {
-            Write(escape.Change, escape.HeldBy.Name, Ordered(Detection.FactionsOf(escape.HeldBy, Scenario, _states.Acts)));
+            Write(escape.Change, escape.HeldBy.Name, Scenario.InFactionOrder(Detection.FactionsOf(escape.HeldBy, Scenario, _states.Acts)));
         }
     }
 

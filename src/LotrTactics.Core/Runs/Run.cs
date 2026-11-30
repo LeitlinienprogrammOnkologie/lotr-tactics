@@ -94,8 +94,7 @@ public sealed partial class Run
     /// <summary>What <paramref name="faction"/> believes now.</summary>
     /// <exception cref="KeyNotFoundException">The scenario has no faction with this id.</exception>
     public FactionBeliefs BeliefsOf(string faction) =>
-        _beliefs.Find(b => string.Equals(b.Faction, faction, StringComparison.Ordinal))
-        ?? throw new KeyNotFoundException($"The scenario has no faction '{faction}'.");
+        _beliefs.Of(faction);
 
     /// <summary>Starts a run on its scenario's start date. The chronicle holds the start entry.</summary>
     public static Run Start(Scenario scenario, ulong seed) => Start(scenario, seed, []);
@@ -165,8 +164,7 @@ public sealed partial class Run
         var news = sightings.Where(s => BeliefsOf(s.Faction).IsNews(s)).DistinctBy(s => (s.Faction, s.Company)).ToList();
         foreach (var sighting in sightings)
         {
-            int i = _beliefs.FindIndex(b => string.Equals(b.Faction, sighting.Faction, StringComparison.Ordinal));
-            _beliefs[i] = _beliefs[i].Learn(sighting);
+            _beliefs.Teach(sighting.Faction, beliefs => beliefs.Learn(sighting));
         }
 
         foreach (var movement in movements)
@@ -176,7 +174,7 @@ public sealed partial class Run
 
         foreach (var detection in news.GroupBy(s => (s.Searcher, s.Company)))
         {
-            Write(detection.First(), Ordered(detection.Select(s => s.Faction)));
+            Write(detection.First(), Scenario.InFactionOrder(detection.Select(s => s.Faction)));
         }
 
         SettleEncountersAndEscapes(sightings);
@@ -228,8 +226,8 @@ public sealed partial class Run
     /// sighted it.
     /// </summary>
     private List<string> KnowersOf(string company, List<Sighting> sightings) =>
-        Ordered([
-            .. Detection.FactionsOf(CompanyWithId(company), Scenario, _states.Acts),
+        Scenario.InFactionOrder([
+            .. Detection.FactionsOf(_companies.WithId(company)!, Scenario, _states.Acts),
             .. sightings.Where(s => string.Equals(s.Company, company, StringComparison.Ordinal)).Select(s => s.Faction)]);
 
     /// <summary>
@@ -248,7 +246,7 @@ public sealed partial class Run
             .ToList();
         return characters.Count == 0 && plantedIn.Count == 0
             ? EveryFaction
-            : Ordered([.. characters.Select(Scenario.FactionOf).OfType<string>(), .. plantedIn]);
+            : Scenario.InFactionOrder([.. characters.Select(Scenario.FactionOf).OfType<string>(), .. plantedIn]);
 
         static IEnumerable<string> CharactersIn(AnchorEffect effect) =>
             effect switch
@@ -266,10 +264,6 @@ public sealed partial class Run
             };
     }
 
-    /// <summary><paramref name="factions"/> once each, in the scenario's faction order.</summary>
-    private List<string> Ordered(IEnumerable<string> factions) =>
-        Scenario.Factions.Select(f => f.Id).Where(f => factions.Contains(f, StringComparer.Ordinal)).ToList();
-
     private List<string> EveryFaction => [.. Scenario.Factions.Select(f => f.Id)];
 
     /// <summary>
@@ -281,7 +275,7 @@ public sealed partial class Run
         switch (condition)
         {
             case ReachesEndCondition reaches:
-                var company = _companies.Find(c => c.Members.Contains(reaches.Character, StringComparer.Ordinal))!;
+                var company = _companies.CompanyOf(reaches.Character)!;
                 Write(
                     reaches.Template,
                     KnowersOf(company.Id, sightings),
@@ -325,8 +319,8 @@ public sealed partial class Run
     private void Write(Sighting sighting, List<string> knownTo)
     {
         var map = Scenario.Map;
-        string searcher = CompanyWithId(sighting.Searcher).Name;
-        string company = CompanyWithId(sighting.Company).Name;
+        string searcher = _companies.WithId(sighting.Searcher)!.Name;
+        string company = _companies.WithId(sighting.Company)!.Name;
         switch (sighting.Position)
         {
             case AtPlace at:
@@ -350,8 +344,6 @@ public sealed partial class Run
                 throw new NotSupportedException($"A sighting at a {sighting.Position.GetType().Name} has no chronicle entry yet.");
         }
     }
-
-    private Company CompanyWithId(string id) => _companies.Find(c => string.Equals(c.Id, id, StringComparison.Ordinal))!;
 
     /// <param name="knownTo">The ids of the factions that know about the event, in the scenario's faction order.</param>
     private void Write(ChronicleTemplate template, List<string> knownTo, params ReadOnlySpan<(string Slot, string Value)> values)

@@ -30,15 +30,14 @@ internal static class Captivity
         foreach (var character in scenario.Characters)
         {
             if (states.Of(character.Id) != CharacterState.Subdued || states.Since(character.Id) >= tick
-                || companies.Find(c => c.Members.Contains(character.Id, StringComparer.Ordinal)) is not { } holding)
+                || companies.CompanyOf(character.Id) is not { } holding)
             {
                 continue;
             }
 
-            var captors = holding.Members.Where(states.Acts).ToList();
             var key = new DrawKey(Stream, EntityKey.Of(character.Id), (ulong)tick, EntityKey.Of(holding.Id));
-            if (captors.Count > 0
-                && !Contest.Succeeds(random, key, character.Ratings.Stealth, captors.Max(c => scenario.Character(c).Ratings.Perception)))
+            if (holding.Members.Any(states.Acts)
+                && !Contest.Succeeds(random, key, character.Ratings.Stealth, ActingMembers.Best(holding, scenario, states.Acts, r => r.Perception)))
             {
                 continue;
             }

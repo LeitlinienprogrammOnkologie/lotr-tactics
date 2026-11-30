@@ -26,7 +26,5 @@ internal sealed record DecisionContext(Scenario Scenario, int Tick, KeyedRandom 
 
     /// <summary>What <paramref name="character"/>'s faction believes, or null if they are factionless and believe nothing.</summary>
     public FactionBeliefs? BeliefsOf(string character) =>
-        Scenario.FactionOf(character) is { } faction
-            ? Beliefs.First(b => string.Equals(b.Faction, faction, StringComparison.Ordinal))
-            : null;
+        Scenario.FactionOf(character) is { } faction ? Beliefs.Of(faction) : null;
 }

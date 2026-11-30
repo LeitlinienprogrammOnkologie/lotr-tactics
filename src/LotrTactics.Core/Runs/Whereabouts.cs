@@ -16,8 +16,8 @@ internal static class Whereabouts
     public static bool IsAt(
         string character, string place, IReadOnlyList<Company> companies, IReadOnlyList<Movement> movements, Func<string, bool> acts) =>
         acts(character)
-        && (companies.Any(c => IsAt(c, place) && c.Members.Contains(character, StringComparer.Ordinal))
-            || movements.Any(m => m is Arrival && IsAt(m.Company, place) && m.Company.Members.Contains(character, StringComparer.Ordinal)));
+        && (companies.CompanyOf(character) is { } company && IsAt(company, place)
+            || movements.Any(m => m is Arrival && IsAt(m.Company, place) && m.Company.Has(character)));
 
     private static bool IsAt(Company company, string place) =>
         company.Position is AtPlace at && string.Equals(at.Place, place, StringComparison.Ordinal);

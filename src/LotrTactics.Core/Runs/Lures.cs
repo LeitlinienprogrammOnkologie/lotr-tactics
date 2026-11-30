@@ -80,8 +80,8 @@ internal static class Lures
             {
                 string character = pull.Key;
                 string holder = items.HolderOf(item.Id);
-                var company = CompanyOf(companies, character)!;
-                if (string.Equals(character, holder, StringComparison.Ordinal) || !company.Members.Contains(holder, StringComparer.Ordinal))
+                var company = companies.CompanyOf(character)!;
+                if (string.Equals(character, holder, StringComparison.Ordinal) || !company.Has(holder))
                 {
                     continue;
                 }
@@ -116,7 +116,7 @@ internal static class Lures
         foreach (var item in scenario.Items)
         {
             string holder = items.HolderOf(item.Id);
-            if (items.IsDestroyed(item.Id) || CompanyOf(companies, holder) is not { } held)
+            if (items.IsDestroyed(item.Id) || companies.CompanyOf(holder) is not { } held)
             {
                 continue;
             }
@@ -131,7 +131,7 @@ internal static class Lures
                         continue;
                     }
 
-                    var company = CompanyOf(companies, character)!;
+                    var company = companies.CompanyOf(character)!;
                     if (string.Equals(company.Id, held.Id, StringComparison.Ordinal)
                         || TravelDays(company.Position, held.Position, scenario.Map) <= lure.Range)
                     {
@@ -143,9 +143,6 @@ internal static class Lures
 
         return pulls;
     }
-
-    private static Company? CompanyOf(IReadOnlyList<Company> companies, string character) =>
-        companies.FirstOrDefault(c => c.Members.Contains(character, StringComparer.Ordinal));
 
     /// <summary>The fewest travel days between two positions along the map's routes, or null if no way joins them.</summary>
     private static decimal? TravelDays(Position from, Position to, Map map)

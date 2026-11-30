@@ -42,13 +42,14 @@ public static partial class ScenarioFile
     private static List<Item> Items(IReadOnlyList<ItemData> data, List<Character> characters)
     {
         var items = new List<Item>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
         for (int i = 0; i < data.Count; i++)
         {
             string where = $"items[{i}]";
             var item = data[i];
-            if (string.IsNullOrWhiteSpace(item.Id) || items.Exists(x => string.Equals(x.Id, item.Id, StringComparison.Ordinal)))
+            if (UniqueIds.Problem(item.Id, where, seen.Add) is { } problem)
             {
-                throw new FormatException($"{where}.id must be present and unique, but is '{item.Id}'.");
+                throw new FormatException(problem);
             }
 
             var effects = (item.Effects ?? []).Select((e, n) => ItemEffect(e, $"{where}.effects[{n}]")).ToList();

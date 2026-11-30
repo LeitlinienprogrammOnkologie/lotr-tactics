@@ -67,7 +67,7 @@ internal static class ItemEffects
                 continue;
             }
 
-            var company = companies.Find(c => c.Members.Contains(character, StringComparer.Ordinal))!;
+            var company = companies.CompanyOf(character)!;
             var knownTo = Detection.FactionsOf(company, scenario, states.Acts);
             var change = fails ? states.Change(character, CharacterState.Corrupted, tick, companies) : null;
             failures.Add(new WillFailure(change, [.. claimed.Select(i => items.Claim(i, tick)!)], knownTo));

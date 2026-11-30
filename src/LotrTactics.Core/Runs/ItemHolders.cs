@@ -161,7 +161,7 @@ internal sealed class ItemHolders
     public List<ItemTransfer> TakeFrom(StateChange change, IReadOnlyList<Company> companies, CharacterStates states, int tick)
     {
         if (change.To is not (CharacterState.Subdued or CharacterState.Killed) || change.By is not { } by
-            || companies.FirstOrDefault(c => string.Equals(c.Id, by, StringComparison.Ordinal)) is not { } winners)
+            || companies.WithId(by) is not { } winners)
         {
             return [];
         }

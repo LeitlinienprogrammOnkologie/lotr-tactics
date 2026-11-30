@@ -93,7 +93,7 @@ internal sealed class CharacterStates
         string name = _scenario.Character(character).Name;
         switch (to)
         {
-            case CharacterState.Subdued when by is not null && companies.Exists(c => string.Equals(c.Id, by, StringComparison.Ordinal)):
+            case CharacterState.Subdued when by is not null && companies.WithId(by) is not null:
                 CompanyChanges.JoinCompanyWithId(companies, character, by);
                 break;
             case CharacterState.Subdued:

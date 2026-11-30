@@ -81,10 +81,19 @@ internal static class Encounters
         KeyedRandom random,
         int tick)
     {
-        var detections = sightings.Select(s => (s.Searcher, Spotted: s.Company)).Distinct().ToList();
+        // Each detection once, in the order of its first sighting, and each pair of companies once, in the order of its
+        // first detection.
+        var detections = new List<(string Searcher, string Spotted)>();
         var pairs = new List<(string Searcher, string Spotted)>();
-        foreach (var detection in detections)
+        foreach (var sighting in sightings)
         {
+            var detection = (sighting.Searcher, sighting.Company);
+            if (detections.Contains(detection))
+            {
+                continue;
+            }
+
+            detections.Add(detection);
             if (!pairs.Exists(p => SamePair(p, detection)))
             {
                 pairs.Add(detection);
@@ -94,7 +103,7 @@ internal static class Encounters
         var encounters = new List<Encounter>();
         foreach (var (first, second) in pairs)
         {
-            if (Find(companies, first) is not { } searcher || Find(companies, second) is not { } spotted || !AreEnemies(searcher, spotted, states))
+            if (companies.WithId(first) is not { } searcher || companies.WithId(second) is not { } spotted || !AreEnemies(searcher, spotted, states))
             {
                 continue;
             }
@@ -110,8 +119,8 @@ internal static class Encounters
                 atRisk.AddRange(searcher.Members.Where(states.Acts).Select(c => (c, searcher, spotted)));
             }
 
-            var involved = Detection.FactionsOf(searcher, scenario, states.Acts).Concat(Detection.FactionsOf(spotted, scenario, states.Acts)).ToList();
-            var knownTo = scenario.Factions.Select(f => f.Id).Where(f => involved.Contains(f, StringComparer.Ordinal)).ToList();
+            var knownTo = scenario.InFactionOrder(
+                [.. Detection.FactionsOf(searcher, scenario, states.Acts), .. Detection.FactionsOf(spotted, scenario, states.Acts)]);
             var putOns = new List<PutOn>();
             var outcomes = new List<(string Character, CharacterState Outcome, string By)>();
             foreach (var (character, own, enemy) in atRisk)
@@ -121,8 +130,7 @@ internal static class Encounters
                 var worn = item is null ? null : Wearing.EffectOf(scenario.Item(item));
                 if (item is not null && items.Wear(item, tick) is { } use)
                 {
-                    var factions = Detection.FactionsOf(own, scenario, states.Acts).Append(worn!.SignalTo).ToList();
-                    putOns.Add(new PutOn(use, own, scenario.Factions.Select(f => f.Id).Where(f => factions.Contains(f, StringComparer.Ordinal)).ToList()));
+                    putOns.Add(new PutOn(use, own, scenario.InFactionOrder([.. Detection.FactionsOf(own, scenario, states.Acts), worn!.SignalTo])));
                 }
 
                 outcomes.Add((character, Outcome(character, own, enemy, worn, states, scenario, random, tick), enemy.Id));
@@ -178,14 +186,14 @@ internal static class Encounters
     private static int Prowess(string character, Scenario scenario) => scenario.Character(character).Ratings.Prowess;
 
     private static int BestProwess(Company company, CharacterStates states, Scenario scenario) =>
-        company.Members.Where(states.Acts).Max(m => Prowess(m, scenario));
+        ActingMembers.Best(company, scenario, states.Acts, r => r.Prowess);
 
     /// <summary>The leadership bonus of <paramref name="own"/> against <paramref name="enemy"/>.</summary>
     private static double Bonus(Company own, Company enemy, CharacterStates states, Scenario scenario) =>
         LeadershipBonus * (BestLeadership(own, states, scenario) - BestLeadership(enemy, states, scenario));
 
     private static int BestLeadership(Company company, CharacterStates states, Scenario scenario) =>
-        company.Members.Where(states.Acts).Max(m => scenario.Character(m).Ratings.Leadership);
+        ActingMembers.Best(company, scenario, states.Acts, r => r.Leadership);
 
     private static bool AreEnemies(Company a, Company b, CharacterStates states) =>
         a.Members.Where(states.Acts).Any(x => b.Members.Where(states.Acts).Any(y => states.SideOf(x).Opposes(states.SideOf(y))));
@@ -193,6 +201,4 @@ internal static class Encounters
     private static bool SamePair((string A, string B) one, (string A, string B) other) =>
         (string.Equals(one.A, other.A, StringComparison.Ordinal) && string.Equals(one.B, other.B, StringComparison.Ordinal))
         || (string.Equals(one.A, other.B, StringComparison.Ordinal) && string.Equals(one.B, other.A, StringComparison.Ordinal));
-
-    private static Company? Find(List<Company> companies, string id) => companies.Find(c => string.Equals(c.Id, id, StringComparison.Ordinal));
 }

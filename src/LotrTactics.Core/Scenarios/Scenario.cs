@@ -56,6 +56,13 @@ public sealed record Scenario(
     public bool HasFaction(string id) => Factions.Any(f => string.Equals(f.Id, id, StringComparison.Ordinal));
 
     /// <summary>
+    /// The ids in <paramref name="factions"/>, each once, in the scenario's faction order: the order chronicle entries
+    /// name the factions that know about them in.
+    /// </summary>
+    internal List<string> InFactionOrder(IEnumerable<string> factions) =>
+        Factions.Select(f => f.Id).Where(f => factions.Contains(f, StringComparer.Ordinal)).ToList();
+
+    /// <summary>
     /// The side <paramref name="character"/> starts on: their faction's, from its disposition, or for a factionless
     /// character, their own. What happens to them in a run can change it (a corrupted character switches side).
     /// </summary>

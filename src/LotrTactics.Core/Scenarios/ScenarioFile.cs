@@ -127,14 +127,15 @@ public static partial class ScenarioFile
     private static List<Faction> Factions(IReadOnlyList<FactionData> data, List<Character> characters)
     {
         var factions = new List<Faction>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
         var factionOf = new Dictionary<string, string>(StringComparer.Ordinal);
         for (int i = 0; i < data.Count; i++)
         {
             string where = $"factions[{i}]";
             var faction = data[i];
-            if (string.IsNullOrWhiteSpace(faction.Id) || factions.Exists(f => string.Equals(f.Id, faction.Id, StringComparison.Ordinal)))
+            if (UniqueIds.Problem(faction.Id, where, seen.Add) is { } problem)
             {
-                throw new FormatException($"{where}.id must be present and unique, but is '{faction.Id}'.");
+                throw new FormatException(problem);
             }
 
             foreach (string member in faction.Members)
@@ -160,13 +161,14 @@ public static partial class ScenarioFile
     {
         var ids = data.Select(c => c.Id).ToList();
         var characters = new List<Character>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
         for (int i = 0; i < data.Count; i++)
         {
             string where = $"characters[{i}]";
             var character = data[i];
-            if (string.IsNullOrWhiteSpace(character.Id) || characters.Exists(c => string.Equals(c.Id, character.Id, StringComparison.Ordinal)))
+            if (UniqueIds.Problem(character.Id, where, seen.Add) is { } problem)
             {
-                throw new FormatException($"{where}.id must be present and unique, but is '{character.Id}'.");
+                throw new FormatException(problem);
             }
 
             var goals = (character.Goals ?? []).Select((goal, g) => ToGoal(goal, $"{where}.goals[{g}]", character.Id, ids, map)).ToList();
@@ -255,14 +257,15 @@ public static partial class ScenarioFile
     private static List<Company> Companies(IReadOnlyList<CompanyData> data, List<Character> characters, Map map)
     {
         var companies = new List<Company>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
         var companyOf = new Dictionary<string, string>(StringComparer.Ordinal);
         for (int i = 0; i < data.Count; i++)
         {
             string where = $"companies[{i}]";
             var company = data[i];
-            if (string.IsNullOrWhiteSpace(company.Id) || companies.Exists(c => string.Equals(c.Id, company.Id, StringComparison.Ordinal)))
+            if (UniqueIds.Problem(company.Id, where, seen.Add) is { } problem)
             {
-                throw new FormatException($"{where}.id must be present and unique, but is '{company.Id}'.");
+                throw new FormatException(problem);
             }
 
             if (company.Members.Count == 0)
@@ -302,6 +305,7 @@ public static partial class ScenarioFile
         IReadOnlyList<EndConditionData> data, Calendar calendar, List<Character> characters, Map map, List<Item> items)
     {
         var conditions = new List<EndCondition>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
         for (int i = 0; i < data.Count; i++)
         {
             string where = $"endConditions[{i}]";
@@ -321,9 +325,9 @@ public static partial class ScenarioFile
                 _ => throw new FormatException($"{where} has a kind this version cannot read."),
             };
 
-            if (string.IsNullOrWhiteSpace(condition.Id) || conditions.Exists(c => string.Equals(c.Id, condition.Id, StringComparison.Ordinal)))
+            if (UniqueIds.Problem(condition.Id, where, seen.Add) is { } problem)
             {
-                throw new FormatException($"{where}.id must be present and unique, but is '{condition.Id}'.");
+                throw new FormatException(problem);
             }
 
             conditions.Add(condition);

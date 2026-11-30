@@ -139,7 +139,7 @@ internal sealed class AnchorEngine
 
     /// <summary>The anchor's draw, uniform on [0, 1), keyed by its id with no tick, so it is the same whenever it rolls.</summary>
     private double Draw(Anchor anchor) =>
-        _random.Uniform(new DrawKey(Stream, RandomStream.HashToUInt64(anchor.Id), Tick: 0, Index: 0));
+        _random.Uniform(new DrawKey(Stream, EntityKey.Of(anchor.Id), Tick: 0, Index: 0));
 
     /// <summary>
     /// Applies <paramref name="effect"/> of the anchor firing, or skips it if it can no longer apply, adding what came of it
@@ -192,7 +192,7 @@ internal sealed class AnchorEngine
                     break;
                 }
 
-                Teach(plant.Faction, beliefs => beliefs.LearnHolder(plant.Item, new HolderBelief(holder, firing.Tick, firing.Date)));
+                _beliefs.Teach(plant.Faction, beliefs => beliefs.LearnHolder(plant.Item, new HolderBelief(holder, firing.Tick, firing.Date)));
                 break;
             case DestroyItem destroy:
                 if (IsHeldAsNamed(destroy.Item, destroy.Holder) && _items.Destroy(destroy.Item, firing.Tick, destroy.ByForce) is not null)
@@ -219,7 +219,7 @@ internal sealed class AnchorEngine
         Company? by = null;
         if (change.ByCompanyOf is { } other)
         {
-            by = _states.Acts(other) ? CompanyOf(other, companies) : null;
+            by = _states.Acts(other) ? companies.CompanyOf(other) : null;
             if (by is null)
             {
                 SkipForCharacter(change, change.Character, firing);
@@ -228,7 +228,7 @@ internal sealed class AnchorEngine
         }
         else if (_states.Of(change.Character) == CharacterState.Subdued && change.To is CharacterState.Active or CharacterState.Corrupted)
         {
-            by = CompanyOf(change.Character, companies);
+            by = companies.CompanyOf(change.Character);
         }
 
         if (_states.Change(change.Character, change.To, firing.Tick, companies, by?.Id, change.ForGood) is not { } changed)
@@ -269,21 +269,15 @@ internal sealed class AnchorEngine
     {
         foreach (string character in plant.Characters)
         {
-            var position = plant.Place is { } place ? new AtPlace(place) : CompanyOf(character, firing.Companies)?.Position;
+            var position = plant.Place is { } place ? new AtPlace(place) : firing.Companies.CompanyOf(character)?.Position;
             if (position is null)
             {
                 SkipForCharacter(plant, character, firing);
                 continue;
             }
 
-            Teach(plant.Faction, beliefs => beliefs.LearnPosition(character, new PositionBelief(position, firing.Tick, firing.Date)));
+            _beliefs.Teach(plant.Faction, beliefs => beliefs.LearnPosition(character, new PositionBelief(position, firing.Tick, firing.Date)));
         }
-    }
-
-    private void Teach(string faction, Func<FactionBeliefs, FactionBeliefs> learn)
-    {
-        int i = _beliefs.FindIndex(b => string.Equals(b.Faction, faction, StringComparison.Ordinal));
-        _beliefs[i] = learn(_beliefs[i]);
     }
 
     /// <summary>Whether <paramref name="item"/> still exists and, if <paramref name="holder"/> is given, they hold it.</summary>
@@ -313,10 +307,7 @@ internal sealed class AnchorEngine
         };
 
     /// <summary>Whether <paramref name="character"/> is in a company: everyone is, but the killed.</summary>
-    private static bool IsInACompany(string character, List<Company> companies) => CompanyOf(character, companies) is not null;
-
-    private static Company? CompanyOf(string character, List<Company> companies) =>
-        companies.Find(c => c.Members.Contains(character, StringComparer.Ordinal));
+    private static bool IsInACompany(string character, List<Company> companies) => companies.CompanyOf(character) is not null;
 
     private bool Holds(AnchorPrecondition precondition, CalendarDate date, List<Company> companies, IReadOnlyList<Movement> movements) =>
         precondition switch

@@ -87,7 +87,7 @@ internal static class Detection
         };
 
     private static int BestPerception(Company company, Scenario scenario, Func<string, bool> acts) =>
-        company.Members.Where(acts).Max(m => scenario.Character(m).Ratings.Perception);
+        ActingMembers.Best(company, scenario, acts, r => r.Perception);
 
     /// <summary>The weakest stealth among those who act, or among everyone in a company where no one does.</summary>
     private static int WeakestStealth(Company company, Scenario scenario, Func<string, bool> acts)

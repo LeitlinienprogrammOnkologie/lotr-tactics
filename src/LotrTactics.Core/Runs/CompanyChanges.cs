@@ -114,7 +114,7 @@ internal static class CompanyChanges
 
     private static int IndexOf(List<Company> companies, string character)
     {
-        int index = companies.FindIndex(c => c.Members.Contains(character, StringComparer.Ordinal));
+        int index = companies.IndexOfCompanyOf(character);
         return index >= 0 ? index : throw new InvalidOperationException($"The character '{character}' is in no company.");
     }
 }
