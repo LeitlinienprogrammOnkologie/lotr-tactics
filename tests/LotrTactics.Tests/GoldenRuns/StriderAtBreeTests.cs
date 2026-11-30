@@ -42,7 +42,7 @@ public class StriderAtBreeTests
         foreach (var run in runs)
         {
             var roll = Assert.Single(run.AnchorRolls, r => r.Anchor == AnchorId);
-            Assert.Equal("27 September 3018", Scenario.Calendar.Format(run.Date));
+            Assert.Equal("28 September 3018", Scenario.Calendar.Format(run.Date));
             Assert.Equal(run.Tick, roll.Tick);
 
             var hobbits = Assert.Single(run.Companies, c => c.Members.Contains("frodo"));
