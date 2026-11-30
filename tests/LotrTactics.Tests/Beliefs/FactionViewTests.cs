@@ -2,7 +2,7 @@ using LotrTactics.Core.Chronicles;
 using LotrTactics.Core.Runs;
 using LotrTactics.Tests.Scenarios;
 
-namespace LotrTactics.Tests.Knowledge;
+namespace LotrTactics.Tests.Beliefs;
 
 /// <summary>
 /// Each chronicle entry records which factions know about it (design §11), and a faction's view of the chronicle shows

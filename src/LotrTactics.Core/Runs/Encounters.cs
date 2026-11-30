@@ -2,7 +2,7 @@ using LotrTactics.Core.Characters;
 using LotrTactics.Core.Contests;
 using LotrTactics.Core.Factions;
 using LotrTactics.Core.Items;
-using LotrTactics.Core.Knowledge;
+using LotrTactics.Core.Beliefs;
 using LotrTactics.Core.Randomness;
 using LotrTactics.Core.Scenarios;
 

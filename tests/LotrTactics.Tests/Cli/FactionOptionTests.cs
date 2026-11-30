@@ -1,5 +1,5 @@
 using LotrTactics.Cli;
-using LotrTactics.Tests.Knowledge;
+using LotrTactics.Tests.Beliefs;
 using LotrTactics.Tests.Scenarios;
 
 namespace LotrTactics.Tests.Cli;

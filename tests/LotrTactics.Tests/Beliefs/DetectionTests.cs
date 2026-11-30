@@ -1,8 +1,8 @@
-using LotrTactics.Core.Knowledge;
+using LotrTactics.Core.Beliefs;
 using LotrTactics.Core.Maps;
 using LotrTactics.Core.Runs;
 
-namespace LotrTactics.Tests.Knowledge;
+namespace LotrTactics.Tests.Beliefs;
 
 /// <summary>
 /// Each day, a company searches every company of another faction at its place or on its route: a detection contest of

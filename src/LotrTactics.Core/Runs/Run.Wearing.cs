@@ -1,6 +1,6 @@
 using LotrTactics.Core.Chronicles;
 using LotrTactics.Core.Items;
-using LotrTactics.Core.Knowledge;
+using LotrTactics.Core.Beliefs;
 
 namespace LotrTactics.Core.Runs;
 

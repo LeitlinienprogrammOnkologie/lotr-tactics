@@ -2,7 +2,7 @@ using LotrTactics.Core.Anchors;
 using LotrTactics.Core.Calendars;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Items;
-using LotrTactics.Core.Knowledge;
+using LotrTactics.Core.Beliefs;
 using LotrTactics.Core.Maps;
 using LotrTactics.Core.Placements;
 using LotrTactics.Core.Randomness;

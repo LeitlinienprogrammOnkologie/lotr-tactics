@@ -1,7 +1,7 @@
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Chronicles;
 using LotrTactics.Core.Factions;
-using LotrTactics.Core.Knowledge;
+using LotrTactics.Core.Beliefs;
 using LotrTactics.Core.Maps;
 
 namespace LotrTactics.Core.Runs;

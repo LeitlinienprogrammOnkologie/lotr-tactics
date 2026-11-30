@@ -5,7 +5,7 @@ using LotrTactics.Core.Maps;
 using LotrTactics.Core.Randomness;
 using LotrTactics.Core.Scenarios;
 
-namespace LotrTactics.Core.Knowledge;
+namespace LotrTactics.Core.Beliefs;
 
 /// <summary>
 /// Detection (design §9): the one place where true positions become beliefs. Each day, every company searches every

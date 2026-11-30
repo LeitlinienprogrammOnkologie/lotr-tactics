@@ -1,4 +1,4 @@
-using LotrTactics.Core.Knowledge;
+using LotrTactics.Core.Beliefs;
 using LotrTactics.Core.Randomness;
 
 namespace LotrTactics.Core.Decisions;

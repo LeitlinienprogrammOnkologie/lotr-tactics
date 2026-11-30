@@ -1,6 +1,6 @@
 using LotrTactics.Core.Scenarios;
 
-namespace LotrTactics.Tests.Knowledge;
+namespace LotrTactics.Tests.Beliefs;
 
 /// <summary>A scenario lists its factions and their member characters. Data that is wrong fails to load.</summary>
 public class FactionFileTests

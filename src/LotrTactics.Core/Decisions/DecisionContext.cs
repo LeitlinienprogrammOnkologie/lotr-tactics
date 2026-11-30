@@ -1,4 +1,4 @@
-using LotrTactics.Core.Knowledge;
+using LotrTactics.Core.Beliefs;
 using LotrTactics.Core.Randomness;
 using LotrTactics.Core.Scenarios;
 

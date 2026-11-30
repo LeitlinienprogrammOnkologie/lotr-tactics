@@ -1,7 +1,7 @@
 using LotrTactics.Core.Scenarios;
 using LotrTactics.Tests.Scenarios;
 
-namespace LotrTactics.Tests.Knowledge;
+namespace LotrTactics.Tests.Beliefs;
 
 /// <summary>
 /// A scenario on <see cref="TestScenario.TravelMap"/> with two companies in two factions. The walkers (the walker and

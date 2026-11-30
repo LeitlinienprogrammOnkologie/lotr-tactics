@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
 using LotrTactics.Core.Maps;
 
-namespace LotrTactics.Core.Knowledge;
+namespace LotrTactics.Core.Beliefs;
 
 /// <summary>
 /// What one faction believes about where characters and companies are, and who holds each item (design §6, ADR-0002).
