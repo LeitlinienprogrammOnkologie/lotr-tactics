@@ -23,7 +23,7 @@ public sealed partial class Run
         return [.. Pulls().Where(p => string.Equals(p.Character, character, StringComparison.Ordinal)).Select(p => p.Goal)];
     }
 
-    private List<Pull> Pulls() => Lures.Pulls(Scenario, _companies, _states, _pools, _items);
+    private List<Pull> Pulls() => Lures.Pulls(Now);
 
     /// <summary>
     /// Settles the day's attempts to take an item from a companion (<see cref="Lures.Attempts"/>), and writes each one,
@@ -31,7 +31,7 @@ public sealed partial class Run
     /// </summary>
     private void SettleLures()
     {
-        foreach (var attempt in Lures.Attempts(Scenario, _companies, _states, _pools, _items, _goals, _random, Tick))
+        foreach (var attempt in Lures.Attempts(Now))
         {
             var knownTo = attempt.KnownTo.ToList();
             _lureAttempts.Add(attempt.Attempt);

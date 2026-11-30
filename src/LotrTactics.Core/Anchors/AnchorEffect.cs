@@ -8,7 +8,14 @@ namespace LotrTactics.Core.Anchors;
 /// when its anchor fires, such as one on a character who has been killed, is skipped and noted
 /// (<see cref="SkippedEffect"/>).
 /// </summary>
-public abstract record AnchorEffect;
+public abstract record AnchorEffect
+{
+    /// <summary>
+    /// The ids of the characters the effect acts on or through, in the order it names them: their factions come to know
+    /// the anchor fired. The characters a planted belief is about are not among them, since they are not told of it.
+    /// </summary>
+    public abstract IReadOnlyList<string> Involved { get; }
+}
 
 /// <summary>
 /// When its anchor fired on <paramref name="Tick"/>, the effect <paramref name="Effect"/> of the anchor
@@ -22,19 +29,28 @@ public sealed record SkippedEffect(int Tick, string Anchor, AnchorEffect Effect,
 /// <paramref name="Character"/> is put at <paramref name="Place"/>, even from the middle of a route. A character who
 /// travels with others leaves their company first, as with <see cref="LeaveCompany"/>.
 /// </summary>
-public sealed record MoveCharacter(string Character, string Place) : AnchorEffect;
+public sealed record MoveCharacter(string Character, string Place) : AnchorEffect
+{
+    public override IReadOnlyList<string> Involved => [Character];
+}
 
 /// <summary>
 /// <paramref name="Character"/> joins the company <paramref name="CompanyOf"/> is in, wherever it is, and leaves their
 /// own. A company that loses its last member is gone.
 /// </summary>
-public sealed record JoinCompany(string Character, string CompanyOf) : AnchorEffect;
+public sealed record JoinCompany(string Character, string CompanyOf) : AnchorEffect
+{
+    public override IReadOnlyList<string> Involved => [Character, CompanyOf];
+}
 
 /// <summary>
 /// <paramref name="Character"/> leaves their company and travels on alone from where it stands, as a company of one
 /// named after them. A character who is already alone stays as they are.
 /// </summary>
-public sealed record LeaveCompany(string Character) : AnchorEffect;
+public sealed record LeaveCompany(string Character) : AnchorEffect
+{
+    public override IReadOnlyList<string> Involved => [Character];
+}
 
 /// <summary>
 /// <paramref name="Character"/> changes to <paramref name="To"/> (design §5), as the states table allows: a change to
@@ -47,7 +63,10 @@ public sealed record LeaveCompany(string Character) : AnchorEffect;
 /// change. If that character no longer acts, the change is skipped.
 /// </param>
 /// <param name="ForGood">Whether the change can never be undone: only giving up (by leaving) or being killed can be.</param>
-public sealed record ChangeState(string Character, CharacterState To, string? ByCompanyOf = null, bool ForGood = false) : AnchorEffect;
+public sealed record ChangeState(string Character, CharacterState To, string? ByCompanyOf = null, bool ForGood = false) : AnchorEffect
+{
+    public override IReadOnlyList<string> Involved => ByCompanyOf is { } by ? [Character, by] : [Character];
+}
 
 /// <summary>
 /// <paramref name="Item"/> passes to <paramref name="To"/>: handed over by its holder, who refuses if they have claimed it
@@ -56,7 +75,10 @@ public sealed record ChangeState(string Character, CharacterState To, string? By
 /// killed or holds it already.
 /// </summary>
 /// <param name="From">The id of the character who must hold the item for it to pass, or null if anyone may.</param>
-public sealed record TransferItem(string Item, string To, string? From = null, bool ByForce = false) : AnchorEffect;
+public sealed record TransferItem(string Item, string To, string? From = null, bool ByForce = false) : AnchorEffect
+{
+    public override IReadOnlyList<string> Involved => From is { } from ? [To, from] : [To];
+}
 
 /// <summary>
 /// <paramref name="Item"/> is destroyed: from then on no one holds it and its effects stop. Its holder refuses if they
@@ -64,30 +86,45 @@ public sealed record TransferItem(string Item, string To, string? From = null, b
 /// has been destroyed already, or <paramref name="Holder"/> is given and no longer holds it.
 /// </summary>
 /// <param name="Holder">The id of the character who must hold the item for it to be destroyed, or null if anyone may.</param>
-public sealed record DestroyItem(string Item, string? Holder = null, bool ByForce = false) : AnchorEffect;
+public sealed record DestroyItem(string Item, string? Holder = null, bool ByForce = false) : AnchorEffect
+{
+    public override IReadOnlyList<string> Involved => Holder is { } holder ? [holder] : [];
+}
 
 /// <summary>
 /// <paramref name="Character"/>'s <paramref name="Pool"/> moves by <paramref name="By"/>, staying from 0 to 100 (design
 /// §5). A will this spends fails on the same day. Skipped for a character who is killed.
 /// </summary>
-public sealed record AdjustPool(string Character, Pool Pool, double By) : AnchorEffect;
+public sealed record AdjustPool(string Character, Pool Pool, double By) : AnchorEffect
+{
+    public override IReadOnlyList<string> Involved => [Character];
+}
 
 /// <summary>
 /// <paramref name="Character"/>'s goals become <paramref name="Goals"/> (design §7), in place of all they had: from the
 /// next day, their company decides by them. Skipped for a character who is killed.
 /// </summary>
-public sealed record RewriteGoals(string Character, IReadOnlyList<Goal> Goals) : AnchorEffect;
+public sealed record RewriteGoals(string Character, IReadOnlyList<Goal> Goals) : AnchorEffect
+{
+    public override IReadOnlyList<string> Involved => [Character];
+}
 
 /// <summary>
 /// <paramref name="Faction"/> comes to believe that each of <paramref name="Characters"/> is at <paramref name="Place"/>
 /// (design §6), true or false, as of the day the anchor fires. With no place, it believes where each of them truly is,
 /// which is skipped for a character who is killed.
 /// </summary>
-public sealed record PlantPositionBelief(string Faction, IReadOnlyList<string> Characters, string? Place = null) : AnchorEffect;
+public sealed record PlantPositionBelief(string Faction, IReadOnlyList<string> Characters, string? Place = null) : AnchorEffect
+{
+    public override IReadOnlyList<string> Involved => [];
+}
 
 /// <summary>
 /// <paramref name="Faction"/> comes to believe that <paramref name="Holder"/> holds <paramref name="Item"/> (design §6),
 /// true or false, as of the day the anchor fires. With no holder, it believes who truly holds it, which is skipped for an
 /// item that has been destroyed.
 /// </summary>
-public sealed record PlantHolderBelief(string Faction, string Item, string? Holder = null) : AnchorEffect;
+public sealed record PlantHolderBelief(string Faction, string Item, string? Holder = null) : AnchorEffect
+{
+    public override IReadOnlyList<string> Involved => [];
+}

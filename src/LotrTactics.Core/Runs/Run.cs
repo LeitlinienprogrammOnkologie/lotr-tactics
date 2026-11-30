@@ -50,7 +50,7 @@ public sealed partial class Run
         _items = new ItemHolders(scenario);
         _pools = new CharacterPools(scenario);
         _goals = new CharacterGoals(scenario);
-        _anchors = new AnchorEngine(scenario, seed, Fate, _states, _items, _pools, _goals, _beliefs);
+        _anchors = new AnchorEngine(scenario, Fate);
         _endingRule = new EndingRuleCheck(scenario, _states);
         Write(scenario.Templates.Start, EveryFaction);
         Fate.MakeDue(Tick);
@@ -181,7 +181,7 @@ public sealed partial class Run
         SettleLures();
         SettleItemEffects();
 
-        foreach (var firing in _anchors.Roll(Tick, Date, _companies, movements))
+        foreach (var firing in _anchors.Roll(Now, movements))
         {
             Write(firing);
         }
@@ -238,7 +238,7 @@ public sealed partial class Run
     private List<string> KnowersOf(Anchor anchor)
     {
         var characters = anchor.Preconditions.OfType<CharactersAtPlace>().SelectMany(at => at.Characters)
-            .Concat(anchor.Effects.SelectMany(CharactersIn))
+            .Concat(anchor.Effects.SelectMany(e => e.Involved))
             .ToList();
         var plantedIn = anchor.Effects
             .Select(e => e switch { PlantPositionBelief plant => plant.Faction, PlantHolderBelief plant => plant.Faction, _ => null })
@@ -247,24 +247,12 @@ public sealed partial class Run
         return characters.Count == 0 && plantedIn.Count == 0
             ? EveryFaction
             : Scenario.InFactionOrder([.. characters.Select(Scenario.FactionOf).OfType<string>(), .. plantedIn]);
-
-        static IEnumerable<string> CharactersIn(AnchorEffect effect) =>
-            effect switch
-            {
-                MoveCharacter move => [move.Character],
-                JoinCompany join => [join.Character, join.CompanyOf],
-                LeaveCompany leave => [leave.Character],
-                ChangeState change => change.ByCompanyOf is { } by ? [change.Character, by] : [change.Character],
-                TransferItem transfer => transfer.From is { } from ? [transfer.To, from] : [transfer.To],
-                DestroyItem destroy => destroy.Holder is { } holder ? [holder] : [],
-                AdjustPool adjust => [adjust.Character],
-                RewriteGoals rewrite => [rewrite.Character],
-                PlantPositionBelief or PlantHolderBelief => [],
-                _ => throw new NotSupportedException($"A {effect.GetType().Name} has no rule yet for which factions know about it."),
-            };
     }
 
     private List<string> EveryFaction => [.. Scenario.Factions.Select(f => f.Id)];
+
+    /// <summary>What the parts of the current tick work on: the run as it stands now.</summary>
+    private TickContext Now => new(Scenario, Tick, Date, _random, _companies, _states, _items, _pools, _goals, _beliefs);
 
     /// <summary>
     /// Writes the closing entry. Reaching a place is known to those who know where the character's company is this
@@ -316,16 +304,30 @@ public sealed partial class Run
         }
     }
 
-    private void Write(Sighting sighting, List<string> knownTo)
+    private void Write(Sighting sighting, List<string> knownTo) =>
+        WriteWhere(
+            Scenario.Templates.SightingAtPlace!,
+            Scenario.Templates.SightingOnRoute!,
+            sighting.Position,
+            knownTo,
+            _companies.WithId(sighting.Searcher)!.Name,
+            _companies.WithId(sighting.Company)!.Name);
+
+    /// <summary>
+    /// Writes an event between the company named <paramref name="searcher"/> and the one named
+    /// <paramref name="company"/>, where the latter stands: with <paramref name="atPlace"/> and the <c>{place}</c> slot,
+    /// or with <paramref name="onRoute"/> and the <c>{from}</c> and <c>{to}</c> slots for where it was coming from and
+    /// making for.
+    /// </summary>
+    private void WriteWhere(
+        ChronicleTemplate atPlace, ChronicleTemplate onRoute, Position where, List<string> knownTo, string searcher, string company)
     {
         var map = Scenario.Map;
-        string searcher = _companies.WithId(sighting.Searcher)!.Name;
-        string company = _companies.WithId(sighting.Company)!.Name;
-        switch (sighting.Position)
+        switch (where)
         {
             case AtPlace at:
                 Write(
-                    Scenario.Templates.SightingAtPlace!,
+                    atPlace,
                     knownTo,
                     (ChronicleSlots.Searcher, searcher),
                     (ChronicleSlots.Company, company),
@@ -333,7 +335,7 @@ public sealed partial class Run
                 break;
             case OnRoute on:
                 Write(
-                    Scenario.Templates.SightingOnRoute!,
+                    onRoute,
                     knownTo,
                     (ChronicleSlots.Searcher, searcher),
                     (ChronicleSlots.Company, company),
@@ -341,7 +343,7 @@ public sealed partial class Run
                     (ChronicleSlots.To, map.Place(on.To).Name));
                 break;
             default:
-                throw new NotSupportedException($"A sighting at a {sighting.Position.GetType().Name} has no chronicle entry yet.");
+                throw new NotSupportedException($"An event at a {where.GetType().Name} has no chronicle entry yet.");
         }
     }
 

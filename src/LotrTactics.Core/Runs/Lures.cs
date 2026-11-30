@@ -58,21 +58,12 @@ internal static class Lures
     /// who feel each one's lure in the scenario's order of characters, each deciding and trying in turn against whoever
     /// holds the item by then.
     /// </summary>
-    /// <param name="companies">The companies where they stand at the end of the tick.</param>
-    /// <param name="items">Who holds each item, which changes as characters take them.</param>
-    /// <returns>The attempts, in the order they were made.</returns>
-    public static List<TakingAttempt> Attempts(
-        Scenario scenario,
-        IReadOnlyList<Company> companies,
-        CharacterStates states,
-        CharacterPools pools,
-        ItemHolders items,
-        CharacterGoals goals,
-        KeyedRandom random,
-        int tick)
+    /// <returns>The attempts, in the order they were made. Who holds each item changes as characters take them.</returns>
+    public static List<TakingAttempt> Attempts(TickContext context)
     {
+        var (scenario, companies, items, tick) = (context.Scenario, context.Companies, context.Items, context.Tick);
         var attempts = new List<TakingAttempt>();
-        var pulls = Pulls(scenario, companies, states, pools, items);
+        var pulls = Pulls(context);
         foreach (var item in scenario.Items)
         {
             var lured = pulls.Where(p => string.Equals(p.Goal.Item, item.Id, StringComparison.Ordinal)).GroupBy(p => p.Character, StringComparer.Ordinal);
@@ -89,18 +80,18 @@ internal static class Lures
                 int prowess = scenario.Character(character).Ratings.Prowess;
                 int holdersProwess = scenario.Character(holder).Ratings.Prowess;
                 double taking = pull.Sum(p => p.Goal.Weight) * Contest.Chance(prowess, holdersProwess);
-                double keepingFaith = goals.Of(character).Sum(g => g.Weight);
+                double keepingFaith = context.Goals.Of(character).Sum(g => g.Weight);
                 if (!(taking > keepingFaith))
                 {
                     continue;
                 }
 
                 var key = new DrawKey(Stream, EntityKey.Of(character), (ulong)tick, EntityKey.Of(item.Id));
-                var transfer = Contest.Succeeds(random, key, prowess, holdersProwess) ? items.Take(item.Id, character, tick) : null;
+                var transfer = Contest.Succeeds(context.Random, key, prowess, holdersProwess) ? items.Take(item.Id, character, tick) : null;
                 attempts.Add(new TakingAttempt(
                     new LureAttempt(tick, item.Id, character, holder, Took: transfer is not null),
                     transfer,
-                    Detection.FactionsOf(company, scenario, states.Acts)));
+                    Detection.FactionsOf(company, scenario, context.States.Acts)));
             }
         }
 
@@ -109,9 +100,9 @@ internal static class Lures
 
     /// <summary>The pulls the lures of the items put on characters as things stand now.</summary>
     /// <returns>The pulls in the scenario's order of items, then of each item's lures, then of characters.</returns>
-    public static List<Pull> Pulls(
-        Scenario scenario, IReadOnlyList<Company> companies, CharacterStates states, CharacterPools pools, ItemHolders items)
+    public static List<Pull> Pulls(TickContext context)
     {
+        var (scenario, companies, states, pools, items) = (context.Scenario, context.Companies, context.States, context.Pools, context.Items);
         var pulls = new List<Pull>();
         foreach (var item in scenario.Items)
         {

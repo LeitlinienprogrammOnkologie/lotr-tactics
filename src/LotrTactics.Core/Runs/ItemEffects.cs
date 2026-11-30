@@ -35,25 +35,26 @@ internal sealed record WillFailure(StateChange? Change, IReadOnlyList<ItemClaim>
 internal static class ItemEffects
 {
     /// <summary>Settles the drains of the day, then the wills they spend (<see cref="SettleWills"/>).</summary>
-    /// <param name="companies">The companies where they stand at the end of the tick, which a change of state updates.</param>
     /// <returns>The characters whose will failed or who claimed an item, in the scenario's order of characters.</returns>
-    public static List<WillFailure> OneTick(
-        Scenario scenario, List<Company> companies, CharacterStates states, CharacterPools pools, ItemHolders items, int tick)
+    public static List<WillFailure> OneTick(TickContext context)
     {
-        Drain(scenario, states, pools, items);
-        DrainWearers(scenario, states, pools, items, tick);
-        return SettleWills(scenario, companies, states, pools, items, tick);
+        Drain(context);
+        DrainWearers(context);
+        return SettleWills(context);
     }
 
     /// <summary>
     /// Settles what the wills as they stand bring about: claims, and wills failing. Anything else that lowers a will can
     /// call it to settle the outcome at once.
     /// </summary>
-    /// <param name="companies">The companies where they stand at the end of the tick, which a change of state updates.</param>
-    /// <returns>The characters whose will failed or who claimed an item, in the scenario's order of characters.</returns>
-    public static List<WillFailure> SettleWills(
-        Scenario scenario, List<Company> companies, CharacterStates states, CharacterPools pools, ItemHolders items, int tick)
+    /// <returns>
+    /// The characters whose will failed or who claimed an item, in the scenario's order of characters. A change of state
+    /// updates the companies.
+    /// </returns>
+    public static List<WillFailure> SettleWills(TickContext context)
     {
+        var (scenario, companies, states, pools, items, tick) =
+            (context.Scenario, context.Companies, context.States, context.Pools, context.Items, context.Tick);
         var failures = new List<WillFailure>();
         foreach (var character in scenario.Characters.Select(c => c.Id).Where(states.Acts).ToList())
         {
@@ -80,9 +81,10 @@ internal static class ItemEffects
     /// Lowers the will of each item's holder by the item's drains, in the scenario's order of items. A destroyed item
     /// drains no one.
     /// </summary>
-    private static void Drain(Scenario scenario, CharacterStates states, CharacterPools pools, ItemHolders items)
+    private static void Drain(TickContext context)
     {
-        foreach (var item in scenario.Items)
+        var (states, pools, items) = (context.States, context.Pools, context.Items);
+        foreach (var item in context.Scenario.Items)
         {
             string holder = items.HolderOf(item.Id);
             if (items.IsDestroyed(item.Id) || states.Of(holder) == CharacterState.Killed)
@@ -101,13 +103,13 @@ internal static class ItemEffects
     /// Lowers the will of each character who put on an item today by its worn effect's extra drain, in the order they
     /// put them on, unless they are killed. It falls on whoever wore the item, even if it was taken from them later that day.
     /// </summary>
-    private static void DrainWearers(Scenario scenario, CharacterStates states, CharacterPools pools, ItemHolders items, int tick)
+    private static void DrainWearers(TickContext context)
     {
-        foreach (var worn in items.Wearings.Where(w => w.Tick == tick))
+        foreach (var worn in context.Items.Wearings.Where(w => w.Tick == context.Tick))
         {
-            if (states.Of(worn.Holder) != CharacterState.Killed && Wearing.EffectOf(scenario.Item(worn.Item)) is { } effect)
+            if (context.States.Of(worn.Holder) != CharacterState.Killed && Wearing.EffectOf(context.Scenario.Item(worn.Item)) is { } effect)
             {
-                pools.Adjust(worn.Holder, Pool.Will, -effect.ExtraDrain);
+                context.Pools.Adjust(worn.Holder, Pool.Will, -effect.ExtraDrain);
             }
         }
     }

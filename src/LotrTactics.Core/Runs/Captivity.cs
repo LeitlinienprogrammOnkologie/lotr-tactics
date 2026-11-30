@@ -23,9 +23,10 @@ internal static class Captivity
 {
     private static readonly RandomStream Stream = RandomStream.Named("escape");
 
-    /// <param name="companies">The companies where they stand at the end of the tick, which escapes change.</param>
-    public static List<Escape> OneTick(List<Company> companies, CharacterStates states, Scenario scenario, KeyedRandom random, int tick)
+    /// <summary>The escapes of the tick, which change the companies where they stand at its end.</summary>
+    public static List<Escape> OneTick(TickContext context)
     {
+        var (scenario, states, companies, tick) = (context.Scenario, context.States, context.Companies, context.Tick);
         var escapes = new List<Escape>();
         foreach (var character in scenario.Characters)
         {
@@ -37,7 +38,7 @@ internal static class Captivity
 
             var key = new DrawKey(Stream, EntityKey.Of(character.Id), (ulong)tick, EntityKey.Of(holding.Id));
             if (holding.Members.Any(states.Acts)
-                && !Contest.Succeeds(random, key, character.Ratings.Stealth, ActingMembers.Best(holding, scenario, states.Acts, r => r.Perception)))
+                && !Contest.Succeeds(context.Random, key, character.Ratings.Stealth, ActingMembers.Best(holding, scenario, states.Acts, r => r.Perception)))
             {
                 continue;
             }

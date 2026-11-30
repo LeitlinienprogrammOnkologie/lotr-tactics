@@ -50,43 +50,16 @@ internal sealed class AnchorEngine
     private static readonly RandomStream Stream = RandomStream.Named("anchor rolls");
 
     private readonly Scenario _scenario;
-    private readonly KeyedRandom _random;
     private readonly FateAccount _fate;
-    private readonly CharacterStates _states;
-    private readonly ItemHolders _items;
-    private readonly CharacterPools _pools;
-    private readonly CharacterGoals _goals;
-    private readonly List<FactionBeliefs> _beliefs;
     private readonly List<AnchorRoll> _rolls = [];
     private readonly Dictionary<string, AnchorRoll> _rolled = new(StringComparer.Ordinal);
     private readonly List<SkippedEffect> _skipped = [];
 
     /// <param name="fate">Fate's placements, which shift the probabilities anchors roll at.</param>
-    /// <param name="states">
-    /// The run's character states: only acting characters count as being at a place, and effects change them.
-    /// </param>
-    /// <param name="items">Who holds the run's items, which effects change.</param>
-    /// <param name="pools">The run's pools, which effects change.</param>
-    /// <param name="goals">The run's goals, which effects change.</param>
-    /// <param name="beliefs">What each faction believes, in the scenario's faction order, which effects change.</param>
-    public AnchorEngine(
-        Scenario scenario,
-        ulong seed,
-        FateAccount fate,
-        CharacterStates states,
-        ItemHolders items,
-        CharacterPools pools,
-        CharacterGoals goals,
-        List<FactionBeliefs> beliefs)
+    public AnchorEngine(Scenario scenario, FateAccount fate)
     {
         _scenario = scenario;
-        _random = new KeyedRandom(seed);
         _fate = fate;
-        _states = states;
-        _items = items;
-        _pools = pools;
-        _goals = goals;
-        _beliefs = beliefs;
     }
 
     /// <summary>Every roll so far, in the order they happened.</summary>
@@ -96,37 +69,35 @@ internal sealed class AnchorEngine
     public IReadOnlyList<SkippedEffect> Skipped => _skipped;
 
     /// <summary>
-    /// Rolls every anchor that is due on <paramref name="tick"/>, the day <paramref name="date"/>, and applies the effects
-    /// of those that fire.
+    /// Rolls every anchor that is due on the tick of <paramref name="context"/>, and applies the effects of those that
+    /// fire to the run's companies, states, items, pools, goals and beliefs.
     /// </summary>
-    /// <param name="companies">The companies as they stand at the end of the tick, which firing anchors change.</param>
     /// <param name="movements">What the companies did this tick.</param>
     /// <returns>The anchors that fired, in the order they fired, each with what came of its effects.</returns>
-    public List<AnchorFiring> Roll(int tick, CalendarDate date, List<Company> companies, IReadOnlyList<Movement> movements)
+    public List<AnchorFiring> Roll(TickContext context, IReadOnlyList<Movement> movements)
     {
         var fired = new List<AnchorFiring>();
         foreach (var anchor in _scenario.Anchors)
         {
-            if (_rolled.ContainsKey(anchor.Id) || !anchor.Preconditions.All(p => Holds(p, date, companies, movements)))
+            if (_rolled.ContainsKey(anchor.Id) || !anchor.Preconditions.All(p => Holds(p, context, movements)))
             {
                 continue;
             }
 
             double probability = _fate.ProbabilityOf(anchor);
-            var roll = new AnchorRoll(anchor.Id, tick, probability, Fired: Draw(anchor) < probability);
+            var roll = new AnchorRoll(anchor.Id, context.Tick, probability, Fired: Draw(anchor, context.Random) < probability);
             _rolls.Add(roll);
             _rolled.Add(anchor.Id, roll);
-            _fate.Rolled(anchor.Id, tick);
+            _fate.Rolled(anchor.Id, context.Tick);
             if (roll.Fired)
             {
-                var firing = new Firing(anchor, tick, date, companies, []);
+                var firing = new Firing(anchor, context, []);
                 foreach (var effect in anchor.Effects)
                 {
                     Apply(effect, firing);
                 }
 
-                firing.Outcomes.AddRange(
-                    ItemEffects.SettleWills(_scenario, companies, _states, _pools, _items, tick).Select(f => new WillFailed(f)));
+                firing.Outcomes.AddRange(ItemEffects.SettleWills(context).Select(f => new WillFailed(f)));
 
                 fired.Add(new AnchorFiring(anchor, firing.Outcomes));
             }
@@ -138,8 +109,8 @@ internal sealed class AnchorEngine
     private bool HasFired(string anchor) => _rolled.TryGetValue(anchor, out var roll) && roll.Fired;
 
     /// <summary>The anchor's draw, uniform on [0, 1), keyed by its id with no tick, so it is the same whenever it rolls.</summary>
-    private double Draw(Anchor anchor) =>
-        _random.Uniform(new DrawKey(Stream, EntityKey.Of(anchor.Id), Tick: 0, Index: 0));
+    private static double Draw(Anchor anchor, KeyedRandom random) =>
+        random.Uniform(new DrawKey(Stream, EntityKey.Of(anchor.Id), Tick: 0, Index: 0));
 
     /// <summary>
     /// Applies <paramref name="effect"/> of the anchor firing, or skips it if it can no longer apply, adding what came of it
@@ -161,7 +132,7 @@ internal sealed class AnchorEngine
                 CompanyChanges.Leave(companies, leave.Character, _scenario.Character(leave.Character).Name);
                 break;
             case MoveCharacter or JoinCompany or LeaveCompany:
-                SkipForCharacter(effect, CharactersMoved(effect).First(c => !IsInACompany(c, companies)), firing);
+                SkipForCharacter(effect, effect.Involved.First(c => !IsInACompany(c, companies)), firing);
                 break;
             case ChangeState change:
                 Apply(change, firing);
@@ -169,14 +140,14 @@ internal sealed class AnchorEngine
             case TransferItem transfer:
                 Apply(transfer, firing);
                 break;
-            case AdjustPool adjust when _states.Of(adjust.Character) != CharacterState.Killed:
-                _pools.Adjust(adjust.Character, adjust.Pool, adjust.By);
+            case AdjustPool adjust when firing.States.Of(adjust.Character) != CharacterState.Killed:
+                firing.Context.Pools.Adjust(adjust.Character, adjust.Pool, adjust.By);
                 break;
             case AdjustPool adjust:
                 SkipForCharacter(adjust, adjust.Character, firing);
                 break;
-            case RewriteGoals rewrite when _states.Of(rewrite.Character) != CharacterState.Killed:
-                _goals.Rewrite(rewrite.Character, rewrite.Goals);
+            case RewriteGoals rewrite when firing.States.Of(rewrite.Character) != CharacterState.Killed:
+                firing.Context.Goals.Rewrite(rewrite.Character, rewrite.Goals);
                 break;
             case RewriteGoals rewrite:
                 SkipForCharacter(rewrite, rewrite.Character, firing);
@@ -185,17 +156,17 @@ internal sealed class AnchorEngine
                 Apply(plant, firing);
                 break;
             case PlantHolderBelief plant:
-                string? holder = plant.Holder ?? (_items.IsDestroyed(plant.Item) ? null : _items.HolderOf(plant.Item));
+                string? holder = plant.Holder ?? (firing.Items.IsDestroyed(plant.Item) ? null : firing.Items.HolderOf(plant.Item));
                 if (holder is null)
                 {
                     SkipForItem(plant, plant.Item, firing);
                     break;
                 }
 
-                _beliefs.Teach(plant.Faction, beliefs => beliefs.LearnHolder(plant.Item, new HolderBelief(holder, firing.Tick, firing.Date)));
+                firing.Beliefs.Teach(plant.Faction, beliefs => beliefs.LearnHolder(plant.Item, new HolderBelief(holder, firing.Tick, firing.Date)));
                 break;
             case DestroyItem destroy:
-                if (IsHeldAsNamed(destroy.Item, destroy.Holder) && _items.Destroy(destroy.Item, firing.Tick, destroy.ByForce) is not null)
+                if (IsHeldAsNamed(destroy.Item, destroy.Holder, firing.Items) && firing.Items.Destroy(destroy.Item, firing.Tick, destroy.ByForce) is not null)
                 {
                     break;
                 }
@@ -219,25 +190,25 @@ internal sealed class AnchorEngine
         Company? by = null;
         if (change.ByCompanyOf is { } other)
         {
-            by = _states.Acts(other) ? companies.CompanyOf(other) : null;
+            by = firing.States.Acts(other) ? companies.CompanyOf(other) : null;
             if (by is null)
             {
                 SkipForCharacter(change, change.Character, firing);
                 return;
             }
         }
-        else if (_states.Of(change.Character) == CharacterState.Subdued && change.To is CharacterState.Active or CharacterState.Corrupted)
+        else if (firing.States.Of(change.Character) == CharacterState.Subdued && change.To is CharacterState.Active or CharacterState.Corrupted)
         {
             by = companies.CompanyOf(change.Character);
         }
 
-        if (_states.Change(change.Character, change.To, firing.Tick, companies, by?.Id, change.ForGood) is not { } changed)
+        if (firing.States.Change(change.Character, change.To, firing.Tick, companies, by?.Id, change.ForGood) is not { } changed)
         {
             SkipForCharacter(change, change.Character, firing);
             return;
         }
 
-        var taken = _items.TakeFrom(changed, companies, _states, firing.Tick);
+        var taken = firing.Items.TakeFrom(changed, companies, firing.States, firing.Tick);
         firing.Outcomes.Add(new StateChanged(changed, by?.Name, taken));
     }
 
@@ -248,10 +219,10 @@ internal sealed class AnchorEngine
     /// </summary>
     private void Apply(TransferItem transfer, Firing firing)
     {
-        bool canPass = IsHeldAsNamed(transfer.Item, transfer.From) && _states.Of(transfer.To) != CharacterState.Killed;
+        bool canPass = IsHeldAsNamed(transfer.Item, transfer.From, firing.Items) && firing.States.Of(transfer.To) != CharacterState.Killed;
         var passed = !canPass ? null
-            : transfer.ByForce ? _items.Take(transfer.Item, transfer.To, firing.Tick)
-            : _items.HandOver(transfer.Item, transfer.To, firing.Tick);
+            : transfer.ByForce ? firing.Items.Take(transfer.Item, transfer.To, firing.Tick)
+            : firing.Items.HandOver(transfer.Item, transfer.To, firing.Tick);
         if (passed is null)
         {
             SkipForItem(transfer, transfer.Item, firing);
@@ -276,13 +247,13 @@ internal sealed class AnchorEngine
                 continue;
             }
 
-            _beliefs.Teach(plant.Faction, beliefs => beliefs.LearnPosition(character, new PositionBelief(position, firing.Tick, firing.Date)));
+            firing.Beliefs.Teach(plant.Faction, beliefs => beliefs.LearnPosition(character, new PositionBelief(position, firing.Tick, firing.Date)));
         }
     }
 
     /// <summary>Whether <paramref name="item"/> still exists and, if <paramref name="holder"/> is given, they hold it.</summary>
-    private bool IsHeldAsNamed(string item, string? holder) =>
-        !_items.IsDestroyed(item) && (holder is null || string.Equals(_items.HolderOf(item), holder, StringComparison.Ordinal));
+    private static bool IsHeldAsNamed(string item, string? holder, ItemHolders items) =>
+        !items.IsDestroyed(item) && (holder is null || string.Equals(items.HolderOf(item), holder, StringComparison.Ordinal));
 
     private void SkipForCharacter(AnchorEffect effect, string character, Firing firing) =>
         Skip(effect, character, _scenario.Character(character).Name, firing);
@@ -297,29 +268,33 @@ internal sealed class AnchorEngine
         firing.Outcomes.Add(new Skipped(skipped, subjectName));
     }
 
-    private static IEnumerable<string> CharactersMoved(AnchorEffect effect) =>
-        effect switch
-        {
-            MoveCharacter move => [move.Character],
-            JoinCompany join => [join.Character, join.CompanyOf],
-            LeaveCompany leave => [leave.Character],
-            _ => [],
-        };
-
     /// <summary>Whether <paramref name="character"/> is in a company: everyone is, but the killed.</summary>
     private static bool IsInACompany(string character, List<Company> companies) => companies.CompanyOf(character) is not null;
 
-    private bool Holds(AnchorPrecondition precondition, CalendarDate date, List<Company> companies, IReadOnlyList<Movement> movements) =>
+    private bool Holds(AnchorPrecondition precondition, TickContext context, IReadOnlyList<Movement> movements) =>
         precondition switch
         {
-            CharactersAtPlace at => at.Characters.All(c => Whereabouts.IsAt(c, at.Place, companies, movements, _states.Acts)),
-            DateWindow window => (window.From is not { } from || date >= from) && (window.To is not { } to || date <= to),
+            CharactersAtPlace at => at.Characters.All(c => Whereabouts.IsAt(c, at.Place, context.Companies, movements, context.States.Acts)),
+            DateWindow window => (window.From is not { } from || context.Date >= from) && (window.To is not { } to || context.Date <= to),
             AnchorFired fired => HasFired(fired.Anchor),
             AnchorNotFired notFired => !HasFired(notFired.Anchor),
             _ => throw new NotSupportedException($"A {precondition.GetType().Name} cannot be checked yet."),
         };
 
-    /// <summary>An anchor firing on <paramref name="Tick"/>, applying its effects to the run.</summary>
+    /// <summary>An anchor firing on the tick of <paramref name="Context"/>, applying its effects to the run.</summary>
     /// <param name="Outcomes">What has come of its effects so far, in order.</param>
-    private sealed record Firing(Anchor Anchor, int Tick, CalendarDate Date, List<Company> Companies, List<EffectOutcome> Outcomes);
+    private sealed record Firing(Anchor Anchor, TickContext Context, List<EffectOutcome> Outcomes)
+    {
+        public int Tick => Context.Tick;
+
+        public CalendarDate Date => Context.Date;
+
+        public List<Company> Companies => Context.Companies;
+
+        public CharacterStates States => Context.States;
+
+        public ItemHolders Items => Context.Items;
+
+        public List<FactionBeliefs> Beliefs => Context.Beliefs;
+    }
 }

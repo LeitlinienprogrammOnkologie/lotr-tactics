@@ -28,12 +28,12 @@ public sealed partial class Run
     /// </summary>
     private void SettleEncountersAndEscapes(List<Sighting> sightings)
     {
-        foreach (var encounter in Encounters.OneTick(sightings, _companies, _states, _items, _pools, Scenario, _random, Tick))
+        foreach (var encounter in Encounters.OneTick(sightings, Now))
         {
             Write(encounter);
         }
 
-        foreach (var escape in Captivity.OneTick(_companies, _states, Scenario, _random, Tick))
+        foreach (var escape in Captivity.OneTick(Now))
         {
             Write(escape.Change, escape.HeldBy.Name, Scenario.InFactionOrder(Detection.FactionsOf(escape.HeldBy, Scenario, _states.Acts)));
         }
@@ -41,30 +41,14 @@ public sealed partial class Run
 
     private void Write(Encounter encounter)
     {
-        var map = Scenario.Map;
         var knownTo = encounter.KnownTo.ToList();
-        switch (encounter.Spotted.Position)
-        {
-            case AtPlace at:
-                Write(
-                    Scenario.Templates.EncounterAtPlace!,
-                    knownTo,
-                    (ChronicleSlots.Searcher, encounter.Searcher.Name),
-                    (ChronicleSlots.Company, encounter.Spotted.Name),
-                    (ChronicleSlots.Place, map.Place(at.Place).Name));
-                break;
-            case OnRoute on:
-                Write(
-                    Scenario.Templates.EncounterOnRoute!,
-                    knownTo,
-                    (ChronicleSlots.Searcher, encounter.Searcher.Name),
-                    (ChronicleSlots.Company, encounter.Spotted.Name),
-                    (ChronicleSlots.From, map.Place(on.From).Name),
-                    (ChronicleSlots.To, map.Place(on.To).Name));
-                break;
-            default:
-                throw new NotSupportedException($"An encounter at a {encounter.Spotted.Position.GetType().Name} has no chronicle entry yet.");
-        }
+        WriteWhere(
+            Scenario.Templates.EncounterAtPlace!,
+            Scenario.Templates.EncounterOnRoute!,
+            encounter.Spotted.Position,
+            knownTo,
+            encounter.Searcher.Name,
+            encounter.Spotted.Name);
 
         foreach (var putOn in encounter.PutOns)
         {
