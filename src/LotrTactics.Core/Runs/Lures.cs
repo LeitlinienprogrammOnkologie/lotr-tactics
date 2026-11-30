@@ -30,15 +30,16 @@ internal sealed record TakingAttempt(LureAttempt Attempt, ItemTransfer? Transfer
 /// their company stands within the lure's range of the holder's, counted in travel days along the map's routes from
 /// where each company stands, part way along a route or not. Companions always do. The pull is
 /// <see cref="Lure.PullOn"/> their will, and a character who feels none, with a full will, gets no goal. An item whose
-/// holder is in no company, being killed, lures no one. The lure acts on true positions and wills, as a drain does: it is
-/// something the item does, not something anyone decides.
+/// holder is in no company, being killed, lures no one, and nor does a destroyed item. The lure acts on true positions
+/// and wills, as a drain does: it is something the item does, not something anyone decides.
 /// </para>
 /// <para>
 /// Once a day, after encounters and escapes and before the daily item effects, each lured companion of the holder
 /// decides whether to try to take the item (<see cref="Attempts"/>). Their utility AI has two actions. Taking the item
 /// serves their goals to acquire it, as far as they can expect to win the taking: the weight of those goals times the
-/// chance of the contest. Keeping faith serves all their own goals, those the scenario gives them, which taking the item
-/// from a companion would set them against. The lure wins when taking scores higher; a tie keeps faith. So a character
+/// chance of the contest. Keeping faith serves all their own goals as they stand (<see cref="CharacterGoals"/>: the
+/// scenario's, unless an anchor has rewritten them), which taking the item from a companion would set them against. The
+/// lure wins when taking scores higher; a tie keeps faith. So a character
 /// with no goals of their own tries as soon as they feel a pull, and one with goals only when the pull, discounted by the
 /// chance, outweighs them all.
 /// </para>
@@ -61,7 +62,14 @@ internal static class Lures
     /// <param name="items">Who holds each item, which changes as characters take them.</param>
     /// <returns>The attempts, in the order they were made.</returns>
     public static List<TakingAttempt> Attempts(
-        Scenario scenario, IReadOnlyList<Company> companies, CharacterStates states, CharacterPools pools, ItemHolders items, KeyedRandom random, int tick)
+        Scenario scenario,
+        IReadOnlyList<Company> companies,
+        CharacterStates states,
+        CharacterPools pools,
+        ItemHolders items,
+        CharacterGoals goals,
+        KeyedRandom random,
+        int tick)
     {
         var attempts = new List<TakingAttempt>();
         var pulls = Pulls(scenario, companies, states, pools, items);
@@ -81,7 +89,7 @@ internal static class Lures
                 int prowess = scenario.Character(character).Ratings.Prowess;
                 int holdersProwess = scenario.Character(holder).Ratings.Prowess;
                 double taking = pull.Sum(p => p.Goal.Weight) * Contest.Chance(prowess, holdersProwess);
-                double keepingFaith = scenario.Character(character).Goals.Sum(g => g.Weight);
+                double keepingFaith = goals.Of(character).Sum(g => g.Weight);
                 if (!(taking > keepingFaith))
                 {
                     continue;
@@ -108,7 +116,7 @@ internal static class Lures
         foreach (var item in scenario.Items)
         {
             string holder = items.HolderOf(item.Id);
-            if (CompanyOf(companies, holder) is not { } held)
+            if (items.IsDestroyed(item.Id) || CompanyOf(companies, holder) is not { } held)
             {
                 continue;
             }

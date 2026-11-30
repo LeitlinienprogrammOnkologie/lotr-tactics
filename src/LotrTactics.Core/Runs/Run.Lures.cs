@@ -31,7 +31,7 @@ public sealed partial class Run
     /// </summary>
     private void SettleLures()
     {
-        foreach (var attempt in Lures.Attempts(Scenario, _companies, _states, _pools, _items, _random, Tick))
+        foreach (var attempt in Lures.Attempts(Scenario, _companies, _states, _pools, _items, _goals, _random, Tick))
         {
             var knownTo = attempt.KnownTo.ToList();
             _lureAttempts.Add(attempt.Attempt);

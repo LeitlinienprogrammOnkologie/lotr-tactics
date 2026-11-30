@@ -69,6 +69,18 @@ public sealed class FactionBeliefs
         return new FactionBeliefs(Faction, _characters, _companies, _holders.SetItem(item, belief));
     }
 
+    /// <summary>
+    /// These beliefs after learning, rightly or wrongly, that <paramref name="character"/> is where
+    /// <paramref name="belief"/> says, as an anchor can plant it (design §4). What the faction believed about where they
+    /// are before is replaced; what it believes about their company is not.
+    /// </summary>
+    public FactionBeliefs LearnPosition(string character, PositionBelief belief)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(character);
+        ArgumentNullException.ThrowIfNull(belief);
+        return new FactionBeliefs(Faction, _characters.SetItem(character, belief), _companies, _holders);
+    }
+
     /// <summary>Where the faction believes <paramref name="company"/> is, or null if it has never learned.</summary>
     public PositionBelief? WhereIsCompany(string company) => _companies.GetValueOrDefault(company);
 

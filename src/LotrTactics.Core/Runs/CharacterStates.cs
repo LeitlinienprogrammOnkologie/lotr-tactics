@@ -6,7 +6,7 @@ namespace LotrTactics.Core.Runs;
 
 /// <summary>
 /// The state of every character in a run (design §5), and <see cref="Change"/>, the one way any of them changes. Every
-/// character starts active. Whatever changes a state (an encounter, an escape, later an anchor, a drained pool or the
+/// character starts active. Whatever changes a state (an encounter, an escape, an anchor, a drained pool, later the
 /// lure of an item) goes through <see cref="Change"/>, so the rules of the states table, where the character goes and
 /// the record of changes are kept in one place.
 /// </summary>

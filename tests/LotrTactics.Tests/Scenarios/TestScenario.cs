@@ -63,6 +63,7 @@ internal static class TestScenario
           "start": "23 September 3018",
           "templates": {
             "start": "{date}: the run starts.",
+            "effectSkipped": "{date}: part of {anchor} comes to nothing for {subject}.",
             "departure": "{date}: {company} set out from {from} for {to}.",
             "arrival": "{date}: {company} arrive at {place}."
           },

@@ -24,6 +24,7 @@ namespace LotrTactics.Core.Scenarios;
 ///     "sightingAtPlace": "{date}: {searcher} ... {company} ... {place}.",        // required when there are factions
 ///     "sightingOnRoute": "{date}: {searcher} ... {company} ... {from} ... {to}." // required when there are factions
 ///     // and five templates for encounters and changes of state, required when a character is on a side: see ScenarioFile.Sides.cs
+///     // and the templates anchor effects need: see ScenarioFile.AnchorEffects.cs
 ///   },
 ///   "characters": [ {
 ///     "id": "...", "name": "...",
@@ -78,6 +79,8 @@ public static partial class ScenarioFile
             CheckSignalledFactions(items, factions);
             templates = WithLureTemplates(templates, data.Templates, items);
             factions = WithBelievedHolders(factions, data.Factions ?? [], items, characters);
+            var anchors = Anchors(data.Anchors ?? [], calendar, characters, map, items, factions);
+            templates = WithAnchorTemplates(templates, data.Templates, anchors);
             var scenario = new Scenario(
                 data.Name,
                 calendar,
@@ -89,7 +92,7 @@ public static partial class ScenarioFile
                 companies,
                 factions)
             {
-                Anchors = Anchors(data.Anchors ?? [], calendar, characters, map),
+                Anchors = anchors,
                 Fate = Fate(data.Fate),
                 Items = items,
             };
@@ -380,7 +383,10 @@ public static partial class ScenarioFile
         string? Corrupted = null,
         string? Claim = null,
         string? Worn = null,
-        string? LureAttempt = null);
+        string? LureAttempt = null,
+        string? GaveUp = null,
+        string? Restored = null,
+        string? EffectSkipped = null);
 
     private sealed record FactionData(
         string Id, string Name, IReadOnlyList<string> Members, int? Disposition = null, FactionBeliefsData? Beliefs = null);

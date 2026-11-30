@@ -41,7 +41,7 @@ internal static class CompanyDecisions
         foreach (string member in company.Members.Where(context.Acts))
         {
             var routeCost = RouteCosts.Of(member, context);
-            foreach (var goal in context.Scenario.Character(member).Goals)
+            foreach (var goal in context.GoalsOf(member))
             {
                 var serves = Scorer(goal, member, company, place, routeCost, context);
                 for (int i = 0; i < actions.Count; i++)

@@ -18,8 +18,9 @@ namespace LotrTactics.Core.Runs;
 /// <remarks>
 /// Each chronicle entry records which factions know about it. The start and a date ending are known to every
 /// faction. A company's movements, and its member reaching a place, are known to its members' factions and to any
-/// faction that sighted it that day. A sighting is known to the factions that made it. An anchor firing is known to the
-/// factions of the characters it names, or to every faction if it names none. Encounters, changes of state and escapes
+/// faction that sighted it that day. A sighting is known to the factions that made it. An anchor firing, and what its
+/// effects bring about, is known to the factions of the characters it names and those it plants a belief in, or to
+/// every faction if it names none (<see cref="Write(AnchorFiring)"/>). Encounters, changes of state and escapes
 /// are known as <see cref="SettleEncountersAndEscapes"/> says, and so is an item the winners of an encounter take. A will
 /// failing and a claim are known to the factions of those travelling with the character (<see cref="SettleItemEffects"/>),
 /// and so is an attempt to take an item from a companion and the item changing hands (<see cref="SettleLures"/>).
@@ -48,7 +49,8 @@ public sealed partial class Run
         _states = new CharacterStates(scenario);
         _items = new ItemHolders(scenario);
         _pools = new CharacterPools(scenario);
-        _anchors = new AnchorEngine(scenario, seed, Fate, _states);
+        _goals = new CharacterGoals(scenario);
+        _anchors = new AnchorEngine(scenario, seed, Fate, _states, _items, _pools, _goals, _beliefs);
         _endingRule = new EndingRuleCheck(scenario, _states);
         Write(scenario.Templates.Start, EveryFaction);
         Fate.MakeDue(Tick);
@@ -136,9 +138,9 @@ public sealed partial class Run
     /// factions believed at the start of the day, then letting companies detect each other where they stand at the end
     /// of the day, then settling the encounters those detections bring and the escapes of subdued characters, then the
     /// attempts of those in the grip of an item's lure to take it from a companion, then the day's item effects and the
-    /// wills they spend, then rolling the anchors that are due, then checking the end
-    /// conditions, then the ending rule (design §10). If one of
-    /// them ends the run, it ends on this tick with that ending's closing entry. Otherwise the run moves on to the next day.
+    /// wills they spend, then rolling the anchors that are due and applying their effects, then checking the end
+    /// conditions, then the ending rule (design §10). If one of them ends the run, it ends on this tick with that ending's
+    /// closing entry. Otherwise the run moves on to the next day.
     /// </summary>
     /// <remarks>
     /// Every sighting renews its faction's beliefs, but the chronicle only has an entry for one that is news to the
@@ -153,7 +155,7 @@ public sealed partial class Run
         }
 
         var movements = new List<Movement>();
-        var context = new DecisionContext(Scenario, Tick, _random, [.. _beliefs]) { Acts = _states.Acts };
+        var context = new DecisionContext(Scenario, Tick, _random, [.. _beliefs]) { Acts = _states.Acts, GoalsOf = _goals.Of };
         for (int i = 0; i < _companies.Count; i++)
         {
             _companies[i] = Travel.OneTick(_companies[i], context, movements);
@@ -181,9 +183,9 @@ public sealed partial class Run
         SettleLures();
         SettleItemEffects();
 
-        foreach (var anchor in _anchors.Roll(Tick, Date, _companies, movements))
+        foreach (var firing in _anchors.Roll(Tick, Date, _companies, movements))
         {
-            Write(anchor.Template, KnowersOf(anchor));
+            Write(firing);
         }
 
         foreach (var condition in Scenario.EndConditions)
@@ -232,14 +234,21 @@ public sealed partial class Run
 
     /// <summary>
     /// The factions that know <paramref name="anchor"/> fired: those of the characters it names in its preconditions and
-    /// effects, or every faction if it names none.
+    /// effects, and those it plants a belief in, or every faction if it names none. A belief planted in a faction is not
+    /// known to the factions of the characters it is about.
     /// </summary>
     private List<string> KnowersOf(Anchor anchor)
     {
         var characters = anchor.Preconditions.OfType<CharactersAtPlace>().SelectMany(at => at.Characters)
             .Concat(anchor.Effects.SelectMany(CharactersIn))
             .ToList();
-        return characters.Count == 0 ? EveryFaction : Ordered(characters.Select(Scenario.FactionOf).OfType<string>());
+        var plantedIn = anchor.Effects
+            .Select(e => e switch { PlantPositionBelief plant => plant.Faction, PlantHolderBelief plant => plant.Faction, _ => null })
+            .OfType<string>()
+            .ToList();
+        return characters.Count == 0 && plantedIn.Count == 0
+            ? EveryFaction
+            : Ordered([.. characters.Select(Scenario.FactionOf).OfType<string>(), .. plantedIn]);
 
         static IEnumerable<string> CharactersIn(AnchorEffect effect) =>
             effect switch
@@ -247,6 +256,12 @@ public sealed partial class Run
                 MoveCharacter move => [move.Character],
                 JoinCompany join => [join.Character, join.CompanyOf],
                 LeaveCompany leave => [leave.Character],
+                ChangeState change => change.ByCompanyOf is { } by ? [change.Character, by] : [change.Character],
+                TransferItem transfer => transfer.From is { } from ? [transfer.To, from] : [transfer.To],
+                DestroyItem destroy => destroy.Holder is { } holder ? [holder] : [],
+                AdjustPool adjust => [adjust.Character],
+                RewriteGoals rewrite => [rewrite.Character],
+                PlantPositionBelief or PlantHolderBelief => [],
                 _ => throw new NotSupportedException($"A {effect.GetType().Name} has no rule yet for which factions know about it."),
             };
     }
