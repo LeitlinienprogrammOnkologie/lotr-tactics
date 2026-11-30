@@ -154,7 +154,7 @@ public sealed partial class Run
         }
 
         var movements = new List<Movement>();
-        var context = new DecisionContext(Scenario, Tick, _random, [.. _beliefs]) { Acts = _states.Acts, GoalsOf = _goals.Of };
+        var context = Now.Decisions;
         for (int i = 0; i < _companies.Count; i++)
         {
             _companies[i] = Travel.OneTick(_companies[i], context, movements);

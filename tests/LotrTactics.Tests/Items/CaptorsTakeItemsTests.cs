@@ -76,14 +76,15 @@ public class CaptorsTakeItemsTests
     [Fact]
     public void TheItemsGoToTheFirstMemberOfTheWinningCompanyWhoIsStillActiveOrStayWithTheirHolderIfThereIsNone()
     {
-        // Here the walkers are the evil side and the rider, who holds the trinket, the good side. Everyone spots everyone,
-        // and the contests are even, so in the one encounter the rider may overcome the walker, the friend or both, and be
+        // Here the walkers are the evil side and the rider, who holds the trinket, the good side. The walker and the rider
+        // hunt each other, everyone spots everyone, and the contests are even, so in the one encounter the rider may overcome the walker, the friend or both, and be
         // overcome by them. The walker comes first in the walkers.
         var scenario = EncounterScenario.Load(ItemScenario.WithItems(
             EncounterScenario.Json(
                 walker: new Stats(Stealth: 1, Perception: 10),
                 friend: new Stats(Stealth: 1, Perception: 10),
                 rider: new Stats(Stealth: 1, Perception: 10),
+                walkerHunts: EncounterScenario.TheRider,
                 travellersDisposition: -100,
                 huntersDisposition: 100),
             ItemScenario.Item("trinket", holder: "rider")));

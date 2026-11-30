@@ -122,7 +122,7 @@ public class CaptivityTests
     public void ACompanyWithNoActiveCharactersStopsWhereItIsUntilItsPrisonersGetAwayFreely()
     {
         // All three companies set out from Ashford for Brookend and meet on the way. The riders, well led, take the
-        // walker; then the guard's champion takes the rider. The riders' company, now only the walker, has no one to act:
+        // walker; then the guard's champion, who hunts the rider, takes the rider. The riders' company, now only the walker, has no one to act:
         // it stops part way along the road, and that evening, with no captor left, the walker simply gets away and walks on.
         var scenario = EncounterScenario.Load(EncounterScenario.Json(
             walker: new Stats(Prowess: 1, Stealth: 1, Perception: 1, Leadership: 1),
@@ -130,7 +130,8 @@ public class CaptivityTests
             rider: new Stats(Prowess: 5, Stealth: 1, Perception: 8, Leadership: 9),
             riderGoes: "brookend",
             champion: new Stats(Prowess: 10, Stealth: 10, Perception: 10, Leadership: 10),
-            guardGoes: "brookend"));
+            guardGoes: "brookend",
+            championHunts: EncounterScenario.TheRider));
         var partWay = new OnRoute("ashford-brookend", From: "ashford", To: "brookend", DaysTravelled: 1);
         int checkedRuns = 0;
 

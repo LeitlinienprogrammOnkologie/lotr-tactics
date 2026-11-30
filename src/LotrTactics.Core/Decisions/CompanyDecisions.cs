@@ -104,4 +104,24 @@ internal static class CompanyDecisions
     }
 
     private static double Closeness(decimal? days) => days is { } d ? 1 / (1 + (double)d) : 0;
+
+    /// <summary>
+    /// Whether <paramref name="company"/>, having spotted <paramref name="spotted"/>, wants to fall upon it (design §9):
+    /// whether a goal of one of its members who act would be served by it. A hunt for a character is, if the character is
+    /// in the spotted company; a hunt for an item, or the pull of its lure, if the member's faction believes someone in
+    /// the spotted company holds it. A company that wants nothing of the other, such as one fleeing its hunters, only
+    /// learns where it is.
+    /// </summary>
+    public static bool FallsUpon(Company company, Company spotted, DecisionContext context) =>
+        company.Members.Where(context.Acts).Any(member => context.GoalsOf(member).Any(goal => Serves(goal, member, spotted, context)));
+
+    /// <summary>Whether falling upon <paramref name="spotted"/> serves <paramref name="member"/>'s <paramref name="goal"/>.</summary>
+    private static bool Serves(Goal goal, string member, Company spotted, DecisionContext context) =>
+        goal switch
+        {
+            HuntGoal hunt => spotted.Has(hunt.Character),
+            HuntItemGoal hunt => context.BeliefsOf(member)?.WhoHolds(hunt.Item) is { } holder && spotted.Has(holder.Holder),
+            AcquireItemGoal acquire => context.BeliefsOf(member)?.WhoHolds(acquire.Item) is { } holder && spotted.Has(holder.Holder),
+            _ => false,
+        };
 }

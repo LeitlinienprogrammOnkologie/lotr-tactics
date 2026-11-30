@@ -1,11 +1,14 @@
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Chronicles;
+using LotrTactics.Core.Maps;
 using LotrTactics.Core.Runs;
+using LotrTactics.Tests.Runs;
 
 namespace LotrTactics.Tests.Encounters;
 
 /// <summary>
-/// When a company spots a company of the other side, it falls upon it: an encounter (design §9). Each active character
+/// When a company spots a company of the other side that it wants to take on, such as one it hunts, it falls upon it: an
+/// encounter (design §9). Each active character
 /// of the spotted company makes a prowess contest against the best prowess of the company that spotted it, with the
 /// difference in the two companies' best leadership, halved, as a bonus. Winning it, they escape. Losing it, a second
 /// contest of the enemy's prowess against theirs decides whether they are overpowered and taken (subdued) or fight on
@@ -57,6 +60,86 @@ public class EncounterTests
             Assert.Equal(["rider"], Company(run, "riders").Members);
             Assert.Empty(run.StateChanges);
             Assert.Equal("23 September 3018: The riders fall upon The walkers at Ashford. [travellers, hunters]", Known(run.Chronicle.Entries[^1]));
+        }
+    }
+
+    [Fact]
+    public void AHuntedCompanyThatSpotsItsHuntersOnlyLearnsWhereTheyAreAndDoesNotFallUponThem()
+    {
+        // The walker spots the rider nearly always (0.989), and the rider, who hunts the walker, nearly never spots the
+        // walker (0.011). The walker hunts no one, so spotting the rider only tells the travellers where the riders are.
+        var scenario = EncounterScenario.Load(EncounterScenario.Json(
+            walker: new Stats(Prowess: 1, Stealth: 10, Perception: 10), rider: new Stats(Prowess: 10, Stealth: 1, Perception: 1)));
+        int spotted = 0;
+
+        for (ulong seed = 1; seed <= 20; seed++)
+        {
+            var run = Run.Start(scenario, seed);
+            run.SimulateTick();
+
+            bool ridersSpotted = run.Chronicle.Entries.Any(e => e.Text.Contains("The riders spot The walkers", StringComparison.Ordinal));
+            Assert.DoesNotContain(run.Chronicle.Entries, e => e.Text.Contains("The walkers fall upon", StringComparison.Ordinal));
+            if (!ridersSpotted)
+            {
+                Assert.DoesNotContain(run.Chronicle.Entries, e => e.Text.Contains("fall upon", StringComparison.Ordinal));
+                Assert.Empty(run.StateChanges);
+            }
+
+            if (run.Chronicle.Entries.Any(e => e.Text == "23 September 3018: The walkers spot The riders at Ashford."))
+            {
+                spotted++;
+                Assert.Equal(new AtPlace("ashford"), run.BeliefsOf(EncounterScenario.Travellers).WhereIs("rider")?.Position);
+            }
+        }
+
+        Assert.True(spotted >= 15, $"The walkers spotted the riders in {spotted} of 20 runs.");
+    }
+
+    [Fact]
+    public void ACompanyThatSpotsAnEnemyItHasNoReasonToFallUponPassesItBy()
+    {
+        // The rider spots the walker nearly always (0.989) and would take them nearly always, but hunts no one.
+        var scenario = EncounterScenario.Load(EncounterScenario.Json(
+            walker: new Stats(Prowess: 1, Stealth: 1, Perception: 1), rider: new Stats(Prowess: 10, Stealth: 10, Perception: 10), riderHunts: null));
+
+        for (ulong seed = 1; seed <= 20; seed++)
+        {
+            var run = Run.Start(scenario, seed);
+            run.SimulateTicks(3);
+
+            Assert.Contains(run.Chronicle.Entries, e => e.Text.Contains("The riders spot The walkers", StringComparison.Ordinal));
+            Assert.DoesNotContain(run.Chronicle.Entries, e => e.Text.Contains("fall upon", StringComparison.Ordinal));
+            Assert.Empty(run.StateChanges);
+        }
+    }
+
+    [Theory]
+    [InlineData("walker", true)]    // the hunters believe the walker holds it, and the walker is in the company they spot
+    [InlineData("champion", false)] // they believe the champion, standing guard elsewhere, holds it
+    [InlineData("rider", false)]    // they believe the rider holds it, so their hunt for it is over
+    public void ACompanyHuntingAnItemFallsUponTheCompanyItBelievesHoldsIt(string believedHolder, bool fallsUpon)
+    {
+        // The walker truly holds the trinket. The rider spots the walker nearly always (0.989).
+        string json = Items.ItemScenario.WithItems(
+            EncounterScenario.Json(
+                walker: new Stats(Prowess: 1, Stealth: 1, Perception: 1),
+                rider: new Stats(Prowess: 10, Stealth: 10, Perception: 10),
+                riderHunts: EncounterScenario.TheTrinket,
+                champion: new Stats(),
+                guardAt: "coldwell"),
+            Items.ItemScenario.Item("trinket", "walker"));
+        var scenario = EncounterScenario.Load(Items.HolderBeliefTests.WithHolderBelief(json, EncounterScenario.Hunters, "trinket", believedHolder));
+
+        for (ulong seed = 1; seed <= 20; seed++)
+        {
+            var run = Run.Start(scenario, seed);
+            run.SimulateTick();
+            if (!run.Chronicle.Entries.Any(e => e.Text.Contains("The riders spot The walkers", StringComparison.Ordinal)))
+            {
+                continue;
+            }
+
+            Assert.Equal(fallsUpon, run.Chronicle.Entries.Any(e => e.Text == "23 September 3018: The riders fall upon The walkers at Ashford."));
         }
     }
 
@@ -177,11 +260,15 @@ public class EncounterTests
     [Fact]
     public void CompaniesThatSpotEachOtherOnARouteFallUponEachOtherThereAndBothAreAtRisk()
     {
-        // Both set out for Brookend and nearly always (0.989) spot each other on the way. They are evenly matched. The
-        // walkers come first in the scenario, so they search first, and the entry names them as the ones who fell upon
-        // the others, unless they failed to spot the riders.
+        // Both set out for Brookend, each hunting the other, and nearly always (0.989) spot each other on the way. They
+        // are evenly matched. The walkers come first in the scenario, so they search first, and the entry names them as
+        // the ones who fell upon the others, unless they failed to spot the riders.
         var scenario = EncounterScenario.Load(EncounterScenario.Json(
-            walker: new Stats(Stealth: 1, Perception: 10), walkerGoes: "brookend", rider: new Stats(Stealth: 1, Perception: 10), riderGoes: "brookend"));
+            walker: new Stats(Stealth: 1, Perception: 10),
+            walkerGoes: "brookend",
+            walkerHunts: EncounterScenario.TheRider,
+            rider: new Stats(Stealth: 1, Perception: 10),
+            riderGoes: "brookend"));
         var walkerOutcomes = new HashSet<CharacterState>();
         var riderOutcomes = new HashSet<CharacterState>();
 

@@ -195,7 +195,7 @@ An opposed test of one rating against another, settled by chance.
 _Avoid_: Roll, check, test
 
 **Encounter**:
-A company falling upon a company of the other side that it has spotted, settled by prowess contests: each character at risk escapes, is subdued or is killed.
+A company falling upon a company of the other side that it has spotted and wants to take on, such as one it hunts, settled by prowess contests: each character at risk escapes, is subdued or is killed.
 _Avoid_: Skirmish, combat, ambush, fight
 
 **Army**:

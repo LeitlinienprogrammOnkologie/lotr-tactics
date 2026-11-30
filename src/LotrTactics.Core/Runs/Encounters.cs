@@ -1,5 +1,6 @@
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Contests;
+using LotrTactics.Core.Decisions;
 using LotrTactics.Core.Factions;
 using LotrTactics.Core.Items;
 using LotrTactics.Core.Beliefs;
@@ -9,8 +10,9 @@ using LotrTactics.Core.Scenarios;
 namespace LotrTactics.Core.Runs;
 
 /// <summary>
-/// Two companies on opposite sides met, and at least one spotted the other. <paramref name="Searcher"/> made the first of
-/// those sightings and <paramref name="Spotted"/> is the company it spotted, both as they stood before the encounter.
+/// Two companies on opposite sides met, and at least one spotted the other and fell upon it. <paramref name="Searcher"/>
+/// is the one that fell upon the other, the one that made the first of those sightings if both did, and
+/// <paramref name="Spotted"/> is the company it fell upon, both as they stood before the encounter.
 /// </summary>
 /// <param name="Changes">The characters subdued or killed, in the order they were settled.</param>
 /// <param name="KnownTo">The factions of both companies' active characters, in the scenario's faction order.</param>
@@ -27,10 +29,11 @@ internal sealed record Encounter(
 }
 
 /// <summary>
-/// Encounters (design §9): when a company spots a company of the other side, it falls upon it. Two companies are
-/// enemies when an active character of one is on the side opposing an active character of the other. Here, as
-/// everywhere characters act, "active" means those who act (<see cref="StateRules.Acts"/>), so a corrupted character
-/// acts for the side they switched to.
+/// Encounters (design §9): when a company spots a company of the other side that it wants to fall upon, such as one it
+/// hunts (<see cref="CompanyDecisions.FallsUpon"/>), it falls upon it. A company that spots an enemy it wants nothing of,
+/// such as its hunters, only learns where they are. Two companies are enemies when an active character of one is on the
+/// side opposing an active character of the other. Here, as everywhere characters act, "active" means those who act
+/// (<see cref="StateRules.Acts"/>), so a corrupted character acts for the side they switched to.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -39,10 +42,11 @@ internal sealed record Encounter(
 /// enemy's, times <see cref="LeadershipBonus"/>. Winning, they escape and stay as they were. Losing, the enemy's best
 /// prowess is set against theirs in a second contest, with the bonus the other way: if the enemy wins it, they are
 /// overpowered and taken, subdued and held by the enemy company; if not, they hold out until they are killed. So an
-/// outmatched character is mostly taken alive, and an even contest is the deadliest. If both companies spotted each other,
-/// the characters of both are at risk. Every outcome is settled against the companies as they stood before the
-/// encounter, then applied. Once all are applied, the winners take what those they overcame carried
-/// (<see cref="ItemHolders.TakeFrom"/>).
+/// outmatched character is mostly taken alive, and an even contest is the deadliest. If both companies spotted each
+/// other and each wants to fall upon the other, the characters of both are at risk. Every outcome is settled against the
+/// companies as they stood before the encounter, then applied. Once all are applied, the winners take what those they
+/// overcame carried (<see cref="ItemHolders.TakeFrom"/>). Whether a company wants to fall upon another goes by its
+/// faction's beliefs once the day's sightings are learned (ADR-0002).
 /// </para>
 /// <para>
 /// Before any of that, a character at risk who holds an item they can wear decides whether to put it on
@@ -92,23 +96,32 @@ internal static class Encounters
             }
         }
 
+        var decisions = context.Decisions;
         var encounters = new List<Encounter>();
         foreach (var (first, second) in pairs)
         {
-            if (companies.WithId(first) is not { } searcher || companies.WithId(second) is not { } spotted || !AreEnemies(searcher, spotted, states))
+            if (companies.WithId(first) is not { } a || companies.WithId(second) is not { } b || !AreEnemies(a, b, states))
             {
                 continue;
             }
 
-            var atRisk = new List<(string Character, Company Own, Company Enemy)>();
-            if (detections.Contains((searcher.Id, spotted.Id)))
+            bool aFallsUponB = detections.Contains((a.Id, b.Id)) && CompanyDecisions.FallsUpon(a, b, decisions);
+            bool bFallsUponA = detections.Contains((b.Id, a.Id)) && CompanyDecisions.FallsUpon(b, a, decisions);
+            if (!aFallsUponB && !bFallsUponA)
             {
-                atRisk.AddRange(spotted.Members.Where(states.Acts).Select(c => (c, spotted, searcher)));
+                continue;
             }
 
-            if (detections.Contains((spotted.Id, searcher.Id)))
+            var (searcher, spotted) = aFallsUponB ? (a, b) : (b, a);
+            var atRisk = new List<(string Character, Company Own, Company Enemy)>();
+            if (aFallsUponB)
             {
-                atRisk.AddRange(searcher.Members.Where(states.Acts).Select(c => (c, searcher, spotted)));
+                atRisk.AddRange(b.Members.Where(states.Acts).Select(c => (c, b, a)));
+            }
+
+            if (bFallsUponA)
+            {
+                atRisk.AddRange(a.Members.Where(states.Acts).Select(c => (c, a, b)));
             }
 
             var knownTo = scenario.InFactionOrder(

@@ -48,13 +48,14 @@ public class ClaimedItemTests
     public void CaptorsTakeAClaimedItemFromTheClaimerTheyOvercame()
     {
         // Both factions start on the good side. The rider's will runs out on the first day, so the rider claims the
-        // trinket and turns evil. From the second day the walker, who spots and outfights the rider nearly always, falls
-        // upon the rider and takes the trinket.
+        // trinket and turns evil. From the second day the walker, who hunts the rider and spots and outfights them nearly
+        // always, falls upon the rider and takes the trinket.
         var scenario = EncounterScenario.Load(WillScenario.WithPools(
             WillScenario.WithItems(
                 EncounterScenario.Json(
                     walker: new Stats(Prowess: 10, Stealth: 10, Perception: 10),
                     rider: new Stats(Prowess: 1, Stealth: 1, Perception: 1),
+                    walkerHunts: EncounterScenario.TheRider,
                     huntersDisposition: 100),
                 WillScenario.Item("trinket", holder: "rider", WillScenario.Drain(perDay: 4), WillScenario.Claim())),
             "rider",
