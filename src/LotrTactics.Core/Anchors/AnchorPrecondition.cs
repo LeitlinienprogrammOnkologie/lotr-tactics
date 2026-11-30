@@ -6,8 +6,9 @@ namespace LotrTactics.Core.Anchors;
 public abstract record AnchorPrecondition;
 
 /// <summary>
-/// Every one of <paramref name="Characters"/> is at <paramref name="Place"/>: their company is there at the end of the
-/// tick, or arrived there during it.
+/// Every one of <paramref name="Characters"/> is at <paramref name="Place"/> when the anchor is considered: their company
+/// stands there, either about to choose its way on, or at the end of the day. A company that only passed through earlier
+/// in the day is no longer there.
 /// </summary>
 public sealed record CharactersAtPlace(IReadOnlyList<string> Characters, string Place) : AnchorPrecondition;
 

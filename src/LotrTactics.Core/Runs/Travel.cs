@@ -23,20 +23,36 @@ internal static class Travel
 
     /// <summary>
     /// Moves <paramref name="company"/> through one tick, adding what it did to <paramref name="movements"/>. It decides
-    /// at places with what <paramref name="context"/> lets it know.
+    /// at places with what <paramref name="context"/> lets it know. Each time it stands at a place about to decide, at
+    /// the start of the day or on coming to a place with time left to travel on, <paramref name="atPlace"/> first lets
+    /// the run act on it being there, as an anchor that needs it there does.
     /// </summary>
-    /// <returns>The company where it stands at the end of the tick.</returns>
-    public static Company OneTick(Company company, DecisionContext context, List<Movement> movements)
+    /// <param name="atPlace">
+    /// Given the company as it stands at a place, returns it as it stands once the run has acted, perhaps with members
+    /// joined or gone, or null if it is gone altogether.
+    /// </param>
+    /// <returns>The company where it stands at the end of the tick, or null if it is gone.</returns>
+    public static Company? OneTick(Company company, DecisionContext context, List<Movement> movements, Func<Company, Company?> atPlace)
     {
-        if (!company.Members.Any(context.Acts))
-        {
-            return company; // with no one to act, a company stops where it is, even part way along a route
-        }
-
         var scenario = context.Scenario;
         decimal left = DaysPerTick;
         while (left > 0)
         {
+            if (company.Position is AtPlace)
+            {
+                if (atPlace(company) is not { } there)
+                {
+                    return null;
+                }
+
+                company = there;
+            }
+
+            if (!company.Members.Any(context.Acts))
+            {
+                return company; // with no one to act, a company stops where it is, even part way along a route
+            }
+
             if (company.Position is AtPlace at)
             {
                 if (CompanyDecisions.Choose(company, at.Place, context) is not TakeRoute take)

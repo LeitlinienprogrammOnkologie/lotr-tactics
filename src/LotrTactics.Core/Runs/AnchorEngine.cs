@@ -32,8 +32,11 @@ internal sealed record ItemPassed(ItemTransfer Transfer) : EffectOutcome;
 internal sealed record Skipped(SkippedEffect Effect, string SubjectName) : EffectOutcome;
 
 /// <summary>
-/// Rolls a run's anchors (design §4, ADR-0001). Each tick, after the companies have moved, every anchor that has not
-/// rolled yet is considered in the order the scenario lists them. One whose preconditions all hold rolls, once and for
+/// Rolls a run's anchors (design §4, ADR-0001). At the end of each day, every anchor that has not rolled yet is
+/// considered, in the order the scenario lists them. Before that, whenever a company stands at a place about to choose
+/// its way, at the start of the day or on coming to a place with time left to travel on, the anchors that need one of
+/// its members at that place are considered, so they take effect while the company is there, before it travels on.
+/// Each anchor is considered against the run as it stands then. One whose preconditions all hold rolls, once and for
 /// all, and fires if its draw falls below its probability. A firing anchor applies its effects at once, in order, so an
 /// anchor later in the list already sees them, and sees it as fired. An effect that can no longer apply, such as one on
 /// a character who has been killed, is skipped (<see cref="Skipped"/>), and the others still apply. Once they have, the
@@ -69,17 +72,22 @@ internal sealed class AnchorEngine
     public IReadOnlyList<SkippedEffect> Skipped => _skipped;
 
     /// <summary>
-    /// Rolls every anchor that is due on the tick of <paramref name="context"/>, and applies the effects of those that
-    /// fire to the run's companies, states, items, pools, goals and beliefs.
+    /// Rolls every anchor that is due now, on the tick of <paramref name="context"/> with the companies where they stand,
+    /// and applies the effects of those that fire to the run's companies, states, items, pools, goals and beliefs.
     /// </summary>
-    /// <param name="movements">What the companies did this tick.</param>
+    /// <param name="standing">
+    /// A company standing at a place about to choose its way, or null at the end of the day. Given one, only the anchors
+    /// that need one of its members at that place are due.
+    /// </param>
     /// <returns>The anchors that fired, in the order they fired, each with what came of its effects.</returns>
-    public List<AnchorFiring> Roll(TickContext context, IReadOnlyList<Movement> movements)
+    public List<AnchorFiring> Roll(TickContext context, Company? standing = null)
     {
         var fired = new List<AnchorFiring>();
         foreach (var anchor in _scenario.Anchors)
         {
-            if (_rolled.ContainsKey(anchor.Id) || !anchor.Preconditions.All(p => Holds(p, context, movements)))
+            if (_rolled.ContainsKey(anchor.Id)
+                || (standing is not null && !NeedsThere(anchor, standing))
+                || !anchor.Preconditions.All(p => Holds(p, context)))
             {
                 continue;
             }
@@ -107,6 +115,12 @@ internal sealed class AnchorEngine
     }
 
     private bool HasFired(string anchor) => _rolled.TryGetValue(anchor, out var roll) && roll.Fired;
+
+    /// <summary>Whether <paramref name="anchor"/> needs one of <paramref name="company"/>'s members at the place it stands at.</summary>
+    private static bool NeedsThere(Anchor anchor, Company company) =>
+        company.Position is AtPlace at
+        && anchor.Preconditions.OfType<CharactersAtPlace>()
+            .Any(p => string.Equals(p.Place, at.Place, StringComparison.Ordinal) && p.Characters.Any(company.Has));
 
     /// <summary>The anchor's draw, uniform on [0, 1), keyed by its id with no tick, so it is the same whenever it rolls.</summary>
     private static double Draw(Anchor anchor, KeyedRandom random) =>
@@ -271,10 +285,10 @@ internal sealed class AnchorEngine
     /// <summary>Whether <paramref name="character"/> is in a company: everyone is, but the killed.</summary>
     private static bool IsInACompany(string character, List<Company> companies) => companies.CompanyOf(character) is not null;
 
-    private bool Holds(AnchorPrecondition precondition, TickContext context, IReadOnlyList<Movement> movements) =>
+    private bool Holds(AnchorPrecondition precondition, TickContext context) =>
         precondition switch
         {
-            CharactersAtPlace at => at.Characters.All(c => Whereabouts.IsAt(c, at.Place, context.Companies, movements, context.States.Acts)),
+            CharactersAtPlace at => at.Characters.All(c => Whereabouts.IsAt(c, at.Place, context.Companies, context.States.Acts)),
             DateWindow window => (window.From is not { } from || context.Date >= from) && (window.To is not { } to || context.Date <= to),
             AnchorFired fired => HasFired(fired.Anchor),
             AnchorNotFired notFired => !HasFired(notFired.Anchor),

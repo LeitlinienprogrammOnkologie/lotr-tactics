@@ -63,9 +63,13 @@ public class StriderAtBreeTests
             }
 
             Assert.Contains(run.Chronicle.Entries, e => e.Tick == roll.Tick && e.Text.EndsWith(" come to Bree.", StringComparison.Ordinal));
-            var hobbits = Assert.Single(run.Companies, c => c.Members.Contains("frodo"));
-            Assert.Equal(roll.Fired, hobbits.Members.Contains("strider"));
             Assert.Equal(roll.Fired ? 1 : 0, Milestone.Texts(run).Count(t => t == joining));
+            if (run.StateOf("frodo") == CharacterState.Active && run.StateOf("strider") == CharacterState.Active)
+            {
+                // Riders may fall upon them later that day, after the anchor took effect at Bree.
+                Assert.Equal(roll.Fired, Assert.Single(run.Companies, c => c.Members.Contains("frodo")).Members.Contains("strider"));
+            }
+
             Assert.Equal(roll.Fired ? "rivendell" : "bree", Assert.IsType<ReachPlaceGoal>(Assert.Single(run.GoalsOf("strider"))).Place);
         }
 
@@ -101,6 +105,40 @@ public class StriderAtBreeTests
         Assert.True(seeds >= 50, $"Frodo reached Bree in only {seeds} of 100 seeds.");
         Assert.True(guided >= seeds * 0.8, $"Guided by Strider, the company took to the marshes in {guided} of {seeds} runs.");
         Assert.True(unguided >= seeds * 0.8, $"Without Strider, the hobbits kept to the Road in {unguided} of {seeds} runs.");
+    }
+
+    [Fact]
+    public void OnTheRoadStriderJoinsTheHobbitsAtBreeBeforeTheyLeaveItAndLeadsThemIntoTheMarshes()
+    {
+        // Without word of the riders at Crickhollow, the hobbits take the Bridge and the Road, and come to Bree part way
+        // through 29 September with time left to travel on. Strider's anchor takes effect while they are there, so he
+        // joins them in Bree, and with him as guide they leave it for the Midgewater Marshes.
+        const string marshes = "Frodo and his companions set out from Bree, making for Midgewater Marshes.";
+        const string cameToBree = "Frodo and his companions come to Bree.";
+        string joining = Assert.Single(Scenario.Anchors, a => a.Id == AnchorId).Template.Text.Replace("{date}: ", "", StringComparison.Ordinal);
+        int seeds = 0;
+        int guided = 0;
+
+        for (ulong seed = 1; seed <= 100; seed++)
+        {
+            var run = Milestone.Play(seed, ("black-riders-in-the-shire", false), (AnchorId, true));
+            if (run.AnchorRolls.SingleOrDefault(r => r.Anchor == AnchorId) is not { } roll)
+            {
+                continue;
+            }
+
+            seeds++;
+            var texts = Milestone.Texts(run);
+            int came = texts.IndexOf(cameToBree);
+            int joined = texts.IndexOf(joining);
+            int left = texts.FindIndex(t => t.StartsWith("Frodo and his companions set out from Bree", StringComparison.Ordinal));
+            Assert.True(came < joined && (left < 0 || joined < left), $"Seed {seed}: came to Bree at {came}, Strider joined at {joined}, left at {left}.");
+            Assert.Equal(roll.Tick, run.Chronicle.Entries[joined].Tick);
+            guided += texts.Contains(marshes) ? 1 : 0;
+        }
+
+        Assert.True(seeds >= 50, $"Frodo reached Bree in only {seeds} of 100 seeds.");
+        Assert.True(guided >= seeds * 0.8, $"Guided by Strider, the company took to the marshes in {guided} of {seeds} runs.");
     }
 
     [Fact]

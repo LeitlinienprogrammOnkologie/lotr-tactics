@@ -45,7 +45,7 @@ internal static class CompanyChanges
     public static void JoinCompanyWithId(List<Company> companies, string character, string company)
     {
         int from = IndexOf(companies, character);
-        int to = companies.FindIndex(c => string.Equals(c.Id, company, StringComparison.Ordinal));
+        int to = companies.IndexWithId(company);
         if (to < 0)
         {
             throw new InvalidOperationException($"There is no company '{company}'.");

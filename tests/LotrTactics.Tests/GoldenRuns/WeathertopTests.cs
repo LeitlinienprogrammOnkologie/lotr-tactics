@@ -1,6 +1,7 @@
 using LotrTactics.Core.Anchors;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Decisions;
+using LotrTactics.Core.Maps;
 
 namespace LotrTactics.Tests.GoldenRuns;
 
@@ -52,10 +53,12 @@ public class WeathertopTests
                 continue;
             }
 
+            // The anchor takes effect while the company is at Weathertop, so Mordor learns that Frodo is there, even if
+            // the company goes on from the hill later that day.
             Assert.Equal(spared.PoolsOf("frodo").Will + wound.By, attacked.PoolsOf("frodo").Will, precision: 9);
             var belief = attacked.BeliefsOf(Milestone.Mordor).WhereIs("frodo")!;
             Assert.Equal(roll.Tick, belief.Tick);
-            Assert.Equal(attacked.Companies.Single(c => c.Members.Contains("frodo")).Position, belief.Position);
+            Assert.Equal(new AtPlace("weathertop"), belief.Position);
         }
     }
 
