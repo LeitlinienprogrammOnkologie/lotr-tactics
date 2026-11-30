@@ -29,7 +29,8 @@ namespace LotrTactics.Core.Scenarios;
 ///       { "kind": "reachPlace", "place": "...", "weight": 1 },
 ///       { "kind": "hunt", "character": "...", "staleAfter": 2, "searchWidening": 1, "weight": 1 }  // see HuntGoal
 ///     ],
-///     "ratings": { "prowess": 1-10, "stealth": ..., "perception": ..., "leadership": ..., "persuasion": ... }  // optional, each defaults to 5
+///     "ratings": { "prowess": 1-10, "stealth": ..., "perception": ..., "leadership": ..., "persuasion": ... },  // optional, each defaults to 5
+///     "caution": { ... }, "routePreferences": [ ... ]   // optional, see ScenarioFile.Caution.cs
 ///   } ],
 ///   "companies": [ { "id": "...", "name": "...", "members": [ "character-id", ... ], "at": "place-id" } ],
 ///   "factions": [ { "id": "...", "name": "...", "members": [ "character-id", ... ] } ],  // optional
@@ -55,7 +56,7 @@ public static partial class ScenarioFile
         var map = data.Map is { } mapPath ? MapFile.Load(DataFile.Resolve(path, mapPath)) : Map.Empty;
         try
         {
-            var characters = Characters(data.Characters ?? [], map);
+            var characters = Characters(data.Characters ?? [], map, [.. (data.Factions ?? []).Select(f => f.Id)]);
             var companies = Companies(data.Companies ?? [], characters, map);
             var factions = Factions(data.Factions ?? [], characters);
             return new Scenario(
@@ -127,7 +128,8 @@ public static partial class ScenarioFile
         return factions;
     }
 
-    private static List<Character> Characters(IReadOnlyList<CharacterData> data, Map map)
+    /// <param name="factions">The ids of every faction in the scenario.</param>
+    private static List<Character> Characters(IReadOnlyList<CharacterData> data, Map map, IReadOnlyList<string> factions)
     {
         var ids = data.Select(c => c.Id).ToList();
         var characters = new List<Character>();
@@ -141,7 +143,11 @@ public static partial class ScenarioFile
             }
 
             var goals = (character.Goals ?? []).Select((goal, g) => ToGoal(goal, $"{where}.goals[{g}]", character.Id, ids, map)).ToList();
-            characters.Add(new Character(character.Id, character.Name, goals, ToRatings(character.Ratings, $"{where}.ratings")));
+            characters.Add(new Character(character.Id, character.Name, goals, ToRatings(character.Ratings, $"{where}.ratings"))
+            {
+                Caution = ToCaution(character.Caution, $"{where}.caution", factions),
+                RoutePreferences = ToRoutePreferences(character.RoutePreferences, $"{where}.routePreferences", map),
+            });
         }
 
         return characters;
@@ -335,7 +341,13 @@ public static partial class ScenarioFile
 
     private sealed record FactionData(string Id, string Name, IReadOnlyList<string> Members);
 
-    private sealed record CharacterData(string Id, string Name, IReadOnlyList<GoalData>? Goals = null, RatingsData? Ratings = null);
+    private sealed record CharacterData(
+        string Id,
+        string Name,
+        IReadOnlyList<GoalData>? Goals = null,
+        RatingsData? Ratings = null,
+        CautionData? Caution = null,
+        IReadOnlyList<RoutePreferenceData>? RoutePreferences = null);
 
     private sealed record RatingsData(int? Prowess = null, int? Stealth = null, int? Perception = null, int? Leadership = null, int? Persuasion = null);
 
