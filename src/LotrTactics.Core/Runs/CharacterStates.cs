@@ -21,7 +21,7 @@ internal sealed class CharacterStates
         _scenario = scenario;
         foreach (var character in scenario.Characters)
         {
-            _standings.Add(character.Id, new Standing(CharacterState.Active, ForGood: false, Since: 0));
+            _standings.Add(character.Id, new Standing(CharacterState.Active, ForGood: false, Since: 0, Switched: false));
         }
     }
 
@@ -34,18 +34,28 @@ internal sealed class CharacterStates
     /// <summary>The tick <paramref name="character"/> entered their state on: 0 for a character who has always been active.</summary>
     public int Since(string character) => StandingOf(character).Since;
 
-    /// <summary>Whether <paramref name="character"/> acts (<see cref="StateRules.Acts"/>): only active characters do.</summary>
+    /// <summary>
+    /// Whether <paramref name="character"/> acts (<see cref="StateRules.Acts"/>): active characters do, and corrupted
+    /// ones, for the side they switched to.
+    /// </summary>
     public bool Acts(string character) => StateRules.Acts(Of(character));
 
     /// <summary>
     /// The side <paramref name="character"/> is on now: the side they start on, or the other side once they are
-    /// corrupted (design §5).
+    /// corrupted (design §5). A corrupted character stays on the other side if they are then subdued, give up or are
+    /// killed, and only an active character is back on the side they started on.
     /// </summary>
     public Side SideOf(string character)
     {
         var side = _scenario.SideOf(character);
-        return Of(character) == CharacterState.Corrupted ? side.Opposite() : side;
+        return StandingOf(character).Switched ? side.Opposite() : side;
     }
+
+    /// <summary>
+    /// The state a subdued <paramref name="character"/> goes back to when they get free: corrupted if they were
+    /// corrupted when they were taken, otherwise active.
+    /// </summary>
+    public CharacterState Freed(string character) => StandingOf(character).Switched ? CharacterState.Corrupted : CharacterState.Active;
 
     /// <summary>
     /// Changes <paramref name="character"/> to <paramref name="to"/> on <paramref name="tick"/>, if the states table allows
@@ -55,7 +65,10 @@ internal sealed class CharacterStates
     /// <paramref name="by"/>, or if that company is gone (its own characters overcome in the same encounter), into a
     /// company of one where they stand, held by no one.</item>
     /// <item>Killed: out of every company.</item>
-    /// <item>Active again after being subdued: out of the company that held them into a company of one where it stands.</item>
+    /// <item>Free again after being subdued (<see cref="Freed"/>): out of the company that held them into a company of one
+    /// where it stands.</item>
+    /// <item>Corrupted otherwise: they have switched side, so they leave their companions and travel on alone from where
+    /// they stand, as a company of one named after them, unless they are alone already.</item>
     /// <item>Any other change leaves them where they are.</item>
     /// </list>
     /// </summary>
@@ -89,13 +102,17 @@ internal sealed class CharacterStates
             case CharacterState.Killed:
                 CompanyChanges.Drop(companies, character);
                 break;
-            case CharacterState.Active when from.State == CharacterState.Subdued:
+            case CharacterState.Active or CharacterState.Corrupted when from.State == CharacterState.Subdued:
                 CompanyChanges.SetApart(companies, character, name);
+                break;
+            case CharacterState.Corrupted:
+                CompanyChanges.Leave(companies, character, name);
                 break;
         }
 
         var change = new StateChange(tick, character, from.State, to, by, forGood || StateRules.IsAlwaysForGood(to));
-        _standings[character] = new Standing(to, change.ForGood, tick);
+        bool switched = to == CharacterState.Corrupted || (from.Switched && to != CharacterState.Active);
+        _standings[character] = new Standing(to, change.ForGood, tick, switched);
         _changes.Add(change);
         return change;
     }
@@ -105,5 +122,6 @@ internal sealed class CharacterStates
             ? standing
             : throw new KeyNotFoundException($"The scenario has no character '{character}'.");
 
-    private sealed record Standing(CharacterState State, bool ForGood, int Since);
+    /// <param name="Switched">Whether the character is on the other side from the one they started on.</param>
+    private sealed record Standing(CharacterState State, bool ForGood, int Since, bool Switched);
 }

@@ -77,16 +77,20 @@ public sealed partial class Run
     }
 
     /// <summary>Writes a change of state.</summary>
-    /// <param name="by">The name of the company on the other side of the change (<see cref="StateChange.By"/>).</param>
-    private void Write(StateChange change, string by, List<string> knownTo)
+    /// <param name="by">
+    /// The name of the company on the other side of the change (<see cref="StateChange.By"/>), or null if there is none,
+    /// as for a will failing.
+    /// </param>
+    private void Write(StateChange change, string? by, List<string> knownTo)
     {
         var template = change switch
         {
             { To: CharacterState.Subdued } => Scenario.Templates.Subdued!,
             { To: CharacterState.Killed } => Scenario.Templates.Killed!,
-            { From: CharacterState.Subdued, To: CharacterState.Active } => Scenario.Templates.Escape!,
+            { From: CharacterState.Subdued, To: CharacterState.Active or CharacterState.Corrupted } => Scenario.Templates.Escape!,
+            { To: CharacterState.Corrupted } => Scenario.Templates.Corrupted!,
             _ => throw new NotSupportedException($"A change from {change.From} to {change.To} has no chronicle entry yet."),
         };
-        Write(template, knownTo, (ChronicleSlots.Character, Scenario.Character(change.Character).Name), (ChronicleSlots.Company, by));
+        Write(template, knownTo, (ChronicleSlots.Character, Scenario.Character(change.Character).Name), (ChronicleSlots.Company, by ?? ""));
     }
 }

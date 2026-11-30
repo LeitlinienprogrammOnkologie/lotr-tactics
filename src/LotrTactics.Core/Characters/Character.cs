@@ -6,6 +6,9 @@ namespace LotrTactics.Core.Characters;
 /// <summary>A named individual, with the weighted goals they strive for (design §7) and their ratings (design §5).</summary>
 public sealed record Character(string Id, string Name, IReadOnlyList<Goal> Goals, Ratings Ratings)
 {
+    /// <summary>The will and hope the character starts a run with (design §5). A run drains and restores them.</summary>
+    public Pools Pools { get; init; } = Pools.Full;
+
     /// <summary>How much the character weighs danger against their goals when choosing a way.</summary>
     public Caution Caution { get; init; } = Caution.None;
 

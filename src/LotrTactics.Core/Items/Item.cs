@@ -16,3 +16,12 @@ public sealed record ItemHolding(string Item, string Holder);
 /// and returned to maker. Each kind is a record deriving from this one, read from the item's "effects" list.
 /// </summary>
 public abstract record ItemEffect;
+
+/// <summary>Each day, the will of the item's holder falls by <paramref name="PerDay"/>, unless they are killed.</summary>
+public sealed record Drain(double PerDay) : ItemEffect;
+
+/// <summary>
+/// A holder whose will falls to <paramref name="WillAtMost"/> or below claims the item: their will fails, so they
+/// become corrupted and switch side, and from then on they will not hand it over (design §5).
+/// </summary>
+public sealed record Claim(double WillAtMost) : ItemEffect;

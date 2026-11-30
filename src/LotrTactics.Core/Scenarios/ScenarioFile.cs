@@ -34,7 +34,8 @@ namespace LotrTactics.Core.Scenarios;
 ///     ],
 ///     "ratings": { "prowess": 1-10, "stealth": ..., "perception": ..., "leadership": ..., "persuasion": ... },  // optional, each defaults to 5
 ///     "caution": { ... }, "routePreferences": [ ... ],  // optional, see ScenarioFile.Caution.cs
-///     "disposition": -100 to 100                        // optional, 0 by default; only for a character in no faction
+///     "disposition": -100 to 100,                       // optional, 0 by default; only for a character in no faction
+///     "pools": { "will": 0-100, "hope": 0-100 }         // optional, each starts at 100 by default; see ScenarioFile.Pools.cs
 ///   } ],
 ///   "companies": [ { "id": "...", "name": "...", "members": [ "character-id", ... ], "at": "place-id" } ],
 ///   "factions": [ { "id": "...", "name": "...", "members": [ "character-id", ... ], "disposition": -100 to 100 } ],  // optional; disposition 0 by default
@@ -72,6 +73,7 @@ public static partial class ScenarioFile
             var items = Items(data.Items ?? [], characters);
             CheckHuntedItems(characters, items);
             templates = WithItemTemplates(templates, data.Templates, items.Count > 0);
+            templates = WithWillTemplates(templates, data.Templates, characters, items);
             factions = WithBelievedHolders(factions, data.Factions ?? [], items, characters);
             var scenario = new Scenario(
                 data.Name,
@@ -167,6 +169,7 @@ public static partial class ScenarioFile
                 Caution = ToCaution(character.Caution, $"{where}.caution", factions),
                 RoutePreferences = ToRoutePreferences(character.RoutePreferences, $"{where}.routePreferences", map),
                 Disposition = Disposition(character.Disposition, $"{where}.disposition"),
+                Pools = ToPools(character.Pools, $"{where}.pools"),
             });
         }
 
@@ -370,7 +373,9 @@ public static partial class ScenarioFile
         string? Subdued = null,
         string? Killed = null,
         string? Escape = null,
-        string? ItemTaken = null);
+        string? ItemTaken = null,
+        string? Corrupted = null,
+        string? Claim = null);
 
     private sealed record FactionData(
         string Id, string Name, IReadOnlyList<string> Members, int? Disposition = null, FactionBeliefsData? Beliefs = null);
@@ -382,7 +387,8 @@ public static partial class ScenarioFile
         RatingsData? Ratings = null,
         CautionData? Caution = null,
         IReadOnlyList<RoutePreferenceData>? RoutePreferences = null,
-        int? Disposition = null);
+        int? Disposition = null,
+        PoolsData? Pools = null);
 
     private sealed record RatingsData(int? Prowess = null, int? Stealth = null, int? Perception = null, int? Leadership = null, int? Persuasion = null);
 

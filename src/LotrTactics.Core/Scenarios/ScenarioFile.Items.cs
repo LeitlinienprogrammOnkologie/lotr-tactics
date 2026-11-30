@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Chronicles;
 using LotrTactics.Core.Decisions;
@@ -13,9 +14,13 @@ namespace LotrTactics.Core.Scenarios;
 ///   "id": "...",
 ///   "name": "...",
 ///   "holder": "character-id",     // who holds it when the run starts
-///   "effects": [ ... ]            // optional: what it does, each { "kind": "...", ... }
+///   "effects": [                  // optional: what it does, each { "kind": "...", ... }
+///     { "kind": "drain", "perDay": 0.5 },     // the holder's will falls by this much each day; more than 0
+///     { "kind": "claim", "willAtMost": 0 }    // a holder whose will falls to this or below claims it; 0 to 100
+///   ]
 /// } ]
 /// </code>
+/// A drain or a claim needs the templates for a will failing and a claim (see ScenarioFile.Pools.cs).
 /// A scenario with items needs the template for an item changing hands:
 /// <code>
 /// "templates": { "itemTaken": "{date}: {holder} ... {item} ... {character}." }   // the new holder, the item, the one it was taken from
@@ -124,6 +129,12 @@ public static partial class ScenarioFile
     private static ItemEffect ItemEffect(ItemEffectData data, string where) =>
         data switch
         {
+            DrainData drain => drain.PerDay > 0
+                ? new Drain(drain.PerDay)
+                : throw new FormatException($"{where}.perDay must be more than 0, but is {drain.PerDay}."),
+            ClaimData claim => claim.WillAtMost is >= Pools.Lowest and <= Pools.Highest
+                ? new Claim(claim.WillAtMost)
+                : throw new FormatException($"{where}.willAtMost must be from {Pools.Lowest} to {Pools.Highest}, but is {claim.WillAtMost}."),
             _ => throw new FormatException($"{where} has a kind this version cannot read."),
         };
 
@@ -135,10 +146,13 @@ public static partial class ScenarioFile
 
     private sealed record ItemHoldingData(string Item, string Holder);
 
-    /// <summary>
-    /// An item effect. Each kind derives from this record, with a <c>[JsonDerivedType]</c> naming its "kind", under
-    /// <c>[JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]</c>, which needs at least one kind to be declared.
-    /// Until then, any effect is a load error.
-    /// </summary>
+    /// <summary>An item effect. Each kind derives from this record, with a <c>[JsonDerivedType]</c> naming its "kind".</summary>
+    [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
+    [JsonDerivedType(typeof(DrainData), "drain")]
+    [JsonDerivedType(typeof(ClaimData), "claim")]
     private abstract record ItemEffectData;
+
+    private sealed record DrainData(double PerDay) : ItemEffectData;
+
+    private sealed record ClaimData(double WillAtMost) : ItemEffectData;
 }

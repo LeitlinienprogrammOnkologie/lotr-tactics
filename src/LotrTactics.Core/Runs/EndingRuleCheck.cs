@@ -6,10 +6,11 @@ namespace LotrTactics.Core.Runs;
 
 /// <summary>
 /// The ending rule of a run (design §10), checked at the end of every tick: the last stand of each side, and the stall
-/// rule. Only named characters on a side count, and only while they are active, so neutrals never hold a last stand
-/// open. A side's last stand opens on the first tick it has no active character, after having had one; a side no
-/// character has stood for never falls. Whatever gives it an active character again, such as an escape, closes its last
-/// stand, and it can fall again later.
+/// rule. Only named characters on a side count, and only while they are in play for it (<see cref="StateRules.Acts"/>):
+/// active, or corrupted and so on the side they switched to. Neutrals never hold a last stand open. A side's last stand
+/// opens on the first tick it has no character in play, after having had one; a side no character has stood for never
+/// falls. Whatever gives it a character in play again, such as an escape or a corruption, closes its last stand, and it
+/// can fall again later.
 /// </summary>
 internal sealed class EndingRuleCheck
 {
@@ -28,7 +29,7 @@ internal sealed class EndingRuleCheck
         _states = states;
         foreach (var side in Sides)
         {
-            _hasStood[side] = HasActiveCharacter(side);
+            _hasStood[side] = HasCharacterInPlay(side);
         }
     }
 
@@ -38,7 +39,7 @@ internal sealed class EndingRuleCheck
     /// <summary>
     /// Opens or closes last stands as the sides stand at the end of <paramref name="tick"/>, then gives the ending the
     /// rule brings on this tick, or null if the run goes on. A last stand that closes with its side still empty gives the
-    /// other side the win, or a draw if the other side has no active character either; when both close on one tick,
+    /// other side the win, or a draw if the other side has no character in play either; when both close on one tick,
     /// that is a draw. Otherwise, the stall rule ends the run as undecided once no character has changed state for as long
     /// as it waits since the last change, or since the start.
     /// </summary>
@@ -46,7 +47,7 @@ internal sealed class EndingRuleCheck
     {
         foreach (var side in Sides)
         {
-            if (HasActiveCharacter(side))
+            if (HasCharacterInPlay(side))
             {
                 _hasStood[side] = true;
                 _lastStands.Remove(side);
@@ -61,7 +62,7 @@ internal sealed class EndingRuleCheck
         {
             if (_lastStands.TryGetValue(side, out int since) && tick - since >= _rule.LastStandDays)
             {
-                return HasActiveCharacter(side.Opposite()) ? EndingRule.Wins(side.Opposite()) : EndingRule.Draw;
+                return HasCharacterInPlay(side.Opposite()) ? EndingRule.Wins(side.Opposite()) : EndingRule.Draw;
             }
         }
 
@@ -69,6 +70,7 @@ internal sealed class EndingRuleCheck
         return tick - lastChange >= _rule.StallDays ? EndingRule.Undecided : null;
     }
 
-    private bool HasActiveCharacter(Side side) =>
-        _scenario.Characters.Any(c => _states.Of(c.Id) == CharacterState.Active && _states.SideOf(c.Id) == side);
+    /// <summary>Whether a character is in play for <paramref name="side"/>: one who acts, and is on it now.</summary>
+    private bool HasCharacterInPlay(Side side) =>
+        _scenario.Characters.Any(c => _states.Acts(c.Id) && _states.SideOf(c.Id) == side);
 }

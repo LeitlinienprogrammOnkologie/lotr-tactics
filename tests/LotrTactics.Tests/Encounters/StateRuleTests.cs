@@ -57,9 +57,10 @@ public class StateRuleTests
         Assert.False(StateRules.CanChange(state, forGood: false, state));
     }
 
+    /// <summary>A corrupted character has switched side, and acts for the side they switched to (design §5).</summary>
     [Fact]
-    public void OnlyActiveCharactersAct()
+    public void OnlyActiveAndCorruptedCharactersAct()
     {
-        Assert.Equal([CharacterState.Active], Enum.GetValues<CharacterState>().Where(StateRules.Acts));
+        Assert.Equal([CharacterState.Active, CharacterState.Corrupted], Enum.GetValues<CharacterState>().Where(StateRules.Acts));
     }
 }

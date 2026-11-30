@@ -127,6 +127,18 @@ public sealed record ScenarioTemplates(
     /// <c>{character}</c> for the character it was taken from. Required when the scenario has items.
     /// </summary>
     public ChronicleTemplate? ItemTaken { get; init; }
+
+    /// <summary>
+    /// A character's will failing, so that they become corrupted and switch side (design §5). Slots: <c>{date}</c> and
+    /// <c>{character}</c>. Required when a character's will can run out: an item drains or claims, or a will starts spent.
+    /// </summary>
+    public ChronicleTemplate? Corrupted { get; init; }
+
+    /// <summary>
+    /// A holder claiming an item, which they will not give up from then on (design §5). Slots: <c>{date}</c>,
+    /// <c>{holder}</c> and <c>{item}</c>. Required when an item has a claim effect.
+    /// </summary>
+    public ChronicleTemplate? Claim { get; init; }
 }
 
 /// <summary>
