@@ -1,6 +1,7 @@
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Maps;
 using LotrTactics.Core.Runs;
+using LotrTactics.Tests.Runs;
 using LotrTactics.Core.Scenarios;
 
 namespace LotrTactics.Tests.Decisions;
@@ -29,11 +30,11 @@ public class HuntTests
 
         foreach (var run in RunsSightedOnTheFirstDay(scenario))
         {
-            Step(run, times: 5);
+            run.SimulateTicks(5);
             Assert.Equal(WayToEastmoor, RiderDepartures(run));
             Assert.Equal(new AtPlace("eastmoor"), Riders(run).Position);
 
-            Step(run, times: 5);
+            run.SimulateTicks(5);
             Assert.Equal(new AtPlace("eastmoor"), Riders(run).Position);
         }
     }
@@ -50,7 +51,7 @@ public class HuntTests
         {
             Assert.IsType<OnRoute>(run.BeliefsOf(HuntScenario.Hunters).WhereIs("walker")?.Position);
 
-            Step(run, times: 5);
+            run.SimulateTicks(5);
 
             Assert.Equal(WayToEastmoor, RiderDepartures(run));
             Assert.Equal(new AtPlace("eastmoor"), Riders(run).Position);
@@ -70,13 +71,13 @@ public class HuntTests
         foreach (var run in RunsSightedOnTheFirstDay(scenario))
         {
             Assert.Equal(new AtPlace("crossroads"), run.BeliefsOf(HuntScenario.Hunters).WhereIs("walker")?.Position);
-            Step(run, times: 2);
+            run.SimulateTicks(2);
             Assert.Equal(new AtPlace("crossroads"), Riders(run).Position);
 
             var searchedInThisRun = new HashSet<string>(StringComparer.Ordinal);
             for (int tick = 3; tick <= 16; tick++)
             {
-                run.Step();
+                run.SimulateTick();
                 string place = Riders(run).Position switch
                 {
                     AtPlace at => at.Place,
@@ -108,8 +109,8 @@ public class HuntTests
             var other = Run.Start(atEastmoor, seed);
             while (!one.IsOver && !other.IsOver)
             {
-                one.Step();
-                other.Step();
+                one.SimulateTick();
+                other.SimulateTick();
 
                 // Until either run's riders find the walker, they decide on the same beliefs: none.
                 Assert.Equal(Riders(one).Position, Riders(other).Position);
@@ -150,7 +151,7 @@ public class HuntTests
 
         foreach (var run in RunsSightedOnTheFirstDay(scenario))
         {
-            Step(run, times: 5);
+            run.SimulateTicks(5);
 
             var spotted = run.Chronicle.Entries.FirstOrDefault(e => e.Text.EndsWith(": The walkers spot The riders at Eastmoor.", StringComparison.Ordinal));
             Assert.NotNull(spotted);
@@ -174,7 +175,7 @@ public class HuntTests
         for (ulong seed = 1; seed <= 20; seed++)
         {
             var run = Run.Start(scenario, seed);
-            run.Step();
+            run.SimulateTick();
             if (run.BeliefsOf(HuntScenario.Hunters).WhereIs("walker")?.Tick == 0)
             {
                 runs.Add(run);
@@ -196,11 +197,4 @@ public class HuntTests
 
     private static bool HuntersHaveSeenTheWalker(Run run) => run.BeliefsOf(HuntScenario.Hunters).WhereIs("walker") is not null;
 
-    private static void Step(Run run, int times)
-    {
-        for (int i = 0; i < times; i++)
-        {
-            run.Step();
-        }
-    }
 }

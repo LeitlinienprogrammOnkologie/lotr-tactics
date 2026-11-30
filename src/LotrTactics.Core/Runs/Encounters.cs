@@ -30,7 +30,7 @@ internal sealed record Encounter(
 /// Encounters (design §9): when a company spots a company of the other side, it falls upon it. Two companies are
 /// enemies when an active character of one is on the side opposing an active character of the other. Here, as
 /// everywhere characters act, "active" means those who act (<see cref="StateRules.Acts"/>), so a corrupted character
-/// fights for the side they switched to.
+/// acts for the side they switched to.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -38,8 +38,8 @@ internal sealed record Encounter(
 /// enemy's active characters. The bonus is the difference between the best leadership in their company and in the
 /// enemy's, times <see cref="LeadershipBonus"/>. Winning, they escape and stay as they were. Losing, the enemy's best
 /// prowess is set against theirs in a second contest, with the bonus the other way: if the enemy wins it, they are
-/// overpowered and taken, subdued and held by the enemy company; if not, they fight on until they are killed. So an
-/// outmatched character is mostly taken alive, and an even fight is the deadliest. If both companies spotted each other,
+/// overpowered and taken, subdued and held by the enemy company; if not, they hold out until they are killed. So an
+/// outmatched character is mostly taken alive, and an even contest is the deadliest. If both companies spotted each other,
 /// the characters of both are at risk. Every outcome is settled against the companies as they stood before the
 /// encounter, then applied. Once all are applied, the winners take what those they overcame carried
 /// (<see cref="ItemHolders.TakeFrom"/>).
@@ -47,7 +47,7 @@ internal sealed record Encounter(
 /// <para>
 /// Before any of that, a character at risk who holds an item they can wear decides whether to put it on
 /// (<see cref="Wearing"/>). Wearing it, they first try to slip away: their stealth with the item's bonus against the
-/// best perception among the enemy's active characters. Slipping away, they escape; failing, they fight as above.
+/// best perception among the enemy's active characters. Slipping away, they escape; failing, they make the contests above.
 /// </para>
 /// <para>
 /// A company that spotted more than one enemy meets them one after the other, in the order of the sightings, as it

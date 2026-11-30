@@ -30,7 +30,7 @@ public class AnchorBeliefEffectTests
         foreach (ulong seed in Seeds)
         {
             var run = Run.Start(scenario, seed);
-            Step(run, times: 8);
+            run.SimulateTicks(8);
 
             Assert.Equal(new AtPlace("northmoor"), run.BeliefsOf(HuntScenario.Hunters).WhereIs("walker")?.Position);
             Assert.Equal(new AtPlace("northmoor"), Riders(run).Position);
@@ -46,7 +46,7 @@ public class AnchorBeliefEffectTests
         foreach (ulong seed in Seeds)
         {
             var run = Run.Start(scenario, seed);
-            Step(run, times: 8);
+            run.SimulateTicks(8);
 
             Assert.Equal(new AtPlace("eastmoor"), Riders(run).Position);
         }
@@ -56,7 +56,7 @@ public class AnchorBeliefEffectTests
     public void APlantedBeliefIsKnownOnlyToTheFactionItIsPlantedIn()
     {
         var run = Run.Start(Hunt(Anchor("rumour", """{ "kind": "plantBelief", "faction": "hunters", "characters": ["walker"], "place": "northmoor" }""")), seed: 1);
-        run.Step();
+        run.SimulateTick();
 
         var entry = Assert.Single(run.Chronicle.Entries, e => e.Text.EndsWith("rumour fires.", StringComparison.Ordinal));
         Assert.Equal([HuntScenario.Hunters], entry.KnownTo);
@@ -81,7 +81,7 @@ public class AnchorBeliefEffectTests
         foreach (ulong seed in Seeds)
         {
             var run = Run.Start(scenario, seed);
-            Step(run, times: 8);
+            run.SimulateTicks(8);
 
             Assert.Equal("decoy", run.BeliefsOf(HuntScenario.Hunters).WhoHolds("trinket")?.Holder);
             Assert.Equal("walker", run.HolderOf("trinket"));
@@ -97,7 +97,7 @@ public class AnchorBeliefEffectTests
                 EffectScenario.Json(ItemScenario.Item("map", holder: "friend")),
                 EffectScenario.Anchor("spy", """{ "kind": "plantBelief", "faction": "hunters", "item": "map" }""")),
             seed: 1);
-        run.Step();
+        run.SimulateTick();
 
         Assert.Equal("friend", run.BeliefsOf(EncounterScenario.Hunters).WhoHolds("map")?.Holder);
     }
@@ -115,7 +115,7 @@ public class AnchorBeliefEffectTests
                     { "kind": "plantBelief", "faction": "hunters", "characters": ["walker", "friend"] }
                     """)),
             seed: 1);
-        run.Step();
+        run.SimulateTick();
 
         var hunters = run.BeliefsOf(EncounterScenario.Hunters);
         Assert.Null(hunters.WhereIs("walker"));
@@ -152,11 +152,4 @@ public class AnchorBeliefEffectTests
             .Where(t => t.StartsWith("The riders set out", StringComparison.Ordinal))
             .ToList();
 
-    private static void Step(Run run, int times)
-    {
-        for (int i = 0; i < times; i++)
-        {
-            run.Step();
-        }
-    }
 }

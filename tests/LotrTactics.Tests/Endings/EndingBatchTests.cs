@@ -22,7 +22,7 @@ public class EndingBatchTests
     [Fact]
     public void ABatchTalliesTheSidesWinsAndDrawsUnderTheirOwnEndings()
     {
-        // The walker and the rider, alone and evenly matched, nearly always spot each other and fight, so either side can
+        // The walker and the rider, alone and evenly matched, nearly always spot each other and meet in an encounter, so either side can
         // fall, or both. A last stand lasts a day and the stall rule waits 5, so the runs are short.
         var scenario = EndingScenario.Load(EndingScenario.Json(
             walker: new Stats(Stealth: 1, Perception: 10),

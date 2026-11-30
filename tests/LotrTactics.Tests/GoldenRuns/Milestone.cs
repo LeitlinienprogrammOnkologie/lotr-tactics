@@ -34,7 +34,7 @@ internal static class Milestone
         var run = Run.Start(Settling(settled), seed, Placements(settled));
         while (!run.IsOver && !run.AnchorRolls.Any(r => r.Anchor == anchor))
         {
-            run.Step();
+            run.SimulateTick();
         }
 
         return run;

@@ -5,7 +5,7 @@ using LotrTactics.Core.Scenarios;
 
 namespace LotrTactics.Tests.GoldenRuns;
 
-/// <summary>The sides of the milestone-1 scenario: the Free Peoples are good and Mordor is evil, so their companies fight.</summary>
+/// <summary>The sides of the milestone-1 scenario: the Free Peoples are good and Mordor is evil, so their companies meet in encounters.</summary>
 public class SidesTests
 {
     private static readonly Scenario Scenario = ScenarioFile.Load(RoadToRivendellTests.ScenarioPath);

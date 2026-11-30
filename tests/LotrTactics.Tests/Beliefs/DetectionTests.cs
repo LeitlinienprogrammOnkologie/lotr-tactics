@@ -1,6 +1,7 @@
 using LotrTactics.Core.Beliefs;
 using LotrTactics.Core.Maps;
 using LotrTactics.Core.Runs;
+using LotrTactics.Tests.Runs;
 
 namespace LotrTactics.Tests.Beliefs;
 
@@ -17,7 +18,7 @@ public class DetectionTests
         // The walkers reach Brookend on the second day, where a sharp-eyed watch stands. Their chance is 0.989.
         var run = Run.Start(WatchScenario.Load(WatchScenario.Json(walkersGo: "brookend", walkerStealth: 1, friendStealth: 1, watcherPerception: 10)), seed: 1);
 
-        Step(run, times: 2);
+        run.SimulateTicks(2);
 
         var watchers = run.BeliefsOf(WatchScenario.Watchers);
         var expected = new PositionBelief(new AtPlace("brookend"), Tick: 1, Date: run.Scenario.Calendar.Parse("24 September 3018"));
@@ -35,7 +36,7 @@ public class DetectionTests
             WatchScenario.Load(WatchScenario.Json(walkersGo: "brookend", watchGoes: "ashford", walkerStealth: 1, friendStealth: 1, watcherPerception: 10)),
             seed: 1);
 
-        run.Step();
+        run.SimulateTick();
 
         Assert.Equal(
             new OnRoute("ashford-brookend", From: "ashford", To: "brookend", DaysTravelled: 1),
@@ -53,12 +54,12 @@ public class DetectionTests
             seed: 1);
         var lastSeen = new OnRoute("ashford-brookend", From: "ashford", To: "brookend", DaysTravelled: 1);
 
-        run.Step();
+        run.SimulateTick();
         var belief = run.BeliefsOf(WatchScenario.Watchers).WhereIs("walker");
         Assert.Equal((lastSeen, 0), (belief?.Position, belief?.Tick));
         Assert.Equal(1, belief?.AgeOn(run.Tick));
 
-        Step(run, times: 4);
+        run.SimulateTicks(4);
 
         Assert.Equal(new AtPlace("coldwell"), Assert.Single(run.Companies, c => c.Id == "walkers").Position);
         Assert.Equal(belief, run.BeliefsOf(WatchScenario.Watchers).WhereIs("walker"));
@@ -72,7 +73,7 @@ public class DetectionTests
             WatchScenario.Load(WatchScenario.Json(walkersGo: "brookend", watchAt: "dunmere", walkerStealth: 1, friendStealth: 1, watcherPerception: 10)),
             seed: 1);
 
-        Step(run, times: 10);
+        run.SimulateTicks(10);
 
         Assert.Empty(run.BeliefsOf(WatchScenario.Watchers).Companies);
         Assert.Empty(run.BeliefsOf(WatchScenario.Travellers).Companies);
@@ -86,7 +87,7 @@ public class DetectionTests
             WatchScenario.Load(WatchScenario.Json(walkersGo: "brookend", walkerStealth: 1, friendStealth: 1, watcherPerception: 10, oneFaction: true)),
             seed: 1);
 
-        Step(run, times: 10);
+        run.SimulateTicks(10);
 
         Assert.Empty(run.BeliefsOf(WatchScenario.Travellers).Companies);
         Assert.DoesNotContain(run.Chronicle.Entries, e => e.Text.Contains("spot", StringComparison.Ordinal));
@@ -105,7 +106,7 @@ public class DetectionTests
         for (ulong seed = 1; seed <= Seeds; seed++)
         {
             var run = Run.Start(scenario, seed);
-            Step(run, times: 2);
+            run.SimulateTicks(2);
             spotted += run.BeliefsOf(WatchScenario.Watchers).WhereIsCompany("walkers") is null ? 0 : 1;
         }
 
@@ -121,7 +122,7 @@ public class DetectionTests
                 walkersGo: "brookend", watchAt: "ashford", watchGoes: "brookend", walkerStealth: 1, friendStealth: 1, watcherPerception: 10)),
             seed: 1);
 
-        Step(run, times: 10);
+        run.SimulateTicks(10);
 
         Assert.Equal(9, run.BeliefsOf(WatchScenario.Watchers).WhereIsCompany("walkers")?.Tick);
         Assert.Equal(
@@ -146,7 +147,7 @@ public class DetectionTests
             var seenOn = new List<int>();
             for (int tick = 0; tick < 20; tick++)
             {
-                run.Step();
+                run.SimulateTick();
                 if (run.BeliefsOf(WatchScenario.Watchers).WhereIsCompany("walkers")?.Tick == tick)
                 {
                     seenOn.Add(tick);
@@ -181,11 +182,4 @@ public class DetectionTests
         }
     }
 
-    private static void Step(Run run, int times)
-    {
-        for (int i = 0; i < times; i++)
-        {
-            run.Step();
-        }
-    }
 }

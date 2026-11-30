@@ -129,7 +129,7 @@ public class AnchorTests
         var run = Run.Start(Load(json, [Anchor("parting", 1, walkerAtBrookend, friendLeaves)]), seed: 1);
         for (int tick = 0; tick < 4; tick++)
         {
-            run.Step();
+            run.SimulateTick();
         }
 
         Assert.Equal(

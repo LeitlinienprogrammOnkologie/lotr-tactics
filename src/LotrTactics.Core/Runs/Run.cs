@@ -12,8 +12,8 @@ using LotrTactics.Core.Scenarios;
 namespace LotrTactics.Core.Runs;
 
 /// <summary>
-/// One play-through of a scenario. Tick 0 is the scenario's start date, and each tick is one day on the
-/// scenario's calendar. Everything a run does is a pure function of its scenario and seed (ADR-0004).
+/// A scenario played once, from its start date to its ending. Tick 0 is the scenario's start date, and each tick is one
+/// day on the scenario's calendar. Everything a run does is a pure function of its scenario and seed (ADR-0004).
 /// </summary>
 /// <remarks>
 /// Each chronicle entry records which factions know about it. The start and a date ending are known to every
@@ -60,7 +60,7 @@ public sealed partial class Run
 
     public ulong Seed { get; }
 
-    /// <summary>The current tick: the one <see cref="Step"/> simulates next, or the last one once the run is over.</summary>
+    /// <summary>The current tick: the one <see cref="SimulateTick"/> simulates next, or the last one once the run is over.</summary>
     public int Tick { get; private set; }
 
     /// <summary>The calendar date of <see cref="Tick"/>.</summary>
@@ -127,7 +127,7 @@ public sealed partial class Run
         var run = Start(scenario, seed, fate);
         while (!run.IsOver)
         {
-            run.Step();
+            run.SimulateTick();
         }
 
         return run;
@@ -147,11 +147,11 @@ public sealed partial class Run
     /// faction (<see cref="FactionBeliefs.IsNews"/>), and only for the first company to make it that day.
     /// </remarks>
     /// <exception cref="InvalidOperationException">The run is over.</exception>
-    public void Step()
+    public void SimulateTick()
     {
         if (IsOver)
         {
-            throw new InvalidOperationException($"The run ended on tick {Tick} ({EndedBy}) and cannot step further.");
+            throw new InvalidOperationException($"The run ended on tick {Tick} ({EndedBy}) and cannot simulate another tick.");
         }
 
         var movements = new List<Movement>();

@@ -34,14 +34,14 @@ public class CaptivityTests
         for (ulong seed = 1; seed <= 2000; seed++)
         {
             var run = Run.Start(scenario, seed);
-            run.Step();
+            run.SimulateTick();
             if (run.StateOf("walker") != CharacterState.Subdued)
             {
                 continue;
             }
 
             taken++;
-            run.Step();
+            run.SimulateTick();
             escaped += run.StateOf("walker") == CharacterState.Active ? 1 : 0;
         }
 
@@ -58,9 +58,9 @@ public class CaptivityTests
         for (ulong seed = 1; seed <= 30; seed++)
         {
             var run = Run.Start(scenario, seed);
-            run.Step();
+            run.SimulateTick();
             bool taken = run.StateOf("walker") == CharacterState.Subdued;
-            run.Step();
+            run.SimulateTick();
             if (!taken || run.StateOf("walker") != CharacterState.Active || run.StateOf("rider") != CharacterState.Active)
             {
                 continue;
@@ -100,7 +100,7 @@ public class CaptivityTests
             var run = Run.Start(scenario, seed);
             for (int day = 0; day < 6; day++)
             {
-                run.Step();
+                run.SimulateTick();
             }
 
             if (run.StateChanges is not [{ Character: "walker", To: CharacterState.Subdued }])
@@ -137,7 +137,7 @@ public class CaptivityTests
         for (ulong seed = 1; seed <= 30; seed++)
         {
             var run = Run.Start(scenario, seed);
-            run.Step();
+            run.SimulateTick();
             if (run.StateChanges is not [{ Character: "walker", To: CharacterState.Subdued }, { Character: "rider", To: CharacterState.Subdued }])
             {
                 continue;
@@ -147,7 +147,7 @@ public class CaptivityTests
             Assert.Equal(partWay, Company(run, "riders").Position);
             Assert.Equal(["champion", "rider"], Company(run, "guard").Members);
 
-            run.Step();
+            run.SimulateTick();
             if (run.StateOf("rider") != CharacterState.Subdued)
             {
                 continue; // the rider got away from the guard too (0.011)
@@ -161,7 +161,7 @@ public class CaptivityTests
                 ["24 September 3018: The guard arrive at Brookend. [travellers]", "24 September 3018: The walker gets away from The riders. [travellers]"],
                 run.Chronicle.Entries.Where(e => e.Tick == 1).Select(Known));
 
-            run.Step();
+            run.SimulateTick();
             Assert.Contains("25 September 3018: The walker arrive at Brookend.", run.Chronicle.Entries.Select(e => e.Text));
         }
 
@@ -185,7 +185,7 @@ public class CaptivityTests
             var run = Run.Start(scenario, seed);
             for (int day = 0; day < 5; day++)
             {
-                run.Step();
+                run.SimulateTick();
             }
 
             if (run.StateChanges is not [{ Character: "walker", To: CharacterState.Subdued }])

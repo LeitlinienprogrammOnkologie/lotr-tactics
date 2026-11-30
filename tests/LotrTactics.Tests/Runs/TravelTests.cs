@@ -18,10 +18,10 @@ public class TravelTests
     {
         var run = Run.Start(Scenario(walkerGoes: "brookend"), seed: 1);
 
-        run.Step();
+        run.SimulateTick();
         Assert.Equal(new OnRoute("ashford-brookend", From: "ashford", To: "brookend", DaysTravelled: 1), Walkers(run).Position);
 
-        run.Step();
+        run.SimulateTick();
         Assert.Equal(new AtPlace("brookend"), Walkers(run).Position);
         Assert.Equal(
             [
@@ -37,7 +37,7 @@ public class TravelTests
     {
         var run = Run.Start(Scenario(walkerGoes: "coldwell"), seed: 1);
 
-        Step(run, times: 3);
+        run.SimulateTicks(3);
 
         Assert.Equal(new AtPlace("coldwell"), Walkers(run).Position);
         Assert.Equal(
@@ -55,7 +55,7 @@ public class TravelTests
     {
         var run = Run.Start(Scenario(walkerGoes: "coldwell"), seed: 1);
 
-        Step(run, times: 2);
+        run.SimulateTicks(2);
 
         Assert.Equal(new OnRoute("brookend-coldwell", From: "brookend", To: "coldwell", DaysTravelled: 0.5m), Walkers(run).Position);
     }
@@ -67,7 +67,7 @@ public class TravelTests
     {
         var run = Run.Start(Scenario(walkerGoes: "coldwell", friendGoes: "dunmere", friendsWeight: friendsWeight), seed: 1);
 
-        run.Step();
+        run.SimulateTick();
 
         Assert.Equal($"23 September 3018: The walkers set out from Ashford for {firstStop}.", run.Chronicle.Entries[^1].Text);
     }
@@ -77,7 +77,7 @@ public class TravelTests
     {
         var run = Run.Start(Scenario(walkerGoes: "brookend"), seed: 1);
 
-        Step(run, times: 5);
+        run.SimulateTicks(5);
 
         Assert.Equal(new AtPlace("brookend"), Walkers(run).Position);
         Assert.Equal(3, run.Chronicle.Entries.Count);
@@ -117,13 +117,6 @@ public class TravelTests
 
     private static string Reaches(string character, string place) => TestScenario.Reaches(character, place) + ",";
 
-    private static void Step(Run run, int times)
-    {
-        for (int i = 0; i < times; i++)
-        {
-            run.Step();
-        }
-    }
 
     private static Company Walkers(Run run) => Assert.Single(run.Companies, c => c.Id == "walkers");
 

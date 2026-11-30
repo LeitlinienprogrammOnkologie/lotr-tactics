@@ -33,7 +33,7 @@ public class WearingTests
         for (ulong seed = 1; seed <= 20; seed++)
         {
             var run = Run.Start(scenario, seed);
-            run.Step();
+            run.SimulateTick();
             var entries = run.Chronicle.Entries.Select(EncounterTests.Known).ToList();
             if (!entries.Contains(Fallen))
             {
@@ -50,7 +50,7 @@ public class WearingTests
     }
 
     [Fact]
-    public void WornTheItemLetsItsHolderSlipAwayFromAFightTheyWouldLose()
+    public void WornTheItemLetsItsHolderSlipAwayFromAnEncounterTheyWouldLose()
     {
         // Wearing the trinket, the walker's stealth of 3 and its bonus of 8 against the rider's perception of 8 slip away
         // eight times in ten (0.818), where they would fight free one time in a hundred. The trinket signals to the
@@ -64,7 +64,7 @@ public class WearingTests
         for (ulong seed = 1; seed <= 40; seed++)
         {
             var run = Run.Start(scenario, seed);
-            run.Step();
+            run.SimulateTick();
             if (run.Wearings.Count == 0)
             {
                 continue;
@@ -104,7 +104,7 @@ public class WearingTests
         for (ulong seed = 1; seed <= 60; seed++)
         {
             var run = Run.Start(scenario, seed);
-            run.Step();
+            run.SimulateTick();
             if (!run.Chronicle.Entries.Select(EncounterTests.Known).Contains(Fallen))
             {
                 continue;
@@ -124,7 +124,7 @@ public class WearingTests
     [InlineData(EncounterScenario.Hunters, false)]
     public void AHolderDoesNotPutTheItemOnToSlipAwayFromTheEyesOfTheFactionItSignalsTo(string signalTo, bool putsItOn)
     {
-        // A losing fight (0.011). Signalling to the watchers, the trinket hides the walker from the rider: slipping away
+        // A losing contest (0.011). Signalling to the watchers, the trinket hides the walker from the rider: slipping away
         // eight times in ten (0.818) is worth telling the watchers and 2 of the walker's will. Signalling to the rider's
         // own faction, which sees a wearer 4 better, it would let the walker slip away one time in a hundred (0.011),
         // which is not worth the will.
@@ -137,7 +137,7 @@ public class WearingTests
         for (ulong seed = 1; seed <= 20; seed++)
         {
             var run = Run.Start(scenario, seed);
-            run.Step();
+            run.SimulateTick();
             if (run.Chronicle.Entries.Select(EncounterTests.Known).Contains(Fallen))
             {
                 fallenUpon++;
@@ -166,7 +166,7 @@ public class WearingTests
         {
             var run = Run.Start(scenario, seed);
             Assert.Null(run.BeliefsOf(WornScenario.Watchers).WhereIs("walker"));
-            run.Step();
+            run.SimulateTick();
             if (run.Wearings.Count == 0)
             {
                 continue;
@@ -196,7 +196,7 @@ public class WearingTests
         for (ulong seed = 1; seed <= 20; seed++)
         {
             var run = Run.Start(scenario, seed);
-            run.Step();
+            run.SimulateTick();
             if (run.Wearings.Count == 0)
             {
                 Assert.Equal(99, run.PoolsOf("walker").Will);
@@ -230,7 +230,7 @@ public class WearingTests
     }
 
     [Fact]
-    public void AHolderWhoWouldFightFreeAnywayDoesNotSpendTheirWillOnWearingTheItem()
+    public void AHolderWhoWouldEscapeAnywayDoesNotSpendTheirWillOnWearingTheItem()
     {
         // The walker, far the better fighter, gets away ninety-nine times in a hundred (0.989) as they are, so the
         // trinket would add less than one chance in a hundred, which is not worth the will it costs (2 of 100).
@@ -243,7 +243,7 @@ public class WearingTests
         for (ulong seed = 1; seed <= 20; seed++)
         {
             var run = Run.Start(scenario, seed);
-            run.Step();
+            run.SimulateTick();
             if (run.Chronicle.Entries.Select(EncounterTests.Known).Contains(Fallen))
             {
                 fallenUpon++;
@@ -260,7 +260,7 @@ public class WearingTests
     [InlineData(WornScenario.Watchers, false)]
     public void AHolderWeighsTheSignalOnlyWhenItWouldTellAnEnemyWhereTheyAreThatItDoesNotKnow(string signalTo, bool putsItOn)
     {
-        // An even fight: the walker gets away one time in two as they are, and the trinket would add four chances in ten
+        // An even contest: the walker gets away one time in two as they are, and the trinket would add four chances in ten
         // (0.818 x 0.5), or, signalling to the rider's own faction, whose eyes it does not fool, four in a hundred
         // (0.076 x 0.5). Either is worth 2 of the walker's will. The hunters have just seen where the walker is, and the
         // travellers are the walker's own, but the watchers are an enemy who knows nothing, and that is worth more to
@@ -274,7 +274,7 @@ public class WearingTests
         for (ulong seed = 1; seed <= 20; seed++)
         {
             var run = Run.Start(scenario, seed);
-            run.Step();
+            run.SimulateTick();
             if (run.Chronicle.Entries.Select(EncounterTests.Known).Contains(Fallen))
             {
                 fallenUpon++;
@@ -291,7 +291,7 @@ public class WearingTests
     [InlineData(50, 40.0, false)]
     public void AHolderWillNotPutTheItemOnIfWearingItWouldSpendTheWillTheyHaveLeftBeforeItClaimsThem(double will, double? claimAt, bool putsItOn)
     {
-        // A losing fight, and a signal to the walker's own faction: wearing the trinket costs only will, 10 of it, which
+        // A losing contest, and a signal to the walker's own faction: wearing the trinket costs only will, 10 of it, which
         // is all a will of 10 has left, and all a will of 50 has left before a claim at 40.
         string[] effects = claimAt is { } at
             ? [WornScenario.Worn(stealthBonus: 8, extraDrain: 10, signalTo: EncounterScenario.Travellers), WillScenario.Claim(willAtMost: at)]
@@ -307,7 +307,7 @@ public class WearingTests
         for (ulong seed = 1; seed <= 20; seed++)
         {
             var run = Run.Start(scenario, seed);
-            run.Step();
+            run.SimulateTick();
             if (run.Chronicle.Entries.Select(EncounterTests.Known).Contains(Fallen))
             {
                 fallenUpon++;

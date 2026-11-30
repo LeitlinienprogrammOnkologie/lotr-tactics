@@ -25,7 +25,7 @@ public class CaptorsTakeItemsTests
             var run = Run.Start(scenario, seed);
             Assert.Equal("walker", run.HolderOf("trinket"));
 
-            run.Step();
+            run.SimulateTick();
 
             Assert.Equal("rider", run.HolderOf("trinket"));
             Assert.Equal([new ItemTransfer(0, "trinket", From: "walker", To: "rider")], run.ItemTransfers);
@@ -43,14 +43,14 @@ public class CaptorsTakeItemsTests
     [Fact]
     public void TheKillerOfAHolderTakesWhatTheyCarriedAndAHolderWhoGetsAwayKeepsIt()
     {
-        // In an even fight the walker gets away half the time, and is killed or taken a quarter of the time each.
+        // In an even contest the walker gets away half the time, and is killed or taken a quarter of the time each.
         var scenario = Load(EncounterScenario.Json(walker: new Stats(Stealth: 1, Perception: 1), rider: new Stats(Stealth: 10, Perception: 10)));
         var outcomes = new HashSet<CharacterState>();
 
         for (ulong seed = 1; seed <= 40; seed++)
         {
             var run = Run.Start(scenario, seed);
-            run.Step();
+            run.SimulateTick();
             var state = run.StateOf("walker");
             outcomes.Add(state);
 
@@ -77,7 +77,7 @@ public class CaptorsTakeItemsTests
     public void TheItemsGoToTheFirstMemberOfTheWinningCompanyWhoIsStillActiveOrStayWithTheirHolderIfThereIsNone()
     {
         // Here the walkers are the evil side and the rider, who holds the trinket, the good side. Everyone spots everyone,
-        // and the fights are even, so in the one encounter the rider may overcome the walker, the friend or both, and be
+        // and the contests are even, so in the one encounter the rider may overcome the walker, the friend or both, and be
         // overcome by them. The walker comes first in the walkers.
         var scenario = EncounterScenario.Load(ItemScenario.WithItems(
             EncounterScenario.Json(
@@ -92,7 +92,7 @@ public class CaptorsTakeItemsTests
         for (ulong seed = 1; seed <= 300; seed++)
         {
             var run = Run.Start(scenario, seed);
-            run.Step();
+            run.SimulateTick();
             if (run.StateOf("rider") == CharacterState.Active)
             {
                 Assert.Equal("rider", run.HolderOf("trinket"));

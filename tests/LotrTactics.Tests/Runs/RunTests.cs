@@ -65,20 +65,20 @@ public class RunTests
     }
 
     [Fact]
-    public void ARunCanBeSteppedOneTickAtATime()
+    public void ARunCanBeSimulatedOneTickAtATime()
     {
         var run = Run.Start(TestScenario.Load(TestScenario.Json(start: "29 September 3018", end: "1 October 3018")), seed: 1);
 
-        run.Step();
+        run.SimulateTick();
         Assert.Equal((1, false), (run.Tick, run.IsOver));
         Assert.Equal("30 September 3018", run.Scenario.Calendar.Format(run.Date));
 
-        run.Step();
+        run.SimulateTick();
         Assert.Equal((2, false), (run.Tick, run.IsOver));
         Assert.Equal("1 October 3018", run.Scenario.Calendar.Format(run.Date));
 
-        run.Step();
+        run.SimulateTick();
         Assert.Equal((2, true), (run.Tick, run.IsOver));
-        Assert.Throws<InvalidOperationException>(run.Step);
+        Assert.Throws<InvalidOperationException>(run.SimulateTick);
     }
 }

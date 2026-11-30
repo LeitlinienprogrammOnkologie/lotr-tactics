@@ -77,14 +77,14 @@ public class EndingRuleTests
         for (ulong seed = 1; seed <= 40; seed++)
         {
             var run = Run.Start(scenario, seed);
-            run.Step();
+            run.SimulateTick();
             if (run.StateOf("walker") != CharacterState.Subdued || run.StateOf("rider") != CharacterState.Active)
             {
                 continue; // the walker got away, or the walkers spotted the rider too and the bystander overcame them
             }
 
             Assert.Equal((0, null), (run.LastStandOf(Side.Good), run.LastStandOf(Side.Evil)));
-            run.Step();
+            run.SimulateTick();
             if (run.StateOf("walker") != CharacterState.Active)
             {
                 continue;
@@ -92,8 +92,8 @@ public class EndingRuleTests
 
             checkedRuns++;
             Assert.Null(run.LastStandOf(Side.Good));
-            run.Step();
-            run.Step();
+            run.SimulateTick();
+            run.SimulateTick();
             Assert.False(run.IsOver);
         }
 

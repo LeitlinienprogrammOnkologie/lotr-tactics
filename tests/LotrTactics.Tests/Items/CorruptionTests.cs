@@ -25,7 +25,7 @@ public class CorruptionTests
             WillScenario.WithItems(EncounterScenario.Json(friend: new Stats(), ridersAt: "coldwell"), Trinket), "walker", "\"will\": 4"));
 
         var run = Run.Start(scenario, seed: 1);
-        run.Step();
+        run.SimulateTick();
 
         Assert.Equal((CharacterState.Corrupted, Side.Evil), (run.StateOf("walker"), run.SideOf("walker")));
         Assert.Equal(
@@ -89,7 +89,7 @@ public class CorruptionTests
             var run = Run.Start(scenario, seed);
             for (int day = 0; day < 15 && !run.IsOver; day++)
             {
-                run.Step();
+                run.SimulateTick();
                 Assert.Equal(Side.Evil, run.SideOf("walker"));
             }
 

@@ -42,8 +42,8 @@ public class BlackRidersInTheShireTests
         {
             var word = Milestone.PlayUntilRolled(AnchorId, seed, (AnchorId, true));
             var noWord = Milestone.PlayUntilRolled(AnchorId, seed, (AnchorId, false));
-            word.Step();
-            noWord.Step();
+            word.SimulateTick();
+            noWord.SimulateTick();
 
             Assert.Contains("Frodo and his companions set out from Crickhollow, making for Old Forest.", Milestone.Texts(word));
             Assert.Contains("Frodo and his companions set out from Crickhollow, making for Brandywine Bridge.", Milestone.Texts(noWord));
@@ -64,8 +64,8 @@ public class BlackRidersInTheShireTests
     {
         var run = Milestone.PlayUntilRolled(AnchorId, seed: 1, (AnchorId, true));
         var waiting = Milestone.PlayUntilRolled(AnchorId, seed: 1, (AnchorId, false));
-        run.Step();
-        waiting.Step();
+        run.SimulateTick();
+        waiting.SimulateTick();
 
         Assert.All(ShireRiders, r => Assert.Equal("one-ring", Assert.IsType<HuntItemGoal>(Assert.Single(run.GoalsOf(r))).Item));
         Assert.Contains("The Black Riders set out from Hobbiton, making for Woodhall.", Milestone.Texts(run));

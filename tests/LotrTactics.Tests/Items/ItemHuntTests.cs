@@ -1,6 +1,7 @@
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Maps;
 using LotrTactics.Core.Runs;
+using LotrTactics.Tests.Runs;
 using LotrTactics.Tests.Decisions;
 
 namespace LotrTactics.Tests.Items;
@@ -42,14 +43,14 @@ public class ItemHuntTests
         for (ulong seed = 1; seed <= 20; seed++)
         {
             var run = Run.Start(scenario, seed);
-            run.Step();
+            run.SimulateTick();
             if (run.BeliefsOf(HuntScenario.Hunters).WhereIs("decoy")?.Tick != 0)
             {
                 continue;
             }
 
             sighted++;
-            Step(run, times: 9);
+            run.SimulateTicks(9);
 
             Assert.Equal(
                 [
@@ -92,11 +93,4 @@ public class ItemHuntTests
 
     private static Company Riders(Run run) => Assert.Single(run.Companies, c => c.Id == "riders");
 
-    private static void Step(Run run, int times)
-    {
-        for (int i = 0; i < times; i++)
-        {
-            run.Step();
-        }
-    }
 }

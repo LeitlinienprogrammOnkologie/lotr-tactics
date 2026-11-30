@@ -131,7 +131,7 @@ public class OneRingTests
 
         var run = Run.Start(weak, seed: 1);
         Assert.Equal([new AcquireItemGoal(Ring, Weight: 2.4)], run.LureGoalsOf("sam"));
-        run.Step();
+        run.SimulateTick();
 
         var attempt = Assert.Single(run.LureAttempts);
         Assert.Equal((0, Ring, "sam", "frodo"), (attempt.Tick, attempt.Item, attempt.Character, attempt.Holder));

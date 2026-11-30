@@ -64,10 +64,10 @@ public class ClaimedItemTests
         for (ulong seed = 1; seed <= 20; seed++)
         {
             var run = Run.Start(scenario, seed);
-            run.Step();
+            run.SimulateTick();
             Assert.Equal((CharacterState.Corrupted, Side.Evil), (run.StateOf("rider"), run.SideOf("rider")));
-            run.Step();
-            run.Step();
+            run.SimulateTick();
+            run.SimulateTick();
 
             if (run.StateOf("rider") is CharacterState.Subdued or CharacterState.Killed)
             {

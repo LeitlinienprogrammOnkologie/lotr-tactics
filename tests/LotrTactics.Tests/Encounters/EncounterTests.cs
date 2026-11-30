@@ -24,7 +24,7 @@ public class EncounterTests
         for (ulong seed = 1; seed <= 20; seed++)
         {
             var run = Run.Start(scenario, seed);
-            run.Step();
+            run.SimulateTick();
 
             Assert.Equal(CharacterState.Subdued, run.StateOf("walker"));
             Assert.Equal(CharacterState.Active, run.StateOf("rider"));
@@ -50,7 +50,7 @@ public class EncounterTests
         for (ulong seed = 1; seed <= 20; seed++)
         {
             var run = Run.Start(scenario, seed);
-            run.Step();
+            run.SimulateTick();
 
             Assert.Equal(CharacterState.Active, run.StateOf("walker"));
             Assert.Equal(["walker"], Company(run, "walkers").Members);
@@ -63,7 +63,7 @@ public class EncounterTests
     [Fact]
     public void AKilledCharacterLeavesTheirCompanyForGoodWhileTheRestOfItTravelsOn()
     {
-        // In an even fight the walker is killed one time in four. The friend, a far better fighter, gets away.
+        // In an even contest the walker is killed one time in four. The friend, a far better fighter, gets away.
         var scenario = EncounterScenario.Load(EncounterScenario.Json(
             walker: new Stats(Stealth: 1, Perception: 1),
             friend: new Stats(Prowess: 10, Perception: 1),
@@ -73,7 +73,7 @@ public class EncounterTests
         for (ulong seed = 1; seed <= 40; seed++)
         {
             var run = Run.Start(scenario, seed);
-            run.Step();
+            run.SimulateTick();
             if (run.StateOf("walker") != CharacterState.Killed)
             {
                 continue;
@@ -88,7 +88,7 @@ public class EncounterTests
 
             for (int day = 0; day < 10; day++)
             {
-                run.Step();
+                run.SimulateTick();
             }
 
             Assert.Equal(CharacterState.Killed, run.StateOf("walker"));
@@ -117,7 +117,7 @@ public class EncounterTests
         for (ulong seed = 1; seed <= Seeds; seed++)
         {
             var run = Run.Start(scenario, seed);
-            run.Step();
+            run.SimulateTick();
             var state = run.StateOf("walker");
             outcomes[state] = outcomes.GetValueOrDefault(state) + 1;
         }
@@ -142,7 +142,7 @@ public class EncounterTests
         for (ulong seed = 1; seed <= Seeds; seed++)
         {
             var run = Run.Start(scenario, seed);
-            run.Step();
+            run.SimulateTick();
             escaped += run.StateOf("walker") == CharacterState.Active ? 1 : 0;
         }
 
@@ -154,7 +154,7 @@ public class EncounterTests
     [InlineData(100, 0)]
     [InlineData(100, 100)]
     [InlineData(-100, -100)]
-    public void CompaniesThatAreNotOnOppositeSidesNeverFight(int travellers, int hunters)
+    public void CompaniesThatAreNotOnOppositeSidesNeverMeetInAnEncounter(int travellers, int hunters)
     {
         var scenario = EncounterScenario.Load(EncounterScenario.Json(
             walker: new Stats(Prowess: 1, Stealth: 1, Perception: 10), rider: new Stats(Prowess: 10, Stealth: 1, Perception: 10),
@@ -165,7 +165,7 @@ public class EncounterTests
             var run = Run.Start(scenario, seed);
             for (int day = 0; day < 5; day++)
             {
-                run.Step();
+                run.SimulateTick();
             }
 
             Assert.Contains(run.Chronicle.Entries, e => e.Text.Contains(" spot ", StringComparison.Ordinal));
@@ -175,7 +175,7 @@ public class EncounterTests
     }
 
     [Fact]
-    public void CompaniesThatSpotEachOtherOnARouteFightThereAndBothAreAtRisk()
+    public void CompaniesThatSpotEachOtherOnARouteFallUponEachOtherThereAndBothAreAtRisk()
     {
         // Both set out for Brookend and nearly always (0.989) spot each other on the way. They are evenly matched. The
         // walkers come first in the scenario, so they search first, and the entry names them as the ones who fell upon
@@ -188,7 +188,7 @@ public class EncounterTests
         for (ulong seed = 1; seed <= 60; seed++)
         {
             var run = Run.Start(scenario, seed);
-            run.Step();
+            run.SimulateTick();
 
             bool walkersSpotted = run.Chronicle.Entries.Any(e => e.Text.Contains("The walkers spot The riders", StringComparison.Ordinal));
             bool ridersSpotted = run.Chronicle.Entries.Any(e => e.Text.Contains("The riders spot The walkers", StringComparison.Ordinal));
