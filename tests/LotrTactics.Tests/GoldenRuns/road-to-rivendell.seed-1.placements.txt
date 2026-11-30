@@ -1,16 +1,28 @@
 23 September 3018: The chronicle opens in the Shire. The Ring must leave Bag End before the Enemy's riders come looking for it.
 23 September 3018: Frodo and his companions set out from Hobbiton, making for Frogmorton.
-23 September 3018: The Black Riders set out from Hobbiton, making for Frogmorton.
-23 September 3018: The Black Riders catch sight of Frodo and his companions on the way from Hobbiton to Frogmorton.
+23 September 3018: The Black Riders set out from Hobbiton, making for Woodhall.
 24 September 3018: Frodo and his companions come to Frogmorton.
 24 September 3018: Frodo and his companions set out from Frogmorton, making for Brandywine Bridge.
-24 September 3018: The Black Riders come to Frogmorton.
-25 September 3018: Frodo and his companions come to Brandywine Bridge.
-25 September 3018: Frodo and his companions set out from Brandywine Bridge, making for Bree.
-27 September 3018: Frodo and his companions come to Bree.
-27 September 3018: Frodo has come as far as Bree, and this stretch of the chronicle closes.
+24 September 3018: The Black Riders come to Woodhall.
+25 September 3018: The Black Riders set out from Woodhall, making for Bucklebury Ferry.
+25 September 3018: The Black Riders come to Bucklebury Ferry.
+25 September 3018: The Black Riders set out from Bucklebury Ferry, making for Bucklebury.
+26 September 3018: Frodo and his companions come to Brandywine Bridge.
+26 September 3018: Frodo and his companions set out from Brandywine Bridge, making for Bree.
+26 September 3018: The Black Riders come to Bucklebury.
+26 September 3018: The Black Riders set out from Bucklebury, making for Bucklebury Ferry.
+26 September 3018: The Black Riders come to Bucklebury Ferry.
+26 September 3018: The Black Riders set out from Bucklebury Ferry, making for Woodhall.
+27 September 3018: The Black Riders come to Woodhall.
+27 September 3018: The Black Riders set out from Woodhall, making for Bucklebury Ferry.
+28 September 3018: Frodo and his companions come to Bree.
+28 September 3018: The Black Riders come to Bucklebury Ferry.
+28 September 3018: The Black Riders set out from Bucklebury Ferry, making for Crickhollow.
+28 September 3018: The Black Riders come to Crickhollow.
+28 September 3018: The Black Riders set out from Crickhollow, making for Brandywine Bridge.
+28 September 3018: Frodo has come as far as Bree, and this stretch of the chronicle closes.
 
 Fate points: budget 12, spent 1, refunded 1.5, locked 0, unused 11.
 strider-joins-at-bree:+15@0 refunded 1.5 on 24 September 3018 (tick 1).
-strider-joins-at-bree:-10@3 spent 1 on 27 September 3018 (tick 4), when the anchor rolled at 75% and missed.
-strider-joins-at-bree:+20@5 came too late and cost nothing: the anchor rolled on 27 September 3018 (tick 4).
+strider-joins-at-bree:-10@3 spent 1 on 28 September 3018 (tick 5), when the anchor rolled at 75% and missed.
+strider-joins-at-bree:+20@6 came too late and cost nothing: the anchor rolled on 28 September 3018 (tick 5).

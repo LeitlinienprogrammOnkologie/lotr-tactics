@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using LotrTactics.Core.Maps;
 using LotrTactics.Core.Scenarios;
+using LotrTactics.Tests.Build;
 using ImportProgram = LotrTactics.MapImport.Program;
 
 namespace LotrTactics.Tests.MapImport;
@@ -75,16 +76,39 @@ internal sealed class ImportFixture : IDisposable
 
     public string PositionsPath => Path.Combine(_directory.FullName, "out", "positions.json");
 
+    /// <summary>Roads and lanes go 10 km a day, the moor 5 km.</summary>
+    public const string DefaultKmPerDay = """{ "road": 10, "lane": 10, "moor": 5 }""";
+
     /// <summary>
     /// Writes a recipe with these places and routes (the inside of their JSON arrays) and runs the import tool on it.
-    /// Roads and lanes go 10 km a day, the moor 5 km.
+    /// <paramref name="kmPerDay"/> is the recipe's object of paces, or null to leave it out, and
+    /// <paramref name="calibration"/> its calibration object, if any.
     /// </summary>
     public (int Exit, string Output, string Error) Import(
-        string places, string routes = "", double maxSnapMetres = 1000, double joinMetres = 500)
+        string places,
+        string routes = "",
+        double maxSnapMetres = 1000,
+        double joinMetres = 500,
+        string? kmPerDay = DefaultKmPerDay,
+        string? calibration = null)
     {
-        File.WriteAllText(RecipePath, Recipe(places, routes, maxSnapMetres, joinMetres));
+        File.WriteAllText(RecipePath, Recipe(places, routes, maxSnapMetres, joinMetres, kmPerDay, calibration));
         return Run(RecipePath);
     }
+
+    /// <summary>
+    /// A calibration object on the Shire calendar for a journey through these stops, each a place id and the date
+    /// the books give for it, or null for none.
+    /// </summary>
+    public static string Journey(params (string Place, string? Date)[] stops) =>
+        $$"""
+        {
+          "calendar": "{{RepoPaths.At("data", "calendars", "shire-reckoning.json").Replace('\\', '/')}}",
+          "journey": [ {{string.Join(", ", stops.Select(s => s.Date is null
+              ? $$"""{ "place": "{{s.Place}}" }"""
+              : $$"""{ "place": "{{s.Place}}", "date": "{{s.Date}}", "event": "Something happens at {{s.Place}}." }"""))}} ]
+        }
+        """;
 
     public static (int Exit, string Output, string Error) Run(params string[] args)
     {
@@ -110,7 +134,8 @@ internal sealed class ImportFixture : IDisposable
 
     public void Dispose() => _directory.Delete(recursive: true);
 
-    private static string Recipe(string places, string routes, double maxSnapMetres, double joinMetres) =>
+    private static string Recipe(
+        string places, string routes, double maxSnapMetres, double joinMetres, string? kmPerDay, string? calibration) =>
         $$"""
         {
           "name": "Fixture map",
@@ -119,7 +144,8 @@ internal sealed class ImportFixture : IDisposable
           "positions": "out/positions.json",
           "maxSnapMetres": {{maxSnapMetres.ToString(CultureInfo.InvariantCulture)}},
           "joinMetres": {{joinMetres.ToString(CultureInfo.InvariantCulture)}},
-          "kmPerDay": { "road": 10, "lane": 10, "moor": 5 },
+          {{(kmPerDay is null ? "" : $"\"kmPerDay\": {kmPerDay},")}}
+          {{(calibration is null ? "" : $"\"calibration\": {calibration},")}}
           "places": [ {{places}} ],
           "routes": [ {{routes}} ]
         }

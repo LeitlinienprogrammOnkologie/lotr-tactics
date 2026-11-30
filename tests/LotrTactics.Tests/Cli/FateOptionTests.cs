@@ -34,7 +34,7 @@ public class FateOptionTests
             """
 
             Fate points: budget 12, spent 8.5, refunded 0, locked 0, unused 3.5.
-            strider-joins-at-bree:-85@0 spent 8.5 on 27 September 3018 (tick 4), when the anchor rolled at 0% and missed.
+            strider-joins-at-bree:-85@0 spent 8.5 on 28 September 3018 (tick 5), when the anchor rolled at 0% and missed.
 
             """.ReplaceLineEndings("\n"),
             output);
