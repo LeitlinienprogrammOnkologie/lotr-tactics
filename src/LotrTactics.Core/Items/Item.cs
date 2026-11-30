@@ -29,6 +29,13 @@ public sealed record Drain(double PerDay) : ItemEffect;
 public sealed record Claim(double WillAtMost) : ItemEffect;
 
 /// <summary>
+/// The holder can wear the item (design §5). While they do, their stealth is <paramref name="StealthBonus"/> rating points
+/// higher, their will falls by <paramref name="ExtraDrain"/> more that day, and each use sends a signal to the faction
+/// <paramref name="SignalTo"/>, which learns where they are and that they hold the item, wherever they are.
+/// </summary>
+public sealed record Worn(double StealthBonus, double ExtraDrain, string SignalTo) : ItemEffect;
+
+/// <summary>
 /// Characters near the item want to take it (design §5): those within <paramref name="Range"/> travel days of its holder
 /// feel a pull to acquire it, the item's power, <paramref name="Strength"/>, against their will (<see cref="PullOn"/>).
 /// </summary>

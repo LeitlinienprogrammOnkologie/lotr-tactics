@@ -37,7 +37,7 @@ public static partial class ScenarioFile
     {
         var effects = items.SelectMany((item, i) => item.Effects.Select((effect, n) => (Effect: effect, Where: $"items[{i}].effects[{n}]"))).ToList();
         string? willRunsOut =
-            effects.Where(e => e.Effect is Drain or Claim).Select(e => $"{e.Where} drains or claims it").FirstOrDefault()
+            effects.Where(e => e.Effect is Drain or Claim or Worn { ExtraDrain: > 0 }).Select(e => $"{e.Where} drains or claims it").FirstOrDefault()
             ?? characters.Select((c, i) => (c.Pools, i)).Where(c => c.Pools.IsSpent(Pool.Will)).Select(c => $"characters[{c.i}].pools.will starts at 0").FirstOrDefault();
         string? claims = effects.Where(e => e.Effect is Claim).Select(e => e.Where).FirstOrDefault();
 

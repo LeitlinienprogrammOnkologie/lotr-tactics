@@ -18,6 +18,7 @@ internal sealed class ItemHolders
     private readonly List<ItemTransfer> _transfers = [];
     private readonly List<ItemClaim> _claims = [];
     private readonly HashSet<string> _claimed = new(StringComparer.Ordinal);
+    private readonly List<ItemWorn> _wearings = [];
 
     public ItemHolders(Scenario scenario)
     {
@@ -50,6 +51,31 @@ internal sealed class ItemHolders
         _claims.Add(claim);
         return claim;
     }
+
+    /// <summary>Every time a holder put on an item they can wear so far, in the order it happened.</summary>
+    public IReadOnlyList<ItemWorn> Wearings => _wearings;
+
+    /// <summary>
+    /// The holder of <paramref name="item"/> puts it on on <paramref name="tick"/>, and wears it for the rest of that day
+    /// (design §5).
+    /// </summary>
+    /// <returns>The use, or null if the holder wears it already.</returns>
+    public ItemWorn? Wear(string item, int tick)
+    {
+        if (IsWorn(item, tick))
+        {
+            return null;
+        }
+
+        var worn = new ItemWorn(tick, item, HolderOf(item));
+        _wearings.Add(worn);
+        return worn;
+    }
+
+    /// <summary>Whether the holder of <paramref name="item"/> has put it on on <paramref name="tick"/>, and still holds it.</summary>
+    public bool IsWorn(string item, int tick) =>
+        _wearings.Exists(w => w.Tick == tick && string.Equals(w.Item, item, StringComparison.Ordinal)
+            && string.Equals(w.Holder, HolderOf(item), StringComparison.Ordinal));
 
     /// <summary>The id of the character who holds <paramref name="item"/> now.</summary>
     /// <exception cref="KeyNotFoundException">The scenario has no item with this id.</exception>
