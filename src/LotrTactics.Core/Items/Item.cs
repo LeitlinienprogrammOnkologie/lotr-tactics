@@ -31,9 +31,22 @@ public sealed record Claim(double WillAtMost) : ItemEffect;
 /// <summary>
 /// The holder can wear the item (design §5). While they do, their stealth is <paramref name="StealthBonus"/> rating points
 /// higher, their will falls by <paramref name="ExtraDrain"/> more that day, and each use sends a signal to the faction
-/// <paramref name="SignalTo"/>, which learns where they are and that they hold the item, wherever they are.
+/// <paramref name="SignalTo"/>, which learns where they are and that they hold the item, wherever they are. The eyes of
+/// that faction are not fooled: they see the wearer better, by <paramref name="SignalledBonus"/> (design §9).
 /// </summary>
-public sealed record Worn(double StealthBonus, double ExtraDrain, string SignalTo) : ItemEffect;
+/// <param name="SignalledBonus">
+/// The rating points the perception of a character in the faction <paramref name="SignalTo"/> gains against the wearer,
+/// in place of the stealth bonus.
+/// </param>
+public sealed record Worn(double StealthBonus, double ExtraDrain, string SignalTo, double SignalledBonus = 0) : ItemEffect
+{
+    /// <summary>
+    /// The rating points the wearer's stealth gains against the eyes of a character in <paramref name="faction"/> (null
+    /// for none): the stealth bonus, but against the faction the signal goes to, less the signalled bonus.
+    /// </summary>
+    public double BonusAgainst(string? faction) =>
+        string.Equals(faction, SignalTo, StringComparison.Ordinal) ? -SignalledBonus : StealthBonus;
+}
 
 /// <summary>
 /// Characters near the item want to take it (design §5): those within <paramref name="Range"/> travel days of its holder

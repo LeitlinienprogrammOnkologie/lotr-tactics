@@ -16,11 +16,12 @@ internal static class WornScenario
     /// <summary>
     /// The worn effect: while the holder wears the item, their stealth is <paramref name="stealthBonus"/> higher, their
     /// will falls by <paramref name="extraDrain"/> more that day, and the faction <paramref name="signalTo"/> learns where they are.
+    /// That faction's eyes see the wearer <paramref name="signalledBonus"/> better, and the effect leaves it out if null.
     /// </summary>
-    public static string Worn(double stealthBonus, double extraDrain, string signalTo) =>
+    public static string Worn(double stealthBonus, double extraDrain, string signalTo, double? signalledBonus = null) =>
         string.Create(
             CultureInfo.InvariantCulture,
-            $$"""{ "kind": "worn", "stealthBonus": {{stealthBonus}}, "extraDrain": {{extraDrain}}, "signalTo": "{{signalTo}}" }""");
+            $$"""{ "kind": "worn", "stealthBonus": {{stealthBonus}}, "extraDrain": {{extraDrain}}, "signalTo": "{{signalTo}}"{{(signalledBonus is { } b ? $", \"signalledBonus\": {b.ToString(CultureInfo.InvariantCulture)}" : "")}} }""");
 
     /// <summary>
     /// Adds an "items" list holding <paramref name="items"/>, with the templates for items, will failing, claims and

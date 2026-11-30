@@ -151,11 +151,14 @@ internal static class Encounters
     private static CharacterState Outcome(
         string character, Company own, Company enemy, Worn? worn, CharacterStates states, Scenario scenario, KeyedRandom random, int tick)
     {
-        var slip = new DrawKey(SlipStream, EntityKey.Of(character), (ulong)tick, EntityKey.Of(enemy.Id));
-        if (worn is not null && Contest.Succeeds(
-            random, slip, scenario.Character(character).Ratings.Stealth, Wearing.BestPerception(enemy, scenario, states), worn.StealthBonus))
+        if (worn is not null)
         {
-            return CharacterState.Active;
+            var slip = new DrawKey(SlipStream, EntityKey.Of(character), (ulong)tick, EntityKey.Of(enemy.Id));
+            var (perception, hidden) = Wearing.SharpestEyes(enemy, worn, scenario, states);
+            if (Contest.Succeeds(random, slip, scenario.Character(character).Ratings.Stealth, perception, hidden))
+            {
+                return CharacterState.Active;
+            }
         }
 
         int prowess = Prowess(character, scenario);

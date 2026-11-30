@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using LotrTactics.Core.Items;
 using LotrTactics.Core.Runs;
 using LotrTactics.Core.Scenarios;
@@ -5,8 +6,8 @@ using LotrTactics.Core.Scenarios;
 namespace LotrTactics.Tests.GoldenRuns;
 
 /// <summary>
-/// Wearing the One Ring in the milestone-1 scenario (design §5): when the Black Riders fall upon Frodo, he may put it
-/// on to slip away from them, hidden from their eyes, while its signal tells Mordor where he is.
+/// Wearing the One Ring in the milestone-1 scenario (design §5, §9): worn, it hides Frodo from ordinary eyes, but its
+/// signal goes to Mordor, whose eyes see him better, so it is no help against the Black Riders.
 /// </summary>
 public class WearingTheRingTests
 {
@@ -15,34 +16,28 @@ public class WearingTheRingTests
     private static readonly Scenario Scenario = ScenarioFile.Load(RoadToRivendellTests.ScenarioPath);
 
     [Fact]
-    public void TheRingsStealthBonusExtraDrainAndTheFactionItSignalsAreItemData()
+    public void TheRingsStealthBonusExtraDrainTheFactionItSignalsAndHowMuchBetterThatFactionSeesItsWearerAreItemData()
     {
         Assert.Equal(
-            new Worn(StealthBonus: 5, ExtraDrain: 5, SignalTo: "mordor"),
+            new Worn(StealthBonus: 5, ExtraDrain: 5, SignalTo: "mordor", SignalledBonus: 5),
             Assert.Single(Scenario.Item(Ring).Effects.OfType<Worn>()));
         Assert.Equal("{date}: {holder} slips {item} onto his finger and fades from sight.", Scenario.Templates.Worn!.Text);
     }
 
     [Fact]
-    public void FrodoPutsTheRingOnWhenTheBlackRidersFallUponHimAndBothHisFactionAndMordorKnowIt()
+    public void FrodoDoesNotPutTheRingOnToSlipAwayFromTheBlackRidersSinceMordorSeesItsWearerBetter()
     {
-        int worn = 0;
+        // Frodo's stealth of 5 with the Ring on, against a rider's perception of 7 and Mordor's bonus of 5, slips away
+        // three times in a hundred (0.029): not worth 5 of his will.
+        int fallenUpon = 0;
 
         for (ulong seed = 1; seed <= 100; seed++)
         {
             var run = Run.Complete(Scenario, seed);
-            foreach (var use in run.Wearings)
-            {
-                worn++;
-                Assert.Equal((Ring, "frodo"), (use.Item, use.Holder));
-                var day = run.Chronicle.Entries.Where(e => e.Tick == use.Tick).ToList();
-                int putOn = day.FindIndex(e => e.Text == $"{e.Date}: Frodo slips the One Ring onto his finger and fades from sight.");
-                Assert.InRange(putOn, 1, day.Count - 1);
-                Assert.Matches("fall upon .*Black Rider|Black Riders? fall upon", day[putOn - 1].Text);
-                Assert.Equal(["free-peoples", "mordor"], day[putOn].KnownTo);
-            }
+            fallenUpon += run.Chronicle.Entries.Count(e => Regex.IsMatch(e.Text, "Black Riders? fall upon Frodo"));
+            Assert.Empty(run.Wearings);
         }
 
-        Assert.InRange(worn, 1, 1000);
+        Assert.InRange(fallenUpon, 10, 1000);
     }
 }

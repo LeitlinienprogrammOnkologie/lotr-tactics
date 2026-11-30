@@ -24,10 +24,11 @@ internal sealed record PutOn(ItemWorn Worn, Company Company, IReadOnlyList<strin
 /// </summary>
 /// <remarks>
 /// <para>
-/// What it is worth is the chance of escaping it adds: worn, the holder first tries to slip away, their stealth with
-/// the item's bonus against the best perception among the enemy's active characters, and only if that fails do they
-/// fight their way out as they would have anyway. So the gain is the chance of slipping away times the chance of not
-/// fighting free, large in a losing encounter and small in a winning one.
+/// What it is worth is the chance of escaping it adds: worn, the holder first tries to slip away, their stealth against
+/// the enemy's sharpest eyes (<see cref="SharpestEyes"/>), and only if that fails do they fight their way out as they
+/// would have anyway. So the gain is the chance of slipping away times the chance of not fighting free, large in a
+/// losing encounter and small in a winning one, or before the eyes of the faction the signal goes to, which see the
+/// wearer better.
 /// </para>
 /// <para>
 /// What it costs is the signal and the extra drain. The signal costs <see cref="SignalCost"/> when it tells an enemy
@@ -86,11 +87,21 @@ internal static class Wearing
     }
 
     /// <summary>The chance that <paramref name="character"/>, wearing <paramref name="worn"/>'s item, slips away from <paramref name="enemy"/>.</summary>
-    public static double SlipChance(string character, Company enemy, Worn worn, Scenario scenario, CharacterStates states) =>
-        Contest.Chance(scenario.Character(character).Ratings.Stealth, BestPerception(enemy, scenario, states), worn.StealthBonus);
+    public static double SlipChance(string character, Company enemy, Worn worn, Scenario scenario, CharacterStates states)
+    {
+        var (perception, bonus) = SharpestEyes(enemy, worn, scenario, states);
+        return Contest.Chance(scenario.Character(character).Ratings.Stealth, perception, bonus);
+    }
 
-    public static int BestPerception(Company company, Scenario scenario, CharacterStates states) =>
-        company.Members.Where(states.Acts).Max(m => scenario.Character(m).Ratings.Perception);
+    /// <summary>
+    /// The eyes among <paramref name="enemy"/>'s active characters that see the wearer of <paramref name="worn"/>'s item
+    /// best: their perception, and the bonus the wearer's stealth gets against them (<see cref="Worn.BonusAgainst"/>).
+    /// Ordinary eyes lose the wearer, but the eyes of the faction the signal goes to see them better.
+    /// </summary>
+    public static (int Perception, double Bonus) SharpestEyes(Company enemy, Worn worn, Scenario scenario, CharacterStates states) =>
+        enemy.Members.Where(states.Acts)
+            .Select(m => (Perception: scenario.Character(m).Ratings.Perception, Bonus: worn.BonusAgainst(scenario.FactionOf(m))))
+            .MaxBy(eyes => eyes.Perception - eyes.Bonus);
 
     private static double SignalCostOf(string character, Company enemy, Worn worn, Scenario scenario, CharacterStates states)
     {
