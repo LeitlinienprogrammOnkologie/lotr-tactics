@@ -2,7 +2,7 @@
 
 The anchors of the milestone scenario, `data/scenarios/road-to-rivendell.json`, are where the game's feel lives (design §13), so they are listed here for review. Each one rolls once, on the first day all its preconditions hold, and fires if its draw falls below its probability (design §4). Fate shifts that probability at 1 point per 10 percentage points, from a budget of 12.
 
-The probabilities are starting values for ticket 20 to tune. A test (`AnchorReviewListTests`) checks that this list names every anchor in the scenario's order, with its starting probability and the anchors it depends on, so change both together.
+Each anchor's starting probability is the one every run starts from, before Fate moves it. Ticket 20 tuned four of them by batch runs; [m1-tuning.md](m1-tuning.md) gives the targets, the numbers and the reasons. A test (`AnchorReviewListTests`) checks that this list names every anchor in the scenario's order, with its starting probability and the anchors it depends on, so change both together.
 
 ## The cast in brief
 
@@ -16,7 +16,7 @@ The anchors lean on the people they act on, so here is what drives them.
 ## 1. The Black Riders in the Shire (`black-riders-in-the-shire`)
 
 - **Preconditions:** Frodo is at Crickhollow, on or before 1 October 3018.
-- **Starting probability:** 85%
+- **Starting probability:** 90% (85% before tuning)
 - **Effects:**
   - The Free Peoples come to believe that the four Black Riders of the Shire are at the Brandywine Bridge.
   - Mordor comes to believe that Frodo is at Crickhollow.
@@ -54,7 +54,7 @@ The anchor narrates riders of the Nine who need not be the ones on the map. If t
 ## 4. Glorfindel's ride (`glorfindels-ride`)
 
 - **Preconditions:** Frodo is at the Last Bridge, on or after 11 October 3018.
-- **Starting probability:** 80%
+- **Starting probability:** 90% (80% before tuning)
 - **Effects:**
   - Glorfindel joins Frodo's company.
 - **Depends on:** nothing, but the flood at the Ford (anchor 5) needs Glorfindel there.
@@ -65,7 +65,7 @@ Every way to the Ford crosses the Last Bridge, so the anchor can roll whichever 
 ## 5. The flood at the Ford of Bruinen (`ford-of-bruinen`)
 
 - **Preconditions:** Frodo and Glorfindel are at the Ford of Bruinen, and `weathertop` has fired.
-- **Starting probability:** 80%
+- **Starting probability:** 85% (80% before tuning)
 - **Effects:**
   - Frodo is carried on to Rivendell, which ends the run that day.
   - The Nine are swept away: all nine lose their goals.
@@ -75,7 +75,7 @@ Every way to the Ford crosses the Last Bridge, so the anchor can roll whichever 
 ## 6. The Nine overtake Frodo at the Ford (`the-nine-at-the-ford`)
 
 - **Preconditions:** Frodo is at the Ford of Bruinen, `weathertop` has fired, and `ford-of-bruinen` has not fired.
-- **Starting probability:** 50%
+- **Starting probability:** 40% (50% before tuning)
 - **Effects:**
   - Frodo's will drops by 60, from the Witch-king's command. Together with the wound from Weathertop that spends it, so he claims the Ring and the run ends with it lost to the Enemy.
 - **Depends on:** `weathertop` having fired, and `ford-of-bruinen` having missed or never rolled, which it does when Glorfindel isn't there.
@@ -91,13 +91,15 @@ It is listed straight after the flood, so on the day Frodo reaches the Ford the 
 
 ## What 1,000 seeds give with these values
 
-| Anchor | Rolled | Fired |
-| --- | --- | --- |
-| The Black Riders in the Shire | 100.0% | 83.1% |
-| Strider joins the hobbits at Bree | 93.4% | 78.7% |
-| The attack below Weathertop | 81.0% | 58.3% |
-| Glorfindel's ride | 74.8% | 60.1% |
-| The flood at the Ford of Bruinen | 41.1% | 33.2% |
-| The Nine overtake Frodo at the Ford | 19.0% | 10.8% |
+Seeds 1 to 1,000, with no fate placements (`lotr-tactics batch data/scenarios/road-to-rivendell.json`). The last column is how often the anchor fired in the runs where it rolled.
 
-Frodo reaches Rivendell in 63.7% of runs, the Ring is lost in 36.1%, and time runs out in 0.2%. About a third of the losses come from the Nine at the Ford, and most of the rest from the Witch-king's riders falling upon the company at Weathertop or on the Road either side of it.
+| Anchor | Rolled | Fired | Fired when rolled |
+| --- | --- | --- | --- |
+| The Black Riders in the Shire | 100.0% | 88.1% | 88.1% |
+| Strider joins the hobbits at Bree | 94.2% | 79.4% | 84.3% |
+| The attack below Weathertop | 82.0% | 59.3% | 72.3% |
+| Glorfindel's ride | 75.9% | 67.5% | 88.9% |
+| The flood at the Ford of Bruinen | 46.7% | 40.2% | 86.1% |
+| The Nine overtake Frodo at the Ford | 13.0% | 5.7% | 43.8% |
+
+Frodo reaches Rivendell in 69.9% of runs, the Ring is lost in 29.9%, and time runs out in 0.2%. About a fifth of the losses come from the Nine at the Ford, and the rest from riders falling upon the company at Weathertop, on the Road either side of it, or at Bree. Before tuning the shares were 63.7%, 36.1% and 0.2%.
