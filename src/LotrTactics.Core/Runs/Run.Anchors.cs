@@ -1,11 +1,18 @@
 using LotrTactics.Core.Anchors;
 using LotrTactics.Core.Chronicles;
+using LotrTactics.Core.Decisions;
 
 namespace LotrTactics.Core.Runs;
 
 /// <summary>What the anchors that fire bring about in a run (design §4).</summary>
 public sealed partial class Run
 {
+    private readonly CharacterGoals _goals;
+
+    /// <summary>The goals <paramref name="character"/> strives for now: the scenario's, unless an anchor has rewritten them.</summary>
+    /// <exception cref="KeyNotFoundException">The scenario has no character with this id.</exception>
+    public IReadOnlyList<Goal> GoalsOf(string character) => _goals.Of(character);
+
     /// <summary>Every anchor effect skipped so far because it could no longer apply, in the order it happened.</summary>
     public IReadOnlyList<SkippedEffect> SkippedEffects => _anchors.Skipped;
 

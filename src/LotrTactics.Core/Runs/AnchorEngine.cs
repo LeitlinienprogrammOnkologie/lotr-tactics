@@ -53,6 +53,7 @@ internal sealed class AnchorEngine
     private readonly CharacterStates _states;
     private readonly ItemHolders _items;
     private readonly CharacterPools _pools;
+    private readonly CharacterGoals _goals;
     private readonly List<AnchorRoll> _rolls = [];
     private readonly Dictionary<string, AnchorRoll> _rolled = new(StringComparer.Ordinal);
     private readonly List<SkippedEffect> _skipped = [];
@@ -63,7 +64,9 @@ internal sealed class AnchorEngine
     /// </param>
     /// <param name="items">Who holds the run's items, which effects change.</param>
     /// <param name="pools">The run's pools, which effects change.</param>
-    public AnchorEngine(Scenario scenario, ulong seed, FateAccount fate, CharacterStates states, ItemHolders items, CharacterPools pools)
+    /// <param name="goals">The run's goals, which effects change.</param>
+    public AnchorEngine(
+        Scenario scenario, ulong seed, FateAccount fate, CharacterStates states, ItemHolders items, CharacterPools pools, CharacterGoals goals)
     {
         _scenario = scenario;
         _random = new KeyedRandom(seed);
@@ -71,6 +74,7 @@ internal sealed class AnchorEngine
         _states = states;
         _items = items;
         _pools = pools;
+        _goals = goals;
     }
 
     /// <summary>Every roll so far, in the order they happened.</summary>
@@ -127,8 +131,8 @@ internal sealed class AnchorEngine
 
     /// <summary>
     /// Applies <paramref name="effect"/> of the anchor firing, or skips it if it can no longer apply, adding what came of it
-    /// to the firing's outcomes. Moving a character, or a character joining or leaving a company, is skipped if one of the
-    /// characters it names has been killed.
+    /// to the firing's outcomes. Moving a character, joining or leaving a company, adjusting a pool or rewriting goals is
+    /// skipped if a character it names has been killed.
     /// </summary>
     private void Apply(AnchorEffect effect, Firing firing)
     {
@@ -158,6 +162,12 @@ internal sealed class AnchorEngine
                 break;
             case AdjustPool adjust:
                 SkipForCharacter(adjust, adjust.Character, firing);
+                break;
+            case RewriteGoals rewrite when _states.Of(rewrite.Character) != CharacterState.Killed:
+                _goals.Rewrite(rewrite.Character, rewrite.Goals);
+                break;
+            case RewriteGoals rewrite:
+                SkipForCharacter(rewrite, rewrite.Character, firing);
                 break;
             case DestroyItem destroy:
                 if (IsHeldAsNamed(destroy.Item, destroy.Holder) && _items.Destroy(destroy.Item, firing.Tick, destroy.ByForce) is not null)

@@ -45,7 +45,8 @@ public sealed partial class Run
         _states = new CharacterStates(scenario);
         _items = new ItemHolders(scenario);
         _pools = new CharacterPools(scenario);
-        _anchors = new AnchorEngine(scenario, seed, Fate, _states, _items, _pools);
+        _goals = new CharacterGoals(scenario);
+        _anchors = new AnchorEngine(scenario, seed, Fate, _states, _items, _pools, _goals);
         _endingRule = new EndingRuleCheck(scenario, _states);
         Write(scenario.Templates.Start, EveryFaction);
         Fate.MakeDue(Tick);
@@ -149,7 +150,7 @@ public sealed partial class Run
         }
 
         var movements = new List<Movement>();
-        var context = new DecisionContext(Scenario, Tick, _random, [.. _beliefs]) { Acts = _states.Acts };
+        var context = new DecisionContext(Scenario, Tick, _random, [.. _beliefs]) { Acts = _states.Acts, GoalsOf = _goals.Of };
         for (int i = 0; i < _companies.Count; i++)
         {
             _companies[i] = Travel.OneTick(_companies[i], context, movements);
@@ -246,6 +247,7 @@ public sealed partial class Run
                 TransferItem transfer => transfer.From is { } from ? [transfer.To, from] : [transfer.To],
                 DestroyItem destroy => destroy.Holder is { } holder ? [holder] : [],
                 AdjustPool adjust => [adjust.Character],
+                RewriteGoals rewrite => [rewrite.Character],
                 _ => throw new NotSupportedException($"A {effect.GetType().Name} has no rule yet for which factions know about it."),
             };
     }

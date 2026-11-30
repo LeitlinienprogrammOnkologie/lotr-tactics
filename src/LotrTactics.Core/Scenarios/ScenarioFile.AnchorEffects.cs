@@ -1,7 +1,9 @@
 using LotrTactics.Core.Anchors;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Chronicles;
+using LotrTactics.Core.Decisions;
 using LotrTactics.Core.Items;
+using LotrTactics.Core.Maps;
 
 namespace LotrTactics.Core.Scenarios;
 
@@ -21,6 +23,8 @@ namespace LotrTactics.Core.Scenarios;
 ///   "byForce": true }                // optional: destroyed even if the holder has claimed it
 /// { "kind": "adjustPool", "character": "character-id", "pool": "will" | "hope",
 ///   "by": -20 }                      // not 0: up if more than 0, down if less; the pool stays from 0 to 100
+/// { "kind": "rewriteGoals", "character": "character-id",
+///   "goals": [ ... ] }               // in place of all their goals, as a character's "goals" are written; may be empty
 /// </code>
 /// An effect that can no longer apply when its anchor fires, such as one on a character who has been killed, is
 /// skipped, and the chronicle notes it. The templates the effects need:
@@ -102,6 +106,22 @@ public static partial class ScenarioFile
             : throw new FormatException($"{where}.by must be a number other than 0, but is {data.By}.");
     }
 
+    private static RewriteGoals RewriteGoalsOf(RewriteGoalsData data, string where, List<Character> characters, Map map, List<Item> items)
+    {
+        string character = CharacterIn(characters, data.Character, $"{where}.character");
+        var ids = characters.Select(c => c.Id).ToList();
+        var goals = data.Goals.Select((goal, g) => ToGoal(goal, $"{where}.goals[{g}]", character, ids, map)).ToList();
+        for (int g = 0; g < goals.Count; g++)
+        {
+            if (goals[g] is HuntItemGoal hunt)
+            {
+                _ = ItemIn(items, hunt.Item, $"{where}.goals[{g}].item");
+            }
+        }
+
+        return new RewriteGoals(character, goals);
+    }
+
     private static string ItemIn(List<Item> items, string item, string where) =>
         items.Exists(i => string.Equals(i.Id, item, StringComparison.Ordinal))
             ? item
@@ -147,6 +167,8 @@ public static partial class ScenarioFile
     private sealed record ChangeStateData(string Character, string State, string? ByCompanyOf = null, bool ForGood = false) : EffectData;
 
     private sealed record TransferItemData(string Item, string To, string? From = null, bool ByForce = false) : EffectData;
+
+    private sealed record RewriteGoalsData(string Character, IReadOnlyList<GoalData> Goals) : EffectData;
 
     private sealed record AdjustPoolData(string Character, string Pool, double By) : EffectData;
 

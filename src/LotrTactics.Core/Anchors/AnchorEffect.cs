@@ -1,4 +1,5 @@
 using LotrTactics.Core.Characters;
+using LotrTactics.Core.Decisions;
 
 namespace LotrTactics.Core.Anchors;
 
@@ -70,3 +71,9 @@ public sealed record DestroyItem(string Item, string? Holder = null, bool ByForc
 /// §5). A will this spends fails on the same day. Skipped for a character who is killed.
 /// </summary>
 public sealed record AdjustPool(string Character, Pool Pool, double By) : AnchorEffect;
+
+/// <summary>
+/// <paramref name="Character"/>'s goals become <paramref name="Goals"/> (design §7), in place of all they had: from the
+/// next day, their company decides by them. Skipped for a character who is killed.
+/// </summary>
+public sealed record RewriteGoals(string Character, IReadOnlyList<Goal> Goals) : AnchorEffect;
