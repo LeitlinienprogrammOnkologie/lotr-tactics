@@ -1,7 +1,6 @@
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Maps;
 using LotrTactics.Core.Runs;
-using LotrTactics.Core.Scenarios;
 
 namespace LotrTactics.Core.Decisions;
 
@@ -15,30 +14,31 @@ public sealed record Stay : CompanyAction;
 public sealed record TakeRoute(string Route) : CompanyAction;
 
 /// <summary>
-/// The first version of the utility AI (design §7, ADR-0002), for a company at a place. Each possible action is
-/// scored against the weighted goals of every member, and the company takes the action with the highest total.
+/// The utility AI (design §7, ADR-0002), for a company at a place. Each possible action is scored against the weighted
+/// goals of every member, and the company takes the action with the highest total. A goal reads the world only through
+/// the <see cref="DecisionContext"/>: the map, which is common knowledge, and the member's faction's beliefs.
 /// </summary>
 /// <remarks>
-/// A "reach a place" goal scores an action by how close it leaves the goal: 1 / (1 + the travel days to the goal
-/// after taking it), times the goal's weight. Taking a route counts its own travel days plus the quickest way on
-/// from its far end. Staying counts the day lost, unless the company is already at the goal. A goal that can't be
-/// reached scores 0. Ties go to the action considered first: staying, then the routes in the map's order.
-/// The map is common knowledge, so this needs no beliefs yet.
+/// Goals that lead somewhere score an action by how close it leaves their destination: 1 / (1 + the travel days to it
+/// after taking the action), times the goal's weight. Taking a route counts its own travel days plus the quickest way
+/// on from its far end. Staying counts the day lost, unless the company is already there. A destination that can't be
+/// reached scores 0. A "reach a place" goal's destination is its place; a hunt goal's comes from <see cref="Hunting"/>.
+/// Ties go to the action considered first: staying, then the routes in the map's order.
 /// </remarks>
 internal static class CompanyDecisions
 {
-    public static CompanyAction Choose(Company company, string place, Scenario scenario)
+    public static CompanyAction Choose(Company company, string place, DecisionContext context)
     {
-        var map = scenario.Map;
+        var map = context.Scenario.Map;
         var actions = new List<CompanyAction> { new Stay() };
         actions.AddRange(map.RoutesFrom(place).Select(r => new TakeRoute(r.Id)));
 
         var scores = new double[actions.Count];
         foreach (string member in company.Members)
         {
-            foreach (var goal in scenario.Character(member).Goals)
+            foreach (var goal in context.Scenario.Character(member).Goals)
             {
-                var serves = Scorer(goal, place, map);
+                var serves = Scorer(goal, member, company, place, context);
                 for (int i = 0; i < actions.Count; i++)
                 {
                     scores[i] += goal.Weight * serves(actions[i]);
@@ -58,17 +58,22 @@ internal static class CompanyDecisions
         return actions[best];
     }
 
-    /// <summary>How well each action, taken at <paramref name="place"/>, serves <paramref name="goal"/>: from 0 to 1.</summary>
-    private static Func<CompanyAction, double> Scorer(Goal goal, string place, Map map)
+    /// <summary>
+    /// How well each action, taken by <paramref name="company"/> at <paramref name="place"/>, serves
+    /// <paramref name="member"/>'s <paramref name="goal"/>: from 0 to 1.
+    /// </summary>
+    private static Func<CompanyAction, double> Scorer(Goal goal, string member, Company company, string place, DecisionContext context)
     {
-        switch (goal)
+        string destination = goal switch
         {
-            case ReachPlaceGoal reach:
-                var daysToGoal = map.TravelDaysTo(reach.Place);
-                return action => Closeness(DaysToGoalAfter(action, place, daysToGoal, map));
-            default:
-                throw new NotSupportedException($"A {goal.GetType().Name} cannot be scored yet.");
-        }
+            ReachPlaceGoal reach => reach.Place,
+            HuntGoal hunt => Hunting.Destination(hunt, context.BeliefsOf(member)?.WhereIs(hunt.Character), company.Id, place, context),
+            _ => throw new NotSupportedException($"A {goal.GetType().Name} cannot be scored yet."),
+        };
+
+        var map = context.Scenario.Map;
+        var daysToGoal = map.TravelDaysTo(destination);
+        return action => Closeness(DaysToGoalAfter(action, place, daysToGoal, map));
     }
 
     private static decimal? DaysToGoalAfter(CompanyAction action, string place, IReadOnlyDictionary<string, decimal> daysToGoal, Map map)
