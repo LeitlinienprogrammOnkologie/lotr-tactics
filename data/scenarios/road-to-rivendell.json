@@ -6,16 +6,38 @@
   "templates": {
     "start": "{date}: The chronicle opens in the Shire. The Ring must leave Bag End before the Enemy's riders come looking for it.",
     "departure": "{date}: {company} set out from {from}, making for {to}.",
-    "arrival": "{date}: {company} come to {place}."
+    "arrival": "{date}: {company} come to {place}.",
+    "sightingAtPlace": "{date}: {searcher} catch sight of {company} at {place}.",
+    "sightingOnRoute": "{date}: {searcher} catch sight of {company} on the way from {from} to {to}."
   },
+  "factions": [
+    { "id": "free-peoples", "name": "The Free Peoples", "members": ["frodo", "sam", "merry", "pippin", "strider"] },
+    { "id": "mordor", "name": "Mordor", "members": [] }
+  ],
   "characters": [
     { "id": "frodo", "name": "Frodo", "goals": [ { "kind": "reachPlace", "place": "bree", "weight": 1 } ] },
     { "id": "sam", "name": "Sam" },
     { "id": "merry", "name": "Merry" },
-    { "id": "pippin", "name": "Pippin" }
+    { "id": "pippin", "name": "Pippin" },
+    { "id": "strider", "name": "Strider" }
   ],
   "companies": [
-    { "id": "hobbits", "name": "Frodo and his companions", "members": ["frodo", "sam", "merry", "pippin"], "at": "hobbiton" }
+    { "id": "hobbits", "name": "Frodo and his companions", "members": ["frodo", "sam", "merry", "pippin"], "at": "hobbiton" },
+    { "id": "strider", "name": "Strider", "members": ["strider"], "at": "bree" }
+  ],
+  "anchors": [
+    {
+      "id": "strider-joins-at-bree",
+      "name": "Strider joins the hobbits at Bree",
+      "probability": 0.85,
+      "preconditions": [
+        { "kind": "atPlace", "characters": ["frodo", "strider"], "place": "bree" }
+      ],
+      "effects": [
+        { "kind": "joinCompany", "character": "strider", "companyOf": "frodo" }
+      ],
+      "template": "{date}: A Ranger called Strider, who has been keeping watch at Bree for Frodo, offers to guide the hobbits east, and they take him into their company."
+    }
   ],
   "endConditions": [
     {

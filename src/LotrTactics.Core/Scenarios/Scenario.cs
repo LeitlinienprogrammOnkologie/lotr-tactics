@@ -1,13 +1,16 @@
+using LotrTactics.Core.Anchors;
 using LotrTactics.Core.Calendars;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Chronicles;
+using LotrTactics.Core.Factions;
 using LotrTactics.Core.Maps;
 
 namespace LotrTactics.Core.Scenarios;
 
 /// <summary>
 /// The data a run starts from (design §2): the calendar and start date, the map, the characters and the companies
-/// they start in, the chronicle templates and the end conditions. The engine adds nothing of its own (ADR-0005).
+/// they start in, the factions, the chronicle templates, the end conditions and the anchors. The engine adds nothing
+/// of its own (ADR-0005). Factions are listed in the scenario's order, which is the order chronicle entries name them in.
 /// </summary>
 public sealed record Scenario(
     string Name,
@@ -17,12 +20,22 @@ public sealed record Scenario(
     IReadOnlyList<EndCondition> EndConditions,
     Map Map,
     IReadOnlyList<Character> Characters,
-    IReadOnlyList<Company> Companies)
+    IReadOnlyList<Company> Companies,
+    IReadOnlyList<Faction> Factions)
 {
+    /// <summary>The canonical events that may happen in a run (design §4), in the order each tick considers them.</summary>
+    public IReadOnlyList<Anchor> Anchors { get; init; } = [];
+
     /// <exception cref="KeyNotFoundException">The scenario has no character with this id.</exception>
     public Character Character(string id) =>
         Characters.FirstOrDefault(c => string.Equals(c.Id, id, StringComparison.Ordinal))
         ?? throw new KeyNotFoundException($"The scenario has no character '{id}'.");
+
+    /// <summary>The id of the faction <paramref name="character"/> is in, or null if they are factionless.</summary>
+    public string? FactionOf(string character) =>
+        Factions.FirstOrDefault(f => f.Members.Contains(character, StringComparer.Ordinal))?.Id;
+
+    public bool HasFaction(string id) => Factions.Any(f => string.Equals(f.Id, id, StringComparison.Ordinal));
 }
 
 /// <summary>The chronicle templates for events that belong to the scenario as a whole.</summary>
@@ -35,7 +48,20 @@ public sealed record Scenario(
 /// A company arriving at the place at the end of a route. Slots: <c>{date}</c>, <c>{company}</c> and <c>{place}</c>.
 /// Required when the scenario has companies.
 /// </param>
-public sealed record ScenarioTemplates(ChronicleTemplate Start, ChronicleTemplate? Departure = null, ChronicleTemplate? Arrival = null);
+/// <param name="SightingAtPlace">
+/// A company sighting another at a place. Slots: <c>{date}</c>, <c>{searcher}</c>, <c>{company}</c> and <c>{place}</c>.
+/// Required when the scenario has factions.
+/// </param>
+/// <param name="SightingOnRoute">
+/// A company sighting another on a route. Slots: <c>{date}</c>, <c>{searcher}</c>, <c>{company}</c>, and <c>{from}</c>
+/// and <c>{to}</c> for where the sighted company was coming from and making for. Required when the scenario has factions.
+/// </param>
+public sealed record ScenarioTemplates(
+    ChronicleTemplate Start,
+    ChronicleTemplate? Departure = null,
+    ChronicleTemplate? Arrival = null,
+    ChronicleTemplate? SightingAtPlace = null,
+    ChronicleTemplate? SightingOnRoute = null);
 
 /// <summary>
 /// An extra way the scenario can end a run, checked at the end of every tick in the order the scenario

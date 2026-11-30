@@ -32,6 +32,7 @@ A pure re-enactment would be a cutscene. A pure simulation would lose most runs 
 
 - An **anchor** is a canonical event with **preconditions** on the run's state (who is where, a date window, which anchors have already fired) and a **base probability**.
 - It rolls only when its preconditions hold. If the Fellowship took the Gap of Rohan, "Gandalf falls in Khazad-dûm" never rolls.
+- It rolls once, on the first day its preconditions hold. Whether it fires or not, it never rolls again.
 - Anchors chain: preconditions can name other anchors that have fired.
 - When an anchor fires, it applies effects from a fixed set:
   - change a character's **state**

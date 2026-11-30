@@ -40,7 +40,7 @@ public class RoadToRivendellTests
         var sharedMap = MapFile.Load(RepoPaths.At("data", "maps", "road-to-rivendell.json"));
 
         Assert.Equal(sharedMap.Places, scenario.Map.Places);
-        var hobbits = Assert.Single(scenario.Companies);
+        var hobbits = scenario.Companies[0];
         Assert.Equal(["frodo", "sam", "merry", "pippin"], hobbits.Members);
         Assert.Equal(new AtPlace("hobbiton"), hobbits.Position);
         var reachesBree = Assert.Single(scenario.EndConditions.OfType<ReachesEndCondition>());

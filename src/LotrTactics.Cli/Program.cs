@@ -19,9 +19,11 @@ public static class Program
         Usage: lotr-tactics [command]
 
         Commands:
-          run <scenario.json> [--seed <n>]
+          run <scenario.json> [--seed <n>] [--faction <id>]
                   Run the scenario once and print its chronicle. The seed is a whole number
                   from 0 up, and defaults to 1. The same scenario and seed always give the same run.
+                  The chronicle is the true one, unless --faction names one of the scenario's
+                  factions: then it is that faction's view, with only the entries it knows about.
           help    Print this usage. Also -h and --help, or no command at all.
 
         """;
@@ -52,6 +54,7 @@ public static class Program
     private static int RunScenario(List<string> args, TextWriter output, TextWriter error)
     {
         string? scenarioPath = null;
+        string? faction = null;
         ulong seed = DefaultSeed;
         for (int i = 0; i < args.Count; i++)
         {
@@ -63,6 +66,15 @@ public static class Program
                 }
 
                 i++;
+            }
+            else if (args[i] == "--faction")
+            {
+                if (i + 1 == args.Count || args[i + 1].StartsWith('-'))
+                {
+                    return Misused(error, "--faction needs the id of one of the scenario's factions.");
+                }
+
+                faction = args[++i];
             }
             else if (args[i].StartsWith('-'))
             {
@@ -83,10 +95,10 @@ public static class Program
             return Misused(error, "run needs a scenario file.");
         }
 
-        ScenarioRun run;
+        Scenario scenario;
         try
         {
-            run = ScenarioRun.Complete(ScenarioFile.Load(scenarioPath), seed);
+            scenario = ScenarioFile.Load(scenarioPath);
         }
         catch (ScenarioException e)
         {
@@ -94,7 +106,15 @@ public static class Program
             return ScenarioError;
         }
 
-        output.Write(run.Chronicle.ToText());
+        if (faction is not null && !scenario.HasFaction(faction))
+        {
+            string factions = scenario.Factions.Count == 0 ? "none" : string.Join(", ", scenario.Factions.Select(f => f.Id));
+            error.WriteLine($"The scenario has no faction '{faction}'. Its factions are: {factions}.");
+            return UsageError;
+        }
+
+        var run = ScenarioRun.Complete(scenario, seed);
+        output.Write(faction is null ? run.Chronicle.ToText() : run.Chronicle.ToText(faction));
         return Success;
     }
 

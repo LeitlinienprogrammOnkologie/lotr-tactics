@@ -3,6 +3,7 @@ using LotrTactics.Core.Calendars;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Chronicles;
 using LotrTactics.Core.Decisions;
+using LotrTactics.Core.Factions;
 using LotrTactics.Core.Maps;
 
 namespace LotrTactics.Core.Scenarios;
@@ -18,19 +19,26 @@ namespace LotrTactics.Core.Scenarios;
 ///   "templates": {
 ///     "start": "{date}: ...",
 ///     "departure": "{date}: {company} ... {from} ... {to}.",  // required when there are companies
-///     "arrival": "{date}: {company} ... {place}."             // required when there are companies
+///     "arrival": "{date}: {company} ... {place}.",            // required when there are companies
+///     "sightingAtPlace": "{date}: {searcher} ... {company} ... {place}.",        // required when there are factions
+///     "sightingOnRoute": "{date}: {searcher} ... {company} ... {from} ... {to}." // required when there are factions
 ///   },
-///   "characters": [ { "id": "...", "name": "...", "goals": [ { "kind": "reachPlace", "place": "...", "weight": 1 } ] } ],
+///   "characters": [ {
+///     "id": "...", "name": "...", "goals": [ { "kind": "reachPlace", "place": "...", "weight": 1 } ],
+///     "ratings": { "prowess": 1-10, "stealth": ..., "perception": ..., "leadership": ..., "persuasion": ... }  // optional, each defaults to 5
+///   } ],
 ///   "companies": [ { "id": "...", "name": "...", "members": [ "character-id", ... ], "at": "place-id" } ],
+///   "factions": [ { "id": "...", "name": "...", "members": [ "character-id", ... ] } ],  // optional
 ///   "endConditions": [
 ///     { "kind": "date", "id": "...", "date": "30 October 3018", "template": "{date}: ..." },
 ///     { "kind": "reaches", "id": "...", "character": "...", "place": "...", "template": "{date}: {character} ... {place}." }
-///   ]
+///   ],
+///   "anchors": [ ... ]                                  // optional, see ScenarioFile.Anchors.cs
 /// }
 /// </code>
-/// Every character must be in exactly one company.
+/// Every character must be in exactly one company, and at most one faction.
 /// </summary>
-public static class ScenarioFile
+public static partial class ScenarioFile
 {
     /// <exception cref="ScenarioException">The file, or a file it references, is missing or invalid.</exception>
     public static Scenario Load(string path)
@@ -44,15 +52,20 @@ public static class ScenarioFile
         {
             var characters = Characters(data.Characters ?? [], map);
             var companies = Companies(data.Companies ?? [], characters, map);
+            var factions = Factions(data.Factions ?? [], characters);
             return new Scenario(
                 data.Name,
                 calendar,
                 At("start", () => calendar.Parse(data.Start)),
-                Templates(data.Templates, companies.Count > 0),
+                Templates(data.Templates, companies.Count > 0, factions.Count > 0),
                 EndConditions(data.EndConditions, calendar, characters, map),
                 map,
                 characters,
-                companies);
+                companies,
+                factions)
+            {
+                Anchors = Anchors(data.Anchors ?? [], calendar, characters, map),
+            };
         }
         catch (FormatException e)
         {
@@ -60,17 +73,52 @@ public static class ScenarioFile
         }
     }
 
-    private static ScenarioTemplates Templates(TemplatesData data, bool hasCompanies)
+    private static ScenarioTemplates Templates(TemplatesData data, bool hasCompanies, bool hasFactions)
     {
+        const string companies = "companies", factions = "factions";
         return new ScenarioTemplates(
             At("templates.start", () => ChronicleTemplate.Parse(data.Start, ChronicleSlots.Date)),
-            Optional("departure", data.Departure, ChronicleSlots.Date, ChronicleSlots.Company, ChronicleSlots.From, ChronicleSlots.To),
-            Optional("arrival", data.Arrival, ChronicleSlots.Date, ChronicleSlots.Company, ChronicleSlots.Place));
+            Optional("departure", data.Departure, hasCompanies, companies, ChronicleSlots.Date, ChronicleSlots.Company, ChronicleSlots.From, ChronicleSlots.To),
+            Optional("arrival", data.Arrival, hasCompanies, companies, ChronicleSlots.Date, ChronicleSlots.Company, ChronicleSlots.Place),
+            Optional(
+                "sightingAtPlace", data.SightingAtPlace, hasFactions, factions,
+                ChronicleSlots.Date, ChronicleSlots.Searcher, ChronicleSlots.Company, ChronicleSlots.Place),
+            Optional(
+                "sightingOnRoute", data.SightingOnRoute, hasFactions, factions,
+                ChronicleSlots.Date, ChronicleSlots.Searcher, ChronicleSlots.Company, ChronicleSlots.From, ChronicleSlots.To));
 
-        ChronicleTemplate? Optional(string key, string? text, params string[] slots) =>
+        static ChronicleTemplate? Optional(string key, string? text, bool needed, string because, params string[] slots) =>
             text is not null ? At($"templates.{key}", () => ChronicleTemplate.Parse(text, slots))
-            : hasCompanies ? throw new FormatException($"templates.{key} is needed, because the scenario has companies.")
+            : needed ? throw new FormatException($"templates.{key} is needed, because the scenario has {because}.")
             : null;
+    }
+
+    private static List<Faction> Factions(IReadOnlyList<FactionData> data, List<Character> characters)
+    {
+        var factions = new List<Faction>();
+        var factionOf = new Dictionary<string, string>(StringComparer.Ordinal);
+        for (int i = 0; i < data.Count; i++)
+        {
+            string where = $"factions[{i}]";
+            var faction = data[i];
+            if (string.IsNullOrWhiteSpace(faction.Id) || factions.Exists(f => string.Equals(f.Id, faction.Id, StringComparison.Ordinal)))
+            {
+                throw new FormatException($"{where}.id must be present and unique, but is '{faction.Id}'.");
+            }
+
+            foreach (string member in faction.Members)
+            {
+                _ = CharacterIn(characters, member, $"{where}.members");
+                if (!factionOf.TryAdd(member, faction.Id))
+                {
+                    throw new FormatException($"{where}.members names '{member}', who is already in the faction '{factionOf[member]}'.");
+                }
+            }
+
+            factions.Add(new Faction(faction.Id, faction.Name, faction.Members));
+        }
+
+        return factions;
     }
 
     private static List<Character> Characters(IReadOnlyList<CharacterData> data, Map map)
@@ -86,10 +134,30 @@ public static class ScenarioFile
             }
 
             var goals = (character.Goals ?? []).Select((goal, g) => ToGoal(goal, $"{where}.goals[{g}]", map)).ToList();
-            characters.Add(new Character(character.Id, character.Name, goals));
+            characters.Add(new Character(character.Id, character.Name, goals, ToRatings(character.Ratings, $"{where}.ratings")));
         }
 
         return characters;
+    }
+
+    private static Ratings ToRatings(RatingsData? data, string where)
+    {
+        return data is null
+            ? Ratings.Default
+            : new Ratings(
+                Rating(data.Prowess, "prowess"),
+                Rating(data.Stealth, "stealth"),
+                Rating(data.Perception, "perception"),
+                Rating(data.Leadership, "leadership"),
+                Rating(data.Persuasion, "persuasion"));
+
+        int Rating(int? value, string name) =>
+            value switch
+            {
+                null => Ratings.Unrated,
+                >= Ratings.Lowest and <= Ratings.Highest => value.Value,
+                _ => throw new FormatException($"{where}.{name} must be from {Ratings.Lowest} to {Ratings.Highest}, but is {value}."),
+            };
     }
 
     private static Goal ToGoal(GoalData data, string where, Map map)
@@ -218,11 +286,22 @@ public static class ScenarioFile
         IReadOnlyList<EndConditionData> EndConditions,
         string? Map = null,
         IReadOnlyList<CharacterData>? Characters = null,
-        IReadOnlyList<CompanyData>? Companies = null);
+        IReadOnlyList<CompanyData>? Companies = null,
+        IReadOnlyList<FactionData>? Factions = null,
+        IReadOnlyList<AnchorData>? Anchors = null);
 
-    private sealed record TemplatesData(string Start, string? Departure = null, string? Arrival = null);
+    private sealed record TemplatesData(
+        string Start,
+        string? Departure = null,
+        string? Arrival = null,
+        string? SightingAtPlace = null,
+        string? SightingOnRoute = null);
 
-    private sealed record CharacterData(string Id, string Name, IReadOnlyList<GoalData>? Goals = null);
+    private sealed record FactionData(string Id, string Name, IReadOnlyList<string> Members);
+
+    private sealed record CharacterData(string Id, string Name, IReadOnlyList<GoalData>? Goals = null, RatingsData? Ratings = null);
+
+    private sealed record RatingsData(int? Prowess = null, int? Stealth = null, int? Perception = null, int? Leadership = null, int? Persuasion = null);
 
     [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
     [JsonDerivedType(typeof(ReachPlaceGoalData), "reachPlace")]
