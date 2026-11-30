@@ -17,7 +17,8 @@ namespace LotrTactics.Core.Scenarios;
 ///   "effects": [                  // optional: what it does, each { "kind": "...", ... }
 ///     { "kind": "drain", "perDay": 0.5 },     // the holder's will falls by this much each day; more than 0
 ///     { "kind": "claim", "willAtMost": 0 },   // a holder whose will falls to this or below claims it; 0 to 100
-///     { "kind": "worn", ... }                 // the holder can wear it: see ScenarioFile.Worn.cs
+///     { "kind": "worn", ... },               // the holder can wear it: see ScenarioFile.Worn.cs
+///     { "kind": "lure", ... }                 // those near it want to take it; see ScenarioFile.Lures.cs
 ///   ]
 /// } ]
 /// </code>
@@ -137,6 +138,7 @@ public static partial class ScenarioFile
                 ? new Claim(claim.WillAtMost)
                 : throw new FormatException($"{where}.willAtMost must be from {Pools.Lowest} to {Pools.Highest}, but is {claim.WillAtMost}."),
             WornData worn => ToWorn(worn, where),
+            LureData lure => ToLure(lure, where),
             _ => throw new FormatException($"{where} has a kind this version cannot read."),
         };
 
@@ -153,6 +155,7 @@ public static partial class ScenarioFile
     [JsonDerivedType(typeof(DrainData), "drain")]
     [JsonDerivedType(typeof(ClaimData), "claim")]
     [JsonDerivedType(typeof(WornData), "worn")]
+    [JsonDerivedType(typeof(LureData), "lure")]
     private abstract record ItemEffectData;
 
     private sealed record DrainData(double PerDay) : ItemEffectData;

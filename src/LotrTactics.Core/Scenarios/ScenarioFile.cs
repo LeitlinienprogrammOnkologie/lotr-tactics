@@ -76,6 +76,7 @@ public static partial class ScenarioFile
             templates = WithWillTemplates(templates, data.Templates, characters, items);
             templates = WithWornTemplate(templates, data.Templates, items);
             CheckSignalledFactions(items, factions);
+            templates = WithLureTemplates(templates, data.Templates, items);
             factions = WithBelievedHolders(factions, data.Factions ?? [], items, characters);
             var scenario = new Scenario(
                 data.Name,
@@ -378,7 +379,8 @@ public static partial class ScenarioFile
         string? ItemTaken = null,
         string? Corrupted = null,
         string? Claim = null,
-        string? Worn = null);
+        string? Worn = null,
+        string? LureAttempt = null);
 
     private sealed record FactionData(
         string Id, string Name, IReadOnlyList<string> Members, int? Disposition = null, FactionBeliefsData? Beliefs = null);

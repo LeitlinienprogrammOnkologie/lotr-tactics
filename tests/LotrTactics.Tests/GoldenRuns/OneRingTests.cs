@@ -1,5 +1,6 @@
 using System.Globalization;
 using LotrTactics.Core.Characters;
+using LotrTactics.Core.Decisions;
 using LotrTactics.Core.Factions;
 using LotrTactics.Core.Items;
 using LotrTactics.Core.Runs;
@@ -12,7 +13,8 @@ namespace LotrTactics.Tests.GoldenRuns;
 /// <summary>
 /// The One Ring in the milestone-1 scenario: plain scenario data, an item held by Frodo (ADR-0005). It drains its
 /// holder's will each day, and a holder whose will runs out claims it, turning to the enemy. If the Black Riders
-/// overcome its holder, they take it, and the run ends with the Ring lost to the enemy (design §14).
+/// overcome its holder, they take it, and the run ends with the Ring lost to the enemy (design §14). It lures those near
+/// it, but in this milestone the lure should rarely win.
 /// </summary>
 public class OneRingTests
 {
@@ -26,9 +28,7 @@ public class OneRingTests
         var ring = Assert.Single(Scenario.Items);
 
         Assert.Equal((Ring, "the One Ring", "frodo"), (ring.Id, ring.Name, ring.Holder));
-        Assert.Equal(
-            [new Drain(PerDay: 0.5), new Claim(WillAtMost: 0), new Worn(StealthBonus: 5, ExtraDrain: 5, SignalTo: "mordor")],
-            ring.Effects);
+        Assert.Equal([new Drain(PerDay: 0.5), new Claim(WillAtMost: 0)], ring.Effects.Where(e => e is Drain or Claim));
     }
 
     [Fact]
@@ -88,6 +88,36 @@ public class OneRingTests
     }
 
     [Fact]
+    public void TheRingLuresThoseNearItButWithTheScenariosValuesNoOneTriesToTakeIt()
+    {
+        var lure = Assert.Single(Scenario.Item(Ring).Effects.OfType<Lure>());
+        Assert.Equal(new Lure(Strength: 4, Range: 1), lure);
+
+        for (ulong seed = 1; seed <= 300; seed++)
+        {
+            var run = Run.Complete(Scenario, seed);
+
+            Assert.Empty(run.LureAttempts);
+            Assert.DoesNotContain(run.Chronicle.Entries, e => e.Text.Contains("tries to take", StringComparison.Ordinal));
+        }
+    }
+
+    [Fact]
+    public void WithALowWillSamTriesToTakeTheRingFromFrodoOnTheFirstDay()
+    {
+        // Sam has no goals of his own to keep faith with, so any pull wins.
+        var weak = Copy(("{ \"id\": \"sam\", \"name\": \"Sam\" }", "{ \"id\": \"sam\", \"name\": \"Sam\", \"pools\": { \"will\": 40 } }"));
+
+        var run = Run.Start(weak, seed: 1);
+        Assert.Equal([new AcquireItemGoal(Ring, Weight: 2.4)], run.LureGoalsOf("sam"));
+        run.Step();
+
+        var attempt = Assert.Single(run.LureAttempts);
+        Assert.Equal((0, Ring, "sam", "frodo"), (attempt.Tick, attempt.Item, attempt.Character, attempt.Holder));
+        Assert.Contains("23 September 3018: Sam, in the grip of the One Ring, tries to take it from Frodo.", run.Chronicle.Entries.Select(e => e.Text));
+    }
+
+    [Fact]
     public void TheRunEndsOnTheDayTheBlackRidersTakeTheRing()
     {
         var lost = Assert.Single(Scenario.EndConditions.OfType<HeldByEndCondition>());
@@ -120,14 +150,19 @@ public class OneRingTests
     /// <summary>The milestone scenario with the Ring draining <paramref name="perDay"/>, loaded from a copy of its file.</summary>
     private static Scenario FastDrain(double perDay)
     {
-        string json = File.ReadAllText(RoadToRivendellTests.ScenarioPath);
         string drain = Assert.Single(Scenario.Item(Ring).Effects.OfType<Drain>()).PerDay.ToString(CultureInfo.InvariantCulture);
-        foreach (var (from, to) in new[]
-        {
-            ($"\"perDay\": {drain}", $"\"perDay\": {perDay.ToString(CultureInfo.InvariantCulture)}"),
+        return Copy(($"\"perDay\": {drain}", $"\"perDay\": {perDay.ToString(CultureInfo.InvariantCulture)}"));
+    }
+
+    /// <summary>The milestone scenario with each of <paramref name="changes"/> made, loaded from a copy of its file.</summary>
+    private static Scenario Copy(params (string From, string To)[] changes)
+    {
+        string json = File.ReadAllText(RoadToRivendellTests.ScenarioPath);
+        foreach (var (from, to) in changes.Concat(
+        [
             ("\"../calendars/shire-reckoning.json\"", $"\"{TestScenario.ShireCalendar}\""),
             ("\"../maps/road-to-rivendell.json\"", "\"map.json\""),
-        })
+        ]))
         {
             Assert.Contains(from, json, StringComparison.Ordinal);
             json = json.Replace(from, to, StringComparison.Ordinal);

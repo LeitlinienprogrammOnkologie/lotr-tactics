@@ -1,3 +1,4 @@
+using LotrTactics.Core.Items;
 using LotrTactics.Core.Runs;
 using LotrTactics.Core.Scenarios;
 
@@ -12,6 +13,15 @@ public class WearingTheRingTests
     private const string Ring = "one-ring";
 
     private static readonly Scenario Scenario = ScenarioFile.Load(RoadToRivendellTests.ScenarioPath);
+
+    [Fact]
+    public void TheRingsStealthBonusExtraDrainAndTheFactionItSignalsAreItemData()
+    {
+        Assert.Equal(
+            new Worn(StealthBonus: 5, ExtraDrain: 5, SignalTo: "mordor"),
+            Assert.Single(Scenario.Item(Ring).Effects.OfType<Worn>()));
+        Assert.Equal("{date}: {holder} slips {item} onto his finger and fades from sight.", Scenario.Templates.Worn!.Text);
+    }
 
     [Fact]
     public void FrodoPutsTheRingOnWhenTheBlackRidersFallUponHimAndBothHisFactionAndMordorKnowIt()

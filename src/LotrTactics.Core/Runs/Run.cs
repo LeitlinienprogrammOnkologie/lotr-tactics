@@ -21,7 +21,8 @@ namespace LotrTactics.Core.Runs;
 /// faction that sighted it that day. A sighting is known to the factions that made it. An anchor firing is known to the
 /// factions of the characters it names, or to every faction if it names none. Encounters, changes of state and escapes
 /// are known as <see cref="SettleEncountersAndEscapes"/> says, and so is an item the winners of an encounter take. A will
-/// failing and a claim are known to the factions of those travelling with the character (<see cref="SettleItemEffects"/>).
+/// failing and a claim are known to the factions of those travelling with the character (<see cref="SettleItemEffects"/>),
+/// and so is an attempt to take an item from a companion and the item changing hands (<see cref="SettleLures"/>).
 /// An item being put on is known to the factions of those travelling with its holder and, through its signal, to the
 /// faction the signal goes to.
 /// A company's factions are those of its members who act. The ending rule's closing entries are known to every faction.
@@ -134,7 +135,8 @@ public sealed partial class Run
     /// Simulates the current tick: moving every company in the order the scenario lists them, each deciding on what its
     /// factions believed at the start of the day, then letting companies detect each other where they stand at the end
     /// of the day, then settling the encounters those detections bring and the escapes of subdued characters, then the
-    /// day's item effects and the wills they spend, then rolling the anchors that are due, then checking the end
+    /// attempts of those in the grip of an item's lure to take it from a companion, then the day's item effects and the
+    /// wills they spend, then rolling the anchors that are due, then checking the end
     /// conditions, then the ending rule (design §10). If one of
     /// them ends the run, it ends on this tick with that ending's closing entry. Otherwise the run moves on to the next day.
     /// </summary>
@@ -176,6 +178,7 @@ public sealed partial class Run
         }
 
         SettleEncountersAndEscapes(sightings);
+        SettleLures();
         SettleItemEffects();
 
         foreach (var anchor in _anchors.Roll(Tick, Date, _companies, movements))

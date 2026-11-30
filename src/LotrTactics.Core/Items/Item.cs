@@ -1,3 +1,5 @@
+using LotrTactics.Core.Characters;
+
 namespace LotrTactics.Core.Items;
 
 /// <summary>
@@ -32,3 +34,18 @@ public sealed record Claim(double WillAtMost) : ItemEffect;
 /// <paramref name="SignalTo"/>, which learns where they are and that they hold the item, wherever they are.
 /// </summary>
 public sealed record Worn(double StealthBonus, double ExtraDrain, string SignalTo) : ItemEffect;
+
+/// <summary>
+/// Characters near the item want to take it (design §5): those within <paramref name="Range"/> travel days of its holder
+/// feel a pull to acquire it, the item's power, <paramref name="Strength"/>, against their will (<see cref="PullOn"/>).
+/// </summary>
+/// <param name="Strength">The pull on a character whose will is spent.</param>
+/// <param name="Range">How far the pull reaches, in travel days from where the holder stands: 0 reaches only those there.</param>
+public sealed record Lure(double Strength, decimal Range) : ItemEffect
+{
+    /// <summary>
+    /// The pull on a character with <paramref name="will"/>: the strength, times the share of a full will they lack. A
+    /// full will feels none, and a spent one the whole strength.
+    /// </summary>
+    public double PullOn(double will) => Strength * (Pools.Highest - will) / Pools.Highest;
+}
