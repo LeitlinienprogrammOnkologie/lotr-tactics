@@ -2,16 +2,16 @@
 
 The anchors of the milestone scenario, `data/scenarios/road-to-rivendell.json`, are where the game's feel lives (design §13), so they are listed here for review. Each one rolls once, on the first day all its preconditions hold, and fires if its draw falls below its probability (design §4). Fate shifts that probability at 1 point per 10 percentage points, from a budget of 12.
 
-Each anchor's starting probability is the one every run starts from, before Fate moves it. Ticket 20 tuned four of them by batch runs; [m1-tuning.md](m1-tuning.md) gives the targets, the numbers and the reasons. A test (`AnchorReviewListTests`) checks that this list names every anchor in the scenario's order, with its starting probability and the anchors it depends on, so change both together.
+Each anchor's starting probability is the one every run starts from, before Fate moves it. Ticket 20 tuned four of them by batch runs, and the code review set the Nine at the Ford near zero; [m1-tuning.md](m1-tuning.md) gives the targets, the numbers and the reasons. A test (`AnchorReviewListTests`) checks that this list names every anchor in the scenario's order, with its starting probability and the anchors it depends on, so change both together.
 
 ## The cast in brief
 
 The anchors lean on the people they act on, so here is what drives them.
 
-- **The hobbits** (Frodo, Sam, Merry, Pippin) set out from Hobbiton for Rivendell, each with that one goal. They are poor fighters (prowess 3 or 4) but hard to spot (stealth 6 or 7). They are cautious: a route's danger counts 0.1 of a day per point, and every rider they believe is near a route, from a sighting no more than 2 days old, counts 2 days. They lean towards the way they planned through Buckland (the lanes to Woodhall, the short cut and the ferry, at 0.7 of their length), and a little towards the Old Forest (0.8), which is still the longer way to Bree unless the Road is watched. Frodo's will starts at 85, so the Ring's drain of half a point a day can't spend it before 30 October.
-- **Strider** waits at Bree. He fights almost as well as a rider (prowess 8) and is the hardest to spot (stealth 8). He leans towards the wild ways: the Midgewater Marshes (0.8) and the Trollshaws (0.85).
+- **The hobbits** (Frodo, Sam, Merry, Pippin) set out from Hobbiton for Rivendell, each with that one goal. They are poor fighters (prowess 3 or 4) but hard to spot (stealth 6 or 7). They are cautious: a route's danger counts 0.1 of a day per point, and every rider they believe is near a route, from a sighting no more than 2 days old, counts 2 days. They lean towards the way they planned through Buckland (the lanes to Woodhall, the short cut and the ferry, at 0.7 of their length), and a little towards the Old Forest (0.8), which is still the longer way to Bree unless the Road is watched. Every company sees a day's travel along the routes from the place it stands at, so the hobbits can see riders coming before they meet. Frodo's will starts at 85, so the Ring's drain of half a point a day can't spend it before 30 October.
+- **Strider** waits at Bree. He fights almost as well as a rider (prowess 8), is the hardest to spot (stealth 8) and sharp-eyed (perception 8), so what he sees of the riders on the roads around Bree the hobbits know too. He leans towards the wild ways: the Midgewater Marshes (0.8) and the Trollshaws (0.85).
 - **Glorfindel** stays in Rivendell unless he rides out. He outfights any of the Nine (prowess 10).
-- **The Nine** (Mordor) ride in two companies. Four Black Riders wait at Hobbiton with no hunt until word of Frodo reaches them. The Witch-king and four more ride from Weathertop, hunting the Ring from the first day on whatever Mordor believes. Riders have prowess 8 (the Witch-king 9) and perception 6 (the Witch-king 7), so a rider spots a hobbit about half the time when they meet. Mordor starts out believing that Frodo holds the Ring, but not where he is.
+- **The Nine** (Mordor) ride in two companies. Four Black Riders wait at Hobbiton with no hunt until word of Frodo reaches them. The Witch-king and four more ride from Weathertop, hunting the Ring from the first day on whatever Mordor believes. Once a sighting has gone stale they search around it, 2.5 travel days further out for each day, since they ride. They fall upon a company only to take the Ring from the one Mordor believes holds it, so they pass Strider or Glorfindel by. Riders have prowess 8 (the Witch-king 9) and perception 6 (the Witch-king 7), so a rider spots a hobbit about half the time when they meet. Mordor starts out believing that Frodo holds the Ring, but not where he is.
 
 ## 1. The Black Riders in the Shire (`black-riders-in-the-shire`)
 
@@ -36,7 +36,7 @@ If it fires, the hobbits go into the Old Forest the next morning, and the riders
 - **Depends on:** nothing.
 - **Why:** The hobbits accepting a stranger's guidance at the inn was a real choice in the books, and without him they would most likely have kept to the Road.
 
-With Strider the company leaves Bree for the Midgewater Marshes and, after the Last Bridge, the Trollshaws. Without him the hobbits keep to the Road, where the Witch-king's riders are more likely to meet them.
+The anchor takes effect while the hobbits are at Bree, even when they come by the Road part way through a day and would travel on, so Strider joins them before they choose their way on. With Strider the company leaves Bree for the Midgewater Marshes and, after the Last Bridge, the Trollshaws. Without him the hobbits keep to the Road, where the Witch-king's riders are more likely to meet them.
 
 ## 3. The attack below Weathertop (`weathertop`)
 
@@ -49,7 +49,7 @@ With Strider the company leaves Bree for the Midgewater Marshes and, after the L
 - **Depends on:** nothing, though Fate can lower it to spare Frodo the wound, which also keeps him safe at the Ford (anchor 6 needs this one).
 - **Why:** Weathertop is the moment the Enemy finally finds the Ring-bearer, and the wound is what makes the chase to the Ford so desperate.
 
-The anchor narrates riders of the Nine who need not be the ones on the map. If the Witch-king's riders are really at Weathertop that day, they may fall upon the company first, and a taken Frodo can't be wounded by the anchor.
+The anchor narrates riders of the Nine who need not be the ones on the map. It takes effect when the company comes to Weathertop with time left in the day, so Mordor learns that Frodo is at Weathertop even if the company goes on from it; if the company comes there just as the day ends, the anchor rolls after the day's encounters, and a Frodo the Witch-king's riders have taken by then can't be wounded by it.
 
 ## 4. Glorfindel's ride (`glorfindels-ride`)
 
@@ -96,10 +96,10 @@ Seeds 1 to 1,000, with no fate placements (`lotr-tactics batch data/scenarios/ro
 | Anchor | Rolled | Fired | Fired when rolled |
 | --- | --- | --- | --- |
 | The Black Riders in the Shire | 100.0% | 88.1% | 88.1% |
-| Strider joins the hobbits at Bree | 94.2% | 79.4% | 84.3% |
-| The attack below Weathertop | 82.0% | 59.3% | 72.3% |
-| Glorfindel's ride | 75.9% | 67.5% | 88.9% |
-| The flood at the Ford of Bruinen | 46.7% | 40.2% | 86.1% |
-| The Nine overtake Frodo at the Ford | 13.0% | 5.7% | 43.8% |
+| Strider joins the hobbits at Bree | 100.0% | 84.2% | 84.2% |
+| The attack below Weathertop | 79.4% | 58.3% | 73.4% |
+| Glorfindel's ride | 70.3% | 62.8% | 89.3% |
+| The flood at the Ford of Bruinen | 45.6% | 38.9% | 85.3% |
+| The Nine overtake Frodo at the Ford | 12.2% | 0.6% | 4.9% |
 
-Frodo reaches Rivendell in 69.9% of runs, the Ring is lost in 29.9%, and time runs out in 0.2%. About a fifth of the losses come from the Nine at the Ford, and the rest from riders falling upon the company at Weathertop, on the Road either side of it, or at Bree. Before tuning the shares were 63.7%, 36.1% and 0.2%.
+Frodo reaches Rivendell in 69.7% of runs and the Ring is lost in 30.3%; time never runs out. Seeds 1,001 to 2,000 give 70.1% and 29.9%. Only 6 of the 303 losses come from the Nine at the Ford; the rest are riders falling upon the company at Weathertop, on the Road from Weathertop to the Last Bridge, at Bree, or on the ways out of Bree. After ticket 20's tuning, before the code review, the shares were 69.9%, 29.9% and 0.2%, with about a fifth of the losses at the Ford.
