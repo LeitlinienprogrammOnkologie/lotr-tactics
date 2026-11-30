@@ -139,6 +139,13 @@ public sealed record ScenarioTemplates(
     /// <c>{holder}</c> and <c>{item}</c>. Required when an item has a claim effect.
     /// </summary>
     public ChronicleTemplate? Claim { get; init; }
+
+    /// <summary>
+    /// A character in the grip of an item's lure trying to take it from a companion who holds it (design §5). Slots:
+    /// <c>{date}</c>, <c>{character}</c> for who tries, <c>{item}</c> and <c>{holder}</c>. If they succeed, the entry for
+    /// the item changing hands follows. Required when an item has a lure effect.
+    /// </summary>
+    public ChronicleTemplate? LureAttempt { get; init; }
 }
 
 /// <summary>

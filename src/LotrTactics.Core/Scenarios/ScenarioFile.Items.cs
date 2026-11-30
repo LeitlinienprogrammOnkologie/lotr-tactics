@@ -16,7 +16,8 @@ namespace LotrTactics.Core.Scenarios;
 ///   "holder": "character-id",     // who holds it when the run starts
 ///   "effects": [                  // optional: what it does, each { "kind": "...", ... }
 ///     { "kind": "drain", "perDay": 0.5 },     // the holder's will falls by this much each day; more than 0
-///     { "kind": "claim", "willAtMost": 0 }    // a holder whose will falls to this or below claims it; 0 to 100
+///     { "kind": "claim", "willAtMost": 0 },   // a holder whose will falls to this or below claims it; 0 to 100
+///     { "kind": "lure", ... }                 // those near it want to take it; see ScenarioFile.Lures.cs
 ///   ]
 /// } ]
 /// </code>
@@ -135,7 +136,8 @@ public static partial class ScenarioFile
             ClaimData claim => claim.WillAtMost is >= Pools.Lowest and <= Pools.Highest
                 ? new Claim(claim.WillAtMost)
                 : throw new FormatException($"{where}.willAtMost must be from {Pools.Lowest} to {Pools.Highest}, but is {claim.WillAtMost}."),
-            _ => throw new FormatException($"{where} has a kind this version cannot read."),
+            LureData lure => ToLure(lure, where),
+            _ =>throw new FormatException($"{where} has a kind this version cannot read."),
         };
 
     private sealed record ItemData(string Id, string Name, string Holder, IReadOnlyList<ItemEffectData>? Effects = null);
@@ -150,6 +152,7 @@ public static partial class ScenarioFile
     [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
     [JsonDerivedType(typeof(DrainData), "drain")]
     [JsonDerivedType(typeof(ClaimData), "claim")]
+    [JsonDerivedType(typeof(LureData), "lure")]
     private abstract record ItemEffectData;
 
     private sealed record DrainData(double PerDay) : ItemEffectData;

@@ -29,3 +29,10 @@ public sealed record HuntGoal(string Character, int StaleAfter, double SearchWid
 /// <param name="StaleAfter">As for a <see cref="HuntGoal"/>, for sightings of the holder.</param>
 /// <param name="SearchWidening">As for a <see cref="HuntGoal"/>.</param>
 public sealed record HuntItemGoal(string Item, int StaleAfter, double SearchWidening, double Weight) : Goal(Weight);
+
+/// <summary>
+/// To get hold of <paramref name="Item"/> (design §7). It comes from the item's lure (<see cref="Items.Lure"/>), which
+/// gives it to those near the item, weighted by the pull they feel, for as long as they feel it. So far only a companion
+/// of the holder can act on it, by trying to take the item; it plays no part in where a company goes.
+/// </summary>
+public sealed record AcquireItemGoal(string Item, double Weight) : Goal(Weight);
