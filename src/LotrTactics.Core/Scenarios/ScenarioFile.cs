@@ -75,6 +75,8 @@ public static partial class ScenarioFile
             templates = WithItemTemplates(templates, data.Templates, items.Count > 0);
             templates = WithWillTemplates(templates, data.Templates, characters, items);
             factions = WithBelievedHolders(factions, data.Factions ?? [], items, characters);
+            var anchors = Anchors(data.Anchors ?? [], calendar, characters, map, items, factions);
+            templates = WithAnchorTemplates(templates, data.Templates, anchors);
             var scenario = new Scenario(
                 data.Name,
                 calendar,
@@ -86,7 +88,7 @@ public static partial class ScenarioFile
                 companies,
                 factions)
             {
-                Anchors = Anchors(data.Anchors ?? [], calendar, characters, map),
+                Anchors = anchors,
                 Fate = Fate(data.Fate),
                 Items = items,
             };
@@ -375,7 +377,10 @@ public static partial class ScenarioFile
         string? Escape = null,
         string? ItemTaken = null,
         string? Corrupted = null,
-        string? Claim = null);
+        string? Claim = null,
+        string? GaveUp = null,
+        string? Restored = null,
+        string? EffectSkipped = null);
 
     private sealed record FactionData(
         string Id, string Name, IReadOnlyList<string> Members, int? Disposition = null, FactionBeliefsData? Beliefs = null);

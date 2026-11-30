@@ -1,0 +1,44 @@
+using LotrTactics.Core.Anchors;
+using LotrTactics.Core.Chronicles;
+
+namespace LotrTactics.Core.Runs;
+
+/// <summary>What the anchors that fire bring about in a run (design §4).</summary>
+public sealed partial class Run
+{
+    /// <summary>Every anchor effect skipped so far because it could no longer apply, in the order it happened.</summary>
+    public IReadOnlyList<SkippedEffect> SkippedEffects => _anchors.Skipped;
+
+    /// <summary>
+    /// Writes an anchor firing, then what came of its effects in order: changes of state, each followed by the items taken
+    /// from that character, and effects skipped. All are known to those who know the anchor fired.
+    /// </summary>
+    private void Write(AnchorFiring firing)
+    {
+        var knownTo = KnowersOf(firing.Anchor);
+        Write(firing.Anchor.Template, knownTo);
+        foreach (var outcome in firing.Outcomes)
+        {
+            switch (outcome)
+            {
+                case StateChanged changed:
+                    Write(changed.Change, changed.ByName, knownTo);
+                    foreach (var transfer in changed.Taken)
+                    {
+                        Write(transfer, knownTo);
+                    }
+
+                    break;
+                case Skipped skipped:
+                    Write(
+                        Scenario.Templates.EffectSkipped!,
+                        knownTo,
+                        (ChronicleSlots.Anchor, firing.Anchor.Name),
+                        (ChronicleSlots.Subject, skipped.SubjectName));
+                    break;
+                default:
+                    throw new NotSupportedException($"A {outcome.GetType().Name} has no chronicle entry yet.");
+            }
+        }
+    }
+}

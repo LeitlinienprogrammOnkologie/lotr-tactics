@@ -16,7 +16,8 @@
     "escape": "{date}: {character} slips away from {company}.",
     "itemTaken": "{date}: {holder} takes {item} from {character}.",
     "corrupted": "{date}: The will of {character} is spent, and {character} turns against old friends.",
-    "claim": "{date}: {holder} claims {item} as his own and will not part with it."
+    "claim": "{date}: {holder} claims {item} as his own and will not part with it.",
+    "effectSkipped": "{date}: Part of {anchor} comes to nothing, for {subject} is beyond its reach."
   },
   "factions": [
     { "id": "free-peoples", "name": "The Free Peoples", "disposition": 100, "members": ["frodo", "sam", "merry", "pippin", "strider"] },

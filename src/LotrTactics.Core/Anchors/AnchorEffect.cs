@@ -1,7 +1,21 @@
+using LotrTactics.Core.Characters;
+
 namespace LotrTactics.Core.Anchors;
 
-/// <summary>A change an anchor makes to a run when it fires, from the fixed set of design §4.</summary>
+/// <summary>
+/// A change an anchor makes to a run when it fires, from the fixed set of design §4. An effect that can no longer apply
+/// when its anchor fires, such as one on a character who has been killed, is skipped and noted
+/// (<see cref="SkippedEffect"/>).
+/// </summary>
 public abstract record AnchorEffect;
+
+/// <summary>
+/// When its anchor fired on <paramref name="Tick"/>, the effect <paramref name="Effect"/> of the anchor
+/// <paramref name="Anchor"/> could no longer apply to <paramref name="Subject"/>, so it was skipped. Plain data
+/// (ADR-0004).
+/// </summary>
+/// <param name="Subject">The id of the character or item the effect could not apply to.</param>
+public sealed record SkippedEffect(int Tick, string Anchor, AnchorEffect Effect, string Subject);
 
 /// <summary>
 /// <paramref name="Character"/> is put at <paramref name="Place"/>, even from the middle of a route. A character who
@@ -20,3 +34,16 @@ public sealed record JoinCompany(string Character, string CompanyOf) : AnchorEff
 /// named after them. A character who is already alone stays as they are.
 /// </summary>
 public sealed record LeaveCompany(string Character) : AnchorEffect;
+
+/// <summary>
+/// <paramref name="Character"/> changes to <paramref name="To"/> (design §5), as the states table allows: a change to
+/// the state they are already in, or out of being killed, is skipped. Subdued, they are held by the company of
+/// <paramref name="ByCompanyOf"/>, which also takes what they carry; killed, that company killed them and takes it.
+/// Freed from being subdued, they get away from the company that held them.
+/// </summary>
+/// <param name="ByCompanyOf">
+/// The id of the character whose company is on the other side of a change to subdued or killed, or null for any other
+/// change. If that character no longer acts, the change is skipped.
+/// </param>
+/// <param name="ForGood">Whether the change can never be undone: only giving up (by leaving) or being killed can be.</param>
+public sealed record ChangeState(string Character, CharacterState To, string? ByCompanyOf = null, bool ForGood = false) : AnchorEffect;

@@ -89,6 +89,8 @@ public sealed partial class Run
             { To: CharacterState.Killed } => Scenario.Templates.Killed!,
             { From: CharacterState.Subdued, To: CharacterState.Active or CharacterState.Corrupted } => Scenario.Templates.Escape!,
             { To: CharacterState.Corrupted } => Scenario.Templates.Corrupted!,
+            { To: CharacterState.GaveUp } => Scenario.Templates.GaveUp!,
+            { To: CharacterState.Active } => Scenario.Templates.Restored!,
             _ => throw new NotSupportedException($"A change from {change.From} to {change.To} has no chronicle entry yet."),
         };
         Write(template, knownTo, (ChronicleSlots.Character, Scenario.Character(change.Character).Name), (ChronicleSlots.Company, by ?? ""));

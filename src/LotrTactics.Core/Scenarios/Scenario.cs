@@ -139,6 +139,25 @@ public sealed record ScenarioTemplates(
     /// <c>{holder}</c> and <c>{item}</c>. Required when an item has a claim effect.
     /// </summary>
     public ChronicleTemplate? Claim { get; init; }
+
+    /// <summary>
+    /// A character giving up (design §5). Slots: <c>{date}</c> and <c>{character}</c>. Required when an anchor can make a
+    /// character give up.
+    /// </summary>
+    public ChronicleTemplate? GaveUp { get; init; }
+
+    /// <summary>
+    /// A corrupted character redeemed, or one who gave up finding hope again: active again, for the side they started on.
+    /// Slots: <c>{date}</c> and <c>{character}</c>. Required when an anchor can make a character active.
+    /// </summary>
+    public ChronicleTemplate? Restored { get; init; }
+
+    /// <summary>
+    /// An anchor's effect skipped because it could no longer apply when the anchor fired (<see cref="Anchors.SkippedEffect"/>).
+    /// Slots: <c>{date}</c>, <c>{anchor}</c> for the anchor's name and <c>{subject}</c> for the name of the character or
+    /// item the effect could not apply to. Required when an anchor has effects.
+    /// </summary>
+    public ChronicleTemplate? EffectSkipped { get; init; }
 }
 
 /// <summary>

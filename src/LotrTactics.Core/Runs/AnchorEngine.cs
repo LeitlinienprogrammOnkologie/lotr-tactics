@@ -1,22 +1,39 @@
 using LotrTactics.Core.Anchors;
 using LotrTactics.Core.Calendars;
 using LotrTactics.Core.Characters;
+using LotrTactics.Core.Items;
 using LotrTactics.Core.Placements;
 using LotrTactics.Core.Randomness;
 using LotrTactics.Core.Scenarios;
 
 namespace LotrTactics.Core.Runs;
 
+/// <summary>An anchor that fired, and what came of its effects, in order, for the run to write after its own entry.</summary>
+internal sealed record AnchorFiring(Anchor Anchor, IReadOnlyList<EffectOutcome> Outcomes);
+
+/// <summary>Something that came of an anchor's effect, which the chronicle notes.</summary>
+internal abstract record EffectOutcome;
+
+/// <summary>
+/// A character's state changed, and the company on the other side, named <paramref name="ByName"/> as it was before the
+/// change, took the items in <paramref name="Taken"/> from them.
+/// </summary>
+internal sealed record StateChanged(StateChange Change, string? ByName, IReadOnlyList<ItemTransfer> Taken) : EffectOutcome;
+
+/// <summary>An effect was skipped (<see cref="SkippedEffect"/>); <paramref name="SubjectName"/> names what it could not apply to.</summary>
+internal sealed record Skipped(SkippedEffect Effect, string SubjectName) : EffectOutcome;
+
 /// <summary>
 /// Rolls a run's anchors (design §4, ADR-0001). Each tick, after the companies have moved, every anchor that has not
 /// rolled yet is considered in the order the scenario lists them. One whose preconditions all hold rolls, once and for
-/// all, and fires if its draw falls below its probability. A firing anchor applies its effects at once, so an anchor
-/// later in the list already sees them, and sees it as fired.
+/// all, and fires if its draw falls below its probability. A firing anchor applies its effects at once, in order, so an
+/// anchor later in the list already sees them, and sees it as fired. An effect that can no longer apply, such as one on
+/// a character who has been killed, is skipped (<see cref="Skipped"/>), and the others still apply.
 /// </summary>
 /// <remarks>
 /// An anchor's draw is keyed by its id alone, not by the tick it rolls on (<see cref="Draw"/>), so for one seed an
 /// anchor always meets the same draw, whenever its preconditions arise. Raising its probability can then only turn a
-/// miss into a firing, never the other way round.
+/// miss into a firing, never the other way round. Effects draw nothing.
 /// </remarks>
 internal sealed class AnchorEngine
 {
@@ -26,21 +43,30 @@ internal sealed class AnchorEngine
     private readonly KeyedRandom _random;
     private readonly FateAccount _fate;
     private readonly CharacterStates _states;
+    private readonly ItemHolders _items;
     private readonly List<AnchorRoll> _rolls = [];
     private readonly Dictionary<string, AnchorRoll> _rolled = new(StringComparer.Ordinal);
+    private readonly List<SkippedEffect> _skipped = [];
 
     /// <param name="fate">Fate's placements, which shift the probabilities anchors roll at.</param>
-    /// <param name="states">The run's character states: only active characters count as being at a place.</param>
-    public AnchorEngine(Scenario scenario, ulong seed, FateAccount fate, CharacterStates states)
+    /// <param name="states">
+    /// The run's character states: only acting characters count as being at a place, and effects change them.
+    /// </param>
+    /// <param name="items">Who holds the run's items, which effects change.</param>
+    public AnchorEngine(Scenario scenario, ulong seed, FateAccount fate, CharacterStates states, ItemHolders items)
     {
         _scenario = scenario;
         _random = new KeyedRandom(seed);
         _fate = fate;
         _states = states;
+        _items = items;
     }
 
     /// <summary>Every roll so far, in the order they happened.</summary>
     public IReadOnlyList<AnchorRoll> Rolls => _rolls;
+
+    /// <summary>Every effect skipped so far, in the order it happened.</summary>
+    public IReadOnlyList<SkippedEffect> Skipped => _skipped;
 
     /// <summary>
     /// Rolls every anchor that is due on <paramref name="tick"/>, the day <paramref name="date"/>, and applies the effects
@@ -48,10 +74,10 @@ internal sealed class AnchorEngine
     /// </summary>
     /// <param name="companies">The companies as they stand at the end of the tick, which firing anchors change.</param>
     /// <param name="movements">What the companies did this tick.</param>
-    /// <returns>The anchors that fired, in the order they fired.</returns>
-    public List<Anchor> Roll(int tick, CalendarDate date, List<Company> companies, IReadOnlyList<Movement> movements)
+    /// <returns>The anchors that fired, in the order they fired, each with what came of its effects.</returns>
+    public List<AnchorFiring> Roll(int tick, CalendarDate date, List<Company> companies, IReadOnlyList<Movement> movements)
     {
-        var fired = new List<Anchor>();
+        var fired = new List<AnchorFiring>();
         foreach (var anchor in _scenario.Anchors)
         {
             if (_rolled.ContainsKey(anchor.Id) || !anchor.Preconditions.All(p => Holds(p, date, companies, movements)))
@@ -66,11 +92,13 @@ internal sealed class AnchorEngine
             _fate.Rolled(anchor.Id, tick);
             if (roll.Fired)
             {
-                fired.Add(anchor);
+                var firing = new Firing(anchor, tick, companies, []);
                 foreach (var effect in anchor.Effects)
                 {
-                    Apply(effect, companies);
+                    Apply(effect, firing);
                 }
+
+                fired.Add(new AnchorFiring(anchor, firing.Outcomes));
             }
         }
 
@@ -83,23 +111,94 @@ internal sealed class AnchorEngine
     private double Draw(Anchor anchor) =>
         _random.Uniform(new DrawKey(Stream, RandomStream.HashToUInt64(anchor.Id), Tick: 0, Index: 0));
 
-    private void Apply(AnchorEffect effect, List<Company> companies)
+    /// <summary>
+    /// Applies <paramref name="effect"/> of the anchor firing, or skips it if it can no longer apply, adding what came of it
+    /// to the firing's outcomes. Moving a character, or a character joining or leaving a company, is skipped if one of the
+    /// characters it names has been killed.
+    /// </summary>
+    private void Apply(AnchorEffect effect, Firing firing)
     {
+        var companies = firing.Companies;
         switch (effect)
         {
-            case MoveCharacter move:
+            case MoveCharacter move when IsInACompany(move.Character, companies):
                 CompanyChanges.Move(companies, move.Character, _scenario.Character(move.Character).Name, move.Place);
                 break;
-            case JoinCompany join:
+            case JoinCompany join when IsInACompany(join.Character, companies) && IsInACompany(join.CompanyOf, companies):
                 CompanyChanges.Join(companies, join.Character, join.CompanyOf);
                 break;
-            case LeaveCompany leave:
+            case LeaveCompany leave when IsInACompany(leave.Character, companies):
                 CompanyChanges.Leave(companies, leave.Character, _scenario.Character(leave.Character).Name);
+                break;
+            case MoveCharacter or JoinCompany or LeaveCompany:
+                SkipForCharacter(effect, CharactersMoved(effect).First(c => !IsInACompany(c, companies)), firing);
+                break;
+            case ChangeState change:
+                Apply(change, firing);
                 break;
             default:
                 throw new NotSupportedException($"A {effect.GetType().Name} cannot be applied yet.");
         }
     }
+
+    /// <summary>
+    /// Changes a character's state through the run's one path for it (<see cref="CharacterStates.Change"/>), and lets the
+    /// company on the other side of a change to subdued or killed take what the character carried, as captors in an
+    /// encounter do. Skipped if the states table forbids the change, or if the character whose company is to be on the
+    /// other side no longer acts.
+    /// </summary>
+    private void Apply(ChangeState change, Firing firing)
+    {
+        var companies = firing.Companies;
+        Company? by = null;
+        if (change.ByCompanyOf is { } other)
+        {
+            by = _states.Acts(other) ? CompanyOf(other, companies) : null;
+            if (by is null)
+            {
+                SkipForCharacter(change, change.Character, firing);
+                return;
+            }
+        }
+        else if (_states.Of(change.Character) == CharacterState.Subdued && change.To is CharacterState.Active or CharacterState.Corrupted)
+        {
+            by = CompanyOf(change.Character, companies);
+        }
+
+        if (_states.Change(change.Character, change.To, firing.Tick, companies, by?.Id, change.ForGood) is not { } changed)
+        {
+            SkipForCharacter(change, change.Character, firing);
+            return;
+        }
+
+        var taken = _items.TakeFrom(changed, companies, _states, firing.Tick);
+        firing.Outcomes.Add(new StateChanged(changed, by?.Name, taken));
+    }
+
+    private void SkipForCharacter(AnchorEffect effect, string character, Firing firing) =>
+        Skip(effect, character, _scenario.Character(character).Name, firing);
+
+    private void Skip(AnchorEffect effect, string subject, string subjectName, Firing firing)
+    {
+        var skipped = new SkippedEffect(firing.Tick, firing.Anchor.Id, effect, subject);
+        _skipped.Add(skipped);
+        firing.Outcomes.Add(new Skipped(skipped, subjectName));
+    }
+
+    private static IEnumerable<string> CharactersMoved(AnchorEffect effect) =>
+        effect switch
+        {
+            MoveCharacter move => [move.Character],
+            JoinCompany join => [join.Character, join.CompanyOf],
+            LeaveCompany leave => [leave.Character],
+            _ => [],
+        };
+
+    /// <summary>Whether <paramref name="character"/> is in a company: everyone is, but the killed.</summary>
+    private static bool IsInACompany(string character, List<Company> companies) => CompanyOf(character, companies) is not null;
+
+    private static Company? CompanyOf(string character, List<Company> companies) =>
+        companies.Find(c => c.Members.Contains(character, StringComparer.Ordinal));
 
     private bool Holds(AnchorPrecondition precondition, CalendarDate date, List<Company> companies, IReadOnlyList<Movement> movements) =>
         precondition switch
@@ -110,4 +209,8 @@ internal sealed class AnchorEngine
             AnchorNotFired notFired => !HasFired(notFired.Anchor),
             _ => throw new NotSupportedException($"A {precondition.GetType().Name} cannot be checked yet."),
         };
+
+    /// <summary>An anchor firing on <paramref name="Tick"/>, applying its effects to the run.</summary>
+    /// <param name="Outcomes">What has come of its effects so far, in order.</param>
+    private sealed record Firing(Anchor Anchor, int Tick, List<Company> Companies, List<EffectOutcome> Outcomes);
 }

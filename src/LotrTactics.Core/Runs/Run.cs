@@ -45,7 +45,7 @@ public sealed partial class Run
         _states = new CharacterStates(scenario);
         _items = new ItemHolders(scenario);
         _pools = new CharacterPools(scenario);
-        _anchors = new AnchorEngine(scenario, seed, Fate, _states);
+        _anchors = new AnchorEngine(scenario, seed, Fate, _states, _items);
         _endingRule = new EndingRuleCheck(scenario, _states);
         Write(scenario.Templates.Start, EveryFaction);
         Fate.MakeDue(Tick);
@@ -176,9 +176,9 @@ public sealed partial class Run
         SettleEncountersAndEscapes(sightings);
         SettleItemEffects();
 
-        foreach (var anchor in _anchors.Roll(Tick, Date, _companies, movements))
+        foreach (var firing in _anchors.Roll(Tick, Date, _companies, movements))
         {
-            Write(anchor.Template, KnowersOf(anchor));
+            Write(firing);
         }
 
         foreach (var condition in Scenario.EndConditions)
@@ -242,6 +242,7 @@ public sealed partial class Run
                 MoveCharacter move => [move.Character],
                 JoinCompany join => [join.Character, join.CompanyOf],
                 LeaveCompany leave => [leave.Character],
+                ChangeState change => change.ByCompanyOf is { } by ? [change.Character, by] : [change.Character],
                 _ => throw new NotSupportedException($"A {effect.GetType().Name} has no rule yet for which factions know about it."),
             };
     }
