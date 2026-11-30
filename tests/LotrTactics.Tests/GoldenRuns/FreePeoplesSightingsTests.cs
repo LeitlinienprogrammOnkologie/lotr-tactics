@@ -20,9 +20,13 @@ public class FreePeoplesSightingsTests
         var scenario = ScenarioFile.Load(RoadToRivendellTests.ScenarioPath);
         var riders = Assert.Single(scenario.Companies, c => c.Members.All(m => scenario.FactionOf(m) == Mordor));
 
-        var runs = Enumerable.Range(1, 20).Select(seed => Run.Complete(scenario, (ulong)seed)).ToList();
+        var runs = Enumerable.Range(1, 100).Select(seed => Run.Complete(scenario, (ulong)seed)).ToList();
 
-        var sighted = runs.Where(run => run.BeliefsOf(FreePeoples).WhereIsCompany(riders.Id) is not null).ToList();
+        // Only runs in which the riders stay together: a rider taken by the hobbits and escaping rides on alone.
+        var sighted = runs
+            .Where(run => run.BeliefsOf(FreePeoples).WhereIsCompany(riders.Id) is not null)
+            .Where(run => !run.StateChanges.Any(c => riders.Members.Contains(c.Character, StringComparer.Ordinal)))
+            .ToList();
         Assert.NotEmpty(sighted);
         foreach (var run in sighted)
         {

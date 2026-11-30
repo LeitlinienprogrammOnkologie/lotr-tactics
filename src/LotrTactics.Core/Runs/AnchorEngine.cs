@@ -25,15 +25,18 @@ internal sealed class AnchorEngine
     private readonly Scenario _scenario;
     private readonly KeyedRandom _random;
     private readonly FateAccount _fate;
+    private readonly CharacterStates _states;
     private readonly List<AnchorRoll> _rolls = [];
     private readonly Dictionary<string, AnchorRoll> _rolled = new(StringComparer.Ordinal);
 
     /// <param name="fate">Fate's placements, which shift the probabilities anchors roll at.</param>
-    public AnchorEngine(Scenario scenario, ulong seed, FateAccount fate)
+    /// <param name="states">The run's character states: only active characters count as being at a place.</param>
+    public AnchorEngine(Scenario scenario, ulong seed, FateAccount fate, CharacterStates states)
     {
         _scenario = scenario;
         _random = new KeyedRandom(seed);
         _fate = fate;
+        _states = states;
     }
 
     /// <summary>Every roll so far, in the order they happened.</summary>
@@ -101,7 +104,7 @@ internal sealed class AnchorEngine
     private bool Holds(AnchorPrecondition precondition, CalendarDate date, List<Company> companies, IReadOnlyList<Movement> movements) =>
         precondition switch
         {
-            CharactersAtPlace at => at.Characters.All(c => Whereabouts.IsAt(c, at.Place, companies, movements)),
+            CharactersAtPlace at => at.Characters.All(c => Whereabouts.IsAt(c, at.Place, companies, movements, _states.Acts)),
             DateWindow window => (window.From is not { } from || date >= from) && (window.To is not { } to || date <= to),
             AnchorFired fired => HasFired(fired.Anchor),
             AnchorNotFired notFired => !HasFired(notFired.Anchor),

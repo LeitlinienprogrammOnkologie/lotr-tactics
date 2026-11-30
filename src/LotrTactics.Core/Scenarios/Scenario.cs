@@ -10,7 +10,8 @@ namespace LotrTactics.Core.Scenarios;
 
 /// <summary>
 /// The data a run starts from (design §2): the calendar and start date, the map, the characters and the companies
-/// they start in, the factions, the chronicle templates, the end conditions, the anchors and the fate budget. The engine
+/// they start in, the factions and their dispositions, the chronicle templates, the end conditions, the anchors and the
+/// fate budget. The engine
 /// adds nothing of its own (ADR-0005). Factions are listed in the scenario's order, which is the order chronicle entries
 /// name them in.
 /// </summary>
@@ -41,6 +42,17 @@ public sealed record Scenario(
         Factions.FirstOrDefault(f => f.Members.Contains(character, StringComparer.Ordinal))?.Id;
 
     public bool HasFaction(string id) => Factions.Any(f => string.Equals(f.Id, id, StringComparison.Ordinal));
+
+    /// <summary>
+    /// The side <paramref name="character"/> starts on: their faction's, from its disposition, or for a factionless
+    /// character, their own. What happens to them in a run can change it (a corrupted character switches side).
+    /// </summary>
+    /// <exception cref="KeyNotFoundException">The scenario has no character with this id.</exception>
+    public Side SideOf(string character)
+    {
+        var faction = Factions.FirstOrDefault(f => f.Members.Contains(character, StringComparer.Ordinal));
+        return Dispositions.SideOf(faction?.Disposition ?? Character(character).Disposition);
+    }
 }
 
 /// <summary>The chronicle templates for events that belong to the scenario as a whole.</summary>
@@ -66,7 +78,38 @@ public sealed record ScenarioTemplates(
     ChronicleTemplate? Departure = null,
     ChronicleTemplate? Arrival = null,
     ChronicleTemplate? SightingAtPlace = null,
-    ChronicleTemplate? SightingOnRoute = null);
+    ChronicleTemplate? SightingOnRoute = null)
+{
+    /// <summary>
+    /// An encounter at a place (design §9). Slots: <c>{date}</c>, <c>{searcher}</c> for the company that spotted the
+    /// other, <c>{company}</c> for the company it spotted, and <c>{place}</c>. Required when a character is on a side.
+    /// </summary>
+    public ChronicleTemplate? EncounterAtPlace { get; init; }
+
+    /// <summary>
+    /// An encounter on a route. Slots: <c>{date}</c>, <c>{searcher}</c>, <c>{company}</c>, and <c>{from}</c> and
+    /// <c>{to}</c> for where the spotted company was coming from and making for. Required when a character is on a side.
+    /// </summary>
+    public ChronicleTemplate? EncounterOnRoute { get; init; }
+
+    /// <summary>
+    /// A character becoming subdued. Slots: <c>{date}</c>, <c>{character}</c> and <c>{company}</c>, the company that
+    /// holds them now. Required when a character is on a side.
+    /// </summary>
+    public ChronicleTemplate? Subdued { get; init; }
+
+    /// <summary>
+    /// A character being killed. Slots: <c>{date}</c>, <c>{character}</c> and <c>{company}</c>, the company that killed
+    /// them. Required when a character is on a side.
+    /// </summary>
+    public ChronicleTemplate? Killed { get; init; }
+
+    /// <summary>
+    /// A subdued character escaping, and so becoming active again. Slots: <c>{date}</c>, <c>{character}</c> and
+    /// <c>{company}</c>, the company that held them. Required when a character is on a side.
+    /// </summary>
+    public ChronicleTemplate? Escape { get; init; }
+}
 
 /// <summary>
 /// An extra way the scenario can end a run, checked at the end of every tick in the order the scenario

@@ -4,8 +4,8 @@ using LotrTactics.Core.Maps;
 namespace LotrTactics.Core.Runs;
 
 /// <summary>
-/// Changes to who travels with whom, keeping every character in exactly one company. A company that loses its last
-/// member is removed from the list.
+/// Changes to who travels with whom, keeping every character who is not killed in exactly one company. A company that
+/// loses its last member is removed from the list.
 /// </summary>
 internal static class CompanyChanges
 {
@@ -40,6 +40,42 @@ internal static class CompanyChanges
         Remove(companies, from, character);
         companies.Add(new Company(FreeId(companies, character), name, [character], company.Position));
     }
+
+    /// <summary>Moves <paramref name="character"/> into the company with the id <paramref name="company"/>, as its last member.</summary>
+    public static void JoinCompanyWithId(List<Company> companies, string character, string company)
+    {
+        int from = IndexOf(companies, character);
+        int to = companies.FindIndex(c => string.Equals(c.Id, company, StringComparison.Ordinal));
+        if (to < 0)
+        {
+            throw new InvalidOperationException($"There is no company '{company}'.");
+        }
+
+        if (from == to)
+        {
+            return;
+        }
+
+        companies[to] = companies[to] with { Members = [.. companies[to].Members, character] };
+        Remove(companies, from, character);
+    }
+
+    /// <summary>
+    /// Takes <paramref name="character"/> out of their company into a new company of one where it stands, named
+    /// <paramref name="name"/> and added at the end of the list, with an id as in <see cref="Leave"/>. Unlike
+    /// <see cref="Leave"/>, a character who is alone also moves to a new company, so they never keep the name of a company
+    /// they were only held in.
+    /// </summary>
+    public static void SetApart(List<Company> companies, string character, string name)
+    {
+        int from = IndexOf(companies, character);
+        var position = companies[from].Position;
+        Remove(companies, from, character);
+        companies.Add(new Company(FreeId(companies, character), name, [character], position));
+    }
+
+    /// <summary>Takes <paramref name="character"/> out of their company and out of every company, as the killed are.</summary>
+    public static void Drop(List<Company> companies, string character) => Remove(companies, IndexOf(companies, character), character);
 
     /// <summary>
     /// Puts <paramref name="character"/> at <paramref name="place"/>. If they travel with others, they first leave

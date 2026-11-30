@@ -11,10 +11,17 @@ public sealed record Character(string Id, string Name, IReadOnlyList<Goal> Goals
 
     /// <summary>The routes the character leans towards or away from, each listed once.</summary>
     public IReadOnlyList<RoutePreference> RoutePreferences { get; init; } = [];
+
+    /// <summary>
+    /// How far a factionless character leans towards good or evil, which puts them on a side. A character in a faction
+    /// shares the faction's disposition instead, and has 0 here.
+    /// </summary>
+    public int Disposition { get; init; }
 }
 
 /// <summary>
-/// Characters travelling together as one (design §5). Every character is in exactly one company, so a character
-/// travelling alone is a company of one. <paramref name="Members"/> holds character ids.
+/// Characters travelling together as one (design §5). Every character who is not killed is in exactly one company, so
+/// a character travelling alone is a company of one, and a subdued character travels with the company holding them.
+/// <paramref name="Members"/> holds character ids.
 /// </summary>
 public sealed record Company(string Id, string Name, IReadOnlyList<string> Members, Position Position);

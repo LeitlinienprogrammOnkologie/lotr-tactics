@@ -37,7 +37,7 @@ internal static class CompanyDecisions
         actions.AddRange(map.RoutesFrom(place).Select(r => new TakeRoute(r.Id)));
 
         var scores = new double[actions.Count];
-        foreach (string member in company.Members)
+        foreach (string member in company.Members.Where(context.Acts))
         {
             var routeCost = RouteCosts.Of(member, context);
             foreach (var goal in context.Scenario.Character(member).Goals)

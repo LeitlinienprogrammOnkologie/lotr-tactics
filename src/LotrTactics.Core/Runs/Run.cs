@@ -19,14 +19,16 @@ namespace LotrTactics.Core.Runs;
 /// Each chronicle entry records which factions know about it. The start and a date ending are known to every
 /// faction. A company's movements, and its member reaching a place, are known to its members' factions and to any
 /// faction that sighted it that day. A sighting is known to the factions that made it. An anchor firing is known to the
-/// factions of the characters it names, or to every faction if it names none.
+/// factions of the characters it names, or to every faction if it names none. Encounters, changes of state and escapes
+/// are known as <see cref="SettleEncountersAndEscapes"/> says. A company's factions are those of its active members.
 /// </remarks>
-public sealed class Run
+public sealed partial class Run
 {
     private readonly List<Company> _companies;
     private readonly List<FactionBeliefs> _beliefs;
     private readonly KeyedRandom _random;
     private readonly AnchorEngine _anchors;
+    private readonly CharacterStates _states;
 
     private Run(Scenario scenario, ulong seed, IReadOnlyList<FateInput> fate)
     {
@@ -37,7 +39,8 @@ public sealed class Run
         _beliefs = [.. scenario.Factions.Select(f => FactionBeliefs.None(f.Id))];
         _random = new KeyedRandom(seed);
         Fate = new FateAccount(scenario.Fate, fate);
-        _anchors = new AnchorEngine(scenario, seed, Fate);
+        _states = new CharacterStates(scenario);
+        _anchors = new AnchorEngine(scenario, seed, Fate, _states);
         Write(scenario.Templates.Start, EveryFaction);
         Fate.MakeDue(Tick);
     }
@@ -119,8 +122,9 @@ public sealed class Run
     /// <summary>
     /// Simulates the current tick: moving every company in the order the scenario lists them, each deciding on what its
     /// factions believed at the start of the day, then letting companies detect each other where they stand at the end
-    /// of the day, then rolling the anchors that are due, then checking the end conditions. If one holds, the run ends
-    /// on this tick with that condition's closing entry. Otherwise the run moves on to the next day.
+    /// of the day, then settling the encounters those detections bring and the escapes of subdued characters, then
+    /// rolling the anchors that are due, then checking the end conditions. If one holds, the run ends on this tick with
+    /// that condition's closing entry. Otherwise the run moves on to the next day.
     /// </summary>
     /// <remarks>
     /// Every sighting renews its faction's beliefs, but the chronicle only has an entry for one that is news to the
@@ -135,13 +139,13 @@ public sealed class Run
         }
 
         var movements = new List<Movement>();
-        var context = new DecisionContext(Scenario, Tick, _random, [.. _beliefs]);
+        var context = new DecisionContext(Scenario, Tick, _random, [.. _beliefs]) { Acts = _states.Acts };
         for (int i = 0; i < _companies.Count; i++)
         {
             _companies[i] = Travel.OneTick(_companies[i], context, movements);
         }
 
-        var sightings = Detection.OneTick(_companies, Scenario, _random, Tick, Date);
+        var sightings = Detection.OneTick(_companies, Scenario, _random, Tick, Date, _states.Acts);
         var news = sightings.Where(s => BeliefsOf(s.Faction).IsNews(s)).DistinctBy(s => (s.Faction, s.Company)).ToList();
         foreach (var sighting in sightings)
         {
@@ -158,6 +162,8 @@ public sealed class Run
         {
             Write(detection.First(), Ordered(detection.Select(s => s.Faction)));
         }
+
+        SettleEncountersAndEscapes(sightings);
 
         foreach (var anchor in _anchors.Roll(Tick, Date, _companies, movements))
         {
@@ -191,7 +197,7 @@ public sealed class Run
 
     /// <summary>Whether <paramref name="character"/>'s company is at <paramref name="place"/>, or arrived there this tick.</summary>
     private bool HasReached(string character, string place, List<Movement> movements) =>
-        Whereabouts.IsAt(character, place, _companies, movements);
+        Whereabouts.IsAt(character, place, _companies, movements, _states.Acts);
 
     /// <summary>
     /// The factions that know what <paramref name="company"/> did this tick: its own members' factions, and those that
@@ -199,7 +205,7 @@ public sealed class Run
     /// </summary>
     private List<string> KnowersOf(string company, List<Sighting> sightings) =>
         Ordered([
-            .. Detection.FactionsOf(CompanyWithId(company), Scenario),
+            .. Detection.FactionsOf(CompanyWithId(company), Scenario, _states.Acts),
             .. sightings.Where(s => string.Equals(s.Company, company, StringComparison.Ordinal)).Select(s => s.Faction)]);
 
     /// <summary>
