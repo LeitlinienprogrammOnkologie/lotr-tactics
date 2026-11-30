@@ -32,8 +32,10 @@ public class FreePeoplesSightingsTests
         Assert.NotEmpty(sighted);
         foreach (var (run, riders) in sighted)
         {
+            // Each rider is believed where the company was last seen, or somewhere an anchor planted later.
             var beliefs = run.BeliefsOf(FreePeoples);
-            Assert.All(riders.Members, rider => Assert.Equal(beliefs.WhereIsCompany(riders.Id), beliefs.WhereIs(rider)));
+            var seen = beliefs.WhereIsCompany(riders.Id)!;
+            Assert.All(riders.Members, rider => Assert.True(beliefs.WhereIs(rider) == seen || beliefs.WhereIs(rider)!.Tick > seen.Tick));
             Assert.Contains(run.Chronicle.ViewOf(FreePeoples), e => e.Text.Contains(riders.Name, StringComparison.Ordinal));
         }
     }

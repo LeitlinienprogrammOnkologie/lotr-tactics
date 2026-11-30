@@ -39,6 +39,12 @@ public sealed record Scenario(
     /// <summary>The ending rule's lengths and closing entries (design §10). The end conditions add to it.</summary>
     public EndingRule EndingRule { get; init; } = EndingRule.Default;
 
+    /// <summary>
+    /// How far along the routes from a place, in travel days, a company there sees, and is seen from (design §9). With
+    /// 0, a company sees only the companies at its own place or on its own route.
+    /// </summary>
+    public decimal DetectionReach { get; init; }
+
     /// <exception cref="KeyNotFoundException">The scenario has no character with this id.</exception>
     public Character Character(string id) =>
         Characters.FirstOrDefault(c => string.Equals(c.Id, id, StringComparison.Ordinal))

@@ -144,6 +144,42 @@ public class EncounterTests
     }
 
     [Fact]
+    public void HuntersWhoSeeTheirQuarryFromAfarFallUponItOnlyOnceTheyMeet()
+    {
+        // The rider waits at Brookend and sees a day along the roads from it. The walker sets out from Ashford for
+        // Brookend, a day and a half away, so at the end of the first day the rider sees them half a day off, and only
+        // on the second, when the walker comes to Brookend, does the rider fall upon them.
+        string json = EncounterScenario.Json(
+                walker: new Stats(Prowess: 1, Stealth: 1, Perception: 1),
+                walkerGoes: "brookend",
+                rider: new Stats(Prowess: 10, Stealth: 10, Perception: 10),
+                ridersAt: "brookend")
+            .Replace("\"endConditions\": [", "\"detection\": { \"reach\": 1 },\n  \"endConditions\": [", StringComparison.Ordinal);
+        var scenario = EncounterScenario.Load(json);
+        int seenFromAfar = 0;
+
+        for (ulong seed = 1; seed <= 20; seed++)
+        {
+            var run = Run.Start(scenario, seed);
+            run.SimulateTick();
+            Assert.DoesNotContain(run.Chronicle.Entries, e => e.Text.Contains("fall upon", StringComparison.Ordinal));
+            Assert.Empty(run.StateChanges);
+            if (run.BeliefsOf(EncounterScenario.Hunters).WhereIs("walker")?.Position is OnRoute)
+            {
+                seenFromAfar++;
+            }
+
+            run.SimulateTick();
+            if (run.Chronicle.Entries.Any(e => e.Text.Contains("The riders spot The walkers at Brookend", StringComparison.Ordinal)))
+            {
+                Assert.Contains(run.Chronicle.Entries, e => e.Text == "24 September 3018: The riders fall upon The walkers at Brookend.");
+            }
+        }
+
+        Assert.True(seenFromAfar >= 15, $"The rider saw the walker from afar in {seenFromAfar} of 20 runs.");
+    }
+
+    [Fact]
     public void AKilledCharacterLeavesTheirCompanyForGoodWhileTheRestOfItTravelsOn()
     {
         // In an even contest the walker is killed one time in four. The friend, a far better fighter, gets away.

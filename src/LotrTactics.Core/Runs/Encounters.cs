@@ -31,7 +31,8 @@ internal sealed record Encounter(
 /// <summary>
 /// Encounters (design §9): when a company spots a company of the other side that it wants to fall upon, such as one it
 /// hunts (<see cref="CompanyDecisions.FallsUpon"/>), it falls upon it. A company that spots an enemy it wants nothing of,
-/// such as its hunters, only learns where they are. Two companies are enemies when an active character of one is on the
+/// such as its hunters, only learns where they are, and so does one that sees an enemy from afar: they must meet, at
+/// the same place or on the same route, to fall upon each other. Two companies are enemies when an active character of one is on the
 /// side opposing an active character of the other. Here, as everywhere characters act, "active" means those who act
 /// (<see cref="StateRules.Acts"/>), so a corrupted character acts for the side they switched to.
 /// </summary>
@@ -100,7 +101,8 @@ internal static class Encounters
         var encounters = new List<Encounter>();
         foreach (var (first, second) in pairs)
         {
-            if (companies.WithId(first) is not { } a || companies.WithId(second) is not { } b || !AreEnemies(a, b, states))
+            if (companies.WithId(first) is not { } a || companies.WithId(second) is not { } b || !AreEnemies(a, b, states)
+                || !Detection.Meet(a.Position, b.Position))
             {
                 continue;
             }

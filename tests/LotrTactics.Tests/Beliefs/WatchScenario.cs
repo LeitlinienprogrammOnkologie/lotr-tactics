@@ -8,6 +8,7 @@ namespace LotrTactics.Tests.Beliefs;
 /// the friend, of the travellers) start at Ashford. The watch (the watcher and the lookout, of the watchers) starts at
 /// a place of the test's choosing. A goal place of null means no goal, so that company stays where it is.
 /// <c>ends</c> goes before the date end condition "deadline", so it must end in a comma. <c>anchors</c> fills the list of anchors.
+/// <c>reach</c>, if given, is how far along the routes from a place a company there sees (design §9).
 /// </summary>
 internal static class WatchScenario
 {
@@ -20,12 +21,14 @@ internal static class WatchScenario
         string watchAt = "brookend",
         string? watchGoes = null,
         int walkerStealth = 5,
+        int walkerPerception = 5,
         int friendStealth = 5,
         int watcherPerception = 5,
         int lookoutPerception = 5,
         bool oneFaction = false,
         string ends = "",
-        string anchors = "") =>
+        string anchors = "",
+        string? reach = null) =>
         $$"""
         {
           "name": "Watch test",
@@ -49,7 +52,7 @@ internal static class WatchScenario
                   """)}}
           ],
           "characters": [
-            { "id": "walker", "name": "The walker", "goals": [{{Goal(walkersGo)}}], "ratings": { "stealth": {{walkerStealth}} } },
+            { "id": "walker", "name": "The walker", "goals": [{{Goal(walkersGo)}}], "ratings": { "stealth": {{walkerStealth}}, "perception": {{walkerPerception}} } },
             { "id": "friend", "name": "The friend", "ratings": { "stealth": {{friendStealth}} } },
             { "id": "watcher", "name": "The watcher", "goals": [{{Goal(watchGoes)}}], "ratings": { "perception": {{watcherPerception}} } },
             { "id": "lookout", "name": "The lookout", "ratings": { "perception": {{lookoutPerception}} } }
@@ -59,6 +62,9 @@ internal static class WatchScenario
             { "id": "watch", "name": "The watch", "members": ["watcher", "lookout"], "at": "{{watchAt}}" }
           ],
           "anchors": [ {{anchors}} ],
+          {{(reach is null ? "" : $$"""
+                                  "detection": { "reach": {{reach}} },
+                                  """)}}
           "endConditions": [
             {{ends}}
             { "kind": "date", "id": "deadline", "date": "30 October 3018", "template": "{date}: the deadline passes." }

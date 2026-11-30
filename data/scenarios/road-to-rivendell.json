@@ -238,6 +238,7 @@
       "template": "{date}: The Nine overtake Frodo at the Ford of Bruinen, and no flood comes to stop them. Their lord bids him halt, and the cursed wound from Weathertop bends Frodo's will to the command."
     }
   ],
+  "detection": { "reach": 1 },
   "fate": { "budget": 12, "costPer10Points": 1 },
   "endConditions": [
     {

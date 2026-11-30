@@ -80,6 +80,51 @@ public class DetectionTests
         Assert.DoesNotContain(run.Chronicle.Entries, e => e.Text.Contains("spot", StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData("1", true)]      // after a day's walk the walkers are half a day short of Brookend: within reach
+    [InlineData("0.5", true)]
+    [InlineData("0.25", false)]  // too far to see
+    [InlineData(null, false)]    // a scenario that gives no reach sees only its own place and route
+    public void ACompanyAtAPlaceSeesACompanyOnARouteFromItWithinTheScenariosReach(string? reach, bool seen)
+    {
+        // The walkers set out from Ashford for Brookend, a day and a half away, where the sharp-eyed watch waits.
+        var run = Run.Start(
+            WatchScenario.Load(WatchScenario.Json(walkersGo: "brookend", walkerStealth: 1, friendStealth: 1, watcherPerception: 10, reach: reach)),
+            seed: 1);
+
+        run.SimulateTick();
+
+        Assert.Equal(
+            seen ? new OnRoute("ashford-brookend", From: "ashford", To: "brookend", DaysTravelled: 1) : null,
+            run.BeliefsOf(WatchScenario.Watchers).WhereIsCompany("walkers")?.Position);
+    }
+
+    [Fact]
+    public void ACompanyOnARouteSeesACompanyAtThePlaceItIsComingToWithinReach()
+    {
+        // The walkers, sharp-eyed now, look ahead to Brookend, where the watch, easy to see, waits.
+        var scenario = WatchScenario.Load(WatchScenario.Json(walkersGo: "brookend", walkerPerception: 10, reach: "1"));
+        int seen = 0;
+
+        for (ulong seed = 1; seed <= 20; seed++)
+        {
+            var run = Run.Start(scenario, seed);
+            run.SimulateTick();
+            seen += run.BeliefsOf(WatchScenario.Travellers).WhereIsCompany("watch")?.Position == new AtPlace("brookend") ? 1 : 0;
+        }
+
+        Assert.True(seen >= 15, $"The walkers saw the watch ahead in {seen} of 20 runs.");
+    }
+
+    [Fact]
+    public void ADetectionReachBelowZeroIsRejected()
+    {
+        var problem = Assert.Throws<LotrTactics.Core.Scenarios.ScenarioException>(
+            () => WatchScenario.Load(WatchScenario.Json(reach: "-1")));
+
+        Assert.Contains("detection.reach must be 0 or more, but is -1.", problem.Message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void CompaniesOfTheSameFactionDoNotSearchForEachOther()
     {
