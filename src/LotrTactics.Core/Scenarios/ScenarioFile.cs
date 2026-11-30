@@ -24,6 +24,7 @@ namespace LotrTactics.Core.Scenarios;
 ///     "sightingAtPlace": "{date}: {searcher} ... {company} ... {place}.",        // required when there are factions
 ///     "sightingOnRoute": "{date}: {searcher} ... {company} ... {from} ... {to}." // required when there are factions
 ///     // and five templates for encounters and changes of state, required when a character is on a side: see ScenarioFile.Sides.cs
+///     // and the templates anchor effects need: see ScenarioFile.AnchorEffects.cs
 ///   },
 ///   "characters": [ {
 ///     "id": "...", "name": "...",

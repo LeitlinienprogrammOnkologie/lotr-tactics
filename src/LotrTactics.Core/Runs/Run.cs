@@ -18,8 +18,9 @@ namespace LotrTactics.Core.Runs;
 /// <remarks>
 /// Each chronicle entry records which factions know about it. The start and a date ending are known to every
 /// faction. A company's movements, and its member reaching a place, are known to its members' factions and to any
-/// faction that sighted it that day. A sighting is known to the factions that made it. An anchor firing is known to the
-/// factions of the characters it names, or to every faction if it names none. Encounters, changes of state and escapes
+/// faction that sighted it that day. A sighting is known to the factions that made it. An anchor firing, and what its
+/// effects bring about, is known to the factions of the characters it names and those it plants a belief in, or to
+/// every faction if it names none (<see cref="Write(AnchorFiring)"/>). Encounters, changes of state and escapes
 /// are known as <see cref="SettleEncountersAndEscapes"/> says, and so is an item the winners of an encounter take. A will
 /// failing and a claim are known to the factions of those travelling with the character (<see cref="SettleItemEffects"/>).
 /// A company's factions are those of its members who act. The ending rule's closing entries are known to every faction.
@@ -133,9 +134,9 @@ public sealed partial class Run
     /// Simulates the current tick: moving every company in the order the scenario lists them, each deciding on what its
     /// factions believed at the start of the day, then letting companies detect each other where they stand at the end
     /// of the day, then settling the encounters those detections bring and the escapes of subdued characters, then the
-    /// day's item effects and the wills they spend, then rolling the anchors that are due, then checking the end
-    /// conditions, then the ending rule (design §10). If one of
-    /// them ends the run, it ends on this tick with that ending's closing entry. Otherwise the run moves on to the next day.
+    /// day's item effects and the wills they spend, then rolling the anchors that are due and applying their effects,
+    /// then checking the end conditions, then the ending rule (design §10). If one of them ends the run, it ends on this
+    /// tick with that ending's closing entry. Otherwise the run moves on to the next day.
     /// </summary>
     /// <remarks>
     /// Every sighting renews its faction's beliefs, but the chronicle only has an entry for one that is news to the

@@ -44,6 +44,7 @@ A pure re-enactment would be a cutscene. A pure simulation would lose most runs 
   - add or remove an **army**
   - adjust a **pool**
   - **plant a belief**, true or false
+- An effect that can no longer apply when its anchor fires, such as harming a character who's already dead or a hand-over the holder refuses, is skipped, and the chronicle notes it. The anchor's other effects still apply.
 - Examples: the Council of Elrond rewrites the company's goal to "destroy the Ring at Sammath Naur". Pippin's look into the palantír plants a false belief in Sauron that a hobbit carries the Ring towards Isengard.
 - Canon is also nudged softly: the goal weights and route preferences in the scenario data lean towards what happened in the books, so the conditions for anchors arise often without being forced.
 
