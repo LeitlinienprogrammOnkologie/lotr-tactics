@@ -7,7 +7,7 @@ namespace LotrTactics.Tests.Knowledge;
 /// A scenario on <see cref="TestScenario.TravelMap"/> with two companies in two factions. The walkers (the walker and
 /// the friend, of the travellers) start at Ashford. The watch (the watcher and the lookout, of the watchers) starts at
 /// a place of the test's choosing. A goal place of null means no goal, so that company stays where it is.
-/// <c>ends</c> goes before the date end condition "deadline", so it must end in a comma.
+/// <c>ends</c> goes before the date end condition "deadline", so it must end in a comma. <c>anchors</c> fills the list of anchors.
 /// </summary>
 internal static class WatchScenario
 {
@@ -24,7 +24,8 @@ internal static class WatchScenario
         int watcherPerception = 5,
         int lookoutPerception = 5,
         bool oneFaction = false,
-        string ends = "") =>
+        string ends = "",
+        string anchors = "") =>
         $$"""
         {
           "name": "Watch test",
@@ -56,6 +57,7 @@ internal static class WatchScenario
             { "id": "walkers", "name": "The walkers", "members": ["walker", "friend"], "at": "ashford" },
             { "id": "watch", "name": "The watch", "members": ["watcher", "lookout"], "at": "{{watchAt}}" }
           ],
+          "anchors": [ {{anchors}} ],
           "endConditions": [
             {{ends}}
             { "kind": "date", "id": "deadline", "date": "30 October 3018", "template": "{date}: the deadline passes." }

@@ -110,6 +110,10 @@ internal static class TestScenario
         }
     }
 
+    /// <summary>Adds an "anchors" list holding <paramref name="anchors"/> to a scenario such as <see cref="TravelJson"/>.</summary>
+    public static string WithAnchors(string json, params string[] anchors) =>
+        json.Replace("\"endConditions\": [", $"\"anchors\": [ {string.Join(", ", anchors)} ],\n  \"endConditions\": [", StringComparison.Ordinal);
+
     private static string Goal(string? place, double weight) =>
         place is null ? "" : $$"""{ "kind": "reachPlace", "place": "{{place}}", "weight": {{weight.ToString(CultureInfo.InvariantCulture)}} }""";
 }

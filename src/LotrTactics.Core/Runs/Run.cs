@@ -1,3 +1,4 @@
+using LotrTactics.Core.Anchors;
 using LotrTactics.Core.Calendars;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Chronicles;
@@ -15,13 +16,15 @@ namespace LotrTactics.Core.Runs;
 /// <remarks>
 /// Each chronicle entry records which factions know about it. The start and a date ending are known to every
 /// faction. A company's movements, and its member reaching a place, are known to its members' factions and to any
-/// faction that sighted it that day. A sighting is known to the factions that made it.
+/// faction that sighted it that day. A sighting is known to the factions that made it. An anchor firing is known to the
+/// factions of the characters it names, or to every faction if it names none.
 /// </remarks>
 public sealed class Run
 {
     private readonly List<Company> _companies;
     private readonly List<FactionBeliefs> _beliefs;
     private readonly KeyedRandom _random;
+    private readonly AnchorEngine _anchors;
 
     private Run(Scenario scenario, ulong seed)
     {
@@ -31,6 +34,7 @@ public sealed class Run
         _companies = [.. scenario.Companies];
         _beliefs = [.. scenario.Factions.Select(f => FactionBeliefs.None(f.Id))];
         _random = new KeyedRandom(seed);
+        _anchors = new AnchorEngine(scenario, seed);
         Write(scenario.Templates.Start, EveryFaction);
     }
 
@@ -46,11 +50,17 @@ public sealed class Run
 
     public Chronicle Chronicle { get; } = new();
 
-    /// <summary>The companies and where they stand, in the order the scenario lists them.</summary>
+    /// <summary>
+    /// The companies and where they stand, in the order the scenario lists them. Anchors can change them: a company that
+    /// loses its last member is gone, and one formed during the run comes after those already there.
+    /// </summary>
     public IReadOnlyList<Company> Companies => _companies;
 
     /// <summary>What each faction believes, in the order the scenario lists the factions.</summary>
     public IReadOnlyList<FactionBeliefs> Beliefs => _beliefs;
+
+    /// <summary>Every anchor that has rolled so far, in the order they rolled, and whether it fired.</summary>
+    public IReadOnlyList<AnchorRoll> AnchorRolls => _anchors.Rolls;
 
     /// <summary>The id of the end condition that ended the run, or null while it is still going.</summary>
     public string? EndedBy { get; private set; }
@@ -83,9 +93,10 @@ public sealed class Run
     }
 
     /// <summary>
-    /// Simulates the current tick, moving every company in the order the scenario lists them, then lets companies
-    /// detect each other where they stand at the end of the day, then checks the end conditions. If one holds, the run
-    /// ends on this tick with that condition's closing entry. Otherwise the run moves on to the next day.
+    /// Simulates the current tick: moving every company in the order the scenario lists them, then letting companies
+    /// detect each other where they stand at the end of the day, then rolling the anchors that are due, then checking
+    /// the end conditions. If one holds, the run ends on this tick with that condition's closing entry. Otherwise the
+    /// run moves on to the next day.
     /// </summary>
     /// <exception cref="InvalidOperationException">The run is over.</exception>
     public void Step()
@@ -100,7 +111,6 @@ public sealed class Run
         {
             _companies[i] = Travel.OneTick(_companies[i], Scenario, movements);
         }
-
 
         var sightings = Detection.OneTick(_companies, Scenario, _random, Tick, Date);
         foreach (var sighting in sightings)
@@ -117,6 +127,11 @@ public sealed class Run
         foreach (var detection in sightings.GroupBy(s => (s.Searcher, s.Company)))
         {
             Write(detection.First(), Ordered(detection.Select(s => s.Faction)));
+        }
+
+        foreach (var anchor in _anchors.Roll(Tick, Date, _companies, movements))
+        {
+            Write(anchor.Template, KnowersOf(anchor));
         }
 
         foreach (var condition in Scenario.EndConditions)
@@ -144,11 +159,7 @@ public sealed class Run
 
     /// <summary>Whether <paramref name="character"/>'s company is at <paramref name="place"/>, or arrived there this tick.</summary>
     private bool HasReached(string character, string place, List<Movement> movements) =>
-        _companies.Exists(c => IsAt(c, place) && c.Members.Contains(character, StringComparer.Ordinal))
-        || movements.Exists(m => m is Arrival && IsAt(m.Company, place) && m.Company.Members.Contains(character, StringComparer.Ordinal));
-
-    private static bool IsAt(Company company, string place) =>
-        company.Position is AtPlace at && string.Equals(at.Place, place, StringComparison.Ordinal);
+        Whereabouts.IsAt(character, place, _companies, movements);
 
     /// <summary>
     /// The factions that know what <paramref name="company"/> did this tick: its own members' factions, and those that
@@ -158,6 +169,27 @@ public sealed class Run
         Ordered([
             .. Detection.FactionsOf(CompanyWithId(company), Scenario),
             .. sightings.Where(s => string.Equals(s.Company, company, StringComparison.Ordinal)).Select(s => s.Faction)]);
+
+    /// <summary>
+    /// The factions that know <paramref name="anchor"/> fired: those of the characters it names in its preconditions and
+    /// effects, or every faction if it names none.
+    /// </summary>
+    private List<string> KnowersOf(Anchor anchor)
+    {
+        var characters = anchor.Preconditions.OfType<CharactersAtPlace>().SelectMany(at => at.Characters)
+            .Concat(anchor.Effects.SelectMany(CharactersIn))
+            .ToList();
+        return characters.Count == 0 ? EveryFaction : Ordered(characters.Select(Scenario.FactionOf).OfType<string>());
+
+        static IEnumerable<string> CharactersIn(AnchorEffect effect) =>
+            effect switch
+            {
+                MoveCharacter move => [move.Character],
+                JoinCompany join => [join.Character, join.CompanyOf],
+                LeaveCompany leave => [leave.Character],
+                _ => throw new NotSupportedException($"A {effect.GetType().Name} has no rule yet for which factions know about it."),
+            };
+    }
 
     /// <summary><paramref name="factions"/> once each, in the scenario's faction order.</summary>
     private List<string> Ordered(IEnumerable<string> factions) =>

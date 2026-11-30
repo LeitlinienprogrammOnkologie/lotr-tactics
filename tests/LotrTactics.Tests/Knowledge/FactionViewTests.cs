@@ -67,5 +67,38 @@ public class FactionViewTests
         Assert.Equal([Travellers], run.Chronicle.Entries[^1].KnownTo);
     }
 
+    [Fact]
+    public void AnAnchorIsKnownToTheFactionsOfTheCharactersItNames()
+    {
+        // When the walker reaches Brookend, one anchor notes it, and another sends the watcher, far off at Dunmere, to join him.
+        const string anchors =
+            """
+            { "id": "noted", "name": "Noted", "probability": 1, "template": "{date}: the walker is noted.",
+              "preconditions": [ { "kind": "atPlace", "characters": ["walker"], "place": "brookend" } ] },
+            { "id": "joined", "name": "Joined", "probability": 1, "template": "{date}: the watcher joins the walker.",
+              "preconditions": [ { "kind": "atPlace", "characters": ["walker"], "place": "brookend" } ],
+              "effects": [ { "kind": "joinCompany", "character": "watcher", "companyOf": "walker" } ] }
+            """;
+
+        var run = Run.Complete(WatchScenario.Load(WatchScenario.Json(walkersGo: "brookend", watchAt: "dunmere", anchors: anchors)), seed: 1);
+
+        Assert.Equal([Travellers], Entry(run, "24 September 3018: the walker is noted.").KnownTo);
+        Assert.Equal([Travellers, Watchers], Entry(run, "24 September 3018: the watcher joins the walker.").KnownTo);
+    }
+
+    [Fact]
+    public void AnAnchorThatNamesNoCharactersIsKnownToEveryFaction()
+    {
+        const string anchors =
+            """
+            { "id": "storm", "name": "A storm", "probability": 1, "template": "{date}: a storm blows over.",
+              "preconditions": [ { "kind": "dateWindow", "from": "25 September 3018" } ] }
+            """;
+
+        var run = Run.Complete(WatchScenario.Load(WatchScenario.Json(anchors: anchors)), seed: 1);
+
+        Assert.Equal([Travellers, Watchers], Entry(run, "25 September 3018: a storm blows over.").KnownTo);
+    }
+
     private static ChronicleEntry Entry(Run run, string text) => Assert.Single(run.Chronicle.Entries, e => e.Text == text);
 }
