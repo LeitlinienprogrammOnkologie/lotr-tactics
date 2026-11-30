@@ -143,7 +143,7 @@
     {
       "id": "black-riders-in-the-shire",
       "name": "The Black Riders in the Shire",
-      "probability": 0.85,
+      "probability": 0.9,
       "preconditions": [
         { "kind": "atPlace", "characters": ["frodo"], "place": "crickhollow" },
         { "kind": "dateWindow", "to": "1 October 3018" }
@@ -191,7 +191,7 @@
     {
       "id": "glorfindels-ride",
       "name": "Glorfindel's ride",
-      "probability": 0.8,
+      "probability": 0.9,
       "preconditions": [
         { "kind": "atPlace", "characters": ["frodo"], "place": "last-bridge" },
         { "kind": "dateWindow", "from": "11 October 3018" }
@@ -204,7 +204,7 @@
     {
       "id": "ford-of-bruinen",
       "name": "The flood at the Ford of Bruinen",
-      "probability": 0.8,
+      "probability": 0.85,
       "preconditions": [
         { "kind": "atPlace", "characters": ["frodo", "glorfindel"], "place": "ford-of-bruinen" },
         { "kind": "fired", "anchor": "weathertop" }
@@ -226,7 +226,7 @@
     {
       "id": "the-nine-at-the-ford",
       "name": "The Nine overtake Frodo at the Ford",
-      "probability": 0.5,
+      "probability": 0.4,
       "preconditions": [
         { "kind": "atPlace", "characters": ["frodo"], "place": "ford-of-bruinen" },
         { "kind": "fired", "anchor": "weathertop" },
