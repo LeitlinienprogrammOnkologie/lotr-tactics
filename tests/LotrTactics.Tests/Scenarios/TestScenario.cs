@@ -1,3 +1,4 @@
+using System.Globalization;
 using LotrTactics.Core.Scenarios;
 using LotrTactics.Tests.Build;
 
@@ -23,13 +24,84 @@ internal static class TestScenario
         }
         """;
 
-    public static Scenario Load(string json)
+    /// <summary>
+    /// Ashford and Brookend are a day and a half apart. From Brookend, Coldwell is one day further on, while Dunmere
+    /// lies off the way. The walk from Ashford to Coldwell by way of Dunmere takes five days.
+    /// </summary>
+    public const string TravelMap =
+        """
+        {
+          "name": "Test map",
+          "places": [
+            { "id": "ashford", "name": "Ashford" },
+            { "id": "brookend", "name": "Brookend" },
+            { "id": "coldwell", "name": "Coldwell" },
+            { "id": "dunmere", "name": "Dunmere" }
+          ],
+          "routes": [
+            { "id": "ashford-dunmere", "between": ["ashford", "dunmere"], "travelDays": 3, "terrain": "forest", "danger": 2 },
+            { "id": "ashford-brookend", "between": ["ashford", "brookend"], "travelDays": 1.5, "terrain": "road", "danger": 0 },
+            { "id": "brookend-coldwell", "between": ["brookend", "coldwell"], "travelDays": 1, "terrain": "road", "danger": 0 },
+            { "id": "dunmere-coldwell", "between": ["dunmere", "coldwell"], "travelDays": 2, "terrain": "marsh", "danger": 1 }
+          ]
+        }
+        """;
+
+    /// <summary>
+    /// A scenario on <see cref="TravelMap"/> (to be written beside it as map.json) whose company "walkers" of the
+    /// walker and the friend starts at Ashford. A goal place of null means no goal. <paramref name="ends"/> goes before
+    /// the date end condition "deadline", so it must end in a comma. With <paramref name="withLoner"/>, the loner is a
+    /// company of one at Dunmere with no goals.
+    /// </summary>
+    public static string TravelJson(
+        string? walkerGoes, string? friendGoes = null, double friendsWeight = 1, string ends = "", bool withLoner = false) =>
+        $$"""
+        {
+          "name": "Travel test",
+          "calendar": "{{ShireCalendar}}",
+          "map": "map.json",
+          "start": "23 September 3018",
+          "templates": {
+            "start": "{date}: the run starts.",
+            "departure": "{date}: {company} set out from {from} for {to}.",
+            "arrival": "{date}: {company} arrive at {place}."
+          },
+          "characters": [
+            { "id": "walker", "name": "The walker", "goals": [{{Goal(walkerGoes, 1)}}] },
+            { "id": "friend", "name": "The friend", "goals": [{{Goal(friendGoes, friendsWeight)}}] }
+            {{(withLoner ? """, { "id": "loner", "name": "The loner" }""" : "")}}
+          ],
+          "companies": [
+            { "id": "walkers", "name": "The walkers", "members": ["walker", "friend"], "at": "ashford" }
+            {{(withLoner ? """, { "id": "alone", "name": "The loner alone", "members": ["loner"], "at": "dunmere" }""" : "")}}
+          ],
+          "endConditions": [
+            {{ends}}
+            { "kind": "date", "id": "deadline", "date": "30 October 3018", "template": "{date}: the deadline passes." }
+          ]
+        }
+        """;
+
+    /// <summary>A "reaches" end condition with the id "reached".</summary>
+    public static string Reaches(string character, string place) =>
+        $$"""{ "kind": "reaches", "id": "reached", "character": "{{character}}", "place": "{{place}}", "template": "{date}: {character} has reached {place}." }""";
+
+    /// <summary>
+    /// Loads <paramref name="json"/> as scenario.json. If <paramref name="map"/> is given, it is written beside it as
+    /// map.json, which the scenario can reference as <c>"map": "map.json"</c>.
+    /// </summary>
+    public static Scenario Load(string json, string? map = null)
     {
         var directory = Directory.CreateTempSubdirectory("lotr-tactics-test-");
         try
         {
             string path = Path.Combine(directory.FullName, "scenario.json");
             File.WriteAllText(path, json);
+            if (map is not null)
+            {
+                File.WriteAllText(Path.Combine(directory.FullName, "map.json"), map);
+            }
+
             return ScenarioFile.Load(path);
         }
         finally
@@ -37,4 +109,7 @@ internal static class TestScenario
             directory.Delete(recursive: true);
         }
     }
+
+    private static string Goal(string? place, double weight) =>
+        place is null ? "" : $$"""{ "kind": "reachPlace", "place": "{{place}}", "weight": {{weight.ToString(CultureInfo.InvariantCulture)}} }""";
 }

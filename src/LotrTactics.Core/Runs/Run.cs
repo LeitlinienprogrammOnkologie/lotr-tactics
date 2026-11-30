@@ -1,5 +1,7 @@
 using LotrTactics.Core.Calendars;
+using LotrTactics.Core.Characters;
 using LotrTactics.Core.Chronicles;
+using LotrTactics.Core.Maps;
 using LotrTactics.Core.Scenarios;
 
 namespace LotrTactics.Core.Runs;
@@ -10,11 +12,14 @@ namespace LotrTactics.Core.Runs;
 /// </summary>
 public sealed class Run
 {
+    private readonly List<Company> _companies;
+
     private Run(Scenario scenario, ulong seed)
     {
         Scenario = scenario;
         Seed = seed;
         Date = scenario.Start;
+        _companies = [.. scenario.Companies];
         Write(scenario.Templates.Start);
     }
 
@@ -29,6 +34,9 @@ public sealed class Run
     public CalendarDate Date { get; private set; }
 
     public Chronicle Chronicle { get; } = new();
+
+    /// <summary>The companies and where they stand, in the order the scenario lists them.</summary>
+    public IReadOnlyList<Company> Companies => _companies;
 
     /// <summary>The id of the end condition that ended the run, or null while it is still going.</summary>
     public string? EndedBy { get; private set; }
@@ -55,8 +63,9 @@ public sealed class Run
     }
 
     /// <summary>
-    /// Simulates the current tick, then checks the end conditions. If one holds, the run ends on this tick
-    /// with that condition's closing entry. Otherwise the run moves on to the next day.
+    /// Simulates the current tick, moving every company in the order the scenario lists them, then checks the end
+    /// conditions. If one holds, the run ends on this tick with that condition's closing entry. Otherwise the run
+    /// moves on to the next day.
     /// </summary>
     /// <exception cref="InvalidOperationException">The run is over.</exception>
     public void Step()
@@ -66,12 +75,23 @@ public sealed class Run
             throw new InvalidOperationException($"The run ended on tick {Tick} ({EndedBy}) and cannot step further.");
         }
 
+        var movements = new List<Movement>();
+        for (int i = 0; i < _companies.Count; i++)
+        {
+            _companies[i] = Travel.OneTick(_companies[i], Scenario, movements);
+        }
+
+        foreach (var movement in movements)
+        {
+            Write(movement);
+        }
+
         foreach (var condition in Scenario.EndConditions)
         {
-            if (Holds(condition))
+            if (Holds(condition, movements))
             {
                 EndedBy = condition.Id;
-                Write(condition.Template);
+                WriteEnd(condition);
                 return;
             }
         }
@@ -80,16 +100,65 @@ public sealed class Run
         Date = Scenario.Calendar.NextDay(Date);
     }
 
-    private bool Holds(EndCondition condition) =>
+    /// <param name="movements">What the companies did this tick.</param>
+    private bool Holds(EndCondition condition, List<Movement> movements) =>
         condition switch
         {
             DateEndCondition date => Date >= date.Date,
+            ReachesEndCondition reaches => HasReached(reaches.Character, reaches.Place, movements),
             _ => throw new NotSupportedException($"End condition '{condition.Id}' is a {condition.GetType().Name}, which runs cannot check yet."),
         };
 
-    private void Write(ChronicleTemplate template)
+    /// <summary>Whether <paramref name="character"/>'s company is at <paramref name="place"/>, or arrived there this tick.</summary>
+    private bool HasReached(string character, string place, List<Movement> movements) =>
+        _companies.Exists(c => IsAt(c, place) && c.Members.Contains(character, StringComparer.Ordinal))
+        || movements.Exists(m => m is Arrival && IsAt(m.Company, place) && m.Company.Members.Contains(character, StringComparer.Ordinal));
+
+    private static bool IsAt(Company company, string place) =>
+        company.Position is AtPlace at && string.Equals(at.Place, place, StringComparison.Ordinal);
+
+    private void WriteEnd(EndCondition condition)
+    {
+        switch (condition)
+        {
+            case ReachesEndCondition reaches:
+                Write(
+                    reaches.Template,
+                    (ChronicleSlots.Character, Scenario.Character(reaches.Character).Name),
+                    (ChronicleSlots.Place, Scenario.Map.Place(reaches.Place).Name));
+                break;
+            default:
+                Write(condition.Template);
+                break;
+        }
+    }
+
+    private void Write(Movement movement)
+    {
+        var map = Scenario.Map;
+        switch (movement)
+        {
+            case Departure departure:
+                Write(
+                    Scenario.Templates.Departure!,
+                    (ChronicleSlots.Company, departure.Company.Name),
+                    (ChronicleSlots.From, map.Place(departure.From).Name),
+                    (ChronicleSlots.To, map.Place(departure.To).Name));
+                break;
+            case Arrival arrival:
+                Write(
+                    Scenario.Templates.Arrival!,
+                    (ChronicleSlots.Company, arrival.Company.Name),
+                    (ChronicleSlots.Place, map.Place(arrival.Place).Name));
+                break;
+            default:
+                throw new NotSupportedException($"A {movement.GetType().Name} has no chronicle entry yet.");
+        }
+    }
+
+    private void Write(ChronicleTemplate template, params ReadOnlySpan<(string Slot, string Value)> values)
     {
         string date = Scenario.Calendar.Format(Date);
-        Chronicle.Add(new ChronicleEntry(Tick, date, template.Render((ChronicleSlots.Date, date))));
+        Chronicle.Add(new ChronicleEntry(Tick, date, template.Render([(ChronicleSlots.Date, date), .. values])));
     }
 }

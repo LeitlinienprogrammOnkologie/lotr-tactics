@@ -5,4 +5,19 @@ public static class ChronicleSlots
 {
     /// <summary>The date of the tick the event happened on, as the scenario's calendar writes it.</summary>
     public const string Date = "date";
+
+    /// <summary>The name of the company the event happened to.</summary>
+    public const string Company = "company";
+
+    /// <summary>The name of the character the event happened to.</summary>
+    public const string Character = "character";
+
+    /// <summary>The name of the place the event happened at.</summary>
+    public const string Place = "place";
+
+    /// <summary>The name of the place a company set out from.</summary>
+    public const string From = "from";
+
+    /// <summary>The name of the place a company set out for.</summary>
+    public const string To = "to";
 }

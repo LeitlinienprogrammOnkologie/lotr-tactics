@@ -1,0 +1,59 @@
+using LotrTactics.Core.Characters;
+using LotrTactics.Core.Decisions;
+using LotrTactics.Core.Maps;
+using LotrTactics.Core.Scenarios;
+
+namespace LotrTactics.Core.Runs;
+
+/// <summary>Something a company did on the move.</summary>
+internal abstract record Movement(Company Company);
+
+/// <summary><see cref="Movement.Company"/> set out from <paramref name="From"/> along a route to <paramref name="To"/>.</summary>
+internal sealed record Departure(Company Company, string From, string To) : Movement(Company);
+
+/// <summary><see cref="Movement.Company"/> arrived at <paramref name="Place"/> at the end of a route.</summary>
+internal sealed record Arrival(Company Company, string Place) : Movement(Company);
+
+/// <summary>
+/// Moves companies along routes. A company has one day of travel to spend each tick. On a route it keeps going until
+/// it arrives; at a place it decides what to do, and if it sets out, spends what is left of the day on the new route.
+/// </summary>
+internal static class Travel
+{
+    public const decimal DaysPerTick = 1m;
+
+    /// <summary>Moves <paramref name="company"/> through one tick, adding what it did to <paramref name="movements"/>.</summary>
+    /// <returns>The company where it stands at the end of the tick.</returns>
+    public static Company OneTick(Company company, Scenario scenario, List<Movement> movements)
+    {
+        decimal left = DaysPerTick;
+        while (left > 0)
+        {
+            if (company.Position is AtPlace at)
+            {
+                if (CompanyDecisions.Choose(company, at.Place, scenario) is not TakeRoute take)
+                {
+                    break;
+                }
+
+                var route = scenario.Map.Route(take.Route);
+                company = company with { Position = new OnRoute(route.Id, at.Place, route.OtherEnd(at.Place), 0) };
+                movements.Add(new Departure(company, at.Place, route.OtherEnd(at.Place)));
+            }
+
+            var on = (OnRoute)company.Position;
+            decimal remaining = scenario.Map.Route(on.Route).TravelDays - on.DaysTravelled;
+            if (left < remaining)
+            {
+                company = company with { Position = on with { DaysTravelled = on.DaysTravelled + left } };
+                break;
+            }
+
+            left -= remaining;
+            company = company with { Position = new AtPlace(on.To) };
+            movements.Add(new Arrival(company, on.To));
+        }
+
+        return company;
+    }
+}

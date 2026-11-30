@@ -1,4 +1,5 @@
 using System.Text;
+using LotrTactics.Core.Maps;
 using LotrTactics.Core.Runs;
 using LotrTactics.Core.Scenarios;
 using LotrTactics.Tests.Build;
@@ -30,6 +31,24 @@ public class RoadToRivendellTests
         Assert.Equal("23 September 3018", scenario.Calendar.Format(scenario.Start));
         var deadline = Assert.Single(scenario.EndConditions.OfType<DateEndCondition>());
         Assert.Equal("30 October 3018", scenario.Calendar.Format(deadline.Date));
+    }
+
+    [Fact]
+    public void TheFourHobbitsSetOutFromHobbitonOnTheSharedMapAndTheRunEndsWhenFrodoReachesBree()
+    {
+        var scenario = ScenarioFile.Load(ScenarioPath);
+        var sharedMap = MapFile.Load(RepoPaths.At("data", "maps", "hobbiton-to-bree.json"));
+
+        Assert.Equal(sharedMap.Places, scenario.Map.Places);
+        var hobbits = Assert.Single(scenario.Companies);
+        Assert.Equal(["frodo", "sam", "merry", "pippin"], hobbits.Members);
+        Assert.Equal(new AtPlace("hobbiton"), hobbits.Position);
+        var reachesBree = Assert.Single(scenario.EndConditions.OfType<ReachesEndCondition>());
+        Assert.Equal(("frodo", "bree"), (reachesBree.Character, reachesBree.Place));
+
+        var run = Run.Complete(scenario, GoldenSeed);
+
+        Assert.Equal(reachesBree.Id, run.EndedBy);
     }
 
     [Fact]
