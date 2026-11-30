@@ -23,7 +23,7 @@ public class FateGoldenRunTests
         "--place", "strider-joins-at-bree:+15",
         "--withdraw", "strider-joins-at-bree@1",
         "--place", "strider-joins-at-bree:-10@3",
-        "--place", "strider-joins-at-bree:+20@5",
+        "--place", "strider-joins-at-bree:+20@6",
     ];
 
     private static readonly FateInput[] Fate =
@@ -31,7 +31,7 @@ public class FateGoldenRunTests
         new Placement("strider-joins-at-bree", +15, Tick: 0),
         new Withdrawal("strider-joins-at-bree", Tick: 1),
         new Placement("strider-joins-at-bree", -10, Tick: 3),
-        new Placement("strider-joins-at-bree", +20, Tick: 5),
+        new Placement("strider-joins-at-bree", +20, Tick: 6),
     ];
 
     public static string GoldenPath { get; } =
