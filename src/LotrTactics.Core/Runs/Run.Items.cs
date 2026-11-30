@@ -16,12 +16,22 @@ public sealed partial class Run
     /// <summary>Every time an item changed hands so far, in the order it happened.</summary>
     public IReadOnlyList<ItemTransfer> ItemTransfers => _items.Transfers;
 
-    /// <summary>The id of the character who holds <paramref name="item"/> now.</summary>
+    /// <summary>
+    /// The id of the character who holds <paramref name="item"/> now, or who held it last if it has been destroyed
+    /// (<see cref="IsDestroyed"/>).
+    /// </summary>
     /// <exception cref="KeyNotFoundException">The scenario has no item with this id.</exception>
     public string HolderOf(string item) => _items.HolderOf(item);
 
-    /// <summary>Whether the item <paramref name="condition"/> names is held by a character on its side now.</summary>
-    private bool IsHeldBy(HeldByEndCondition condition) => SideOf(HolderOf(condition.Item)) == condition.Side;
+    /// <summary>Whether <paramref name="item"/> has been destroyed, so that no one holds it.</summary>
+    public bool IsDestroyed(string item) => _items.IsDestroyed(item);
+
+    /// <summary>Every item destroyed so far, in the order it happened.</summary>
+    public IReadOnlyList<ItemDestruction> ItemDestructions => _items.Destructions;
+
+    /// <summary>Whether the item <paramref name="condition"/> names is held by a character on its side now. A destroyed item is not.</summary>
+    private bool IsHeldBy(HeldByEndCondition condition) =>
+        !IsDestroyed(condition.Item) && SideOf(HolderOf(condition.Item)) == condition.Side;
 
     /// <summary>Writes the closing entry of a run that ended with an item held on one side. Every faction knows it.</summary>
     private void WriteEnd(HeldByEndCondition condition) =>

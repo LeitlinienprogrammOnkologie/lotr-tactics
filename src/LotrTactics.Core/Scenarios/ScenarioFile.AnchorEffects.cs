@@ -1,0 +1,211 @@
+using LotrTactics.Core.Anchors;
+using LotrTactics.Core.Characters;
+using LotrTactics.Core.Chronicles;
+using LotrTactics.Core.Decisions;
+using LotrTactics.Core.Factions;
+using LotrTactics.Core.Items;
+using LotrTactics.Core.Maps;
+
+namespace LotrTactics.Core.Scenarios;
+
+/// <summary>
+/// The effects an anchor can apply when it fires (design §4), besides moving characters and joining or leaving
+/// companies (see ScenarioFile.Anchors.cs). Each goes in an anchor's "effects" list:
+/// <code>
+/// { "kind": "changeState", "character": "character-id",
+///   "state": "active" | "corrupted" | "subdued" | "gaveUp" | "killed",
+///   "byCompanyOf": "character-id",   // only and always for "subdued" and "killed": whose company holds or kills them
+///   "forGood": true }                // optional, only for "gaveUp" and "killed": the change can never be undone
+/// { "kind": "transferItem", "item": "item-id", "to": "character-id",
+///   "from": "character-id",          // optional: only if this character still holds it
+///   "byForce": true }                // optional: taken, even if the holder has claimed it; otherwise handed over
+/// { "kind": "destroyItem", "item": "item-id",
+///   "holder": "character-id",        // optional: only if this character still holds it
+///   "byForce": true }                // optional: destroyed even if the holder has claimed it
+/// { "kind": "adjustPool", "character": "character-id", "pool": "will" | "hope",
+///   "by": -20 }                      // not 0: up if more than 0, down if less; the pool stays from 0 to 100
+/// { "kind": "rewriteGoals", "character": "character-id",
+///   "goals": [ ... ] }               // in place of all their goals, as a character's "goals" are written; may be empty
+/// { "kind": "plantBelief", "faction": "faction-id",       // the faction comes to believe, true or false, either
+///   "characters": [ "character-id", ... ],                 // that these characters are
+///   "place": "place-id" }                                  //   at this place, or, left out, where each truly is
+/// { "kind": "plantBelief", "faction": "faction-id",       // or
+///   "item": "item-id",                                     // that this item is held by
+///   "holder": "character-id" }                             //   this character, or, left out, by whoever truly holds it
+/// </code>
+/// An effect that can no longer apply when its anchor fires, such as one on a character who has been killed, is
+/// skipped, and the chronicle notes it. The templates the effects need:
+/// <code>
+/// "templates": {
+///   "effectSkipped": "{date}: ... {anchor} ... {subject} ...",   // needed once an anchor has effects; {subject} is a character or item
+///   "gaveUp": "{date}: {character} ...",                          // needed once an anchor can make a character give up
+///   "restored": "{date}: {character} ..."                         // needed once an anchor can make a character active again
+/// }
+/// </code>
+/// An anchor that subdues needs the "subdued" and "escape" templates, one that kills the "killed" template, and one that
+/// corrupts or lowers a will the "corrupted" template (see ScenarioFile.Sides.cs and ScenarioFile.Pools.cs).
+/// </summary>
+public static partial class ScenarioFile
+{
+    private static ChangeState ChangeStateOf(ChangeStateData data, string where, List<Character> characters)
+    {
+        string character = CharacterIn(characters, data.Character, $"{where}.character");
+        var to = data.State switch
+        {
+            "active" => CharacterState.Active,
+            "corrupted" => CharacterState.Corrupted,
+            "subdued" => CharacterState.Subdued,
+            "gaveUp" => CharacterState.GaveUp,
+            "killed" => CharacterState.Killed,
+            _ => throw new FormatException(
+                $"{where}.state must be \"active\", \"corrupted\", \"subdued\", \"gaveUp\" or \"killed\", but is '{data.State}'."),
+        };
+
+        bool hasOtherSide = to is CharacterState.Subdued or CharacterState.Killed;
+        string? by = data.ByCompanyOf switch
+        {
+            null when hasOtherSide => throw new FormatException(
+                $"{where}.byCompanyOf is needed: the character whose company {(to == CharacterState.Subdued ? "holds" : "kills")} '{character}'."),
+            null => null,
+            _ when !hasOtherSide => throw new FormatException($"{where}.byCompanyOf is only for a change to \"subdued\" or \"killed\"."),
+            var other when string.Equals(other, character, StringComparison.Ordinal) =>
+                throw new FormatException($"{where}.byCompanyOf names '{other}', the character whose state changes."),
+            var other => CharacterIn(characters, other, $"{where}.byCompanyOf"),
+        };
+
+        if (data.ForGood && !StateRules.CanBeForGood(to))
+        {
+            throw new FormatException($"{where}.forGood is only for a change to \"gaveUp\" or \"killed\".");
+        }
+
+        return new ChangeState(character, to, by, data.ForGood);
+    }
+
+    private static TransferItem TransferItemOf(TransferItemData data, string where, List<Character> characters, List<Item> items)
+    {
+        string to = CharacterIn(characters, data.To, $"{where}.to");
+        string? from = data.From is { } f ? CharacterIn(characters, f, $"{where}.from") : null;
+        if (string.Equals(from, to, StringComparison.Ordinal))
+        {
+            throw new FormatException($"{where}.from names '{from}', who is also the character the item goes to.");
+        }
+
+        return new TransferItem(ItemIn(items, data.Item, $"{where}.item"), to, from, data.ByForce);
+    }
+
+    private static DestroyItem DestroyItemOf(DestroyItemData data, string where, List<Character> characters, List<Item> items) =>
+        new(
+            ItemIn(items, data.Item, $"{where}.item"),
+            data.Holder is { } holder ? CharacterIn(characters, holder, $"{where}.holder") : null,
+            data.ByForce);
+
+    private static AdjustPool AdjustPoolOf(AdjustPoolData data, string where, List<Character> characters)
+    {
+        var pool = data.Pool switch
+        {
+            "will" => Pool.Will,
+            "hope" => Pool.Hope,
+            _ => throw new FormatException($"{where}.pool must be \"will\" or \"hope\", but is '{data.Pool}'."),
+        };
+
+        return double.IsFinite(data.By) && data.By != 0
+            ? new AdjustPool(CharacterIn(characters, data.Character, $"{where}.character"), pool, data.By)
+            : throw new FormatException($"{where}.by must be a number other than 0, but is {data.By}.");
+    }
+
+    private static RewriteGoals RewriteGoalsOf(RewriteGoalsData data, string where, List<Character> characters, Map map, List<Item> items)
+    {
+        string character = CharacterIn(characters, data.Character, $"{where}.character");
+        var ids = characters.Select(c => c.Id).ToList();
+        var goals = data.Goals.Select((goal, g) => ToGoal(goal, $"{where}.goals[{g}]", character, ids, map)).ToList();
+        for (int g = 0; g < goals.Count; g++)
+        {
+            if (goals[g] is HuntItemGoal hunt)
+            {
+                _ = ItemIn(items, hunt.Item, $"{where}.goals[{g}].item");
+            }
+        }
+
+        return new RewriteGoals(character, goals);
+    }
+
+    private static AnchorEffect PlantBeliefOf(PlantBeliefData data, string where, List<Character> characters, Map map, List<Item> items, List<Faction> factions)
+    {
+        string faction = factions.Exists(f => string.Equals(f.Id, data.Faction, StringComparison.Ordinal))
+            ? data.Faction
+            : throw new FormatException($"{where}.faction names '{data.Faction}', which is not one of the scenario's factions.");
+        switch (data)
+        {
+            case { Characters: { } named, Item: null, Holder: null }:
+                return new PlantPositionBelief(
+                    faction,
+                    named.Count > 0
+                        ? named.Select((c, n) => CharacterIn(characters, c, $"{where}.characters[{n}]")).ToList()
+                        : throw new FormatException($"{where}.characters must name at least one character."),
+                    data.Place is { } place ? PlaceOn(map, place, $"{where}.place") : null);
+            case { Item: { } item, Characters: null, Place: null }:
+                return new PlantHolderBelief(
+                    faction,
+                    ItemIn(items, item, $"{where}.item"),
+                    data.Holder is { } holder ? CharacterIn(characters, holder, $"{where}.holder") : null);
+            default:
+                throw new FormatException(
+                    $"{where} must be about either \"characters\" (with an optional \"place\") or an \"item\" (with an optional \"holder\").");
+        }
+    }
+
+    private static string ItemIn(List<Item> items, string item, string where) =>
+        items.Exists(i => string.Equals(i.Id, item, StringComparison.Ordinal))
+            ? item
+            : throw new FormatException($"{where} names '{item}', which is not one of the scenario's items.");
+
+    /// <summary>Reads the templates the scenario's anchor effects need, and checks those they share with other events.</summary>
+    private static ScenarioTemplates WithAnchorTemplates(ScenarioTemplates templates, TemplatesData data, List<Anchor> anchors)
+    {
+        var effects = anchors
+            .SelectMany((anchor, i) => anchor.Effects.Select((effect, n) => (Effect: effect, Where: $"anchors[{i}].effects[{n}]")))
+            .ToList();
+
+        templates = templates with
+        {
+            GaveUp = Template("gaveUp", data.GaveUp, NeededBy(e => e is ChangeState { To: CharacterState.GaveUp }), ChronicleSlots.Date, ChronicleSlots.Character),
+            Restored = Template("restored", data.Restored, NeededBy(e => e is ChangeState { To: CharacterState.Active }), ChronicleSlots.Date, ChronicleSlots.Character),
+            EffectSkipped = Template(
+                "effectSkipped", data.EffectSkipped, NeededBy(_ => true), ChronicleSlots.Date, ChronicleSlots.Anchor, ChronicleSlots.Subject),
+        };
+
+        Check("subdued", templates.Subdued, NeededBy(e => e is ChangeState { To: CharacterState.Subdued }));
+        Check("escape", templates.Escape, NeededBy(e => e is ChangeState { To: CharacterState.Subdued }));
+        Check("killed", templates.Killed, NeededBy(e => e is ChangeState { To: CharacterState.Killed }));
+        Check("corrupted", templates.Corrupted, NeededBy(e => e is ChangeState { To: CharacterState.Corrupted } or AdjustPool { Pool: Pool.Will, By: < 0 }));
+        return templates;
+
+        string? NeededBy(Func<AnchorEffect, bool> needs) => effects.Where(e => needs(e.Effect)).Select(e => e.Where).FirstOrDefault();
+
+        static ChronicleTemplate? Template(string key, string? text, string? neededBy, params string[] slots) =>
+            text is not null ? At($"templates.{key}", () => ChronicleTemplate.Parse(text, slots))
+            : neededBy is not null ? throw new FormatException($"templates.{key} is needed, because of {neededBy}.")
+            : null;
+
+        static void Check(string key, ChronicleTemplate? template, string? neededBy)
+        {
+            if (template is null && neededBy is not null)
+            {
+                throw new FormatException($"templates.{key} is needed, because of {neededBy}.");
+            }
+        }
+    }
+
+    private sealed record ChangeStateData(string Character, string State, string? ByCompanyOf = null, bool ForGood = false) : EffectData;
+
+    private sealed record TransferItemData(string Item, string To, string? From = null, bool ByForce = false) : EffectData;
+
+    private sealed record RewriteGoalsData(string Character, IReadOnlyList<GoalData> Goals) : EffectData;
+
+    private sealed record PlantBeliefData(
+        string Faction, IReadOnlyList<string>? Characters = null, string? Place = null, string? Item = null, string? Holder = null) : EffectData;
+
+    private sealed record AdjustPoolData(string Character, string Pool, double By) : EffectData;
+
+    private sealed record DestroyItemData(string Item, string? Holder = null, bool ByForce = false) : EffectData;
+}

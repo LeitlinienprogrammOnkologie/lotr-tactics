@@ -1,7 +1,22 @@
+using LotrTactics.Core.Characters;
+using LotrTactics.Core.Decisions;
+
 namespace LotrTactics.Core.Anchors;
 
-/// <summary>A change an anchor makes to a run when it fires, from the fixed set of design §4.</summary>
+/// <summary>
+/// A change an anchor makes to a run when it fires, from the fixed set of design §4. An effect that can no longer apply
+/// when its anchor fires, such as one on a character who has been killed, is skipped and noted
+/// (<see cref="SkippedEffect"/>).
+/// </summary>
 public abstract record AnchorEffect;
+
+/// <summary>
+/// When its anchor fired on <paramref name="Tick"/>, the effect <paramref name="Effect"/> of the anchor
+/// <paramref name="Anchor"/> could no longer apply to <paramref name="Subject"/>, so it was skipped. Plain data
+/// (ADR-0004).
+/// </summary>
+/// <param name="Subject">The id of the character or item the effect could not apply to.</param>
+public sealed record SkippedEffect(int Tick, string Anchor, AnchorEffect Effect, string Subject);
 
 /// <summary>
 /// <paramref name="Character"/> is put at <paramref name="Place"/>, even from the middle of a route. A character who
@@ -20,3 +35,59 @@ public sealed record JoinCompany(string Character, string CompanyOf) : AnchorEff
 /// named after them. A character who is already alone stays as they are.
 /// </summary>
 public sealed record LeaveCompany(string Character) : AnchorEffect;
+
+/// <summary>
+/// <paramref name="Character"/> changes to <paramref name="To"/> (design §5), as the states table allows: a change to
+/// the state they are already in, or out of being killed, is skipped. Subdued, they are held by the company of
+/// <paramref name="ByCompanyOf"/>, which also takes what they carry; killed, that company killed them and takes it.
+/// Freed from being subdued, they get away from the company that held them.
+/// </summary>
+/// <param name="ByCompanyOf">
+/// The id of the character whose company is on the other side of a change to subdued or killed, or null for any other
+/// change. If that character no longer acts, the change is skipped.
+/// </param>
+/// <param name="ForGood">Whether the change can never be undone: only giving up (by leaving) or being killed can be.</param>
+public sealed record ChangeState(string Character, CharacterState To, string? ByCompanyOf = null, bool ForGood = false) : AnchorEffect;
+
+/// <summary>
+/// <paramref name="Item"/> passes to <paramref name="To"/>: handed over by its holder, who refuses if they have claimed it
+/// (design §5), or taken from them <paramref name="ByForce"/>, which a claim does not stop. Skipped if the holder refuses,
+/// the item has been destroyed, <paramref name="From"/> is given and no longer holds it, or <paramref name="To"/> is
+/// killed or holds it already.
+/// </summary>
+/// <param name="From">The id of the character who must hold the item for it to pass, or null if anyone may.</param>
+public sealed record TransferItem(string Item, string To, string? From = null, bool ByForce = false) : AnchorEffect;
+
+/// <summary>
+/// <paramref name="Item"/> is destroyed: from then on no one holds it and its effects stop. Its holder refuses if they
+/// have claimed it (design §5), unless it is destroyed <paramref name="ByForce"/>. Skipped if the holder refuses, the item
+/// has been destroyed already, or <paramref name="Holder"/> is given and no longer holds it.
+/// </summary>
+/// <param name="Holder">The id of the character who must hold the item for it to be destroyed, or null if anyone may.</param>
+public sealed record DestroyItem(string Item, string? Holder = null, bool ByForce = false) : AnchorEffect;
+
+/// <summary>
+/// <paramref name="Character"/>'s <paramref name="Pool"/> moves by <paramref name="By"/>, staying from 0 to 100 (design
+/// §5). A will this spends fails on the same day. Skipped for a character who is killed.
+/// </summary>
+public sealed record AdjustPool(string Character, Pool Pool, double By) : AnchorEffect;
+
+/// <summary>
+/// <paramref name="Character"/>'s goals become <paramref name="Goals"/> (design §7), in place of all they had: from the
+/// next day, their company decides by them. Skipped for a character who is killed.
+/// </summary>
+public sealed record RewriteGoals(string Character, IReadOnlyList<Goal> Goals) : AnchorEffect;
+
+/// <summary>
+/// <paramref name="Faction"/> comes to believe that each of <paramref name="Characters"/> is at <paramref name="Place"/>
+/// (design §6), true or false, as of the day the anchor fires. With no place, it believes where each of them truly is,
+/// which is skipped for a character who is killed.
+/// </summary>
+public sealed record PlantPositionBelief(string Faction, IReadOnlyList<string> Characters, string? Place = null) : AnchorEffect;
+
+/// <summary>
+/// <paramref name="Faction"/> comes to believe that <paramref name="Holder"/> holds <paramref name="Item"/> (design §6),
+/// true or false, as of the day the anchor fires. With no holder, it believes who truly holds it, which is skipped for an
+/// item that has been destroyed.
+/// </summary>
+public sealed record PlantHolderBelief(string Faction, string Item, string? Holder = null) : AnchorEffect;

@@ -3,6 +3,8 @@ using LotrTactics.Core.Anchors;
 using LotrTactics.Core.Calendars;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Chronicles;
+using LotrTactics.Core.Factions;
+using LotrTactics.Core.Items;
 using LotrTactics.Core.Maps;
 
 namespace LotrTactics.Core.Scenarios;
@@ -23,7 +25,8 @@ namespace LotrTactics.Core.Scenarios;
 ///   "effects": [                                     // optional: applied in order when it fires
 ///     { "kind": "moveCharacter", "character": "character-id", "place": "place-id" },
 ///     { "kind": "joinCompany", "character": "character-id", "companyOf": "character-id" },
-///     { "kind": "leaveCompany", "character": "character-id" }
+///     { "kind": "leaveCompany", "character": "character-id" },
+///     ...                                            // and the effects in ScenarioFile.AnchorEffects.cs
 ///   ],
 ///   "template": "{date}: ..."
 /// }
@@ -31,7 +34,8 @@ namespace LotrTactics.Core.Scenarios;
 /// </summary>
 public static partial class ScenarioFile
 {
-    private static List<Anchor> Anchors(IReadOnlyList<AnchorData> data, Calendar calendar, List<Character> characters, Map map)
+    private static List<Anchor> Anchors(
+        IReadOnlyList<AnchorData> data, Calendar calendar, List<Character> characters, Map map, List<Item> items, List<Faction> factions)
     {
         var ids = new List<string>();
         for (int i = 0; i < data.Count; i++)
@@ -58,7 +62,9 @@ public static partial class ScenarioFile
             var preconditions = (anchor.Preconditions ?? [])
                 .Select((p, n) => Precondition(p, $"{where}.preconditions[{n}]", anchor.Id, ids, calendar, characters, map))
                 .ToList();
-            var effects = (anchor.Effects ?? []).Select((e, n) => Effect(e, $"{where}.effects[{n}]", characters, map)).ToList();
+            var effects = (anchor.Effects ?? [])
+                .Select((e, n) => Effect(e, $"{where}.effects[{n}]", characters, map, items, factions))
+                .ToList();
             anchors.Add(new Anchor(
                 anchor.Id,
                 anchor.Name,
@@ -117,7 +123,8 @@ public static partial class ScenarioFile
             : throw new FormatException($"{where} names '{anchor}', which is not one of the scenario's anchors.");
     }
 
-    private static AnchorEffect Effect(EffectData data, string where, List<Character> characters, Map map) =>
+    private static AnchorEffect Effect(
+        EffectData data, string where, List<Character> characters, Map map, List<Item> items, List<Faction> factions) =>
         data switch
         {
             MoveCharacterData move => new MoveCharacter(
@@ -129,6 +136,12 @@ public static partial class ScenarioFile
                     ? throw new FormatException($"{where}.companyOf names '{join.CompanyOf}', the character who joins.")
                     : CharacterIn(characters, join.CompanyOf, $"{where}.companyOf")),
             LeaveCompanyData leave => new LeaveCompany(CharacterIn(characters, leave.Character, $"{where}.character")),
+            ChangeStateData change => ChangeStateOf(change, where, characters),
+            TransferItemData transfer => TransferItemOf(transfer, where, characters, items),
+            DestroyItemData destroy => DestroyItemOf(destroy, where, characters, items),
+            AdjustPoolData adjust => AdjustPoolOf(adjust, where, characters),
+            RewriteGoalsData rewrite => RewriteGoalsOf(rewrite, where, characters, map, items),
+            PlantBeliefData plant => PlantBeliefOf(plant, where, characters, map, items, factions),
             _ => throw new FormatException($"{where} has a kind this version cannot read."),
         };
 
@@ -159,6 +172,12 @@ public static partial class ScenarioFile
     [JsonDerivedType(typeof(MoveCharacterData), "moveCharacter")]
     [JsonDerivedType(typeof(JoinCompanyData), "joinCompany")]
     [JsonDerivedType(typeof(LeaveCompanyData), "leaveCompany")]
+    [JsonDerivedType(typeof(ChangeStateData), "changeState")]
+    [JsonDerivedType(typeof(TransferItemData), "transferItem")]
+    [JsonDerivedType(typeof(DestroyItemData), "destroyItem")]
+    [JsonDerivedType(typeof(AdjustPoolData), "adjustPool")]
+    [JsonDerivedType(typeof(RewriteGoalsData), "rewriteGoals")]
+    [JsonDerivedType(typeof(PlantBeliefData), "plantBelief")]
     private abstract record EffectData;
 
     private sealed record MoveCharacterData(string Character, string Place) : EffectData;

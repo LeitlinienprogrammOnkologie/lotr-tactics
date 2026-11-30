@@ -29,4 +29,10 @@ public static class ChronicleSlots
 
     /// <summary>The name of the character who holds the item the event happened to.</summary>
     public const string Holder = "holder";
+
+    /// <summary>The name of the anchor the event belongs to.</summary>
+    public const string Anchor = "anchor";
+
+    /// <summary>The name of the character or item the event is about, where it can be either.</summary>
+    public const string Subject = "subject";
 }

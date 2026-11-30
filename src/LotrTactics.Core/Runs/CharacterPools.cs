@@ -5,8 +5,8 @@ namespace LotrTactics.Core.Runs;
 
 /// <summary>
 /// The pools of every character in a run (design §5), and <see cref="Adjust"/>, the one way any of them changes. Every
-/// character starts with the pools the scenario gives them. Whatever drains or restores a pool (an item's drain, later
-/// an anchor or a belief) goes through <see cref="Adjust"/>, which keeps each pool from 0 to 100. What a spent pool
+/// character starts with the pools the scenario gives them. Whatever drains or restores a pool (an item's drain, an
+/// anchor, later a belief) goes through <see cref="Adjust"/>, which keeps each pool from 0 to 100. What a spent pool
 /// brings about is settled once a day, after the item effects (<see cref="ItemEffects"/>).
 /// </summary>
 internal sealed class CharacterPools

@@ -76,13 +76,16 @@ internal static class ItemEffects
         return failures;
     }
 
-    /// <summary>Lowers the will of each item's holder by the item's drains, in the scenario's order of items.</summary>
+    /// <summary>
+    /// Lowers the will of each item's holder by the item's drains, in the scenario's order of items. A destroyed item
+    /// drains no one.
+    /// </summary>
     private static void Drain(Scenario scenario, CharacterStates states, CharacterPools pools, ItemHolders items)
     {
         foreach (var item in scenario.Items)
         {
             string holder = items.HolderOf(item.Id);
-            if (states.Of(holder) == CharacterState.Killed)
+            if (items.IsDestroyed(item.Id) || states.Of(holder) == CharacterState.Killed)
             {
                 continue;
             }

@@ -18,6 +18,12 @@ internal sealed record DecisionContext(Scenario Scenario, int Tick, KeyedRandom 
     /// </summary>
     public Func<string, bool> Acts { get; init; } = _ => true;
 
+    /// <summary>
+    /// The goals a character strives for, as at the start of the tick: those the scenario gives them, unless the run
+    /// says otherwise, as when an anchor has rewritten them.
+    /// </summary>
+    public Func<string, IReadOnlyList<Goal>> GoalsOf { get; init; } = character => Scenario.Character(character).Goals;
+
     /// <summary>What <paramref name="character"/>'s faction believes, or null if they are factionless and believe nothing.</summary>
     public FactionBeliefs? BeliefsOf(string character) =>
         Scenario.FactionOf(character) is { } faction

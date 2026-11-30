@@ -24,20 +24,26 @@ public sealed partial class Run
     {
         foreach (var failure in ItemEffects.OneTick(Scenario, _companies, _states, _pools, _items, Tick))
         {
-            var knownTo = failure.KnownTo.ToList();
-            if (failure.Change is { } change)
-            {
-                Write(change, by: null, knownTo);
-            }
+            Write(failure);
+        }
+    }
 
-            foreach (var claim in failure.Claims)
-            {
-                Write(
-                    Scenario.Templates.Claim!,
-                    knownTo,
-                    (ChronicleSlots.Holder, Scenario.Character(claim.Holder).Name),
-                    (ChronicleSlots.Item, Scenario.Item(claim.Item).Name));
-            }
+    /// <summary>Writes a will that failed, followed by the items that character claimed, known as the failure says.</summary>
+    private void Write(WillFailure failure)
+    {
+        var knownTo = failure.KnownTo.ToList();
+        if (failure.Change is { } change)
+        {
+            Write(change, by: null, knownTo);
+        }
+
+        foreach (var claim in failure.Claims)
+        {
+            Write(
+                Scenario.Templates.Claim!,
+                knownTo,
+                (ChronicleSlots.Holder, Scenario.Character(claim.Holder).Name),
+                (ChronicleSlots.Item, Scenario.Item(claim.Item).Name));
         }
     }
 }
