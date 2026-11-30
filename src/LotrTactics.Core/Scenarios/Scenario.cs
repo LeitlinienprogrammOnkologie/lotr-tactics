@@ -2,6 +2,7 @@ using LotrTactics.Core.Anchors;
 using LotrTactics.Core.Calendars;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Chronicles;
+using LotrTactics.Core.Contests;
 using LotrTactics.Core.Factions;
 using LotrTactics.Core.Items;
 using LotrTactics.Core.Maps;
@@ -44,6 +45,9 @@ public sealed record Scenario(
     /// 0, a company sees only the companies at its own place or on its own route.
     /// </summary>
     public decimal DetectionReach { get; init; }
+
+    /// <summary>How every contest in a run is settled: the logistic curve and its steepness (design §9, §16).</summary>
+    public ContestCurve ContestCurve { get; init; } = ContestCurve.Default;
 
     /// <exception cref="KeyNotFoundException">The scenario has no character with this id.</exception>
     public Character Character(string id) =>

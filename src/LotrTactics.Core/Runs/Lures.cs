@@ -80,7 +80,7 @@ internal static class Lures
 
                 int prowess = scenario.Character(character).Ratings.Prowess;
                 int holdersProwess = scenario.Character(holder).Ratings.Prowess;
-                double taking = pull.Sum(p => p.Goal.Weight) * Contest.Chance(prowess, holdersProwess);
+                double taking = pull.Sum(p => p.Goal.Weight) * scenario.ContestCurve.Chance(prowess, holdersProwess);
                 double keepingFaith = context.Goals.Of(character).Sum(g => g.Weight);
                 if (!(taking > keepingFaith))
                 {
@@ -88,7 +88,7 @@ internal static class Lures
                 }
 
                 var key = new DrawKey(Stream, EntityKey.Of(character), (ulong)tick, EntityKey.Of(item.Id));
-                var transfer = Contest.Succeeds(context.Random, key, prowess, holdersProwess) ? items.Take(item.Id, character, tick) : null;
+                var transfer = scenario.ContestCurve.Succeeds(context.Random, key, prowess, holdersProwess) ? items.Take(item.Id, character, tick) : null;
                 attempts.Add(new TakingAttempt(
                     new LureAttempt(tick, item.Id, character, holder, Took: transfer is not null),
                     transfer,

@@ -38,7 +38,7 @@ internal static class Captivity
 
             var key = new DrawKey(Stream, EntityKey.Of(character.Id), (ulong)tick, EntityKey.Of(holding.Id));
             if (holding.Members.Any(states.Acts)
-                && !Contest.Succeeds(context.Random, key, character.Ratings.Stealth, ActingMembers.Best(holding, scenario, states.Acts, r => r.Perception)))
+                && !scenario.ContestCurve.Succeeds(context.Random, key, character.Ratings.Stealth, ActingMembers.Best(holding, scenario, states.Acts, r => r.Perception)))
             {
                 continue;
             }

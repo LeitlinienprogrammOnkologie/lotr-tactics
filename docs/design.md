@@ -267,7 +267,9 @@ Every number below is a starting value. Batch runs will settle them.
 | Last stand | 90 days |
 | Stall rule | 365 days without a change of state |
 | Ratings / pools | 1–10 / 0–100 |
-| Contest curve steepness, anchor base probabilities, goal weights, drain rates | Set during milestone 1 |
+| Contest curve steepness | 0.5, in scenario data (`contests.steepness`) |
+| Detection reach along the routes from a place | 1 travel day in milestone 1, in scenario data (`detection.reach`) |
+| Anchor base probabilities, goal weights, drain rates | Set during milestone 1 |
 
 ## 17. Deliberately deferred
 

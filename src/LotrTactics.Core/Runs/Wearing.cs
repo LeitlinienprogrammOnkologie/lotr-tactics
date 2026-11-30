@@ -83,7 +83,7 @@ internal static class Wearing
     public static double SlipChance(string character, Company enemy, Worn worn, TickContext context)
     {
         var (perception, bonus) = SharpestEyes(enemy, worn, context);
-        return Contest.Chance(context.Scenario.Character(character).Ratings.Stealth, perception, bonus);
+        return context.Scenario.ContestCurve.Chance(context.Scenario.Character(character).Ratings.Stealth, perception, bonus);
     }
 
     /// <summary>

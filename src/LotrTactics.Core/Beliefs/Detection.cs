@@ -60,7 +60,7 @@ internal static class Detection
                 }
 
                 var key = new DrawKey(Stream, EntityKey.Of(searcher.Id), (ulong)tick, EntityKey.Of(target.Id));
-                if (Contest.Succeeds(random, key, BestPerception(searcher, scenario, acts), WeakestStealth(target, scenario, acts)))
+                if (scenario.ContestCurve.Succeeds(random, key, BestPerception(searcher, scenario, acts), WeakestStealth(target, scenario, acts)))
                 {
                     sightings.AddRange(learners.Select(f => new Sighting(f, searcher.Id, target.Id, target.Members, target.Position, tick, date)));
                 }

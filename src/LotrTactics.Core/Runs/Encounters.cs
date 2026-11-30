@@ -132,7 +132,7 @@ internal static class Encounters
             var outcomes = new List<(string Character, CharacterState Outcome, string By)>();
             foreach (var (character, own, enemy) in atRisk)
             {
-                double escape = Contest.Chance(Prowess(character, scenario), BestProwess(enemy, context), Bonus(own, enemy, context));
+                double escape = scenario.ContestCurve.Chance(Prowess(character, scenario), BestProwess(enemy, context), Bonus(own, enemy, context));
                 string? item = Wearing.ToEscape(character, enemy, escape, context);
                 var worn = item is null ? null : Wearing.EffectOf(scenario.Item(item));
                 if (item is not null && items.Wear(item, context.Tick) is { } use)
@@ -170,7 +170,7 @@ internal static class Encounters
         {
             var slip = new DrawKey(SlipStream, EntityKey.Of(character), (ulong)context.Tick, EntityKey.Of(enemy.Id));
             var (perception, hidden) = Wearing.SharpestEyes(enemy, worn, context);
-            if (Contest.Succeeds(random, slip, scenario.Character(character).Ratings.Stealth, perception, hidden))
+            if (scenario.ContestCurve.Succeeds(random, slip, scenario.Character(character).Ratings.Stealth, perception, hidden))
             {
                 return CharacterState.Active;
             }
@@ -181,13 +181,13 @@ internal static class Encounters
         double bonus = Bonus(own, enemy, context);
 
         var escape = new DrawKey(EscapeStream, EntityKey.Of(character), (ulong)context.Tick, EntityKey.Of(enemy.Id));
-        if (Contest.Succeeds(random, escape, prowess, enemyProwess, bonus))
+        if (scenario.ContestCurve.Succeeds(random, escape, prowess, enemyProwess, bonus))
         {
             return CharacterState.Active;
         }
 
         var capture = new DrawKey(CaptureStream, EntityKey.Of(character), (ulong)context.Tick, EntityKey.Of(enemy.Id));
-        return Contest.Succeeds(random, capture, enemyProwess, prowess, -bonus) ? CharacterState.Subdued : CharacterState.Killed;
+        return scenario.ContestCurve.Succeeds(random, capture, enemyProwess, prowess, -bonus) ? CharacterState.Subdued : CharacterState.Killed;
     }
 
     private static int Prowess(string character, Scenario scenario) => scenario.Character(character).Ratings.Prowess;

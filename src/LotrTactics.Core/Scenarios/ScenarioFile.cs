@@ -49,6 +49,7 @@ namespace LotrTactics.Core.Scenarios;
 ///   "anchors": [ ... ],                                 // optional, see ScenarioFile.Anchors.cs
 ///   "fate": { "budget": 12, "costPer10Points": 1 },     // optional, see ScenarioFile.Fate.cs
 ///   "detection": { "reach": 1 },                        // optional, see ScenarioFile.Detection.cs
+///   "contests": { "steepness": 0.5 },                   // optional, see ScenarioFile.Contests.cs
 ///   "endingRule": { ... }                               // optional unless its runs can reach it, see ScenarioFile.EndingRule.cs
 /// }
 /// </code>
@@ -97,6 +98,7 @@ public static partial class ScenarioFile
                 Fate = Fate(data.Fate),
                 Items = items,
                 DetectionReach = DetectionReach(data.Detection),
+                ContestCurve = ContestCurve(data.Contests),
             };
             return scenario with { EndingRule = EndingRule(data.EndingRule, scenario) };
         }
@@ -373,7 +375,8 @@ public static partial class ScenarioFile
         FateData? Fate = null,
         IReadOnlyList<ItemData>? Items = null,
         EndingRuleData? EndingRule = null,
-        DetectionData? Detection = null);
+        DetectionData? Detection = null,
+        ContestsData? Contests = null);
 
     private sealed record TemplatesData(
         string Start,

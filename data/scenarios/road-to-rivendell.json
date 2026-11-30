@@ -239,6 +239,7 @@
     }
   ],
   "detection": { "reach": 1 },
+  "contests": { "steepness": 0.5 },
   "fate": { "budget": 12, "costPer10Points": 1 },
   "endConditions": [
     {

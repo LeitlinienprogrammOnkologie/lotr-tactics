@@ -83,7 +83,7 @@ public class LureAttemptTests
         // A lure of 4 pulls on the friend's will of 50 with a weight of 2. Even prowess gives the taking one chance in two,
         // so taking the trinket is worth 1 to the friend, against the weight of their own goal.
         var scenario = Load(strength: 4, friendsWill: 50, friendsGoal: friendsGoal);
-        Assert.Equal(0.5, Contest.Chance(5, 5));
+        Assert.Equal(0.5, ContestCurve.Default.Chance(5, 5));
 
         var run = Run.Start(scenario, seed: 1);
         run.SimulateTick();
