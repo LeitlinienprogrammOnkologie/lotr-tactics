@@ -33,6 +33,7 @@
       "template": "{date}: A Ranger called Strider, who has been keeping watch at Bree for Frodo, offers to guide the hobbits east, and they take him into their company."
     }
   ],
+  "fate": { "budget": 12, "costPer10Points": 1 },
   "endConditions": [
     {
       "kind": "reaches",

@@ -22,6 +22,7 @@ A strategy simulation of the War of the Ring that mostly plays itself. Each **ru
 - Fate acts **only on anchors**. Spending fate points raises or lowers an anchor's probability, towards canon or away from it.
 - A **placement** can be made at any time, even before the anchor's preconditions arise. It applies if and when the anchor rolls.
 - A placement can be withdrawn for a refund until its anchor rolls. If the anchor never becomes possible, the points stay locked: committing early is the gamble.
+- A placement made after its anchor has rolled has no effect and costs nothing.
 - The budget is fixed per scenario, with no regeneration. Starting values are about 12 points for the default scenario and 1 point per 10 percentage points of shift, both to be tuned.
 - Events with no canonical basis, such as "the Eagles come", are anchors with a near-zero base probability that Fate can raise.
 - Every placement is recorded as a timestamped input, so a run stays reproducible.

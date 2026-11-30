@@ -2,6 +2,7 @@ using LotrTactics.Core.Anchors;
 using LotrTactics.Core.Calendars;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Chronicles;
+using LotrTactics.Core.Placements;
 using LotrTactics.Core.Scenarios;
 
 namespace LotrTactics.Core.Runs;
@@ -15,14 +16,16 @@ public sealed class Run
     private readonly List<Company> _companies;
     private readonly AnchorEngine _anchors;
 
-    private Run(Scenario scenario, ulong seed)
+    private Run(Scenario scenario, ulong seed, IReadOnlyList<FateInput> fate)
     {
         Scenario = scenario;
         Seed = seed;
         Date = scenario.Start;
         _companies = [.. scenario.Companies];
-        _anchors = new AnchorEngine(scenario, seed);
+        Fate = new FateAccount(scenario.Fate, fate);
+        _anchors = new AnchorEngine(scenario, seed, Fate);
         Write(scenario.Templates.Start);
+        Fate.MakeDue(Tick);
     }
 
     public Scenario Scenario { get; }
@@ -46,22 +49,42 @@ public sealed class Run
     /// <summary>Every anchor that has rolled so far, in the order they rolled, and whether it fired.</summary>
     public IReadOnlyList<AnchorRoll> AnchorRolls => _anchors.Rolls;
 
+    /// <summary>Fate's points and placements in this run (design §3).</summary>
+    public FateAccount Fate { get; }
+
     /// <summary>The id of the end condition that ended the run, or null while it is still going.</summary>
     public string? EndedBy { get; private set; }
 
     public bool IsOver => EndedBy is not null;
 
     /// <summary>Starts a run on its scenario's start date. The chronicle holds the start entry.</summary>
-    public static Run Start(Scenario scenario, ulong seed)
+    public static Run Start(Scenario scenario, ulong seed) => Start(scenario, seed, []);
+
+    /// <summary>
+    /// Starts a run on its scenario's start date, in which Fate makes <paramref name="fate"/>, each on its tick. The
+    /// chronicle holds the start entry.
+    /// </summary>
+    /// <exception cref="FateException">
+    /// An input cannot be made in the scenario: a placement is on none of its anchors, shifts by 0 or by more than 100
+    /// percentage points, is on a tick before 0, or goes over the fate budget even if every withdrawal is refunded; or a
+    /// withdrawal finds no placement standing.
+    /// </exception>
+    public static Run Start(Scenario scenario, ulong seed, IReadOnlyList<FateInput> fate)
     {
         ArgumentNullException.ThrowIfNull(scenario);
-        return new Run(scenario, seed);
+        ArgumentNullException.ThrowIfNull(fate);
+        FateAccount.Check(scenario, fate);
+        return new Run(scenario, seed, fate);
     }
 
     /// <summary>Plays a run from its start date until it ends.</summary>
-    public static Run Complete(Scenario scenario, ulong seed)
+    public static Run Complete(Scenario scenario, ulong seed) => Complete(scenario, seed, []);
+
+    /// <summary>Plays a run from its start date until it ends, with Fate making <paramref name="fate"/>, each on its tick.</summary>
+    /// <exception cref="FateException">An input cannot be made in the scenario, as for <see cref="Start(Scenario, ulong, IReadOnlyList{FateInput})"/>.</exception>
+    public static Run Complete(Scenario scenario, ulong seed, IReadOnlyList<FateInput> fate)
     {
-        var run = Start(scenario, seed);
+        var run = Start(scenario, seed, fate);
         while (!run.IsOver)
         {
             run.Step();
@@ -105,12 +128,14 @@ public sealed class Run
             {
                 EndedBy = condition.Id;
                 WriteEnd(condition);
+                Fate.Close();
                 return;
             }
         }
 
         Tick++;
         Date = Scenario.Calendar.NextDay(Date);
+        Fate.MakeDue(Tick);
     }
 
     /// <param name="movements">What the companies did this tick.</param>

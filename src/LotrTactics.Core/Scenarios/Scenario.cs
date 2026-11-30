@@ -3,13 +3,14 @@ using LotrTactics.Core.Calendars;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Chronicles;
 using LotrTactics.Core.Maps;
+using LotrTactics.Core.Placements;
 
 namespace LotrTactics.Core.Scenarios;
 
 /// <summary>
 /// The data a run starts from (design §2): the calendar and start date, the map, the characters and the companies
-/// they start in, the chronicle templates, the end conditions and the anchors. The engine adds nothing of its own
-/// (ADR-0005).
+/// they start in, the chronicle templates, the end conditions, the anchors and the fate budget. The engine adds
+/// nothing of its own (ADR-0005).
 /// </summary>
 public sealed record Scenario(
     string Name,
@@ -23,6 +24,9 @@ public sealed record Scenario(
 {
     /// <summary>The canonical events that may happen in a run (design §4), in the order each tick considers them.</summary>
     public IReadOnlyList<Anchor> Anchors { get; init; } = [];
+
+    /// <summary>The fate budget and what placements cost (design §3).</summary>
+    public FateRules Fate { get; init; } = FateRules.None;
 
     /// <exception cref="KeyNotFoundException">The scenario has no character with this id.</exception>
     public Character Character(string id) =>
