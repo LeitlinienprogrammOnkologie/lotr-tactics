@@ -1,7 +1,7 @@
 using LotrTactics.Core.Calendars;
 using LotrTactics.Core.Maps;
 
-namespace LotrTactics.Core.Knowledge;
+namespace LotrTactics.Core.Beliefs;
 
 /// <summary>
 /// Where a faction believes a character or company is (design §6): the last position it learned of, and the tick and

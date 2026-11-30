@@ -27,4 +27,8 @@ public sealed record Character(string Id, string Name, IReadOnlyList<Goal> Goals
 /// a character travelling alone is a company of one, and a subdued character travels with the company holding them.
 /// <paramref name="Members"/> holds character ids.
 /// </summary>
-public sealed record Company(string Id, string Name, IReadOnlyList<string> Members, Position Position);
+public sealed record Company(string Id, string Name, IReadOnlyList<string> Members, Position Position)
+{
+    /// <summary>Whether <paramref name="character"/> is one of the company's members.</summary>
+    public bool Has(string character) => Members.Contains(character, StringComparer.Ordinal);
+}

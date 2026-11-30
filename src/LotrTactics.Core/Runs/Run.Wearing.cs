@@ -1,6 +1,6 @@
 using LotrTactics.Core.Chronicles;
 using LotrTactics.Core.Items;
-using LotrTactics.Core.Knowledge;
+using LotrTactics.Core.Beliefs;
 
 namespace LotrTactics.Core.Runs;
 
@@ -32,9 +32,10 @@ public sealed partial class Run
     {
         var (worn, company) = (putOn.Worn, putOn.Company);
         string faction = Wearing.EffectOf(Scenario.Item(worn.Item))!.SignalTo;
-        int i = _beliefs.FindIndex(b => string.Equals(b.Faction, faction, StringComparison.Ordinal));
-        _beliefs[i] = _beliefs[i]
-            .Learn(new Sighting(faction, worn.Item, company.Id, company.Members, company.Position, Tick, Date))
-            .LearnHolder(worn.Item, new HolderBelief(worn.Holder, Tick, Date));
+        _beliefs.Teach(
+            faction,
+            beliefs => beliefs
+                .Learn(new Sighting(faction, worn.Item, company.Id, company.Members, company.Position, Tick, Date))
+                .LearnHolder(worn.Item, new HolderBelief(worn.Holder, Tick, Date)));
     }
 }

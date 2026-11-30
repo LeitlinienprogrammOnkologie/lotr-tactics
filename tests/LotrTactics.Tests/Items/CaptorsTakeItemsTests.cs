@@ -25,7 +25,7 @@ public class CaptorsTakeItemsTests
             var run = Run.Start(scenario, seed);
             Assert.Equal("walker", run.HolderOf("trinket"));
 
-            run.Step();
+            run.SimulateTick();
 
             Assert.Equal("rider", run.HolderOf("trinket"));
             Assert.Equal([new ItemTransfer(0, "trinket", From: "walker", To: "rider")], run.ItemTransfers);
@@ -43,14 +43,14 @@ public class CaptorsTakeItemsTests
     [Fact]
     public void TheKillerOfAHolderTakesWhatTheyCarriedAndAHolderWhoGetsAwayKeepsIt()
     {
-        // In an even fight the walker gets away half the time, and is killed or taken a quarter of the time each.
+        // In an even contest the walker gets away half the time, and is killed or taken a quarter of the time each.
         var scenario = Load(EncounterScenario.Json(walker: new Stats(Stealth: 1, Perception: 1), rider: new Stats(Stealth: 10, Perception: 10)));
         var outcomes = new HashSet<CharacterState>();
 
         for (ulong seed = 1; seed <= 40; seed++)
         {
             var run = Run.Start(scenario, seed);
-            run.Step();
+            run.SimulateTick();
             var state = run.StateOf("walker");
             outcomes.Add(state);
 
@@ -76,14 +76,15 @@ public class CaptorsTakeItemsTests
     [Fact]
     public void TheItemsGoToTheFirstMemberOfTheWinningCompanyWhoIsStillActiveOrStayWithTheirHolderIfThereIsNone()
     {
-        // Here the walkers are the evil side and the rider, who holds the trinket, the good side. Everyone spots everyone,
-        // and the fights are even, so in the one encounter the rider may overcome the walker, the friend or both, and be
+        // Here the walkers are the evil side and the rider, who holds the trinket, the good side. The walker and the rider
+        // hunt each other, everyone spots everyone, and the contests are even, so in the one encounter the rider may overcome the walker, the friend or both, and be
         // overcome by them. The walker comes first in the walkers.
         var scenario = EncounterScenario.Load(ItemScenario.WithItems(
             EncounterScenario.Json(
                 walker: new Stats(Stealth: 1, Perception: 10),
                 friend: new Stats(Stealth: 1, Perception: 10),
                 rider: new Stats(Stealth: 1, Perception: 10),
+                walkerHunts: EncounterScenario.TheRider,
                 travellersDisposition: -100,
                 huntersDisposition: 100),
             ItemScenario.Item("trinket", holder: "rider")));
@@ -92,7 +93,7 @@ public class CaptorsTakeItemsTests
         for (ulong seed = 1; seed <= 300; seed++)
         {
             var run = Run.Start(scenario, seed);
-            run.Step();
+            run.SimulateTick();
             if (run.StateOf("rider") == CharacterState.Active)
             {
                 Assert.Equal("rider", run.HolderOf("trinket"));
@@ -107,6 +108,51 @@ public class CaptorsTakeItemsTests
         }
 
         Assert.Equal(["friend", "no one", "walker"], takers.Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void WhenNoCaptorTakesAKilledHoldersItemsACompanionTakesThemUp()
+    {
+        // An anchor has the walker killed by the guard's company, which is on the walker's own side, so no one there takes
+        // the trinket. The friend, who travelled with the walker, takes it up rather than leave it on the body.
+        string json = Runs.EffectScenario.Json(ItemScenario.Item("trinket", holder: "walker"));
+        var run = Run.Complete(
+            Runs.EffectScenario.Load(json, Runs.EffectScenario.Anchor("fall", """{ "kind": "changeState", "character": "walker", "state": "killed", "byCompanyOf": "champion" }""")),
+            seed: 1);
+
+        Assert.Equal(CharacterState.Killed, run.StateOf("walker"));
+        Assert.Equal("friend", run.HolderOf("trinket"));
+        Assert.Equal([new ItemTransfer(0, "trinket", From: "walker", To: "friend")], run.ItemTransfers);
+        Assert.Contains("23 September 3018: The friend takes the trinket from The walker.", run.Chronicle.Entries.Select(e => e.Text));
+    }
+
+    [Fact]
+    public void WhenTheKillersOfAHolderAreOvercomeInTheSameEncounterACompanionTakesUpWhatTheyCarried()
+    {
+        // The walker and the rider hunt each other and are evenly matched; the friend outmatches the rider. Where the rider
+        // kills the walker but is overcome by the walkers too, no one among the riders is left to take the trinket, so
+        // the friend takes it up.
+        var scenario = Load(EncounterScenario.Json(
+            walker: new Stats(Stealth: 1, Perception: 10),
+            friend: new Stats(Prowess: 10, Stealth: 1, Perception: 10, Leadership: 5),
+            rider: new Stats(Stealth: 1, Perception: 10),
+            walkerHunts: EncounterScenario.TheRider));
+        int takenUp = 0;
+
+        for (ulong seed = 1; seed <= 300; seed++)
+        {
+            var run = Run.Start(scenario, seed);
+            run.SimulateTick();
+            if (run.StateOf("walker") != CharacterState.Killed || run.StateOf("rider") == CharacterState.Active)
+            {
+                continue;
+            }
+
+            takenUp++;
+            Assert.Equal(run.StateOf("friend") == CharacterState.Active ? "friend" : "walker", run.HolderOf("trinket"));
+        }
+
+        Assert.True(takenUp >= 5, $"The rider killed the walker and was overcome in {takenUp} of 300 runs.");
     }
 
     private static Scenario Load(string json) => EncounterScenario.Load(ItemScenario.WithItems(json, ItemScenario.Item("trinket", holder: "walker")));

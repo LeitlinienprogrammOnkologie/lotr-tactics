@@ -106,7 +106,7 @@ Hope reacts to **beliefs**, not the truth. A faction that believes the Ring-bear
 
 Individual corruption pulls one character out of their faction's side. Boromir breaking doesn't take Gondor with him.
 
-- A corrupted character is in play for the side they switched to: they act for it and count for it in the ending rule (§10). They leave companions of their old side and go on alone.
+- A corrupted character is in play for the side they switched to: they act for it and count for it in the ending rule (§10). They leave companions of their old side and go on alone, and they search for, report to and decide by the first faction in the scenario on the side they switched to (none if no faction is on it).
 - They stay on that side if they're then subdued or killed. A corrupted character who escapes is corrupted again, and only redemption back to active returns them to their old side.
 
 ### Companies, armies, places, items
@@ -164,8 +164,8 @@ Neutrals are in play, and either side can win them over. That's a major source o
 ## 9. Conflict
 
 - A **contest** sets one rating against another. The chance of success is a logistic curve of the rating difference, adjusted for terrain, a worn item, fortifications and so on, and drawn from the deterministic randomness source.
-- **Detection** is a daily contest between the hunters' perception and the weakest stealth in the target company, with a large bonus to the hunters if the Ring is worn.
-- **Encounters**: a company that spots a company of the other side falls upon it. Each active character of the spotted company makes a prowess contest against the enemy's best prowess, with the difference in the two companies' best leadership as a bonus. Winning, they escape. Losing, a second contest decides whether they're overpowered and taken (subdued, travelling with their captors) or killed, so the outmatched are mostly taken alive and even fights are the deadliest. A holder at risk may first put on an item with the worn effect and try to slip away, their stealth plus its bonus against the enemy's best perception, though the eyes of the faction its signal goes to are not fooled and see the wearer better; they do when the chance it adds outweighs its signal and extra drain. A subdued character makes a daily escape contest of stealth against their captors' best perception, and walks free if no captor is left. Only active characters act: travel, search, hide, fight and pursue goals.
+- **Detection** is a daily contest between the hunters' perception and the weakest stealth in the target company, with a large bonus to the hunters if the Ring is worn. Companies at the same place or on the same route search each other, and a company at a place also sees along the routes from it, as far as the scenario's reach in travel days, so the hunted can see their hunters coming, or riding on along the way they meant to take, and turn aside before they meet. Only companies that meet can fall upon each other.
+- **Encounters**: a company that spots a company of the other side falls upon it if it wants to: one of its characters hunts someone in it, or an item their faction believes someone in it holds, or is lured by such an item. A company that spots an enemy it wants nothing of, such as its hunters, only learns where they are. Each active character of the spotted company makes a prowess contest against the enemy's best prowess, with the difference in the two companies' best leadership as a bonus. Winning, they escape. Losing, a second contest decides whether they're overpowered and taken (subdued, travelling with their captors) or killed, so the outmatched are mostly taken alive and even contests are the deadliest. A character takes part in at most one encounter a day. The winners take what those they overcame carried; when none of them is left to take a killed holder's items, a companion takes them up. A holder at risk may first put on an item with the worn effect and try to slip away, their stealth plus its bonus against the enemy's best perception, though the eyes of the faction its signal goes to are not fooled and see the wearer better; they do when the chance it adds outweighs its signal and extra drain. A subdued character makes a daily escape contest of stealth against their captors' best perception, and walks free if no captor is left. Only active characters act: travel, search, hide, fight and pursue goals.
 - **Battles**: hostile armies at the same place fight one **round** per day.
   - Casualties come from strength, modified by fortifications, terrain, leaders and morale, plus seeded noise.
   - When morale breaks, the army retreats along a route or routs.
@@ -206,7 +206,7 @@ The war plays out until one side has fallen ([ADR-0003](adr/0003-run-until-one-s
 The project follows the layout of the sibling `new-tellus` repo ([ADR-0004](adr/0004-deterministic-headless-core.md)):
 
 - **Core**: a .NET 10 class library with no user interface. All state in a run is a pure function of (scenario, seed, fate placements, engine version).
-- **CLI**: single runs that print the chronicle, plus **batch** runs across many seeds that report how often each anchor fired. Batch runs are how anchor probabilities, goal weights and the fate budget get tuned.
+- **CLI**: single runs that print the chronicle, plus **batch** runs across many seeds that report how often each anchor fired. Both take the same fate placements. Batch runs are how anchor probabilities, goal weights and the fate budget get tuned.
 - **Tests**: xUnit.
 - **Viewer**: still open. It's either Godot 4.7 in C#, or a web app that plays back runs the CLI writes as JSON. Either way it only reads the core's state and event stream, and the core never references it.
 - **Data**: the map and scenarios are JSON files.
@@ -267,7 +267,9 @@ Every number below is a starting value. Batch runs will settle them.
 | Last stand | 90 days |
 | Stall rule | 365 days without a change of state |
 | Ratings / pools | 1–10 / 0–100 |
-| Contest curve steepness, anchor base probabilities, goal weights, drain rates | Set during milestone 1 |
+| Contest curve steepness | 0.5, in scenario data (`contests.steepness`) |
+| Detection reach along the routes from a place | 1 travel day in milestone 1, in scenario data (`detection.reach`) |
+| Anchor base probabilities, goal weights, drain rates | Set during milestone 1 |
 
 ## 17. Deliberately deferred
 

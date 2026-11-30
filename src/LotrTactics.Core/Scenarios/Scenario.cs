@@ -2,6 +2,7 @@ using LotrTactics.Core.Anchors;
 using LotrTactics.Core.Calendars;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Chronicles;
+using LotrTactics.Core.Contests;
 using LotrTactics.Core.Factions;
 using LotrTactics.Core.Items;
 using LotrTactics.Core.Maps;
@@ -39,6 +40,15 @@ public sealed record Scenario(
     /// <summary>The ending rule's lengths and closing entries (design §10). The end conditions add to it.</summary>
     public EndingRule EndingRule { get; init; } = EndingRule.Default;
 
+    /// <summary>
+    /// How far along the routes from a place, in travel days, a company there sees, and is seen from (design §9). With
+    /// 0, a company sees only the companies at its own place or on its own route.
+    /// </summary>
+    public decimal DetectionReach { get; init; }
+
+    /// <summary>How every contest in a run is settled: the logistic curve and its steepness (design §9, §16).</summary>
+    public ContestCurve ContestCurve { get; init; } = ContestCurve.Default;
+
     /// <exception cref="KeyNotFoundException">The scenario has no character with this id.</exception>
     public Character Character(string id) =>
         Characters.FirstOrDefault(c => string.Equals(c.Id, id, StringComparison.Ordinal))
@@ -54,6 +64,13 @@ public sealed record Scenario(
         Factions.FirstOrDefault(f => f.Members.Contains(character, StringComparer.Ordinal))?.Id;
 
     public bool HasFaction(string id) => Factions.Any(f => string.Equals(f.Id, id, StringComparison.Ordinal));
+
+    /// <summary>
+    /// The ids in <paramref name="factions"/>, each once, in the scenario's faction order: the order chronicle entries
+    /// name the factions that know about them in.
+    /// </summary>
+    internal List<string> InFactionOrder(IEnumerable<string> factions) =>
+        Factions.Select(f => f.Id).Where(f => factions.Contains(f, StringComparer.Ordinal)).ToList();
 
     /// <summary>
     /// The side <paramref name="character"/> starts on: their faction's, from its disposition, or for a factionless

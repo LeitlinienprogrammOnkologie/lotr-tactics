@@ -26,7 +26,7 @@ public class LureAttemptTests
         for (ulong seed = 1; seed <= 20; seed++)
         {
             var run = Run.Start(scenario, seed);
-            run.Step();
+            run.SimulateTick();
 
             var attempt = Assert.Single(run.LureAttempts);
             Assert.Equal((0, "trinket", "friend", "walker"), (attempt.Tick, attempt.Item, attempt.Character, attempt.Holder));
@@ -59,7 +59,7 @@ public class LureAttemptTests
         for (ulong seed = 1; seed <= 20; seed++)
         {
             var run = Run.Start(scenario, seed);
-            run.Step();
+            run.SimulateTick();
 
             if (!Assert.Single(run.LureAttempts).Took)
             {
@@ -83,10 +83,10 @@ public class LureAttemptTests
         // A lure of 4 pulls on the friend's will of 50 with a weight of 2. Even prowess gives the taking one chance in two,
         // so taking the trinket is worth 1 to the friend, against the weight of their own goal.
         var scenario = Load(strength: 4, friendsWill: 50, friendsGoal: friendsGoal);
-        Assert.Equal(0.5, Contest.Chance(5, 5));
+        Assert.Equal(0.5, ContestCurve.Default.Chance(5, 5));
 
         var run = Run.Start(scenario, seed: 1);
-        run.Step();
+        run.SimulateTick();
 
         Assert.Equal(tries, run.LureAttempts.Count == 1);
     }
@@ -100,7 +100,7 @@ public class LureAttemptTests
             strength: 4, friendsWill: 50, friendsGoal: 1.5, friend: new Stats(Prowess: friendsProwess), walker: new Stats(Prowess: walkersProwess));
 
         var run = Run.Start(scenario, seed: 1);
-        run.Step();
+        run.SimulateTick();
 
         Assert.Equal(tries, run.LureAttempts.Count == 1);
     }
@@ -118,7 +118,7 @@ public class LureAttemptTests
 
         var run = Run.Start(scenario, seed: 1);
         Assert.NotEmpty(run.LureGoalsOf("rider"));
-        run.Step();
+        run.SimulateTick();
 
         Assert.Empty(run.LureAttempts);
         Assert.Equal("walker", run.HolderOf("trinket"));

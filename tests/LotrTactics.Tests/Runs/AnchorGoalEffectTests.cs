@@ -62,9 +62,9 @@ public class AnchorGoalEffectTests
         json = LureScenario.WithGoal(json, "friend", """{ "kind": "reachPlace", "place": "ashford", "weight": 100 }""");
         var run = Run.Start(EffectScenario.Load(json, EffectScenario.Anchor("doubt", """{ "kind": "rewriteGoals", "character": "friend", "goals": [] }""")), seed: 1);
 
-        run.Step();
+        run.SimulateTick();
         Assert.Empty(run.LureAttempts);
-        run.Step();
+        run.SimulateTick();
 
         Assert.Equal(("friend", 1), (Assert.Single(run.LureAttempts).Character, run.LureAttempts[0].Tick));
     }

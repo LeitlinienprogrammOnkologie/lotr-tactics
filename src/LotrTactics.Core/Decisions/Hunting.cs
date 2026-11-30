@@ -1,4 +1,4 @@
-using LotrTactics.Core.Knowledge;
+using LotrTactics.Core.Beliefs;
 using LotrTactics.Core.Randomness;
 
 namespace LotrTactics.Core.Decisions;
@@ -26,7 +26,8 @@ namespace LotrTactics.Core.Decisions;
 /// </para>
 /// <para>
 /// A hunt for an item (<see cref="HuntItemGoal"/>) hunts whoever the hunters' faction believes holds it, in just the
-/// same way, and is over while the faction believes one of its own members holds it.
+/// same way, and is over while the faction believes one of its own members holds it, or once it learns the item has
+/// been destroyed.
 /// </para>
 /// </remarks>
 internal static class Hunting
@@ -47,16 +48,24 @@ internal static class Hunting
     /// believes holds the item, hunted as a <see cref="HuntGoal"/> for them would be, draws and all. A faction with no
     /// belief about the holder searches every place the hunters can reach, with draws keyed by the item.
     /// </summary>
-    /// <returns>The place, or null if the hunt is over because the faction believes one of its own members holds the item.</returns>
+    /// <returns>
+    /// The place, or null if the hunt is over because the faction believes one of its own members holds the item, or
+    /// that it has been destroyed.
+    /// </returns>
     public static string? Destination(HuntItemGoal hunt, string member, string company, string place, DecisionContext context)
     {
         var beliefs = context.BeliefsOf(member);
+        if (beliefs?.BelievesDestroyed(hunt.Item) == true)
+        {
+            return null;
+        }
+
         if (beliefs?.WhoHolds(hunt.Item) is not { } holder)
         {
             return Destination(hunt.Item, hunt.StaleAfter, hunt.SearchWidening, belief: null, company, place, context);
         }
 
-        return string.Equals(context.Scenario.FactionOf(holder.Holder), beliefs.Faction, StringComparison.Ordinal)
+        return string.Equals(context.FactionOf(holder.Holder), beliefs.Faction, StringComparison.Ordinal)
             ? null
             : Destination(holder.Holder, hunt.StaleAfter, hunt.SearchWidening, beliefs.WhereIs(holder.Holder), company, place, context);
     }

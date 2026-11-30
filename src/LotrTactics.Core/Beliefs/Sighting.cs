@@ -1,7 +1,7 @@
 using LotrTactics.Core.Calendars;
 using LotrTactics.Core.Maps;
 
-namespace LotrTactics.Core.Knowledge;
+namespace LotrTactics.Core.Beliefs;
 
 /// <summary>
 /// A belief that <paramref name="Faction"/> gained through detection (design §6, §9): on <paramref name="Tick"/>, its

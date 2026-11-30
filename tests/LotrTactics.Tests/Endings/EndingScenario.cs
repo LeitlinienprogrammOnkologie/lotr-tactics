@@ -11,7 +11,8 @@ namespace LotrTactics.Tests.Endings;
 /// for one, the bystander, a neutral character in no faction, travels with the walker. Everyone starts at Ashford unless
 /// the test says otherwise, and a goal place of null means no goal, so that company stays where it is. Ratings the test
 /// leaves out are 5. The run's only end condition is a "deadline" far beyond any last stand or stall unless the test
-/// sets it, so only the ending rule ends it.
+/// sets it, so only the ending rule ends it. The walker and the rider hunt each other, as in an
+/// <see cref="EncounterScenario"/>, so either falls upon the other when they spot them (design §9).
 /// </summary>
 internal static class EndingScenario
 {
@@ -66,8 +67,8 @@ internal static class EndingScenario
             { "id": "hunters", "name": "The hunters", "disposition": {{huntersDisposition}}, "members": ["rider"] }
           ],
           "characters": [
-            { "id": "walker", "name": "The walker", "goals": [{{Goal(walkerGoes)}}], "ratings": {{(walker ?? new Stats()).Json}} },
-            { "id": "rider", "name": "The rider", "goals": [{{Goal(riderGoes)}}], "ratings": {{(rider ?? new Stats()).Json}} }
+            { "id": "walker", "name": "The walker", "goals": [{{EncounterScenario.Goals(walkerGoes, walkersAt, EncounterScenario.TheRider)}}], "ratings": {{(walker ?? new Stats()).Json}} },
+            { "id": "rider", "name": "The rider", "goals": [{{EncounterScenario.Goals(riderGoes, ridersAt, EncounterScenario.TheWalker)}}], "ratings": {{(rider ?? new Stats()).Json}} }
             {{(bystander is null ? "" : $$""", { "id": "bystander", "name": "The bystander", "ratings": {{bystander.Json}} }""")}}
           ],
           "companies": [
@@ -85,7 +86,4 @@ internal static class EndingScenario
         """;
 
     public static Scenario Load(string json) => TestScenario.Load(json, TestScenario.TravelMap);
-
-    private static string Goal(string? place) =>
-        place is null ? "" : $$"""{ "kind": "reachPlace", "place": "{{place}}", "weight": 1 }""";
 }

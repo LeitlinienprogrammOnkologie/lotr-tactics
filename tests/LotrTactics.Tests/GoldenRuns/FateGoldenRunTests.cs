@@ -16,14 +16,14 @@ public class FateGoldenRunTests
 {
     /// <summary>
     /// Fate puts 15 percentage points on Strider joining, takes them back the next day, then lowers his chance by 10 just
-    /// before the hobbits reach Bree, which is enough to keep him out at seed 1. The last placement comes after the run ends.
+    /// before the hobbits reach Bree, which is enough to keep him out at seed 1. The last placement comes after the anchor rolls.
     /// </summary>
     public static readonly string[] FateArgs =
     [
         "--place", "strider-joins-at-bree:+15",
         "--withdraw", "strider-joins-at-bree@1",
         "--place", "strider-joins-at-bree:-10@3",
-        "--place", "strider-joins-at-bree:+20@6",
+        "--place", "strider-joins-at-bree:+20@7",
     ];
 
     private static readonly FateInput[] Fate =
@@ -31,7 +31,7 @@ public class FateGoldenRunTests
         new Placement("strider-joins-at-bree", +15, Tick: 0),
         new Withdrawal("strider-joins-at-bree", Tick: 1),
         new Placement("strider-joins-at-bree", -10, Tick: 3),
-        new Placement("strider-joins-at-bree", +20, Tick: 6),
+        new Placement("strider-joins-at-bree", +20, Tick: 7),
     ];
 
     public static string GoldenPath { get; } =

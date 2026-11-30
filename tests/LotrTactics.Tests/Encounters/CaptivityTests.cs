@@ -34,14 +34,14 @@ public class CaptivityTests
         for (ulong seed = 1; seed <= 2000; seed++)
         {
             var run = Run.Start(scenario, seed);
-            run.Step();
+            run.SimulateTick();
             if (run.StateOf("walker") != CharacterState.Subdued)
             {
                 continue;
             }
 
             taken++;
-            run.Step();
+            run.SimulateTick();
             escaped += run.StateOf("walker") == CharacterState.Active ? 1 : 0;
         }
 
@@ -58,9 +58,9 @@ public class CaptivityTests
         for (ulong seed = 1; seed <= 30; seed++)
         {
             var run = Run.Start(scenario, seed);
-            run.Step();
+            run.SimulateTick();
             bool taken = run.StateOf("walker") == CharacterState.Subdued;
-            run.Step();
+            run.SimulateTick();
             if (!taken || run.StateOf("walker") != CharacterState.Active || run.StateOf("rider") != CharacterState.Active)
             {
                 continue;
@@ -100,7 +100,7 @@ public class CaptivityTests
             var run = Run.Start(scenario, seed);
             for (int day = 0; day < 6; day++)
             {
-                run.Step();
+                run.SimulateTick();
             }
 
             if (run.StateChanges is not [{ Character: "walker", To: CharacterState.Subdued }])
@@ -122,22 +122,34 @@ public class CaptivityTests
     public void ACompanyWithNoActiveCharactersStopsWhereItIsUntilItsPrisonersGetAwayFreely()
     {
         // All three companies set out from Ashford for Brookend and meet on the way. The riders, well led, take the
-        // walker; then the guard's champion takes the rider. The riders' company, now only the walker, has no one to act:
-        // it stops part way along the road, and that evening, with no captor left, the walker simply gets away and walks on.
-        var scenario = EncounterScenario.Load(EncounterScenario.Json(
+        // walker; then, that evening, an anchor has the guard's champion take the rider (the rider, having been in one
+        // encounter that day, can be in no other). The riders' company, now only the walker, has no one to act: it stops
+        // part way along the road, and the next evening, with no captor left, the walker simply gets away and walks on.
+        string json = EncounterScenario.Json(
             walker: new Stats(Prowess: 1, Stealth: 1, Perception: 1, Leadership: 1),
             walkerGoes: "coldwell",
             rider: new Stats(Prowess: 5, Stealth: 1, Perception: 8, Leadership: 9),
             riderGoes: "brookend",
             champion: new Stats(Prowess: 10, Stealth: 10, Perception: 10, Leadership: 10),
-            guardGoes: "brookend"));
+            guardGoes: "brookend");
+        json = json.Replace("\"templates\": {", "\"templates\": {\n    \"effectSkipped\": \"{date}: part of {anchor} comes to nothing for {subject}.\",", StringComparison.Ordinal);
+        var scenario = EncounterScenario.Load(Scenarios.TestScenario.WithAnchors(
+            json,
+            """
+            {
+              "id": "rescue", "name": "the rescue", "probability": 1,
+              "preconditions": [ { "kind": "dateWindow", "from": "23 September 3018", "to": "23 September 3018" } ],
+              "effects": [ { "kind": "changeState", "character": "rider", "state": "subdued", "byCompanyOf": "champion" } ],
+              "template": "{date}: the champion takes the rider."
+            }
+            """));
         var partWay = new OnRoute("ashford-brookend", From: "ashford", To: "brookend", DaysTravelled: 1);
         int checkedRuns = 0;
 
         for (ulong seed = 1; seed <= 30; seed++)
         {
             var run = Run.Start(scenario, seed);
-            run.Step();
+            run.SimulateTick();
             if (run.StateChanges is not [{ Character: "walker", To: CharacterState.Subdued }, { Character: "rider", To: CharacterState.Subdued }])
             {
                 continue;
@@ -147,7 +159,7 @@ public class CaptivityTests
             Assert.Equal(partWay, Company(run, "riders").Position);
             Assert.Equal(["champion", "rider"], Company(run, "guard").Members);
 
-            run.Step();
+            run.SimulateTick();
             if (run.StateOf("rider") != CharacterState.Subdued)
             {
                 continue; // the rider got away from the guard too (0.011)
@@ -161,7 +173,7 @@ public class CaptivityTests
                 ["24 September 3018: The guard arrive at Brookend. [travellers]", "24 September 3018: The walker gets away from The riders. [travellers]"],
                 run.Chronicle.Entries.Where(e => e.Tick == 1).Select(Known));
 
-            run.Step();
+            run.SimulateTick();
             Assert.Contains("25 September 3018: The walker arrive at Brookend.", run.Chronicle.Entries.Select(e => e.Text));
         }
 
@@ -185,7 +197,7 @@ public class CaptivityTests
             var run = Run.Start(scenario, seed);
             for (int day = 0; day < 5; day++)
             {
-                run.Step();
+                run.SimulateTick();
             }
 
             if (run.StateChanges is not [{ Character: "walker", To: CharacterState.Subdued }])

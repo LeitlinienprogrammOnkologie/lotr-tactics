@@ -108,6 +108,28 @@ public class AnchorTests
     }
 
     [Fact]
+    public void AnAnchorAtAPlaceTakesEffectWhileTheCompanyIsThereBeforeItTravelsOn()
+    {
+        // The walkers make for Coldwell. They come to Brookend half way through 24 September with half a day left, which
+        // is when the anchor rolls: it sends the walker back to Ashford, so they set out for Ashford from Brookend that
+        // same day, rather than first going on towards Coldwell.
+        const string walkerAtBrookend = """{ "kind": "atPlace", "characters": ["walker"], "place": "brookend" }""";
+        const string turnBack = """{ "kind": "rewriteGoals", "character": "walker", "goals": [ { "kind": "reachPlace", "place": "ashford", "weight": 1 } ] }""";
+
+        var run = Run.Start(Load(TestScenario.TravelJson(walkerGoes: "coldwell", withLoner: true), [Anchor("turning", 1, walkerAtBrookend, turnBack)]), seed: 1);
+        run.SimulateTicks(2);
+
+        Assert.Equal([new AnchorRoll("turning", Tick: 1, Probability: 1, Fired: true)], run.AnchorRolls);
+        Assert.Equal(
+            [
+                "24 September 3018: The walkers arrive at Brookend.",
+                "24 September 3018: turning fires.",
+                "24 September 3018: The walkers set out from Brookend for Ashford.",
+            ],
+            run.Chronicle.Entries.Where(e => e.Tick == 1).Select(e => e.Text));
+    }
+
+    [Fact]
     public void ACharacterWhoJoinsACompanyLeavesTheirOwnWhichIsGoneOnceEmpty()
     {
         const string lonerJoinsWalker = """{ "kind": "joinCompany", "character": "loner", "companyOf": "walker" }""";
@@ -129,7 +151,7 @@ public class AnchorTests
         var run = Run.Start(Load(json, [Anchor("parting", 1, walkerAtBrookend, friendLeaves)]), seed: 1);
         for (int tick = 0; tick < 4; tick++)
         {
-            run.Step();
+            run.SimulateTick();
         }
 
         Assert.Equal(

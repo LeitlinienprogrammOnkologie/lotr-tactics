@@ -1,5 +1,7 @@
 using LotrTactics.Cli;
 using LotrTactics.Core.Batches;
+using LotrTactics.Core.Placements;
+using LotrTactics.Core.Runs;
 using LotrTactics.Core.Scenarios;
 using LotrTactics.Tests.GoldenRuns;
 
@@ -34,6 +36,44 @@ public class BatchCommandTests
         Assert.Contains("batch <scenario.json> [--runs <n>] [--first-seed <n>]", Invoke().Output, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void ABatchTakesTheSameFateOptionsAsARunAndMakesThemInEveryRun()
+    {
+        // Design §12: batch runs are how anchor probabilities get tuned, so Fate's placements and withdrawals work in them
+        // as in a single run.
+        var scenario = ScenarioFile.Load(ScenarioPath);
+        FateInput[] fate = [new Placement("ford-of-bruinen", -50, Tick: 0), new Placement("weathertop", +20, Tick: 3), new Withdrawal("weathertop", Tick: 4)];
+
+        var (exit, output, error) = Invoke(
+            "batch", ScenarioPath, "--runs", "40", "--place", "ford-of-bruinen:-50", "--place", "weathertop:+20@3", "--withdraw", "weathertop@4");
+
+        Assert.Equal((Program.Success, ""), (exit, error));
+        var seeds = new SeedRange(First: 1, Count: 40);
+        Assert.Equal(Batch.Complete(scenario, seeds, seed => Run.Complete(scenario, seed, fate)).ToText(), output);
+        Assert.NotEqual(Batch.Complete(scenario, seeds).ToText(), output);
+    }
+
+    [Fact]
+    public void TheUsageDescribesTheFateOptionsOfTheBatchCommand()
+    {
+        string usage = Invoke().Output;
+
+        Assert.Contains(
+            "batch <scenario.json> [--runs <n>] [--first-seed <n>]\n      [--place <anchor>:<shift>[@<tick>]]... [--withdraw <anchor>@<tick>]...",
+            usage.ReplaceLineEndings("\n"),
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ABatchPlacementTheScenarioCannotTakeIsRejectedWithTheReason()
+    {
+        var (exit, output, error) = Invoke("batch", ScenarioPath, "--runs", "5", "--place", "eagles-come:+50@2");
+
+        Assert.Equal(Program.PlacementError, exit);
+        Assert.Empty(output);
+        Assert.Contains("'eagles-come' is not one of the scenario's anchors", error, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("batch")]
     [InlineData("batch", "{scenario}", "--runs")]
@@ -46,6 +86,8 @@ public class BatchCommandTests
     [InlineData("batch", "{scenario}", "--first-seed", "18446744073709551615", "--runs", "2")]
     [InlineData("batch", "{scenario}", "--seed", "1")]
     [InlineData("batch", "{scenario}", "{scenario}")]
+    [InlineData("batch", "{scenario}", "--place", "weathertop:20")]
+    [InlineData("batch", "{scenario}", "--withdraw", "weathertop")]
     public void MalformedArgumentsFailWithUsageOnStandardError(params string[] args)
     {
         var (exit, output, error) = Invoke(args.Select(a => a == "{scenario}" ? ScenarioPath : a).ToArray());

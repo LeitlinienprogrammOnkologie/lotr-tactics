@@ -2,7 +2,7 @@ using LotrTactics.Core.Characters;
 using LotrTactics.Core.Contests;
 using LotrTactics.Core.Factions;
 using LotrTactics.Core.Items;
-using LotrTactics.Core.Knowledge;
+using LotrTactics.Core.Beliefs;
 using LotrTactics.Core.Scenarios;
 
 namespace LotrTactics.Core.Runs;
@@ -54,16 +54,9 @@ internal static class Wearing
     /// none is worth it. Of several worth it, the one worth most; of equals, the first in the scenario's order.
     /// </summary>
     /// <param name="escapeChance">Their chance of fighting free as they are.</param>
-    public static string? ToEscape(
-        string character,
-        Company enemy,
-        double escapeChance,
-        Scenario scenario,
-        CharacterStates states,
-        CharacterPools pools,
-        ItemHolders items,
-        int tick)
+    public static string? ToEscape(string character, Company enemy, double escapeChance, TickContext context)
     {
+        var (scenario, items) = (context.Scenario, context.Items);
         string? best = null;
         double bestWorth = 0;
         foreach (string item in items.HeldBy(character))
@@ -73,10 +66,10 @@ internal static class Wearing
                 continue;
             }
 
-            double gain = SlipChance(character, enemy, worn, scenario, states) * (1 - escapeChance);
-            double worth = items.IsWorn(item, tick)
+            double gain = SlipChance(character, enemy, worn, context) * (1 - escapeChance);
+            double worth = items.IsWorn(item, context.Tick)
                 ? gain
-                : gain - SignalCostOf(character, enemy, worn, scenario, states) - WillCostOf(character, scenario.Item(item), worn, pools);
+                : gain - SignalCostOf(character, enemy, worn, context) - WillCostOf(character, scenario.Item(item), worn, context.Pools);
             if (worth > bestWorth)
             {
                 (best, bestWorth) = (item, worth);
@@ -87,10 +80,10 @@ internal static class Wearing
     }
 
     /// <summary>The chance that <paramref name="character"/>, wearing <paramref name="worn"/>'s item, slips away from <paramref name="enemy"/>.</summary>
-    public static double SlipChance(string character, Company enemy, Worn worn, Scenario scenario, CharacterStates states)
+    public static double SlipChance(string character, Company enemy, Worn worn, TickContext context)
     {
-        var (perception, bonus) = SharpestEyes(enemy, worn, scenario, states);
-        return Contest.Chance(scenario.Character(character).Ratings.Stealth, perception, bonus);
+        var (perception, bonus) = SharpestEyes(enemy, worn, context);
+        return context.Scenario.ContestCurve.Chance(context.Scenario.Character(character).Ratings.Stealth, perception, bonus);
     }
 
     /// <summary>
@@ -98,16 +91,17 @@ internal static class Wearing
     /// best: their perception, and the bonus the wearer's stealth gets against them (<see cref="Worn.BonusAgainst"/>).
     /// Ordinary eyes lose the wearer, but the eyes of the faction the signal goes to see them better.
     /// </summary>
-    public static (int Perception, double Bonus) SharpestEyes(Company enemy, Worn worn, Scenario scenario, CharacterStates states) =>
-        enemy.Members.Where(states.Acts)
-            .Select(m => (Perception: scenario.Character(m).Ratings.Perception, Bonus: worn.BonusAgainst(scenario.FactionOf(m))))
+    public static (int Perception, double Bonus) SharpestEyes(Company enemy, Worn worn, TickContext context) =>
+        ActingMembers.Of(enemy, context.Scenario, context.States.Acts)
+            .Select(m => (Perception: m.Ratings.Perception, Bonus: worn.BonusAgainst(context.States.FactionOf(m.Id))))
             .MaxBy(eyes => eyes.Perception - eyes.Bonus);
 
-    private static double SignalCostOf(string character, Company enemy, Worn worn, Scenario scenario, CharacterStates states)
+    private static double SignalCostOf(string character, Company enemy, Worn worn, TickContext context)
     {
+        var (scenario, states) = (context.Scenario, context.States);
         var faction = scenario.Factions.First(f => string.Equals(f.Id, worn.SignalTo, StringComparison.Ordinal));
         bool isEnemy = Dispositions.SideOf(faction.Disposition).Opposes(states.SideOf(character));
-        bool knows = Detection.FactionsOf(enemy, scenario, states.Acts).Contains(faction.Id, StringComparer.Ordinal);
+        bool knows = Detection.FactionsOf(enemy, scenario, states).Contains(faction.Id, StringComparer.Ordinal);
         return isEnemy && !knows ? SignalCost : 0;
     }
 

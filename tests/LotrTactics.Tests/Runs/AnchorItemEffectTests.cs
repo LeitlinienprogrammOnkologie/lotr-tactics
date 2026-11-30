@@ -109,7 +109,7 @@ public class AnchorItemEffectTests
         var run = Run.Start(EffectScenario.Load(json, EffectScenario.Anchor("unmaking", """{ "kind": "destroyItem", "item": "trinket" }""")), seed: 1);
         Assert.NotEmpty(run.LureGoalsOf("friend"));
 
-        run.Step();
+        run.SimulateTick();
 
         Assert.Empty(run.LureGoalsOf("friend"));
     }
@@ -151,7 +151,7 @@ public class AnchorItemEffectTests
     private static Run FirstDay(Core.Scenarios.Scenario scenario)
     {
         var run = Run.Start(scenario, seed: 1);
-        run.Step();
+        run.SimulateTick();
         return run;
     }
 }

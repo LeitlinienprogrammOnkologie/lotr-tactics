@@ -22,7 +22,8 @@ public sealed record TakeRoute(string Route) : CompanyAction;
 /// Goals that lead somewhere score an action by how close it leaves their destination: 1 / (1 + the travel days to it
 /// after taking the action), times the goal's weight. Taking a route counts its own travel days plus the quickest way
 /// on from its far end. Staying counts the day lost, unless the company is already there. A destination that can't be
-/// reached scores 0. A "reach a place" goal's destination is its place; a hunt goal's comes from <see cref="Hunting"/>.
+/// reached scores 0. A "reach a place" goal's destination is its place; a hunt goal's comes from <see cref="Hunting"/>;
+/// the pull of an item's lure leads where the member's faction believes the item's holder is.
 /// A goal with no destination, such as a hunt for an item the hunter's own faction holds, scores every action 0.
 /// Ties go to the action considered first: staying, then the routes in the map's order.
 /// Each member weighs routes in their own way (<see cref="RouteCosts"/>): with no caution or route preferences, a
@@ -76,6 +77,7 @@ internal static class CompanyDecisions
             ReachPlaceGoal reach => reach.Place,
             HuntGoal hunt => Hunting.Destination(hunt, context.BeliefsOf(member)?.WhereIs(hunt.Character), company.Id, place, context),
             HuntItemGoal hunt => Hunting.Destination(hunt, member, company.Id, place, context),
+            AcquireItemGoal acquire => Pursuit(acquire, member, company, context),
             _ => throw new NotSupportedException($"A {goal.GetType().Name} cannot be scored yet."),
         };
         if (destination is null)
@@ -87,6 +89,16 @@ internal static class CompanyDecisions
         var daysToGoal = map.CostsTo(destination, routeCost);
         return action => Closeness(DaysToGoalAfter(action, place, daysToGoal, routeCost, map));
     }
+
+    /// <summary>
+    /// Where the pull of <paramref name="acquire"/>'s item draws <paramref name="member"/>: the place their faction believes
+    /// the item's holder is at or making for (ADR-0002). Nowhere if the faction has no such belief, or believes the holder
+    /// travels in <paramref name="company"/> already, since a companion acts on the pull by trying to take the item.
+    /// </summary>
+    private static string? Pursuit(AcquireItemGoal acquire, string member, Company company, DecisionContext context) =>
+        context.BeliefsOf(member) is { } beliefs && beliefs.WhoHolds(acquire.Item) is { } holder && !company.Has(holder.Holder)
+            ? beliefs.WhereIs(holder.Holder)?.Place
+            : null;
 
     private static decimal? DaysToGoalAfter(
         CompanyAction action, string place, IReadOnlyDictionary<string, decimal> daysToGoal, Func<Route, decimal> routeCost, Map map)
@@ -104,4 +116,24 @@ internal static class CompanyDecisions
     }
 
     private static double Closeness(decimal? days) => days is { } d ? 1 / (1 + (double)d) : 0;
+
+    /// <summary>
+    /// Whether <paramref name="company"/>, having spotted <paramref name="spotted"/>, wants to fall upon it (design §9):
+    /// whether a goal of one of its members who act would be served by it. A hunt for a character is, if the character is
+    /// in the spotted company; a hunt for an item, or the pull of its lure, if the member's faction believes someone in
+    /// the spotted company holds it. A company that wants nothing of the other, such as one fleeing its hunters, only
+    /// learns where it is.
+    /// </summary>
+    public static bool FallsUpon(Company company, Company spotted, DecisionContext context) =>
+        company.Members.Where(context.Acts).Any(member => context.GoalsOf(member).Any(goal => Serves(goal, member, spotted, context)));
+
+    /// <summary>Whether falling upon <paramref name="spotted"/> serves <paramref name="member"/>'s <paramref name="goal"/>.</summary>
+    private static bool Serves(Goal goal, string member, Company spotted, DecisionContext context) =>
+        goal switch
+        {
+            HuntGoal hunt => spotted.Has(hunt.Character),
+            HuntItemGoal hunt => context.BeliefsOf(member)?.WhoHolds(hunt.Item) is { } holder && spotted.Has(holder.Holder),
+            AcquireItemGoal acquire => context.BeliefsOf(member)?.WhoHolds(acquire.Item) is { } holder && spotted.Has(holder.Holder),
+            _ => false,
+        };
 }

@@ -51,7 +51,7 @@ internal static class RouteCosts
 
         foreach (var (hunter, belief) in beliefs.Characters)
         {
-            if (context.Scenario.FactionOf(hunter) is not { } faction
+            if (context.FactionOf(hunter) is not { } faction
                 || !caution.HunterFactions.Contains(faction, StringComparer.Ordinal)
                 || belief.IsStaleOn(context.Tick, caution.StaleAfter))
             {

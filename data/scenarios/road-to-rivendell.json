@@ -7,8 +7,8 @@
     "start": "{date}: The chronicle opens in the Shire. The Ring must leave Bag End before the Enemy's riders come looking for it.",
     "departure": "{date}: {company} set out from {from}, making for {to}.",
     "arrival": "{date}: {company} come to {place}.",
-    "sightingAtPlace": "{date}: {searcher} catch sight of {company} at {place}.",
-    "sightingOnRoute": "{date}: {searcher} catch sight of {company} on the way from {from} to {to}.",
+    "sightingAtPlace": "{date}: {searcher} can make out {company} at {place}.",
+    "sightingOnRoute": "{date}: {searcher} can make out {company} on the way from {from} to {to}.",
     "encounterAtPlace": "{date}: {searcher} fall upon {company} at {place}.",
     "encounterOnRoute": "{date}: {searcher} fall upon {company} on the way from {from} to {to}.",
     "subdued": "{date}: {character} is overpowered and taken captive by {company}.",
@@ -22,20 +22,106 @@
     "effectSkipped": "{date}: Part of {anchor} comes to nothing, for {subject} is beyond its reach."
   },
   "factions": [
-    { "id": "free-peoples", "name": "The Free Peoples", "disposition": 100, "members": ["frodo", "sam", "merry", "pippin", "strider"] },
-    { "id": "mordor", "name": "Mordor", "disposition": -100, "members": ["black-rider-1", "black-rider-2"],
+    { "id": "free-peoples", "name": "The Free Peoples", "disposition": 100,
+      "members": ["frodo", "sam", "merry", "pippin", "strider", "glorfindel"] },
+    { "id": "mordor", "name": "Mordor", "disposition": -100,
+      "members": ["witch-king", "black-rider-1", "black-rider-2", "black-rider-3", "black-rider-4", "black-rider-5", "black-rider-6", "black-rider-7", "black-rider-8"],
       "beliefs": { "holders": [ { "item": "one-ring", "holder": "frodo" } ] } }
   ],
   "characters": [
-    { "id": "frodo", "name": "Frodo", "goals": [ { "kind": "reachPlace", "place": "bree", "weight": 1 } ] },
-    { "id": "sam", "name": "Sam" },
-    { "id": "merry", "name": "Merry" },
-    { "id": "pippin", "name": "Pippin" },
-    { "id": "strider", "name": "Strider" },
-    { "id": "black-rider-1", "name": "The first Black Rider", "ratings": { "perception": 7 },
-      "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 1, "weight": 1 } ] },
-    { "id": "black-rider-2", "name": "The second Black Rider", "ratings": { "perception": 7 },
-      "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 1, "weight": 1 } ] }
+    { "id": "frodo", "name": "Frodo",
+      "ratings": { "prowess": 3, "stealth": 7, "perception": 6, "leadership": 4, "persuasion": 5 },
+      "pools": { "will": 85, "hope": 80 },
+      "goals": [ { "kind": "reachPlace", "place": "rivendell", "weight": 1 } ],
+      "caution": { "dangerWeight": 0.1, "hunters": { "factions": ["mordor"], "weight": 2, "staleAfter": 2 } },
+      "routePreferences": [
+        { "route": "hobbiton-woodhall", "factor": 0.7 }, { "route": "woodhall-bucklebury-ferry", "factor": 0.7 },
+        { "route": "bucklebury-ferry-crickhollow", "factor": 0.7 },
+        { "route": "crickhollow-old-forest", "factor": 0.8 }, { "route": "old-forest-barrow-downs", "factor": 0.8 },
+        { "route": "barrow-downs-bree", "factor": 0.8 }
+      ] },
+    { "id": "sam", "name": "Sam",
+      "ratings": { "prowess": 4, "stealth": 6, "perception": 5, "leadership": 3, "persuasion": 3 },
+      "pools": { "will": 90, "hope": 90 },
+      "goals": [ { "kind": "reachPlace", "place": "rivendell", "weight": 1 } ],
+      "caution": { "dangerWeight": 0.1, "hunters": { "factions": ["mordor"], "weight": 2, "staleAfter": 2 } },
+      "routePreferences": [
+        { "route": "hobbiton-woodhall", "factor": 0.7 }, { "route": "woodhall-bucklebury-ferry", "factor": 0.7 },
+        { "route": "bucklebury-ferry-crickhollow", "factor": 0.7 },
+        { "route": "crickhollow-old-forest", "factor": 0.8 }, { "route": "old-forest-barrow-downs", "factor": 0.8 },
+        { "route": "barrow-downs-bree", "factor": 0.8 }
+      ] },
+    { "id": "merry", "name": "Merry",
+      "ratings": { "prowess": 4, "stealth": 7, "perception": 6, "leadership": 5, "persuasion": 5 },
+      "pools": { "will": 75, "hope": 85 },
+      "goals": [ { "kind": "reachPlace", "place": "rivendell", "weight": 1 } ],
+      "caution": { "dangerWeight": 0.1, "hunters": { "factions": ["mordor"], "weight": 2, "staleAfter": 2 } },
+      "routePreferences": [
+        { "route": "hobbiton-woodhall", "factor": 0.7 }, { "route": "woodhall-bucklebury-ferry", "factor": 0.7 },
+        { "route": "bucklebury-ferry-crickhollow", "factor": 0.7 },
+        { "route": "crickhollow-old-forest", "factor": 0.8 }, { "route": "old-forest-barrow-downs", "factor": 0.8 },
+        { "route": "barrow-downs-bree", "factor": 0.8 }
+      ] },
+    { "id": "pippin", "name": "Pippin",
+      "ratings": { "prowess": 3, "stealth": 6, "perception": 5, "leadership": 2, "persuasion": 4 },
+      "pools": { "will": 70, "hope": 85 },
+      "goals": [ { "kind": "reachPlace", "place": "rivendell", "weight": 1 } ],
+      "caution": { "dangerWeight": 0.1, "hunters": { "factions": ["mordor"], "weight": 2, "staleAfter": 2 } },
+      "routePreferences": [
+        { "route": "hobbiton-woodhall", "factor": 0.7 }, { "route": "woodhall-bucklebury-ferry", "factor": 0.7 },
+        { "route": "bucklebury-ferry-crickhollow", "factor": 0.7 },
+        { "route": "crickhollow-old-forest", "factor": 0.8 }, { "route": "old-forest-barrow-downs", "factor": 0.8 },
+        { "route": "barrow-downs-bree", "factor": 0.8 }
+      ] },
+    { "id": "strider", "name": "Strider",
+      "ratings": { "prowess": 8, "stealth": 8, "perception": 8, "leadership": 8, "persuasion": 6 },
+      "pools": { "will": 90, "hope": 90 },
+      "goals": [ { "kind": "reachPlace", "place": "bree", "weight": 1 } ],
+      "caution": { "dangerWeight": 0.05, "hunters": { "factions": ["mordor"], "weight": 2, "staleAfter": 2 } },
+      "routePreferences": [
+        { "route": "bree-midgewater-marshes", "factor": 0.8 }, { "route": "midgewater-marshes-weathertop", "factor": 0.8 },
+        { "route": "last-bridge-trollshaws", "factor": 0.85 }, { "route": "trollshaws-ford-of-bruinen", "factor": 0.85 }
+      ] },
+    { "id": "glorfindel", "name": "Glorfindel",
+      "ratings": { "prowess": 10, "stealth": 6, "perception": 9, "leadership": 9, "persuasion": 7 },
+      "pools": { "will": 100, "hope": 100 },
+      "goals": [ { "kind": "reachPlace", "place": "rivendell", "weight": 1 } ] },
+    { "id": "witch-king", "name": "The Witch-king",
+      "ratings": { "prowess": 9, "stealth": 5, "perception": 7, "leadership": 9, "persuasion": 3 },
+      "pools": { "will": 100, "hope": 100 },
+      "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 2.5, "weight": 1 } ] },
+    { "id": "black-rider-1", "name": "The first Black Rider",
+      "ratings": { "prowess": 8, "stealth": 5, "perception": 6, "leadership": 6, "persuasion": 2 },
+      "pools": { "will": 100, "hope": 100 },
+      "goals": [ { "kind": "reachPlace", "place": "hobbiton", "weight": 1 } ] },
+    { "id": "black-rider-2", "name": "The second Black Rider",
+      "ratings": { "prowess": 8, "stealth": 5, "perception": 6, "leadership": 6, "persuasion": 2 },
+      "pools": { "will": 100, "hope": 100 },
+      "goals": [ { "kind": "reachPlace", "place": "hobbiton", "weight": 1 } ] },
+    { "id": "black-rider-3", "name": "The third Black Rider",
+      "ratings": { "prowess": 8, "stealth": 5, "perception": 6, "leadership": 6, "persuasion": 2 },
+      "pools": { "will": 100, "hope": 100 },
+      "goals": [ { "kind": "reachPlace", "place": "hobbiton", "weight": 1 } ] },
+    { "id": "black-rider-4", "name": "The fourth Black Rider",
+      "ratings": { "prowess": 8, "stealth": 5, "perception": 6, "leadership": 6, "persuasion": 2 },
+      "pools": { "will": 100, "hope": 100 },
+      "goals": [ { "kind": "reachPlace", "place": "hobbiton", "weight": 1 } ] },
+    { "id": "black-rider-5", "name": "The fifth Black Rider",
+      "ratings": { "prowess": 8, "stealth": 5, "perception": 6, "leadership": 6, "persuasion": 2 },
+      "pools": { "will": 100, "hope": 100 },
+      "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 2.5, "weight": 1 } ] },
+    { "id": "black-rider-6", "name": "The sixth Black Rider",
+      "ratings": { "prowess": 8, "stealth": 5, "perception": 6, "leadership": 6, "persuasion": 2 },
+      "pools": { "will": 100, "hope": 100 },
+      "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 2.5, "weight": 1 } ] },
+    { "id": "black-rider-7", "name": "The seventh Black Rider",
+      "ratings": { "prowess": 8, "stealth": 5, "perception": 6, "leadership": 6, "persuasion": 2 },
+      "pools": { "will": 100, "hope": 100 },
+      "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 2.5, "weight": 1 } ] },
+    { "id": "black-rider-8", "name": "The eighth Black Rider",
+      "ratings": { "prowess": 8, "stealth": 5, "perception": 6, "leadership": 6, "persuasion": 2 },
+      "pools": { "will": 100, "hope": 100 },
+      "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 2.5, "weight": 1 } ] }
   ],
   "items": [
     { "id": "one-ring", "name": "the One Ring", "holder": "frodo", "effects": [
@@ -48,9 +134,30 @@
   "companies": [
     { "id": "hobbits", "name": "Frodo and his companions", "members": ["frodo", "sam", "merry", "pippin"], "at": "hobbiton" },
     { "id": "strider", "name": "Strider", "members": ["strider"], "at": "bree" },
-    { "id": "black-riders", "name": "The Black Riders", "members": ["black-rider-1", "black-rider-2"], "at": "hobbiton" }
+    { "id": "glorfindel", "name": "Glorfindel", "members": ["glorfindel"], "at": "rivendell" },
+    { "id": "black-riders", "name": "The Black Riders", "members": ["black-rider-1", "black-rider-2", "black-rider-3", "black-rider-4"], "at": "hobbiton" },
+    { "id": "witch-kings-riders", "name": "The Witch-king's riders",
+      "members": ["witch-king", "black-rider-5", "black-rider-6", "black-rider-7", "black-rider-8"], "at": "weathertop" }
   ],
   "anchors": [
+    {
+      "id": "black-riders-in-the-shire",
+      "name": "The Black Riders in the Shire",
+      "probability": 0.9,
+      "preconditions": [
+        { "kind": "atPlace", "characters": ["frodo"], "place": "crickhollow" },
+        { "kind": "dateWindow", "to": "1 October 3018" }
+      ],
+      "effects": [
+        { "kind": "plantBelief", "faction": "free-peoples", "characters": ["black-rider-1", "black-rider-2", "black-rider-3", "black-rider-4"], "place": "brandywine-bridge" },
+        { "kind": "plantBelief", "faction": "mordor", "characters": ["frodo"], "place": "crickhollow" },
+        { "kind": "rewriteGoals", "character": "black-rider-1", "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 2.5, "weight": 1 } ] },
+        { "kind": "rewriteGoals", "character": "black-rider-2", "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 2.5, "weight": 1 } ] },
+        { "kind": "rewriteGoals", "character": "black-rider-3", "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 2.5, "weight": 1 } ] },
+        { "kind": "rewriteGoals", "character": "black-rider-4", "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 2.5, "weight": 1 } ] }
+      ],
+      "template": "{date}: At Crickhollow the hobbits hear that Black Riders have been asking after Baggins all over the Shire and now keep watch on the road by the Brandywine Bridge. In Hobbiton the riders learn that Frodo has moved to Buckland, and they ride east after him."
+    },
     {
       "id": "strider-joins-at-bree",
       "name": "Strider joins the hobbits at Bree",
@@ -59,26 +166,95 @@
         { "kind": "atPlace", "characters": ["frodo", "strider"], "place": "bree" }
       ],
       "effects": [
-        { "kind": "joinCompany", "character": "strider", "companyOf": "frodo" }
+        { "kind": "joinCompany", "character": "strider", "companyOf": "frodo" },
+        { "kind": "rewriteGoals", "character": "strider", "goals": [ { "kind": "reachPlace", "place": "rivendell", "weight": 4 } ] }
       ],
       "template": "{date}: A Ranger called Strider, who has been keeping watch at Bree for Frodo, offers to guide the hobbits east, and they take him into their company."
+    },
+    {
+      "id": "weathertop",
+      "name": "The attack below Weathertop",
+      "probability": 0.75,
+      "preconditions": [
+        { "kind": "atPlace", "characters": ["frodo"], "place": "weathertop" }
+      ],
+      "effects": [
+        { "kind": "adjustPool", "character": "frodo", "pool": "will", "by": -30 },
+        { "kind": "plantBelief", "faction": "mordor", "characters": ["frodo"] },
+        { "kind": "rewriteGoals", "character": "black-rider-1", "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 2.5, "weight": 1 } ] },
+        { "kind": "rewriteGoals", "character": "black-rider-2", "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 2.5, "weight": 1 } ] },
+        { "kind": "rewriteGoals", "character": "black-rider-3", "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 2.5, "weight": 1 } ] },
+        { "kind": "rewriteGoals", "character": "black-rider-4", "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 2.5, "weight": 1 } ] }
+      ],
+      "template": "{date}: In the night, riders of the Nine come upon the camp in the dell below Weathertop. Before they are driven off, one of them stabs Frodo with a cursed blade, and a cold creeps from the wound into his will. Now the Enemy knows where the Ring-bearer is, and all the Nine ride to the hunt."
+    },
+    {
+      "id": "glorfindels-ride",
+      "name": "Glorfindel's ride",
+      "probability": 0.9,
+      "preconditions": [
+        { "kind": "atPlace", "characters": ["frodo"], "place": "last-bridge" },
+        { "kind": "dateWindow", "from": "11 October 3018" }
+      ],
+      "effects": [
+        { "kind": "joinCompany", "character": "glorfindel", "companyOf": "frodo" }
+      ],
+      "template": "{date}: Glorfindel, an Elf-lord whom Elrond has sent out along the Road to look for Frodo, meets the company at the Last Bridge and rides on with them towards Rivendell."
+    },
+    {
+      "id": "ford-of-bruinen",
+      "name": "The flood at the Ford of Bruinen",
+      "probability": 0.85,
+      "preconditions": [
+        { "kind": "atPlace", "characters": ["frodo", "glorfindel"], "place": "ford-of-bruinen" },
+        { "kind": "fired", "anchor": "weathertop" }
+      ],
+      "effects": [
+        { "kind": "moveCharacter", "character": "frodo", "place": "rivendell" },
+        { "kind": "rewriteGoals", "character": "witch-king", "goals": [] },
+        { "kind": "rewriteGoals", "character": "black-rider-1", "goals": [] },
+        { "kind": "rewriteGoals", "character": "black-rider-2", "goals": [] },
+        { "kind": "rewriteGoals", "character": "black-rider-3", "goals": [] },
+        { "kind": "rewriteGoals", "character": "black-rider-4", "goals": [] },
+        { "kind": "rewriteGoals", "character": "black-rider-5", "goals": [] },
+        { "kind": "rewriteGoals", "character": "black-rider-6", "goals": [] },
+        { "kind": "rewriteGoals", "character": "black-rider-7", "goals": [] },
+        { "kind": "rewriteGoals", "character": "black-rider-8", "goals": [] }
+      ],
+      "template": "{date}: With the Nine hard behind, Glorfindel sets Frodo on his own white horse, which bears him across the Ford of Bruinen. As the riders follow him into the water, the river rises in a flood and sweeps them away, unhorsed, and the Elves carry the fainting Frodo on to Rivendell."
+    },
+    {
+      "id": "the-nine-at-the-ford",
+      "name": "The Nine overtake Frodo at the Ford",
+      "probability": 0.02,
+      "preconditions": [
+        { "kind": "atPlace", "characters": ["frodo"], "place": "ford-of-bruinen" },
+        { "kind": "fired", "anchor": "weathertop" },
+        { "kind": "notFired", "anchor": "ford-of-bruinen" }
+      ],
+      "effects": [
+        { "kind": "adjustPool", "character": "frodo", "pool": "will", "by": -60 }
+      ],
+      "template": "{date}: The Nine overtake Frodo at the Ford of Bruinen, and no flood comes to stop them. Their lord bids him halt, and the cursed wound from Weathertop bends Frodo's will to the command."
     }
   ],
+  "detection": { "reach": 1 },
+  "contests": { "steepness": 0.5 },
   "fate": { "budget": 12, "costPer10Points": 1 },
   "endConditions": [
     {
       "kind": "reaches",
-      "id": "frodo-reaches-bree",
+      "id": "frodo-reaches-rivendell",
       "character": "frodo",
-      "place": "bree",
-      "template": "{date}: {character} has come as far as {place}, and this stretch of the chronicle closes."
+      "place": "rivendell",
+      "template": "{date}: {character} comes safe to {place}, and this stretch of the chronicle closes."
     },
     {
       "kind": "heldBy",
       "id": "ring-lost",
       "item": "one-ring",
       "side": "evil",
-      "template": "{date}: {holder} rides off with {item}, which is lost to the Enemy, and this stretch of the chronicle closes."
+      "template": "{date}: {holder} now holds {item} for the Enemy. The Ring is lost, and this stretch of the chronicle closes."
     },
     {
       "kind": "date",

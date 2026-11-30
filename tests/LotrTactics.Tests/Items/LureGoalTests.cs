@@ -63,7 +63,7 @@ public class LureGoalTests
         // After a day the walker is one day along the day and a half to Brookend.
         var scenario = Load(LureScenario.Lure(strength: 4, range), ridersAt, ridersWill: 50, walkerGoes: "brookend");
         var run = Run.Start(scenario, seed: 1);
-        run.Step();
+        run.SimulateTick();
         Assert.Equal(new OnRoute("ashford-brookend", "ashford", "brookend", 1), run.Companies.Single(c => c.Id == "walkers").Position);
 
         Assert.Equal(feelsIt ? [new AcquireItemGoal("trinket", Weight: 2)] : [], run.LureGoalsOf("rider"));

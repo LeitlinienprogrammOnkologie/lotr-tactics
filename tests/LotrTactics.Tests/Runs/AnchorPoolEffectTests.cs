@@ -38,7 +38,7 @@ public class AnchorPoolEffectTests
                 WillScenario.WithPools(EffectScenario.Json(), "friend", "\"will\": 20"),
                 EffectScenario.Anchor("blow", """{ "kind": "adjustPool", "character": "friend", "pool": "will", "by": -20 }""")),
             seed: 1);
-        run.Step();
+        run.SimulateTick();
 
         Assert.Equal([new StateChange(0, "friend", CharacterState.Active, CharacterState.Corrupted)], run.StateChanges);
         Assert.Equal(
@@ -54,7 +54,7 @@ public class AnchorPoolEffectTests
             WillScenario.WithPools(EffectScenario.Json(WillScenario.Item("map", "walker", WillScenario.Claim(willAtMost: 50))), "friend", "\"will\": 30"),
             EffectScenario.Anchor("gift", """{ "kind": "transferItem", "item": "map", "to": "friend" }"""));
         var run = Run.Start(scenario, seed: 1);
-        run.Step();
+        run.SimulateTick();
 
         Assert.Equal(CharacterState.Corrupted, run.StateOf("friend"));
         Assert.Equal(

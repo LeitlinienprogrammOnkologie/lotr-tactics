@@ -25,7 +25,7 @@ public class DrainTests
 
         for (int day = 1; day <= 4; day++)
         {
-            run.Step();
+            run.SimulateTick();
 
             Assert.Equal(new Pools(Will: 60 - (2.5 * day), Hope: 30), run.PoolsOf("walker"));
             Assert.Equal(Pools.Full, run.PoolsOf("friend"));
@@ -46,8 +46,8 @@ public class DrainTests
         for (ulong seed = 1; seed <= 20; seed++)
         {
             var run = Run.Start(scenario, seed);
-            run.Step();
-            run.Step();
+            run.SimulateTick();
+            run.SimulateTick();
 
             Assert.Equal("rider", run.HolderOf("trinket"));
             Assert.Equal(Pools.Full, run.PoolsOf("walker"));
@@ -68,7 +68,7 @@ public class DrainTests
         var wills = new List<double>();
         for (int day = 1; day <= 4; day++)
         {
-            run.Step();
+            run.SimulateTick();
             wills.Add(run.PoolsOf("walker").Will);
         }
 

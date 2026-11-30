@@ -37,16 +37,13 @@ public static partial class ScenarioFile
     private static List<Anchor> Anchors(
         IReadOnlyList<AnchorData> data, Calendar calendar, List<Character> characters, Map map, List<Item> items, List<Faction> factions)
     {
-        var ids = new List<string>();
+        var ids = new HashSet<string>(StringComparer.Ordinal);
         for (int i = 0; i < data.Count; i++)
         {
-            string id = data[i].Id;
-            if (string.IsNullOrWhiteSpace(id) || ids.Contains(id, StringComparer.Ordinal))
+            if (UniqueIds.Problem(data[i].Id, $"anchors[{i}]", ids.Add) is { } problem)
             {
-                throw new FormatException($"anchors[{i}].id must be present and unique, but is '{id}'.");
+                throw new FormatException(problem);
             }
-
-            ids.Add(id);
         }
 
         var anchors = new List<Anchor>();
@@ -80,7 +77,7 @@ public static partial class ScenarioFile
     /// <param name="self">The id of the anchor the precondition belongs to.</param>
     /// <param name="anchors">The ids of all the scenario's anchors.</param>
     private static AnchorPrecondition Precondition(
-        PreconditionData data, string where, string self, List<string> anchors, Calendar calendar, List<Character> characters, Map map) =>
+        PreconditionData data, string where, string self, HashSet<string> anchors, Calendar calendar, List<Character> characters, Map map) =>
         data switch
         {
             AtPlaceData at => new CharactersAtPlace(
@@ -111,14 +108,14 @@ public static partial class ScenarioFile
         return new DateWindow(from, to);
     }
 
-    private static string OtherAnchor(List<string> anchors, string self, string anchor, string where)
+    private static string OtherAnchor(HashSet<string> anchors, string self, string anchor, string where)
     {
         if (string.Equals(anchor, self, StringComparison.Ordinal))
         {
             throw new FormatException($"{where} names the anchor itself, which rolls only once.");
         }
 
-        return anchors.Contains(anchor, StringComparer.Ordinal)
+        return anchors.Contains(anchor)
             ? anchor
             : throw new FormatException($"{where} names '{anchor}', which is not one of the scenario's anchors.");
     }

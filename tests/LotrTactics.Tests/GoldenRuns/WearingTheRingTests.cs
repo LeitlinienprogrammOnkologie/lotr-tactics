@@ -7,7 +7,7 @@ namespace LotrTactics.Tests.GoldenRuns;
 
 /// <summary>
 /// Wearing the One Ring in the milestone-1 scenario (design §5, §9): worn, it hides Frodo from ordinary eyes, but its
-/// signal goes to Mordor, whose eyes see him better, so it is no help against the Black Riders.
+/// signal goes to Mordor, whose eyes see him better, so it is little help against the Black Riders.
 /// </summary>
 public class WearingTheRingTests
 {
@@ -25,19 +25,26 @@ public class WearingTheRingTests
     }
 
     [Fact]
-    public void FrodoDoesNotPutTheRingOnToSlipAwayFromTheBlackRidersSinceMordorSeesItsWearerBetter()
+    public void FallenUponByRidersFrodoMayPutTheRingOnButSinceMordorSeesItsWearerBetterItSeldomSavesHim()
     {
-        // Frodo's stealth of 5 with the Ring on, against a rider's perception of 7 and Mordor's bonus of 5, slips away
-        // three times in a hundred (0.029): not worth 5 of his will.
-        int fallenUpon = 0;
+        // Worn, Frodo's stealth of 7 loses Mordor's 5 against a rider's perception of 6 or 7, so he slips away about one
+        // time in ten. While his will is high, even that is worth 5 of it, since a hobbit can hardly fight free of a rider.
+        int worn = 0;
+        int stillFree = 0;
 
-        for (ulong seed = 1; seed <= 100; seed++)
+        for (ulong seed = 1; seed <= 200; seed++)
         {
             var run = Run.Complete(Scenario, seed);
-            fallenUpon += run.Chronicle.Entries.Count(e => Regex.IsMatch(e.Text, "Black Riders? fall upon Frodo"));
-            Assert.Empty(run.Wearings);
+            foreach (var wearing in run.Wearings.Where(w => w.Holder == "frodo"))
+            {
+                Assert.Equal(Ring, wearing.Item);
+                Assert.Contains(run.Chronicle.Entries, e => e.Tick == wearing.Tick && Regex.IsMatch(e.Text, "(riders|Riders) fall upon Frodo|Frodo and his companions fall upon"));
+                worn++;
+                stillFree += run.StateChanges.Any(c => c.Character == "frodo" && c.Tick == wearing.Tick) ? 0 : 1;
+            }
         }
 
-        Assert.InRange(fallenUpon, 10, 1000);
+        Assert.InRange(worn, 5, 1000);
+        Assert.True(stillFree * 4 < worn, $"Frodo stayed free in {stillFree} of the {worn} times he put the Ring on.");
     }
 }

@@ -22,11 +22,11 @@ public class ClaimTests
         var scenario = Load(walkersWill: 10, WillScenario.Drain(perDay: 4), WillScenario.Claim());
 
         var run = Run.Start(scenario, seed: 1);
-        run.Step();
-        run.Step();
+        run.SimulateTick();
+        run.SimulateTick();
         Assert.Equal((CharacterState.Active, Side.Good), (run.StateOf("walker"), run.SideOf("walker")));
         Assert.Empty(run.Claims);
-        run.Step();
+        run.SimulateTick();
 
         Assert.Equal((CharacterState.Corrupted, Side.Evil), (run.StateOf("walker"), run.SideOf("walker")));
         Assert.Equal([new StateChange(2, "walker", CharacterState.Active, CharacterState.Corrupted)], run.StateChanges);
@@ -47,9 +47,9 @@ public class ClaimTests
         var scenario = Load(walkersWill: 40, WillScenario.Drain(perDay: 4), WillScenario.Claim(willAtMost: 30));
 
         var run = Run.Start(scenario, seed: 1);
-        run.Step();
-        run.Step();
-        run.Step();
+        run.SimulateTick();
+        run.SimulateTick();
+        run.SimulateTick();
 
         Assert.Equal(28, run.PoolsOf("walker").Will);
         Assert.Equal([new ItemClaim(2, "trinket", "walker")], run.Claims);

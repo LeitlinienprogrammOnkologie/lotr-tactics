@@ -22,7 +22,7 @@ public sealed partial class Run
     /// </summary>
     private void SettleItemEffects()
     {
-        foreach (var failure in ItemEffects.OneTick(Scenario, _companies, _states, _pools, _items, Tick))
+        foreach (var failure in ItemEffects.OneTick(Now))
         {
             Write(failure);
         }

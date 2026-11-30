@@ -2,7 +2,7 @@ using LotrTactics.Core.Chronicles;
 using LotrTactics.Core.Runs;
 using LotrTactics.Tests.Scenarios;
 
-namespace LotrTactics.Tests.Knowledge;
+namespace LotrTactics.Tests.Beliefs;
 
 /// <summary>
 /// Each chronicle entry records which factions know about it (design §11), and a faction's view of the chronicle shows
@@ -48,8 +48,8 @@ public class FactionViewTests
         // The walkers reach Brookend on the second day, where a sharp-eyed watch stands.
         var run = Run.Start(WatchScenario.Load(WatchScenario.Json(walkersGo: "brookend", walkerStealth: 1, friendStealth: 1, watcherPerception: 10)), seed: 1);
 
-        run.Step();
-        run.Step();
+        run.SimulateTick();
+        run.SimulateTick();
 
         Assert.Equal([Travellers], Entry(run, "23 September 3018: The walkers set out from Ashford for Brookend.").KnownTo);
         Assert.Equal([Travellers, Watchers], Entry(run, "24 September 3018: The walkers arrive at Brookend.").KnownTo);

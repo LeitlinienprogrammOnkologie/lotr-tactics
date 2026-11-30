@@ -73,7 +73,7 @@ public class AnchorStateEffectTests
                 EffectScenario.Json(ItemScenario.Item("map", holder: "walker")),
                 EffectScenario.Anchor("capture", """{ "kind": "changeState", "character": "walker", "state": "subdued", "byCompanyOf": "rider" }""")),
             seed: 1);
-        run.Step();
+        run.SimulateTick();
 
         Assert.Equal(CharacterState.Subdued, run.StateOf("walker"));
         Assert.Equal(["rider", "walker"], run.Companies.Single(c => c.Id == "riders").Members);
@@ -111,7 +111,7 @@ public class AnchorStateEffectTests
                 EffectScenario.Anchor("capture", """{ "kind": "changeState", "character": "walker", "state": "subdued", "byCompanyOf": "rider" }"""),
                 EffectScenario.Anchor("rescue", """{ "kind": "changeState", "character": "walker", "state": "active" }""")),
             seed: 1);
-        run.Step();
+        run.SimulateTick();
 
         Assert.Equal(
             new StateChange(0, "walker", CharacterState.Subdued, CharacterState.Active, By: "riders"),

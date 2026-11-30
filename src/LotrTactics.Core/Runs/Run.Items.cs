@@ -1,7 +1,7 @@
 using LotrTactics.Core.Chronicles;
 using LotrTactics.Core.Factions;
 using LotrTactics.Core.Items;
-using LotrTactics.Core.Knowledge;
+using LotrTactics.Core.Beliefs;
 using LotrTactics.Core.Scenarios;
 
 namespace LotrTactics.Core.Runs;
@@ -74,12 +74,9 @@ public sealed partial class Run
             (ChronicleSlots.Character, Scenario.Character(transfer.From).Name));
 
         var belief = new HolderBelief(transfer.To, Tick, Date);
-        for (int i = 0; i < _beliefs.Count; i++)
+        foreach (string faction in knownTo)
         {
-            if (knownTo.Contains(_beliefs[i].Faction, StringComparer.Ordinal))
-            {
-                _beliefs[i] = _beliefs[i].LearnHolder(transfer.Item, belief);
-            }
+            _beliefs.Teach(faction, beliefs => beliefs.LearnHolder(transfer.Item, belief));
         }
     }
 }

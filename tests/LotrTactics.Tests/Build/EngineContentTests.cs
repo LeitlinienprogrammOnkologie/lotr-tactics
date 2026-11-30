@@ -16,7 +16,8 @@ public class EngineContentTests
     private static readonly string[] MiddleEarthNames =
     [
         "Middle-earth", "Shire", "Hobbiton", "Bag End", "Bree", "Rivendell", "Weathertop", "Bruinen", "Mordor",
-        "Frogmorton", "Woodhall", "Bucklebury", "Crickhollow", "Brandywine", "Buckland",
+        "Frogmorton", "Woodhall", "Bucklebury", "Crickhollow", "Brandywine", "Buckland", "Old Forest", "Barrow-downs",
+        "Midgewater", "Last Bridge", "Trollshaws", "Baggins", "Elrond", "Witch-king",
         "Frodo", "Sam", "Merry", "Pippin", "Strider", "Aragorn", "Gandalf", "Glorfindel", "Nazgul", "Nazgûl", "Sauron", "Ring",
         "Yule", "Lithe", "Overlithe", "Mid-year", "Reckoning", "Third Age",
         "January", "June", "July", "September", "October", "December",

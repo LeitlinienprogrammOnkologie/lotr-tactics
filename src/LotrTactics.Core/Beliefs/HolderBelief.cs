@@ -1,6 +1,6 @@
 using LotrTactics.Core.Calendars;
 
-namespace LotrTactics.Core.Knowledge;
+namespace LotrTactics.Core.Beliefs;
 
 /// <summary>
 /// Who a faction believes holds an item (design §6): <paramref name="Holder"/>, a character id, as the faction learned

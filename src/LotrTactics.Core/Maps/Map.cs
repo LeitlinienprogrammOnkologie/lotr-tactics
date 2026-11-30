@@ -49,9 +49,9 @@ public sealed class Map
         for (int i = 0; i < places.Count; i++)
         {
             var place = places[i];
-            if (string.IsNullOrWhiteSpace(place.Id) || !_places.TryAdd(place.Id, place))
+            if (UniqueIds.Problem(place.Id, $"places[{i}]", id => _places.TryAdd(id, place)) is { } problem)
             {
-                throw new ArgumentException($"places[{i}].id must be present and unique, but is '{place.Id}'.", nameof(places));
+                throw new ArgumentException(problem, nameof(places));
             }
 
             _routesFrom.Add(place.Id, []);
@@ -61,9 +61,9 @@ public sealed class Map
         {
             var route = routes[i];
             string where = $"routes[{i}]";
-            if (string.IsNullOrWhiteSpace(route.Id) || !_routes.TryAdd(route.Id, route))
+            if (UniqueIds.Problem(route.Id, where, id => _routes.TryAdd(id, route)) is { } problem)
             {
-                throw new ArgumentException($"{where}.id must be present and unique, but is '{route.Id}'.", nameof(routes));
+                throw new ArgumentException(problem, nameof(routes));
             }
 
             foreach (string end in new[] { route.PlaceA, route.PlaceB })

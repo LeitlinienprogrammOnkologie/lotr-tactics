@@ -21,8 +21,8 @@ public class CautionTests
         var scenario = WaryScenario.Load(WaryScenario.Json(ridersAt: "midway", hunters: WaryScenario.HuntersOf()));
 
         var run = Run.Start(scenario, seed: 1);
-        run.Step();
-        run.Step();
+        run.SimulateTick();
+        run.SimulateTick();
 
         Assert.Empty(run.BeliefsOf(WaryScenario.Travellers).Characters);
         Assert.Equal(Road, WayFromTheFork(run));
@@ -69,8 +69,8 @@ public class CautionTests
         for (ulong seed = 1; seed <= 20; seed++)
         {
             var run = Run.Start(scenario, seed);
-            run.Step();
-            run.Step();
+            run.SimulateTick();
+            run.SimulateTick();
             Assert.Equal(new AtPlace("outpost"), run.BeliefsOf(WaryScenario.Travellers).WhereIs("rider")?.Position);
 
             Assert.Equal(Road, WayFromTheFork(run));
@@ -126,8 +126,8 @@ public class CautionTests
         for (ulong seed = 1; seed <= 20; seed++)
         {
             var run = Run.Start(scenario, seed);
-            run.Step();
-            run.Step();
+            run.SimulateTick();
+            run.SimulateTick();
             if (run.BeliefsOf(WaryScenario.Travellers).WhereIs("rider") is { Position: AtPlace { Place: "greenwood" } })
             {
                 sighted++;
@@ -144,7 +144,7 @@ public class CautionTests
         const string leaving = ": The walkers set out from the Fork for ";
         while (!run.IsOver)
         {
-            run.Step();
+            run.SimulateTick();
             var departure = run.Chronicle.Entries.FirstOrDefault(e => e.Text.Contains(leaving, StringComparison.Ordinal));
             if (departure is not null)
             {
@@ -166,8 +166,8 @@ public class CautionTests
         for (ulong seed = 1; seed <= 20; seed++)
         {
             var run = Run.Start(scenario, seed);
-            run.Step();
-            run.Step();
+            run.SimulateTick();
+            run.SimulateTick();
             if (run.BeliefsOf(WaryScenario.Travellers).WhereIs("rider")?.Tick == 0)
             {
                 Assert.IsType<AtPlace>(Assert.Single(run.Companies, c => c.Id == "walkers").Position);

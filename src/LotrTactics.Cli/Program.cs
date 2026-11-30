@@ -32,10 +32,12 @@ public static partial class Program
                   and --withdraw takes back the placements on an anchor on a tick, refunding them if
                   it has not rolled yet. A run with placements ends with an account of Fate's points.
           batch <scenario.json> [--runs <n>] [--first-seed <n>]
+              [--place <anchor>:<shift>[@<tick>]]... [--withdraw <anchor>@<tick>]...
                   Run the scenario once for each of n seeds in a row, 1000 by default, starting from the
                   first seed, 1 by default. Print how often each anchor rolled and fired, and how many
                   runs ended each way: on each end condition, or by the ending rule, with a side
-                  winning, a draw or undecided. The same seeds always give the same report.
+                  winning, a draw or undecided. Fate makes the placements and withdrawals in every
+                  run, as for run. The same seeds and placements always give the same report.
           help    Print this usage. Also -h and --help, or no command at all.
 
         """;
@@ -70,60 +72,23 @@ public static partial class Program
 
     private static int RunScenario(List<string> args, TextWriter output, TextWriter error)
     {
-        string? scenarioPath = null;
         string? faction = null;
         ulong seed = DefaultSeed;
         var fate = new List<FateInput>();
-        for (int i = 0; i < args.Count; i++)
+        var options = new Dictionary<string, Option>(StringComparer.Ordinal)
         {
-            if (FateOptions.IsFateOption(args[i]))
-            {
-                if (FateOptions.Read(args, ref i, fate) is { } problem)
-                {
-                    return Misused(error, problem);
-                }
-            }
-            else if (args[i] == "--seed")
-            {
-                if (i + 1 == args.Count || !ulong.TryParse(args[i + 1], NumberStyles.None, CultureInfo.InvariantCulture, out seed))
-                {
-                    return Misused(error, "--seed needs a whole number from 0 up.");
-                }
-
-                i++;
-            }
-            else if (args[i] == "--faction")
-            {
-                if (i + 1 == args.Count || args[i + 1].StartsWith('-'))
-                {
-                    return Misused(error, "--faction needs the id of one of the scenario's factions.");
-                }
-
-                faction = args[++i];
-            }
-            else if (args[i].StartsWith('-'))
-            {
-                return Misused(error, $"Unknown option '{args[i]}'.");
-            }
-            else if (scenarioPath is null)
-            {
-                scenarioPath = args[i];
-            }
-            else
-            {
-                return Misused(error, $"Unexpected argument '{args[i]}': run takes one scenario file.");
-            }
-        }
-
-        if (scenarioPath is null)
+            ["--seed"] = new("a whole number from 0 up", value => ulong.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out seed)),
+            ["--faction"] = new("the id of one of the scenario's factions", value => !value.StartsWith('-') && (faction = value) is not null),
+        };
+        if (Arguments.Read("run", args, options, fate, out string? scenarioPath) is { } problem)
         {
-            return Misused(error, "run needs a scenario file.");
+            return Misused(error, problem);
         }
 
         Scenario scenario;
         try
         {
-            scenario = ScenarioFile.Load(scenarioPath);
+            scenario = ScenarioFile.Load(scenarioPath!);
         }
         catch (ScenarioException e)
         {

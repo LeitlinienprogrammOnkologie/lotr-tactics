@@ -1,4 +1,4 @@
-using LotrTactics.Core.Knowledge;
+using LotrTactics.Core.Beliefs;
 using LotrTactics.Core.Runs;
 using LotrTactics.Tests.Encounters;
 
@@ -26,7 +26,7 @@ public class HolderBeliefTests
             Assert.Equal(new HolderBelief("walker", 0, start), run.BeliefsOf(EncounterScenario.Travellers).WhoHolds("trinket"));
             Assert.Null(run.BeliefsOf(EncounterScenario.Hunters).WhoHolds("trinket"));
 
-            run.Step();
+            run.SimulateTick();
 
             Assert.Equal(new HolderBelief("rider", 0, start), run.BeliefsOf(EncounterScenario.Travellers).WhoHolds("trinket"));
             Assert.Equal(new HolderBelief("rider", 0, start), run.BeliefsOf(EncounterScenario.Hunters).WhoHolds("trinket"));

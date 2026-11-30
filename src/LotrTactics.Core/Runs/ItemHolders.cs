@@ -153,21 +153,32 @@ internal sealed class ItemHolders
     /// When <paramref name="change"/> subdued or killed a character, the winning side takes what they carried by force
     /// (<see cref="Take"/>), even what they had claimed: each of their items passes to the first member of the company
     /// that overcame them (<see cref="StateChange.By"/>), in its order, who acts and is on the side opposing theirs. If
-    /// that company has no such member left, such as when its own characters were overcome in the same encounter, the
-    /// items stay with their holder.
+    /// that company has no such member left, such as when its own characters were overcome in the same encounter, a
+    /// killed character's items are taken up by the first of <paramref name="companions"/>, in their order, who acts and
+    /// is not on the side opposing theirs, so nothing is left lying on the body. Otherwise the items stay with their
+    /// holder: a subdued holder keeps them in captivity, and a killed one with no companion left keeps them for good.
     /// </summary>
+    /// <param name="companions">The members of the company the character was in before the change.</param>
     /// <param name="companies">The companies as they stand once the change is applied.</param>
     /// <returns>The transfers, in the scenario's order of items.</returns>
-    public List<ItemTransfer> TakeFrom(StateChange change, IReadOnlyList<Company> companies, CharacterStates states, int tick)
+    public List<ItemTransfer> TakeFrom(
+        StateChange change, IReadOnlyList<string> companions, IReadOnlyList<Company> companies, CharacterStates states, int tick)
     {
-        if (change.To is not (CharacterState.Subdued or CharacterState.Killed) || change.By is not { } by
-            || companies.FirstOrDefault(c => string.Equals(c.Id, by, StringComparison.Ordinal)) is not { } winners)
+        if (change.To is not (CharacterState.Subdued or CharacterState.Killed))
         {
             return [];
         }
 
         var side = states.SideOf(change.Character);
-        string? taker = winners.Members.FirstOrDefault(m => states.Acts(m) && states.SideOf(m).Opposes(side));
+        string? taker = change.By is { } by && companies.WithId(by) is { } winners
+            ? winners.Members.FirstOrDefault(m => states.Acts(m) && states.SideOf(m).Opposes(side))
+            : null;
+        if (taker is null && change.To == CharacterState.Killed)
+        {
+            taker = companions.FirstOrDefault(
+                m => !string.Equals(m, change.Character, StringComparison.Ordinal) && states.Acts(m) && !states.SideOf(m).Opposes(side));
+        }
+
         return taker is null ? [] : HeldBy(change.Character).Select(item => Take(item, taker, tick)!).ToList();
     }
 }

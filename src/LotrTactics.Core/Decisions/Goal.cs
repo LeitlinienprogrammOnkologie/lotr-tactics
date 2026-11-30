@@ -32,7 +32,8 @@ public sealed record HuntItemGoal(string Item, int StaleAfter, double SearchWide
 
 /// <summary>
 /// To get hold of <paramref name="Item"/> (design §7). It comes from the item's lure (<see cref="Items.Lure"/>), which
-/// gives it to those near the item, weighted by the pull they feel, for as long as they feel it. So far only a companion
-/// of the holder can act on it, by trying to take the item; it plays no part in where a company goes.
+/// gives it to those near the item, weighted by the pull they feel, for as long as they feel it. A companion of the holder
+/// acts on it by trying to take the item. Anyone else is drawn towards where their faction believes the holder is, and
+/// falls upon the holder's company if they meet on opposite sides.
 /// </summary>
 public sealed record AcquireItemGoal(string Item, double Weight) : Goal(Weight);

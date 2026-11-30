@@ -11,11 +11,25 @@ namespace LotrTactics.Tests.Encounters;
 /// the company "guard". Everyone starts at Ashford unless the test says otherwise. A goal place of null means no goal,
 /// so that company stays where it is. Ratings the test leaves out are 5.
 /// </summary>
+/// <remarks>
+/// Unless the test says otherwise, the rider hunts the walker, so the riders fall upon the walkers when they spot them
+/// (design §9), and the walker hunts no one. A character who hunts does so with so small a weight that the hunt never
+/// sways where they go: they stay where they start, or make for their goal place, as they would without it.
+/// </remarks>
 internal static class EncounterScenario
 {
     public const string Travellers = "travellers";
 
     public const string Hunters = "hunters";
+
+    /// <summary>A hunt for the walker, for <c>riderHunts</c> or <c>walkerHunts</c>.</summary>
+    public const string TheWalker = "\"character\": \"walker\"";
+
+    /// <summary>A hunt for the rider.</summary>
+    public const string TheRider = "\"character\": \"rider\"";
+
+    /// <summary>A hunt for the trinket, which a test that hunts it adds with <see cref="Items.ItemScenario"/>.</summary>
+    public const string TheTrinket = "\"item\": \"trinket\"";
 
     public static string Json(
         Stats? walker = null,
@@ -23,9 +37,12 @@ internal static class EncounterScenario
         Stats? friend = null,
         Stats? rider = null,
         string? riderGoes = null,
+        string? riderHunts = TheWalker,
+        string? walkerHunts = null,
         Stats? champion = null,
         string guardAt = "ashford",
         string? guardGoes = null,
+        string? championHunts = null,
         string walkersAt = "ashford",
         string ridersAt = "ashford",
         int travellersDisposition = 100,
@@ -55,10 +72,10 @@ internal static class EncounterScenario
             { "id": "hunters", "name": "The hunters", "disposition": {{huntersDisposition}}, "members": ["rider"] }
           ],
           "characters": [
-            { "id": "walker", "name": "The walker", "goals": [{{Goal(walkerGoes)}}], "ratings": {{(walker ?? new Stats()).Json}} },
-            { "id": "rider", "name": "The rider", "goals": [{{Goal(riderGoes)}}], "ratings": {{(rider ?? new Stats()).Json}} }
+            { "id": "walker", "name": "The walker", "goals": [{{Goals(walkerGoes, walkersAt, walkerHunts)}}], "ratings": {{(walker ?? new Stats()).Json}} },
+            { "id": "rider", "name": "The rider", "goals": [{{Goals(riderGoes, ridersAt, riderHunts)}}], "ratings": {{(rider ?? new Stats()).Json}} }
             {{(friend is null ? "" : $$""", { "id": "friend", "name": "The friend", "ratings": {{friend.Json}} }""")}}
-            {{(champion is null ? "" : $$""", { "id": "champion", "name": "The champion", "goals": [{{Goal(guardGoes)}}], "ratings": {{champion.Json}} }""")}}
+            {{(champion is null ? "" : $$""", { "id": "champion", "name": "The champion", "goals": [{{Goals(guardGoes, guardAt, championHunts)}}], "ratings": {{champion.Json}} }""")}}
           ],
           "companies": [
             { "id": "walkers", "name": "The walkers", "members": ["walker"{{(friend is null ? "" : ", \"friend\"")}}], "at": "{{walkersAt}}" },
@@ -74,8 +91,17 @@ internal static class EncounterScenario
 
     public static Scenario Load(string json) => TestScenario.Load(json, TestScenario.TravelMap);
 
-    private static string Goal(string? place) =>
+    internal static string Goal(string? place) =>
         place is null ? "" : $$"""{ "kind": "reachPlace", "place": "{{place}}", "weight": 1 }""";
+
+    /// <summary>
+    /// The goals of a character who makes for <paramref name="goes"/>, or with none stays at <paramref name="at"/>, and
+    /// hunts <paramref name="hunts"/> if it is given.
+    /// </summary>
+    internal static string Goals(string? goes, string at, string? hunts) =>
+        hunts is null
+            ? Goal(goes)
+            : $$"""{{Goal(goes ?? at)}}, { "kind": "hunt", {{hunts}}, "staleAfter": 1, "searchWidening": 1, "weight": 0.001 }""";
 }
 
 /// <summary>A character's ratings for an <see cref="EncounterScenario"/>; persuasion plays no part in encounters.</summary>

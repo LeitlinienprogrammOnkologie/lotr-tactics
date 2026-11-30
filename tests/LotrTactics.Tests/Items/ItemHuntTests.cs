@@ -1,6 +1,7 @@
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Maps;
 using LotrTactics.Core.Runs;
+using LotrTactics.Tests.Runs;
 using LotrTactics.Tests.Decisions;
 
 namespace LotrTactics.Tests.Items;
@@ -42,14 +43,14 @@ public class ItemHuntTests
         for (ulong seed = 1; seed <= 20; seed++)
         {
             var run = Run.Start(scenario, seed);
-            run.Step();
+            run.SimulateTick();
             if (run.BeliefsOf(HuntScenario.Hunters).WhereIs("decoy")?.Tick != 0)
             {
                 continue;
             }
 
             sighted++;
-            Step(run, times: 9);
+            run.SimulateTicks(9);
 
             Assert.Equal(
                 [
@@ -83,6 +84,37 @@ public class ItemHuntTests
         }
     }
 
+    [Fact]
+    public void OnceTheItemIsDestroyedTheFactionsHuntingItLearnSoAndTheirHuntIsOver()
+    {
+        // Nobody sees the walker, so the riders search for the trinket's holder, until on the first evening an anchor
+        // destroys the trinket. The hunters, hunting it, learn that, and from the next day their riders search no more.
+        string json = ItemHuntScenario.Json(HuntScenario.Json(walkerAt: "northmoor"));
+        json = ItemScenario.Replace(json, "\"templates\": {", "\"templates\": {\n    \"effectSkipped\": \"{date}: part of {anchor} comes to nothing for {subject}.\",");
+        var scenario = ItemHuntScenario.Load(Scenarios.TestScenario.WithAnchors(
+            json,
+            """
+            {
+              "id": "unmaking", "name": "the unmaking", "probability": 1,
+              "preconditions": [ { "kind": "dateWindow", "from": "23 September 3018" } ],
+              "effects": [ { "kind": "destroyItem", "item": "trinket" } ],
+              "template": "{date}: the trinket is unmade."
+            }
+            """));
+
+        for (ulong seed = 1; seed <= 10; seed++)
+        {
+            var run = Run.Start(scenario, seed);
+            run.SimulateTick();
+            Assert.True(run.BeliefsOf(HuntScenario.Hunters).BelievesDestroyed("trinket"));
+            Assert.Null(run.BeliefsOf(HuntScenario.Hunters).WhoHolds("trinket"));
+
+            run.SimulateTicks(10);
+
+            Assert.DoesNotContain(run.Chronicle.Entries, e => e.Tick >= 1 && e.Text.Contains("The riders set out", StringComparison.Ordinal));
+        }
+    }
+
     /// <summary>The riders' departures so far, without their dates.</summary>
     private static List<string> RiderDepartures(Run run) =>
         run.Chronicle.Entries
@@ -92,11 +124,4 @@ public class ItemHuntTests
 
     private static Company Riders(Run run) => Assert.Single(run.Companies, c => c.Id == "riders");
 
-    private static void Step(Run run, int times)
-    {
-        for (int i = 0; i < times; i++)
-        {
-            run.Step();
-        }
-    }
 }

@@ -23,22 +23,22 @@ internal static class Captivity
 {
     private static readonly RandomStream Stream = RandomStream.Named("escape");
 
-    /// <param name="companies">The companies where they stand at the end of the tick, which escapes change.</param>
-    public static List<Escape> OneTick(List<Company> companies, CharacterStates states, Scenario scenario, KeyedRandom random, int tick)
+    /// <summary>The escapes of the tick, which change the companies where they stand at its end.</summary>
+    public static List<Escape> OneTick(TickContext context)
     {
+        var (scenario, states, companies, tick) = (context.Scenario, context.States, context.Companies, context.Tick);
         var escapes = new List<Escape>();
         foreach (var character in scenario.Characters)
         {
             if (states.Of(character.Id) != CharacterState.Subdued || states.Since(character.Id) >= tick
-                || companies.Find(c => c.Members.Contains(character.Id, StringComparer.Ordinal)) is not { } holding)
+                || companies.CompanyOf(character.Id) is not { } holding)
             {
                 continue;
             }
 
-            var captors = holding.Members.Where(states.Acts).ToList();
             var key = new DrawKey(Stream, EntityKey.Of(character.Id), (ulong)tick, EntityKey.Of(holding.Id));
-            if (captors.Count > 0
-                && !Contest.Succeeds(random, key, character.Ratings.Stealth, captors.Max(c => scenario.Character(c).Ratings.Perception)))
+            if (holding.Members.Any(states.Acts)
+                && !scenario.ContestCurve.Succeeds(context.Random, key, character.Ratings.Stealth, ActingMembers.Best(holding, scenario, states.Acts, r => r.Perception)))
             {
                 continue;
             }
