@@ -6,6 +6,12 @@ namespace LotrTactics.Core.Characters;
 /// <summary>A named individual, with the weighted goals they strive for (design §7) and their ratings (design §5).</summary>
 public sealed record Character(string Id, string Name, IReadOnlyList<Goal> Goals, Ratings Ratings)
 {
+    /// <summary>How much the character weighs danger against their goals when choosing a way.</summary>
+    public Caution Caution { get; init; } = Caution.None;
+
+    /// <summary>The routes the character leans towards or away from, each listed once.</summary>
+    public IReadOnlyList<RoutePreference> RoutePreferences { get; init; } = [];
+
     /// <summary>
     /// How far a factionless character leans towards good or evil, which puts them on a side. A character in a faction
     /// shares the faction's disposition instead, and has 0 here.

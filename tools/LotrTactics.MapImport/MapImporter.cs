@@ -76,7 +76,9 @@ public static class MapImporter
             byHand.Remove(ready);
         }
 
-        var routes = recipe.Routes.Select((route, i) => Trace(route, i, located, roads, recipe.KmPerDay)).ToList();
+        var traced = recipe.Routes.Select((route, i) => Trace(route, i, located, roads)).ToList();
+        var (days, kmPerDay) = Calibration.TravelDays(recipe, traced, Resolve);
+        var routes = traced.Select((r, i) => r with { Route = r.Route with { TravelDays = days[i] } }).ToList();
 
         var map = Validate(recipe, routes);
         return new ImportResult(
@@ -84,7 +86,7 @@ public static class MapImporter
             MapJson(map),
             Resolve(recipe.Positions),
             PositionsJson(map, recipe.Places.Select(p => located[p.Id]).ToList(), routes),
-            Report(map, routes, Resolve(recipe.Map), Resolve(recipe.Positions)));
+            Report(map, routes, kmPerDay, Resolve(recipe.Map), Resolve(recipe.Positions)));
     }
 
     private static LocatedPlace LocateFromLayer(RecipePlace place, IReadOnlyList<Feature> layer, RoadNetwork roads, double maxSnapMetres)
@@ -166,8 +168,8 @@ public static class MapImporter
         return new LocatedPlace(place.Id, null, roads.PointOf(node), node);
     }
 
-    private static TracedRoute Trace(
-        RecipeRoute route, int index, Dictionary<string, LocatedPlace> places, RoadNetwork roads, IReadOnlyDictionary<string, double> kmPerDay)
+    /// <summary>Follows a route through the layers. Its travel days are left at 0 for <see cref="Calibration"/> to set.</summary>
+    private static TracedRoute Trace(RecipeRoute route, int index, Dictionary<string, LocatedPlace> places, RoadNetwork roads)
     {
         string where = $"routes[{index}]";
         if (route.Between.Count != 2)
@@ -179,11 +181,6 @@ public static class MapImporter
             ? place
             : throw new MapImportException($"{where} leads to '{id}', which is not a place in the recipe.")).ToList();
         string id = $"{ends[0].Id}-{ends[1].Id}";
-
-        if (!kmPerDay.TryGetValue(route.Terrain, out double pace) || !(pace > 0))
-        {
-            throw new MapImportException($"{where} has the terrain '{route.Terrain}', which has no kmPerDay of more than 0.");
-        }
 
         IReadOnlyList<Point> line;
         double length;
@@ -206,8 +203,7 @@ public static class MapImporter
                 throw new MapImportException($"{where}.way must be \"road\" or \"crossCountry\", but is '{route.Way}'.");
         }
 
-        decimal days = Math.Max(0.1m, Math.Round((decimal)(length / (pace * 1000)), 1, MidpointRounding.AwayFromZero));
-        return new TracedRoute(new Route(id, ends[0].Id, ends[1].Id, days, route.Terrain, route.Danger), line, length);
+        return new TracedRoute(new Route(id, ends[0].Id, ends[1].Id, 0, route.Terrain, route.Danger), line, length);
     }
 
     /// <summary>Checks the result as scenarios will load it.</summary>
@@ -234,7 +230,7 @@ public static class MapImporter
         json.Append("  \"routes\": [");
         json.AppendJoin(",", map.Routes.Select(r =>
             $"\n    {{ \"id\": {Text(r.Id)}, \"between\": [{Text(r.PlaceA)}, {Text(r.PlaceB)}], " +
-            $"\"travelDays\": {r.TravelDays.ToString(CultureInfo.InvariantCulture)}, \"terrain\": {Text(r.Terrain)}, " +
+            $"\"travelDays\": {r.TravelDays.ToString("0.0", CultureInfo.InvariantCulture)}, \"terrain\": {Text(r.Terrain)}, " +
             $"\"danger\": {r.Danger.ToString(CultureInfo.InvariantCulture)} }}"));
         json.Append(map.Routes.Count > 0 ? "\n  ]\n" : "]\n");
         json.Append("}\n");
@@ -260,13 +256,16 @@ public static class MapImporter
         return json.ToString();
     }
 
-    private static List<string> Report(Map map, List<TracedRoute> routes, string mapPath, string positionsPath) =>
+    private static List<string> Report(
+        Map map, List<TracedRoute> routes, IReadOnlyDictionary<string, double> kmPerDay, string mapPath, string positionsPath) =>
     [
         $"Imported {map.Places.Count} places and {map.Routes.Count} routes into {mapPath}.",
         $"Positions, which must stay out of git, went to {positionsPath}.",
         .. routes.Select(r => string.Create(
             CultureInfo.InvariantCulture,
-            $"  {r.Route.Id,-32} {r.Length / 1000,6:0.0} km {r.Route.TravelDays,5} days  {r.Route.Terrain}")),
+            $"  {r.Route.Id,-32} {r.Length / 1000,6:0.0} km {r.Route.TravelDays,5:0.0} days  {r.Route.Terrain}")),
+        "Paces:",
+        .. map.Routes.Select(r => r.Terrain).Distinct().Select(t => string.Create(CultureInfo.InvariantCulture, $"  {t,-10} {kmPerDay[t],5:0.0} km a day")),
     ];
 
     private static string Text(string value) => JsonSerializer.Serialize(value);
@@ -283,6 +282,7 @@ public static class MapImporter
     /// it ends up (<see cref="At"/>) and its road node, if it is on the road.
     /// </summary>
     private sealed record LocatedPlace(string Id, Point? Source, Point At, int? Node);
-
-    private sealed record TracedRoute(Route Route, IReadOnlyList<Point> Line, double Length);
 }
+
+/// <summary>A route as the layers trace it: its line, and its length in metres along that line.</summary>
+internal sealed record TracedRoute(Route Route, IReadOnlyList<Point> Line, double Length);

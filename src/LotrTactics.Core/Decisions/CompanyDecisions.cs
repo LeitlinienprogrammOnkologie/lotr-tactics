@@ -24,6 +24,9 @@ public sealed record TakeRoute(string Route) : CompanyAction;
 /// on from its far end. Staying counts the day lost, unless the company is already there. A destination that can't be
 /// reached scores 0. A "reach a place" goal's destination is its place; a hunt goal's comes from <see cref="Hunting"/>.
 /// Ties go to the action considered first: staying, then the routes in the map's order.
+/// Each member weighs routes in their own way (<see cref="RouteCosts"/>): with no caution or route preferences, a
+/// route counts its travel days; a cautious member also counts the danger they believe is on it, in travel days, so
+/// the quickest way is the one that is quickest once danger has been added.
 /// </remarks>
 internal static class CompanyDecisions
 {
@@ -36,9 +39,10 @@ internal static class CompanyDecisions
         var scores = new double[actions.Count];
         foreach (string member in company.Members.Where(context.Acts))
         {
+            var routeCost = RouteCosts.Of(member, context);
             foreach (var goal in context.Scenario.Character(member).Goals)
             {
-                var serves = Scorer(goal, member, company, place, context);
+                var serves = Scorer(goal, member, company, place, routeCost, context);
                 for (int i = 0; i < actions.Count; i++)
                 {
                     scores[i] += goal.Weight * serves(actions[i]);
@@ -62,7 +66,9 @@ internal static class CompanyDecisions
     /// How well each action, taken by <paramref name="company"/> at <paramref name="place"/>, serves
     /// <paramref name="member"/>'s <paramref name="goal"/>: from 0 to 1.
     /// </summary>
-    private static Func<CompanyAction, double> Scorer(Goal goal, string member, Company company, string place, DecisionContext context)
+    /// <param name="routeCost">What each route costs <paramref name="member"/>, in travel days.</param>
+    private static Func<CompanyAction, double> Scorer(
+        Goal goal, string member, Company company, string place, Func<Route, decimal> routeCost, DecisionContext context)
     {
         string destination = goal switch
         {
@@ -72,11 +78,12 @@ internal static class CompanyDecisions
         };
 
         var map = context.Scenario.Map;
-        var daysToGoal = map.TravelDaysTo(destination);
-        return action => Closeness(DaysToGoalAfter(action, place, daysToGoal, map));
+        var daysToGoal = map.CostsTo(destination, routeCost);
+        return action => Closeness(DaysToGoalAfter(action, place, daysToGoal, routeCost, map));
     }
 
-    private static decimal? DaysToGoalAfter(CompanyAction action, string place, IReadOnlyDictionary<string, decimal> daysToGoal, Map map)
+    private static decimal? DaysToGoalAfter(
+        CompanyAction action, string place, IReadOnlyDictionary<string, decimal> daysToGoal, Func<Route, decimal> routeCost, Map map)
     {
         switch (action)
         {
@@ -84,7 +91,7 @@ internal static class CompanyDecisions
                 return daysToGoal.TryGetValue(place, out decimal fromHere) ? (fromHere == 0 ? 0 : fromHere + Travel.DaysPerTick) : null;
             case TakeRoute take:
                 var route = map.Route(take.Route);
-                return daysToGoal.TryGetValue(route.OtherEnd(place), out decimal fromThere) ? route.TravelDays + fromThere : null;
+                return daysToGoal.TryGetValue(route.OtherEnd(place), out decimal fromThere) ? routeCost(route) + fromThere : null;
             default:
                 throw new NotSupportedException($"A {action.GetType().Name} cannot be scored yet.");
         }

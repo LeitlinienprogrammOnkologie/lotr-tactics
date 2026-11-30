@@ -57,6 +57,8 @@ A graph of named **places** (about 80–150 in the full map) joined by **routes*
 - **Positions**: each place keeps its GIS coordinates in metres, together with each route's line, in a positions file under the git-ignored `data/gis/positions/` (§13). Places, coastline and rivers therefore line up with no extra alignment. The committed map holds no coordinates.
 - **Topology**: routes follow the road lines, with places snapped to them. Places the layer lacks, such as Crickhollow, the Brandywine Bridge, Bucklebury Ferry, the Last Bridge and the Ford of Bruinen, are added by hand at road and river crossings. Ways off the roads, such as through the Old Forest, run straight from place to place.
 - **Travel times come from the books, not from GIS lengths.** ME-GIS isn't drawn to Tolkien's scale: its Shire is about 50 miles across, where the Prologue says 120, and the Rivers layer cites MERP maps as its origin. Route travel times are calibrated against the dated journeys in Appendix B, for example Bree on 29 September, Weathertop on 6 October and the Ford of Bruinen on 20 October 3018. GIS lengths serve only to split a journey between its routes in proportion.
+  - The import recipe holds the dated journey (`calibration`). Travellers arrive at a dated stop by the end of its date, so they spend that night there, as the hobbits did under Weathertop. Rests on the way, such as the day with Bombadil, are folded into the travel days.
+  - Every route off the dated journey goes at the pace the journey sets for its terrain, so other ways are plausible alternatives.
 
 ### Factions and sides
 

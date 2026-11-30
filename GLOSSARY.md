@@ -182,6 +182,14 @@ _Avoid_: Spotting, scouting roll
 Something a character or faction strives for, such as carrying an item to a place or holding a place, weighted in scenario data.
 _Avoid_: Objective, mission, order, quest
 
+**Caution**:
+How much a character weighs danger against their goals when choosing a way: a route's own danger, and the hunters their faction believes are near it, both counted in travel days.
+_Avoid_: Fear, risk aversion
+
+**Route preference**:
+A character's lean towards or away from a route, set in scenario data to nudge runs towards canon without forcing it.
+_Avoid_: Waypoint, scripted path
+
 **Contest**:
 An opposed test of one rating against another, settled by chance.
 _Avoid_: Roll, check, test

@@ -128,9 +128,17 @@ public sealed class Map
     /// <paramref name="place"/> cannot be reached are left out.
     /// </summary>
     /// <exception cref="KeyNotFoundException">The map has no place with this id.</exception>
-    public IReadOnlyDictionary<string, decimal> TravelDaysTo(string place)
+    public IReadOnlyDictionary<string, decimal> TravelDaysTo(string place) => CostsTo(place, route => route.TravelDays);
+
+    /// <summary>
+    /// The least cost of getting from each place to <paramref name="place"/> along the map's routes, where taking a
+    /// route costs <paramref name="routeCost"/> of it, which must be 0 or more. Places from which
+    /// <paramref name="place"/> cannot be reached are left out.
+    /// </summary>
+    /// <exception cref="KeyNotFoundException">The map has no place with this id.</exception>
+    internal IReadOnlyDictionary<string, decimal> CostsTo(string place, Func<Route, decimal> routeCost)
     {
-        var days = new Dictionary<string, decimal>(StringComparer.Ordinal) { [place] = 0 };
+        var costs = new Dictionary<string, decimal>(StringComparer.Ordinal) { [place] = 0 };
         var done = new HashSet<string>(StringComparer.Ordinal);
         var frontier = new PriorityQueue<string, decimal>();
         frontier.Enqueue(place, 0);
@@ -144,15 +152,15 @@ public sealed class Map
             foreach (var route in RoutesFrom(here))
             {
                 string there = route.OtherEnd(here);
-                decimal viaHere = soFar + route.TravelDays;
-                if (!days.TryGetValue(there, out decimal known) || viaHere < known)
+                decimal viaHere = soFar + routeCost(route);
+                if (!costs.TryGetValue(there, out decimal known) || viaHere < known)
                 {
-                    days[there] = viaHere;
+                    costs[there] = viaHere;
                     frontier.Enqueue(there, viaHere);
                 }
             }
         }
 
-        return days;
+        return costs;
     }
 }
