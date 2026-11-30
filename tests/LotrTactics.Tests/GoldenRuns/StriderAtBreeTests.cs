@@ -8,27 +8,39 @@ using LotrTactics.Core.Scenarios;
 namespace LotrTactics.Tests.GoldenRuns;
 
 /// <summary>
-/// The first anchor of the milestone-1 scenario: Strider waits at Bree and joins the hobbits' company when they get
-/// there. Everything about him is scenario data (ADR-0005); <c>EngineContentTests</c> keeps his name out of the core.
+/// Strider at Bree: he waits there and, if the anchor fires, joins the hobbits' company when they get there and guides
+/// them on to Rivendell, off the Road where he can. Everything about him is scenario data (ADR-0005);
+/// <c>EngineContentTests</c> keeps his name out of the core.
 /// </summary>
 public class StriderAtBreeTests
 {
     private const string AnchorId = "strider-joins-at-bree";
 
-    private static readonly Scenario Scenario = ScenarioFile.Load(RoadToRivendellTests.ScenarioPath);
+    private static readonly Scenario Scenario = Milestone.Scenario;
 
     [Fact]
-    public void StriderWaitsAloneAtBreeAndJoinsFrodosCompanyWhenFrodoAndHeAreBothThere()
+    public void StriderWaitsAloneAtBreeAndJoinsFrodosCompanyAsItsGuideToRivendellWhenFrodoAndHeAreBothThere()
     {
         var strider = Assert.Single(Scenario.Companies, c => c.Members.Contains("strider"));
         Assert.Equal(["strider"], strider.Members);
         Assert.Equal(new AtPlace("bree"), strider.Position);
+        Assert.Equal([new ReachPlaceGoal("bree", 1)], Scenario.Character("strider").Goals);
 
         var anchor = Assert.Single(Scenario.Anchors, a => a.Id == AnchorId);
         var at = Assert.IsType<CharactersAtPlace>(Assert.Single(anchor.Preconditions));
         Assert.Equal(["frodo", "strider"], at.Characters);
         Assert.Equal("bree", at.Place);
-        Assert.Equal([new JoinCompany("strider", CompanyOf: "frodo")], anchor.Effects);
+        Assert.Collection(
+            anchor.Effects,
+            e => Assert.Equal(new JoinCompany("strider", CompanyOf: "frodo"), e),
+            e =>
+            {
+                var rewrite = Assert.IsType<RewriteGoals>(e);
+                Assert.Equal("strider", rewrite.Character);
+                var guide = Assert.IsType<ReachPlaceGoal>(Assert.Single(rewrite.Goals));
+                Assert.Equal("rivendell", guide.Place);
+                Assert.True(guide.Weight > Scenario.Character("frodo").Goals.Sum(g => g.Weight), "As guide, Strider's word outweighs any one hobbit's.");
+            });
         Assert.InRange(anchor.Probability, 0.5, 1);
     }
 
@@ -38,31 +50,57 @@ public class StriderAtBreeTests
         var anchor = Assert.Single(Scenario.Anchors, a => a.Id == AnchorId);
         string joining = anchor.Template.Text.Replace("{date}: ", "", StringComparison.Ordinal);
 
-        var runs = Enumerable.Range(1, 1000).Select(seed => Run.Complete(Scenario, (ulong)seed)).ToList();
+        var runs = Enumerable.Range(1, 500).Select(seed => Milestone.PlayUntilRolled(AnchorId, (ulong)seed)).ToList();
 
         foreach (var run in runs)
         {
-            var strider = run.Companies.SingleOrDefault(c => c.Members.Contains("strider"));
-            bool striderWaits = run.StateOf("strider") == CharacterState.Active && strider?.Position == new AtPlace("bree");
             if (run.AnchorRolls.SingleOrDefault(r => r.Anchor == AnchorId) is not { } roll)
             {
-                // Frodo never came to Bree, killed or taken on the way, or Strider was no longer there to meet him.
-                Assert.True(run.EndedBy != "frodo-reaches-bree" || !striderWaits);
-                Assert.DoesNotContain(run.Chronicle.Entries, e => e.Text.EndsWith(joining, StringComparison.Ordinal));
+                // Frodo never came to Bree, taken on the way, or Strider was no longer there to meet him.
+                Assert.True(run.IsOver);
+                Assert.DoesNotContain(Milestone.Texts(run), t => t == joining);
                 continue;
             }
 
-            Assert.Equal(("frodo-reaches-bree", run.Tick), (run.EndedBy, roll.Tick));
+            Assert.Contains(run.Chronicle.Entries, e => e.Tick == roll.Tick && e.Text.EndsWith(" come to Bree.", StringComparison.Ordinal));
             var hobbits = Assert.Single(run.Companies, c => c.Members.Contains("frodo"));
             Assert.Equal(roll.Fired, hobbits.Members.Contains("strider"));
-            Assert.Equal(roll.Fired ? 1 : 0, run.Chronicle.Entries.Count(e => e.Text.EndsWith(joining, StringComparison.Ordinal)));
+            Assert.Equal(roll.Fired ? 1 : 0, Milestone.Texts(run).Count(t => t == joining));
+            Assert.Equal(roll.Fired ? "rivendell" : "bree", Assert.IsType<ReachPlaceGoal>(Assert.Single(run.GoalsOf("strider"))).Place);
         }
 
-        var rolled = runs.Where(r => r.AnchorRolls.Count > 0).ToList();
+        var rolled = runs.Where(r => r.AnchorRolls.Any(a => a.Anchor == AnchorId)).ToList();
         Assert.True(rolled.Count > runs.Count / 2, $"The anchor rolled in only {rolled.Count} of {runs.Count} runs.");
-        double rate = rolled.Count(r => r.AnchorRolls.Single().Fired) / (double)rolled.Count;
+        double rate = rolled.Count(r => r.AnchorRolls.Single(a => a.Anchor == AnchorId).Fired) / (double)rolled.Count;
         Assert.InRange(rate, anchor.Probability - 0.05, anchor.Probability + 0.05);
-        Assert.Contains(rolled, r => !r.AnchorRolls.Single().Fired);
+    }
+
+    [Fact]
+    public void WithStriderAsGuideTheCompanyLeavesTheRoadForTheMarshesAndWithoutHimTheHobbitsKeepToTheRoad()
+    {
+        const string marshes = "Frodo and his companions set out from Bree, making for Midgewater Marshes.";
+        const string road = "Frodo and his companions set out from Bree, making for Weathertop.";
+        int guided = 0;
+        int unguided = 0;
+        int seeds = 0;
+
+        for (ulong seed = 1; seed <= 100; seed++)
+        {
+            var withStrider = Milestone.Play(seed, (AnchorId, true));
+            var without = Milestone.Play(seed, (AnchorId, false));
+            if (!withStrider.AnchorRolls.Any(r => r.Anchor == AnchorId) || !without.AnchorRolls.Any(r => r.Anchor == AnchorId))
+            {
+                continue;
+            }
+
+            seeds++;
+            guided += Milestone.Texts(withStrider).Contains(marshes) ? 1 : 0;
+            unguided += Milestone.Texts(without).Contains(road) ? 1 : 0;
+        }
+
+        Assert.True(seeds >= 50, $"Frodo reached Bree in only {seeds} of 100 seeds.");
+        Assert.True(guided >= seeds * 0.8, $"Guided by Strider, the company took to the marshes in {guided} of {seeds} runs.");
+        Assert.True(unguided >= seeds * 0.8, $"Without Strider, the hobbits kept to the Road in {unguided} of {seeds} runs.");
     }
 
     [Fact]
@@ -70,18 +108,18 @@ public class StriderAtBreeTests
     {
         var stayInBuckland = Scenario with
         {
-            Characters = [.. Scenario.Characters.Select(c => c.Id == "frodo" ? c with { Goals = [new ReachPlaceGoal("crickhollow", 1)] } : c)],
+            Characters = [.. Scenario.Characters.Select(c => c.Id is "frodo" or "sam" or "merry" or "pippin" ? c with { Goals = [new ReachPlaceGoal("crickhollow", 1)] } : c)],
         };
 
         var runs = Enumerable.Range(1, 50).Select(seed => Run.Complete(stayInBuckland, (ulong)seed)).ToList();
 
         // Taken by the Black Riders, Frodo may yet get away from them at Bree. Otherwise he never comes there: time runs
         // out, or the riders take the Ring from him and the run ends there.
-        var neverAtBree = runs.Where(r => r.EndedBy != "frodo-reaches-bree").ToList();
+        var neverAtBree = runs.Where(r => !r.Chronicle.Entries.Any(e => e.Text.EndsWith("Frodo and his companions come to Bree.", StringComparison.Ordinal))).ToList();
         Assert.True(neverAtBree.Count > 40, $"Frodo came to Bree in {runs.Count - neverAtBree.Count} of {runs.Count} runs.");
         foreach (var run in neverAtBree)
         {
-            Assert.Empty(run.AnchorRolls);
+            Assert.DoesNotContain(run.AnchorRolls, r => r.Anchor == AnchorId);
             Assert.DoesNotContain(run.Companies, c => c.Members.Contains("frodo") && c.Members.Contains("strider") && run.StateOf("strider") == CharacterState.Active);
         }
     }

@@ -1,4 +1,5 @@
 using System.Globalization;
+using LotrTactics.Core.Anchors;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Decisions;
 using LotrTactics.Core.Factions;
@@ -32,9 +33,11 @@ public class OneRingTests
     }
 
     [Fact]
-    public void AtTheScenariosRateTheRingClaimsNoOneWithinTheMilestonesSpan()
+    public void AtTheScenariosRateTheRingClaimsNoOneWithinTheMilestonesSpanUnlessTheNineOvertakeFrodoAtTheFord()
     {
         // Every run ends by the date end condition at the latest, so the Ring drains on at most that many days and one.
+        // Even with the wound from Weathertop, that leaves Frodo will to spare; only the Nine's command at the Ford, on
+        // top of both, spends it.
         var drain = Assert.Single(Scenario.Item(Ring).Effects.OfType<Drain>());
         int lastTick = 0;
         for (var date = Scenario.Start; date < Scenario.EndConditions.OfType<DateEndCondition>().Single().Date; date = Scenario.Calendar.NextDay(date))
@@ -42,23 +45,37 @@ public class OneRingTests
             lastTick++;
         }
 
-        Assert.True(drain.PerDay * (lastTick + 1) < Scenario.Character("frodo").Pools.Will);
+        double wound = WillTakenBy("weathertop");
+        double command = WillTakenBy("the-nine-at-the-ford");
+        double will = Scenario.Character("frodo").Pools.Will;
+        Assert.True((drain.PerDay * (lastTick + 1)) + wound < will);
+        Assert.True(wound + command >= will);
 
+        int overtaken = 0;
         for (ulong seed = 1; seed <= 300; seed++)
         {
             var run = Run.Complete(Scenario, seed);
+
+            if (run.AnchorRolls.SingleOrDefault(r => r.Anchor == "the-nine-at-the-ford" && r.Fired) is { } nine)
+            {
+                overtaken++;
+                Assert.Equal([new ItemClaim(nine.Tick, Ring, "frodo")], run.Claims);
+                continue;
+            }
 
             Assert.Empty(run.Claims);
             Assert.DoesNotContain(run.StateChanges, c => c.To == CharacterState.Corrupted);
             Assert.True(run.PoolsOf(run.HolderOf(Ring)).Will > 0);
         }
+
+        Assert.InRange(overtaken, 1, 299);
     }
 
     [Fact]
     public void WithAFastDrainFrodosWillFailsHeClaimsTheRingAndItIsLostToTheEnemy()
     {
-        // A drain of 25 a day spends Frodo's will of 100 on the fourth day, 26 September, before he can reach Bree, unless
-        // the riders take the Ring first.
+        // A drain of 25 a day spends Frodo's will of 85 on the fourth day, 26 September, long before he can reach
+        // Rivendell, unless the riders take the Ring first.
         var fast = FastDrain(perDay: 25);
         int claimed = 0;
 
@@ -79,7 +96,7 @@ public class OneRingTests
                 [
                     "26 September 3018: The will of Frodo is spent, and Frodo turns against old friends.",
                     "26 September 3018: Frodo claims the One Ring as his own and will not part with it.",
-                    "26 September 3018: Frodo rides off with the One Ring, which is lost to the Enemy, and this stretch of the chronicle closes.",
+                    "26 September 3018: Frodo now holds the One Ring for the Enemy. The Ring is lost, and this stretch of the chronicle closes.",
                 ],
                 run.Chronicle.Entries.TakeLast(3).Select(e => e.Text));
         }
@@ -105,8 +122,12 @@ public class OneRingTests
     [Fact]
     public void WithALowWillSamTriesToTakeTheRingFromFrodoOnTheFirstDay()
     {
-        // Sam has no goals of his own to keep faith with, so any pull wins.
-        var weak = Copy(("{ \"id\": \"sam\", \"name\": \"Sam\" }", "{ \"id\": \"sam\", \"name\": \"Sam\", \"pools\": { \"will\": 40 } }"));
+        // With a will of 40, the Ring pulls on Sam with 4 x 0.6 = 2.4, and his prowess of 4 against Frodo's 3 gives him a
+        // 0.62 chance of taking it: 1.5 in all, more than his one goal of reaching Rivendell is worth to him.
+        var weak = Scenario with
+        {
+            Characters = [.. Scenario.Characters.Select(c => c.Id == "sam" ? c with { Pools = c.Pools with { Will = 40 } } : c)],
+        };
 
         var run = Run.Start(weak, seed: 1);
         Assert.Equal([new AcquireItemGoal(Ring, Weight: 2.4)], run.LureGoalsOf("sam"));
@@ -129,7 +150,8 @@ public class OneRingTests
             var run = Run.Complete(Scenario, seed);
             if (run.ItemTransfers.FirstOrDefault(t => t.Item == Ring) is not { } transfer)
             {
-                Assert.NotEqual(lost.Id, run.EndedBy);
+                // Without being taken, the Ring is lost only if Frodo's will fails and he claims it.
+                Assert.True(run.EndedBy != lost.Id || run.Claims.SingleOrDefault()?.Tick == run.Tick);
                 continue;
             }
 
@@ -137,7 +159,7 @@ public class OneRingTests
             Assert.Equal(("frodo", Side.Evil), (transfer.From, run.SideOf(transfer.To)));
             Assert.Equal((lost.Id, transfer.Tick), (run.EndedBy, run.Tick));
             Assert.Equal(
-                $"{run.Chronicle.Entries[^1].Date}: {Scenario.Character(transfer.To).Name} rides off with the One Ring, which is lost to the Enemy, and this stretch of the chronicle closes.",
+                $"{run.Chronicle.Entries[^1].Date}: {Scenario.Character(transfer.To).Name} now holds the One Ring for the Enemy. The Ring is lost, and this stretch of the chronicle closes.",
                 run.Chronicle.Entries[^1].Text);
             Assert.Contains(
                 $"{run.Chronicle.Entries[^1].Date}: {Scenario.Character(transfer.To).Name} takes the One Ring from Frodo.",
@@ -146,6 +168,10 @@ public class OneRingTests
 
         Assert.InRange(taken, 1, 299);
     }
+
+    /// <summary>How much will an anchor's effect takes from Frodo, as a positive number.</summary>
+    private static double WillTakenBy(string anchor) =>
+        -Assert.Single(Assert.Single(Scenario.Anchors, a => a.Id == anchor).Effects.OfType<AdjustPool>(), a => a.Character == "frodo").By;
 
     /// <summary>The milestone scenario with the Ring draining <paramref name="perDay"/>, loaded from a copy of its file.</summary>
     private static Scenario FastDrain(double perDay)
