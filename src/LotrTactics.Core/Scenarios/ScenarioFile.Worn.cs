@@ -10,7 +10,9 @@ namespace LotrTactics.Core.Scenarios;
 /// { "kind": "worn",
 ///   "stealthBonus": 5,       // rating points added to the wearer's stealth; more than 0
 ///   "extraDrain": 5,         // how much more the wearer's will falls on a day they wear it; 0 or more
-///   "signalTo": "faction-id" // the faction each use sends a signal to, which learns where the wearer is
+///   "signalTo": "faction-id", // the faction each use sends a signal to, which learns where the wearer is
+///   "signalledBonus": 5      // rating points added to that faction's perception against the wearer, in place of the
+///                            // stealth bonus; 0 or more, 0 if left out
 /// }
 /// </code>
 /// A scenario with an item that can be worn needs the template for putting it on, and, if wearing it drains the will,
@@ -25,7 +27,8 @@ public static partial class ScenarioFile
         new(
             data.StealthBonus > 0 ? data.StealthBonus : throw new FormatException($"{where}.stealthBonus must be more than 0, but is {data.StealthBonus}."),
             data.ExtraDrain >= 0 ? data.ExtraDrain : throw new FormatException($"{where}.extraDrain must be 0 or more, but is {data.ExtraDrain}."),
-            data.SignalTo);
+            data.SignalTo,
+            data.SignalledBonus >= 0 ? data.SignalledBonus : throw new FormatException($"{where}.signalledBonus must be 0 or more, but is {data.SignalledBonus}."));
 
     /// <summary>Checks that every faction a worn effect sends its signal to is one of the scenario's factions.</summary>
     private static void CheckSignalledFactions(List<Item> items, List<Faction> factions)
@@ -57,5 +60,5 @@ public static partial class ScenarioFile
             .Where(e => e.Effect is Worn)
             .Select(e => ((Worn)e.Effect, e.Where));
 
-    private sealed record WornData(double StealthBonus, double ExtraDrain, string SignalTo) : ItemEffectData;
+    private sealed record WornData(double StealthBonus, double ExtraDrain, string SignalTo, double SignalledBonus = 0) : ItemEffectData;
 }

@@ -22,7 +22,8 @@ public class WearingTests
     public void AHolderFallenUponInALosingEncounterPutsTheItemOnAndTheChronicleRecordsIt()
     {
         // The rider spots the walker nine times in ten (0.924), and the walker, far the weaker fighter, would get away
-        // one time in a hundred (0.011) without the trinket's stealth bonus.
+        // one time in a hundred (0.011). The trinket signals to the rider's own faction, so it does not hide the walker
+        // from the rider, but slipping away one time in thirteen (0.076) is still worth 2 of the walker's will.
         var scenario = Load(
             walker: new Stats(Prowess: 1, Stealth: 3, Perception: 1),
             rider: new Stats(Prowess: 10, Stealth: 10, Perception: 8),
@@ -52,11 +53,12 @@ public class WearingTests
     public void WornTheItemLetsItsHolderSlipAwayFromAFightTheyWouldLose()
     {
         // Wearing the trinket, the walker's stealth of 3 and its bonus of 8 against the rider's perception of 8 slip away
-        // eight times in ten (0.818), where they would fight free one time in a hundred.
+        // eight times in ten (0.818), where they would fight free one time in a hundred. The trinket signals to the
+        // watchers, so the rider's eyes are ordinary ones that it hides the walker from.
         var scenario = Load(
             walker: new Stats(Prowess: 1, Stealth: 3, Perception: 1),
             rider: new Stats(Prowess: 10, Stealth: 10, Perception: 8),
-            WornScenario.Worn(stealthBonus: 8, extraDrain: 2, signalTo: EncounterScenario.Hunters));
+            WornScenario.Worn(stealthBonus: 8, extraDrain: 2, signalTo: WornScenario.Watchers));
         int fallenUpon = 0, escaped = 0;
 
         for (ulong seed = 1; seed <= 40; seed++)
@@ -79,6 +81,71 @@ public class WearingTests
 
         Assert.InRange(fallenUpon, 20, 40);
         Assert.InRange(escaped, fallenUpon * 6 / 10, fallenUpon);
+    }
+
+    [Theory]
+    [InlineData(EncounterScenario.Travellers, null, 80, 100)]
+    [InlineData(EncounterScenario.Hunters, null, 30, 70)]
+    [InlineData(EncounterScenario.Hunters, 6.0, 0, 15)]
+    public void TheItemHidesItsWearerFromOrdinaryEyesButTheEyesOfTheFactionItSignalsToSeeThemBetter(
+        string signalTo, double? signalledBonus, int fewestPercent, int mostPercent)
+    {
+        // The walker's stealth of 8 against the rider's perception of 8 is an even contest, and the walker would fight
+        // free one time in a hundred (0.011). Wearing the trinket costs no will, so the walker puts it on whenever they
+        // are fallen upon. To eyes it does not signal to, its bonus of 6 hides the walker: they slip away nineteen times
+        // in twenty (0.953). The rider's own faction it signals to, so to the rider the bonus is no help: one time in
+        // two (0.5), and with a bonus of 6 to the faction it signals to, one time in twenty (0.047).
+        var scenario = Load(
+            walker: new Stats(Prowess: 1, Stealth: 8, Perception: 1),
+            rider: new Stats(Prowess: 10, Stealth: 10, Perception: 8),
+            WornScenario.Worn(stealthBonus: 6, extraDrain: 0, signalTo: signalTo, signalledBonus: signalledBonus));
+        int fallenUpon = 0, escaped = 0;
+
+        for (ulong seed = 1; seed <= 60; seed++)
+        {
+            var run = Run.Start(scenario, seed);
+            run.Step();
+            if (!run.Chronicle.Entries.Select(EncounterTests.Known).Contains(Fallen))
+            {
+                continue;
+            }
+
+            fallenUpon++;
+            Assert.Equal([new ItemWorn(0, "trinket", "walker")], run.Wearings);
+            escaped += run.StateOf("walker") == CharacterState.Active ? 1 : 0;
+        }
+
+        Assert.InRange(fallenUpon, 20, 60);
+        Assert.InRange(escaped * 100, fallenUpon * fewestPercent, fallenUpon * mostPercent);
+    }
+
+    [Theory]
+    [InlineData(WornScenario.Watchers, true)]
+    [InlineData(EncounterScenario.Hunters, false)]
+    public void AHolderDoesNotPutTheItemOnToSlipAwayFromTheEyesOfTheFactionItSignalsTo(string signalTo, bool putsItOn)
+    {
+        // A losing fight (0.011). Signalling to the watchers, the trinket hides the walker from the rider: slipping away
+        // eight times in ten (0.818) is worth telling the watchers and 2 of the walker's will. Signalling to the rider's
+        // own faction, which sees a wearer 4 better, it would let the walker slip away one time in a hundred (0.011),
+        // which is not worth the will.
+        var scenario = Load(
+            walker: new Stats(Prowess: 1, Stealth: 3, Perception: 1),
+            rider: new Stats(Prowess: 10, Stealth: 10, Perception: 8),
+            WornScenario.Worn(stealthBonus: 8, extraDrain: 2, signalTo: signalTo, signalledBonus: 4));
+        int fallenUpon = 0;
+
+        for (ulong seed = 1; seed <= 20; seed++)
+        {
+            var run = Run.Start(scenario, seed);
+            run.Step();
+            if (run.Chronicle.Entries.Select(EncounterTests.Known).Contains(Fallen))
+            {
+                fallenUpon++;
+                Assert.Equal(putsItOn, run.Wearings.Count == 1);
+            }
+        }
+
+        Assert.InRange(fallenUpon, 10, 20);
     }
 
     [Fact]
@@ -194,8 +261,10 @@ public class WearingTests
     public void AHolderWeighsTheSignalOnlyWhenItWouldTellAnEnemyWhereTheyAreThatItDoesNotKnow(string signalTo, bool putsItOn)
     {
         // An even fight: the walker gets away one time in two as they are, and the trinket would add four chances in ten
-        // (0.818 x 0.5). The hunters have just seen where the walker is, and the travellers are the walker's own, but
-        // the watchers are an enemy who knows nothing, and that is worth more to the walker than four chances in ten.
+        // (0.818 x 0.5), or, signalling to the rider's own faction, whose eyes it does not fool, four in a hundred
+        // (0.076 x 0.5). Either is worth 2 of the walker's will. The hunters have just seen where the walker is, and the
+        // travellers are the walker's own, but the watchers are an enemy who knows nothing, and that is worth more to
+        // the walker than four chances in ten.
         var scenario = Load(
             walker: new Stats(Stealth: 3),
             rider: new Stats(Stealth: 10, Perception: 8),
@@ -222,11 +291,11 @@ public class WearingTests
     [InlineData(50, 40.0, false)]
     public void AHolderWillNotPutTheItemOnIfWearingItWouldSpendTheWillTheyHaveLeftBeforeItClaimsThem(double will, double? claimAt, bool putsItOn)
     {
-        // A losing fight, and a signal to the hunters, who have just seen the walker: wearing the trinket costs only will,
-        // 10 of it, which is all a will of 10 has left, and all a will of 50 has left before a claim at 40.
+        // A losing fight, and a signal to the walker's own faction: wearing the trinket costs only will, 10 of it, which
+        // is all a will of 10 has left, and all a will of 50 has left before a claim at 40.
         string[] effects = claimAt is { } at
-            ? [WornScenario.Worn(stealthBonus: 8, extraDrain: 10, signalTo: EncounterScenario.Hunters), WillScenario.Claim(willAtMost: at)]
-            : [WornScenario.Worn(stealthBonus: 8, extraDrain: 10, signalTo: EncounterScenario.Hunters)];
+            ? [WornScenario.Worn(stealthBonus: 8, extraDrain: 10, signalTo: EncounterScenario.Travellers), WillScenario.Claim(willAtMost: at)]
+            : [WornScenario.Worn(stealthBonus: 8, extraDrain: 10, signalTo: EncounterScenario.Travellers)];
         var scenario = EncounterScenario.Load(WillScenario.WithPools(
             WornScenario.WithItems(
                 EncounterScenario.Json(walker: new Stats(Prowess: 1, Stealth: 3, Perception: 1), rider: new Stats(Prowess: 10, Stealth: 10, Perception: 8)),
