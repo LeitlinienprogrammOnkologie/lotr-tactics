@@ -1,6 +1,7 @@
 using LotrTactics.Core.Anchors;
 using LotrTactics.Core.Calendars;
 using LotrTactics.Core.Characters;
+using LotrTactics.Core.Placements;
 using LotrTactics.Core.Randomness;
 using LotrTactics.Core.Scenarios;
 
@@ -23,13 +24,16 @@ internal sealed class AnchorEngine
 
     private readonly Scenario _scenario;
     private readonly KeyedRandom _random;
+    private readonly FateAccount _fate;
     private readonly List<AnchorRoll> _rolls = [];
     private readonly Dictionary<string, AnchorRoll> _rolled = new(StringComparer.Ordinal);
 
-    public AnchorEngine(Scenario scenario, ulong seed)
+    /// <param name="fate">Fate's placements, which shift the probabilities anchors roll at.</param>
+    public AnchorEngine(Scenario scenario, ulong seed, FateAccount fate)
     {
         _scenario = scenario;
         _random = new KeyedRandom(seed);
+        _fate = fate;
     }
 
     /// <summary>Every roll so far, in the order they happened.</summary>
@@ -52,10 +56,11 @@ internal sealed class AnchorEngine
                 continue;
             }
 
-            double probability = anchor.Probability;
+            double probability = _fate.ProbabilityOf(anchor);
             var roll = new AnchorRoll(anchor.Id, tick, probability, Fired: Draw(anchor) < probability);
             _rolls.Add(roll);
             _rolled.Add(anchor.Id, roll);
+            _fate.Rolled(anchor.Id, tick);
             if (roll.Fired)
             {
                 fired.Add(anchor);
