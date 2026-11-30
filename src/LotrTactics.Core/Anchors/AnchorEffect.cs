@@ -77,3 +77,17 @@ public sealed record AdjustPool(string Character, Pool Pool, double By) : Anchor
 /// next day, their company decides by them. Skipped for a character who is killed.
 /// </summary>
 public sealed record RewriteGoals(string Character, IReadOnlyList<Goal> Goals) : AnchorEffect;
+
+/// <summary>
+/// <paramref name="Faction"/> comes to believe that each of <paramref name="Characters"/> is at <paramref name="Place"/>
+/// (design §6), true or false, as of the day the anchor fires. With no place, it believes where each of them truly is,
+/// which is skipped for a character who is killed.
+/// </summary>
+public sealed record PlantPositionBelief(string Faction, IReadOnlyList<string> Characters, string? Place = null) : AnchorEffect;
+
+/// <summary>
+/// <paramref name="Faction"/> comes to believe that <paramref name="Holder"/> holds <paramref name="Item"/> (design §6),
+/// true or false, as of the day the anchor fires. With no holder, it believes who truly holds it, which is skipped for an
+/// item that has been destroyed.
+/// </summary>
+public sealed record PlantHolderBelief(string Faction, string Item, string? Holder = null) : AnchorEffect;

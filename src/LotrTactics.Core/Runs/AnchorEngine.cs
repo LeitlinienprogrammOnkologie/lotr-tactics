@@ -2,6 +2,8 @@ using LotrTactics.Core.Anchors;
 using LotrTactics.Core.Calendars;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Items;
+using LotrTactics.Core.Knowledge;
+using LotrTactics.Core.Maps;
 using LotrTactics.Core.Placements;
 using LotrTactics.Core.Randomness;
 using LotrTactics.Core.Scenarios;
@@ -54,6 +56,7 @@ internal sealed class AnchorEngine
     private readonly ItemHolders _items;
     private readonly CharacterPools _pools;
     private readonly CharacterGoals _goals;
+    private readonly List<FactionBeliefs> _beliefs;
     private readonly List<AnchorRoll> _rolls = [];
     private readonly Dictionary<string, AnchorRoll> _rolled = new(StringComparer.Ordinal);
     private readonly List<SkippedEffect> _skipped = [];
@@ -65,8 +68,16 @@ internal sealed class AnchorEngine
     /// <param name="items">Who holds the run's items, which effects change.</param>
     /// <param name="pools">The run's pools, which effects change.</param>
     /// <param name="goals">The run's goals, which effects change.</param>
+    /// <param name="beliefs">What each faction believes, in the scenario's faction order, which effects change.</param>
     public AnchorEngine(
-        Scenario scenario, ulong seed, FateAccount fate, CharacterStates states, ItemHolders items, CharacterPools pools, CharacterGoals goals)
+        Scenario scenario,
+        ulong seed,
+        FateAccount fate,
+        CharacterStates states,
+        ItemHolders items,
+        CharacterPools pools,
+        CharacterGoals goals,
+        List<FactionBeliefs> beliefs)
     {
         _scenario = scenario;
         _random = new KeyedRandom(seed);
@@ -75,6 +86,7 @@ internal sealed class AnchorEngine
         _items = items;
         _pools = pools;
         _goals = goals;
+        _beliefs = beliefs;
     }
 
     /// <summary>Every roll so far, in the order they happened.</summary>
@@ -107,7 +119,7 @@ internal sealed class AnchorEngine
             _fate.Rolled(anchor.Id, tick);
             if (roll.Fired)
             {
-                var firing = new Firing(anchor, tick, companies, []);
+                var firing = new Firing(anchor, tick, date, companies, []);
                 foreach (var effect in anchor.Effects)
                 {
                     Apply(effect, firing);
@@ -132,7 +144,7 @@ internal sealed class AnchorEngine
     /// <summary>
     /// Applies <paramref name="effect"/> of the anchor firing, or skips it if it can no longer apply, adding what came of it
     /// to the firing's outcomes. Moving a character, joining or leaving a company, adjusting a pool or rewriting goals is
-    /// skipped if a character it names has been killed.
+    /// skipped if a character it names has been killed. A planted belief has no entry but the anchor's own.
     /// </summary>
     private void Apply(AnchorEffect effect, Firing firing)
     {
@@ -168,6 +180,19 @@ internal sealed class AnchorEngine
                 break;
             case RewriteGoals rewrite:
                 SkipForCharacter(rewrite, rewrite.Character, firing);
+                break;
+            case PlantPositionBelief plant:
+                Apply(plant, firing);
+                break;
+            case PlantHolderBelief plant:
+                string? holder = plant.Holder ?? (_items.IsDestroyed(plant.Item) ? null : _items.HolderOf(plant.Item));
+                if (holder is null)
+                {
+                    SkipForItem(plant, plant.Item, firing);
+                    break;
+                }
+
+                Teach(plant.Faction, beliefs => beliefs.LearnHolder(plant.Item, new HolderBelief(holder, firing.Tick, firing.Date)));
                 break;
             case DestroyItem destroy:
                 if (IsHeldAsNamed(destroy.Item, destroy.Holder) && _items.Destroy(destroy.Item, firing.Tick, destroy.ByForce) is not null)
@@ -236,6 +261,31 @@ internal sealed class AnchorEngine
         firing.Outcomes.Add(new ItemPassed(passed));
     }
 
+    /// <summary>
+    /// Plants where characters are in a faction's beliefs: at the place the effect names, or with none, where each truly
+    /// is, which a character who is killed is not, so that part is skipped.
+    /// </summary>
+    private void Apply(PlantPositionBelief plant, Firing firing)
+    {
+        foreach (string character in plant.Characters)
+        {
+            var position = plant.Place is { } place ? new AtPlace(place) : CompanyOf(character, firing.Companies)?.Position;
+            if (position is null)
+            {
+                SkipForCharacter(plant, character, firing);
+                continue;
+            }
+
+            Teach(plant.Faction, beliefs => beliefs.LearnPosition(character, new PositionBelief(position, firing.Tick, firing.Date)));
+        }
+    }
+
+    private void Teach(string faction, Func<FactionBeliefs, FactionBeliefs> learn)
+    {
+        int i = _beliefs.FindIndex(b => string.Equals(b.Faction, faction, StringComparison.Ordinal));
+        _beliefs[i] = learn(_beliefs[i]);
+    }
+
     /// <summary>Whether <paramref name="item"/> still exists and, if <paramref name="holder"/> is given, they hold it.</summary>
     private bool IsHeldAsNamed(string item, string? holder) =>
         !_items.IsDestroyed(item) && (holder is null || string.Equals(_items.HolderOf(item), holder, StringComparison.Ordinal));
@@ -280,5 +330,5 @@ internal sealed class AnchorEngine
 
     /// <summary>An anchor firing on <paramref name="Tick"/>, applying its effects to the run.</summary>
     /// <param name="Outcomes">What has come of its effects so far, in order.</param>
-    private sealed record Firing(Anchor Anchor, int Tick, List<Company> Companies, List<EffectOutcome> Outcomes);
+    private sealed record Firing(Anchor Anchor, int Tick, CalendarDate Date, List<Company> Companies, List<EffectOutcome> Outcomes);
 }

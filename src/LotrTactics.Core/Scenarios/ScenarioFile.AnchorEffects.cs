@@ -2,6 +2,7 @@ using LotrTactics.Core.Anchors;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Chronicles;
 using LotrTactics.Core.Decisions;
+using LotrTactics.Core.Factions;
 using LotrTactics.Core.Items;
 using LotrTactics.Core.Maps;
 
@@ -25,6 +26,12 @@ namespace LotrTactics.Core.Scenarios;
 ///   "by": -20 }                      // not 0: up if more than 0, down if less; the pool stays from 0 to 100
 /// { "kind": "rewriteGoals", "character": "character-id",
 ///   "goals": [ ... ] }               // in place of all their goals, as a character's "goals" are written; may be empty
+/// { "kind": "plantBelief", "faction": "faction-id",       // the faction comes to believe, true or false, either
+///   "characters": [ "character-id", ... ],                 // that these characters are
+///   "place": "place-id" }                                  //   at this place, or, left out, where each truly is
+/// { "kind": "plantBelief", "faction": "faction-id",       // or
+///   "item": "item-id",                                     // that this item is held by
+///   "holder": "character-id" }                             //   this character, or, left out, by whoever truly holds it
 /// </code>
 /// An effect that can no longer apply when its anchor fires, such as one on a character who has been killed, is
 /// skipped, and the chronicle notes it. The templates the effects need:
@@ -122,6 +129,31 @@ public static partial class ScenarioFile
         return new RewriteGoals(character, goals);
     }
 
+    private static AnchorEffect PlantBeliefOf(PlantBeliefData data, string where, List<Character> characters, Map map, List<Item> items, List<Faction> factions)
+    {
+        string faction = factions.Exists(f => string.Equals(f.Id, data.Faction, StringComparison.Ordinal))
+            ? data.Faction
+            : throw new FormatException($"{where}.faction names '{data.Faction}', which is not one of the scenario's factions.");
+        switch (data)
+        {
+            case { Characters: { } named, Item: null, Holder: null }:
+                return new PlantPositionBelief(
+                    faction,
+                    named.Count > 0
+                        ? named.Select((c, n) => CharacterIn(characters, c, $"{where}.characters[{n}]")).ToList()
+                        : throw new FormatException($"{where}.characters must name at least one character."),
+                    data.Place is { } place ? PlaceOn(map, place, $"{where}.place") : null);
+            case { Item: { } item, Characters: null, Place: null }:
+                return new PlantHolderBelief(
+                    faction,
+                    ItemIn(items, item, $"{where}.item"),
+                    data.Holder is { } holder ? CharacterIn(characters, holder, $"{where}.holder") : null);
+            default:
+                throw new FormatException(
+                    $"{where} must be about either \"characters\" (with an optional \"place\") or an \"item\" (with an optional \"holder\").");
+        }
+    }
+
     private static string ItemIn(List<Item> items, string item, string where) =>
         items.Exists(i => string.Equals(i.Id, item, StringComparison.Ordinal))
             ? item
@@ -169,6 +201,9 @@ public static partial class ScenarioFile
     private sealed record TransferItemData(string Item, string To, string? From = null, bool ByForce = false) : EffectData;
 
     private sealed record RewriteGoalsData(string Character, IReadOnlyList<GoalData> Goals) : EffectData;
+
+    private sealed record PlantBeliefData(
+        string Faction, IReadOnlyList<string>? Characters = null, string? Place = null, string? Item = null, string? Holder = null) : EffectData;
 
     private sealed record AdjustPoolData(string Character, string Pool, double By) : EffectData;
 

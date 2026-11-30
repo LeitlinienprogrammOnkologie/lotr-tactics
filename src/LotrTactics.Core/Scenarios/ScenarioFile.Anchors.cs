@@ -141,6 +141,7 @@ public static partial class ScenarioFile
             DestroyItemData destroy => DestroyItemOf(destroy, where, characters, items),
             AdjustPoolData adjust => AdjustPoolOf(adjust, where, characters),
             RewriteGoalsData rewrite => RewriteGoalsOf(rewrite, where, characters, map, items),
+            PlantBeliefData plant => PlantBeliefOf(plant, where, characters, map, items, factions),
             _ => throw new FormatException($"{where} has a kind this version cannot read."),
         };
 
@@ -176,6 +177,7 @@ public static partial class ScenarioFile
     [JsonDerivedType(typeof(DestroyItemData), "destroyItem")]
     [JsonDerivedType(typeof(AdjustPoolData), "adjustPool")]
     [JsonDerivedType(typeof(RewriteGoalsData), "rewriteGoals")]
+    [JsonDerivedType(typeof(PlantBeliefData), "plantBelief")]
     private abstract record EffectData;
 
     private sealed record MoveCharacterData(string Character, string Place) : EffectData;

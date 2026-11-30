@@ -46,7 +46,7 @@ public sealed partial class Run
         _items = new ItemHolders(scenario);
         _pools = new CharacterPools(scenario);
         _goals = new CharacterGoals(scenario);
-        _anchors = new AnchorEngine(scenario, seed, Fate, _states, _items, _pools, _goals);
+        _anchors = new AnchorEngine(scenario, seed, Fate, _states, _items, _pools, _goals, _beliefs);
         _endingRule = new EndingRuleCheck(scenario, _states);
         Write(scenario.Templates.Start, EveryFaction);
         Fate.MakeDue(Tick);
@@ -228,14 +228,21 @@ public sealed partial class Run
 
     /// <summary>
     /// The factions that know <paramref name="anchor"/> fired: those of the characters it names in its preconditions and
-    /// effects, or every faction if it names none.
+    /// effects, and those it plants a belief in, or every faction if it names none. A belief planted in a faction is not
+    /// known to the factions of the characters it is about.
     /// </summary>
     private List<string> KnowersOf(Anchor anchor)
     {
         var characters = anchor.Preconditions.OfType<CharactersAtPlace>().SelectMany(at => at.Characters)
             .Concat(anchor.Effects.SelectMany(CharactersIn))
             .ToList();
-        return characters.Count == 0 ? EveryFaction : Ordered(characters.Select(Scenario.FactionOf).OfType<string>());
+        var plantedIn = anchor.Effects
+            .Select(e => e switch { PlantPositionBelief plant => plant.Faction, PlantHolderBelief plant => plant.Faction, _ => null })
+            .OfType<string>()
+            .ToList();
+        return characters.Count == 0 && plantedIn.Count == 0
+            ? EveryFaction
+            : Ordered([.. characters.Select(Scenario.FactionOf).OfType<string>(), .. plantedIn]);
 
         static IEnumerable<string> CharactersIn(AnchorEffect effect) =>
             effect switch
@@ -248,6 +255,7 @@ public sealed partial class Run
                 DestroyItem destroy => destroy.Holder is { } holder ? [holder] : [],
                 AdjustPool adjust => [adjust.Character],
                 RewriteGoals rewrite => [rewrite.Character],
+                PlantPositionBelief or PlantHolderBelief => [],
                 _ => throw new NotSupportedException($"A {effect.GetType().Name} has no rule yet for which factions know about it."),
             };
     }
