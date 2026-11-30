@@ -37,7 +37,7 @@ public class RoadToRivendellTests
     public void TheFourHobbitsSetOutFromHobbitonOnTheSharedMapAndTheRunEndsWhenFrodoReachesBree()
     {
         var scenario = ScenarioFile.Load(ScenarioPath);
-        var sharedMap = MapFile.Load(RepoPaths.At("data", "maps", "hobbiton-to-bree.json"));
+        var sharedMap = MapFile.Load(RepoPaths.At("data", "maps", "road-to-rivendell.json"));
 
         Assert.Equal(sharedMap.Places, scenario.Map.Places);
         var hobbits = scenario.Companies[0];

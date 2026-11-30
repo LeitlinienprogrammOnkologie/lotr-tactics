@@ -1,0 +1,127 @@
+using System.Globalization;
+using System.Text.Json;
+using LotrTactics.Core.Maps;
+using LotrTactics.Core.Scenarios;
+using ImportProgram = LotrTactics.MapImport.Program;
+
+namespace LotrTactics.Tests.MapImport;
+
+/// <summary>
+/// A small invented world written as shapefile layers into a fresh temporary directory, with an import recipe beside
+/// it. All lengths are in metres.
+/// <code>
+///                (6000,8000)                       Farfield (12000,20000), far from any road
+///                  /    \
+///   Swift river  -/------\-- Cross Road meets the Kingsway at (9000,4000) and ends at Northcross (9000,6000)
+///   at x=3000    /        \
+///   Ashby (0,0) /          \ Brindle (12000,0) ---- (18000,0) ---- (21000,0) ---- Carrow (24000,0)
+///                                                       |               : 300 m gap
+///                                                   Mill Lane        Gap Lane
+///                                                       |               |
+///                                                Dunholt (18000,-9000)  Endby (21000,-6000)
+/// </code>
+/// The Kingsway runs Ashby, (6000,8000), Brindle, Carrow: 20 km of road from Ashby to Brindle where a straight
+/// line is 12 km. The Swift crosses it once, at (3000,4000). Mill Lane starts on the Kingsway part-way along a
+/// segment. Gap Lane stops 300 m short of it. Lonely lies 50 km from any road.
+/// </summary>
+internal sealed class ImportFixture : IDisposable
+{
+    public static readonly (string Name, double X, double Y)[] Places =
+    [
+        ("Ashby", -300, 0),
+        ("Brindle", 12000, -250),
+        ("Carrow", 24000, 100),
+        ("Dunholt", 18000, -9000),
+        ("Endby", 21000, -6000),
+        ("Northcross", 9000, 6000),
+        ("Farfield", 12000, 20000),
+        ("Lonely", 50000, 50000),
+        ("Twin", 0, -5000),
+        ("Twin", 24000, -5000),
+    ];
+
+    public static readonly (string Name, (double X, double Y)[][] Parts)[] Roads =
+    [
+        ("Kingsway", [[(0, 0), (6000, 8000), (12000, 0), (24000, 0)]]),
+        ("Mill Lane", [[(18000, 0), (18000, -9000)]]),
+        ("Gap Lane", [[(21000, -6000), (21000, -300)]]),
+        ("Cross Road", [[(9000, 2000), (9000, 6000)]]),
+    ];
+
+    public static readonly (string Name, (double X, double Y)[][] Parts)[] Rivers =
+    [
+        ("Swift", [[(3000, -5000), (3000, 12000)]]),
+        ("Brook", [[(30000, -5000), (30000, 5000)]]),
+    ];
+
+    private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("lotr-tactics-import-");
+
+    public ImportFixture(bool withLayers = true)
+    {
+        Directory.CreateDirectory(GisDirectory);
+        if (withLayers)
+        {
+            ShapefileWriter.WritePoints(Path.Combine(GisDirectory, "places"), Places);
+            ShapefileWriter.WriteLines(Path.Combine(GisDirectory, "roads"), Roads);
+            ShapefileWriter.WriteLines(Path.Combine(GisDirectory, "rivers"), Rivers);
+        }
+    }
+
+    public string GisDirectory => Path.Combine(_directory.FullName, "gis");
+
+    public string RecipePath => Path.Combine(_directory.FullName, "recipe.json");
+
+    public string MapPath => Path.Combine(_directory.FullName, "out", "map.json");
+
+    public string PositionsPath => Path.Combine(_directory.FullName, "out", "positions.json");
+
+    /// <summary>
+    /// Writes a recipe with these places and routes (the inside of their JSON arrays) and runs the import tool on it.
+    /// Roads and lanes go 10 km a day, the moor 5 km.
+    /// </summary>
+    public (int Exit, string Output, string Error) Import(
+        string places, string routes = "", double maxSnapMetres = 1000, double joinMetres = 500)
+    {
+        File.WriteAllText(RecipePath, Recipe(places, routes, maxSnapMetres, joinMetres));
+        return Run(RecipePath);
+    }
+
+    public static (int Exit, string Output, string Error) Run(params string[] args)
+    {
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+        int exit = ImportProgram.Run(args, output, error);
+        return (exit, output.ToString(), error.ToString());
+    }
+
+    /// <summary>The imported map, loaded as scenarios load it.</summary>
+    public Map LoadMap() => MapFile.Load(MapPath);
+
+    /// <summary>The imported positions file.</summary>
+    public JsonElement LoadPositions() => JsonDocument.Parse(File.ReadAllText(PositionsPath)).RootElement;
+
+    /// <summary>Where the positions file puts the place <paramref name="id"/>.</summary>
+    public (double X, double Y) PositionOf(string id)
+    {
+        var place = LoadPositions().GetProperty("places").EnumerateArray().Single(p => p.GetProperty("id").GetString() == id);
+        var at = place.GetProperty("at");
+        return (at[0].GetDouble(), at[1].GetDouble());
+    }
+
+    public void Dispose() => _directory.Delete(recursive: true);
+
+    private static string Recipe(string places, string routes, double maxSnapMetres, double joinMetres) =>
+        $$"""
+        {
+          "name": "Fixture map",
+          "layers": { "places": "gis/places", "roads": "gis/roads", "rivers": "gis/rivers" },
+          "map": "out/map.json",
+          "positions": "out/positions.json",
+          "maxSnapMetres": {{maxSnapMetres.ToString(CultureInfo.InvariantCulture)}},
+          "joinMetres": {{joinMetres.ToString(CultureInfo.InvariantCulture)}},
+          "kmPerDay": { "road": 10, "lane": 10, "moor": 5 },
+          "places": [ {{places}} ],
+          "routes": [ {{routes}} ]
+        }
+        """;
+}
