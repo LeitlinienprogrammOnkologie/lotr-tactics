@@ -89,7 +89,7 @@
     { "id": "witch-king", "name": "The Witch-king",
       "ratings": { "prowess": 9, "stealth": 5, "perception": 7, "leadership": 9, "persuasion": 3 },
       "pools": { "will": 100, "hope": 100 },
-      "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 1, "weight": 1 } ] },
+      "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 2.5, "weight": 1 } ] },
     { "id": "black-rider-1", "name": "The first Black Rider",
       "ratings": { "prowess": 8, "stealth": 5, "perception": 6, "leadership": 6, "persuasion": 2 },
       "pools": { "will": 100, "hope": 100 },
@@ -109,19 +109,19 @@
     { "id": "black-rider-5", "name": "The fifth Black Rider",
       "ratings": { "prowess": 8, "stealth": 5, "perception": 6, "leadership": 6, "persuasion": 2 },
       "pools": { "will": 100, "hope": 100 },
-      "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 1, "weight": 1 } ] },
+      "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 2.5, "weight": 1 } ] },
     { "id": "black-rider-6", "name": "The sixth Black Rider",
       "ratings": { "prowess": 8, "stealth": 5, "perception": 6, "leadership": 6, "persuasion": 2 },
       "pools": { "will": 100, "hope": 100 },
-      "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 1, "weight": 1 } ] },
+      "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 2.5, "weight": 1 } ] },
     { "id": "black-rider-7", "name": "The seventh Black Rider",
       "ratings": { "prowess": 8, "stealth": 5, "perception": 6, "leadership": 6, "persuasion": 2 },
       "pools": { "will": 100, "hope": 100 },
-      "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 1, "weight": 1 } ] },
+      "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 2.5, "weight": 1 } ] },
     { "id": "black-rider-8", "name": "The eighth Black Rider",
       "ratings": { "prowess": 8, "stealth": 5, "perception": 6, "leadership": 6, "persuasion": 2 },
       "pools": { "will": 100, "hope": 100 },
-      "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 1, "weight": 1 } ] }
+      "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 2.5, "weight": 1 } ] }
   ],
   "items": [
     { "id": "one-ring", "name": "the One Ring", "holder": "frodo", "effects": [
@@ -151,10 +151,10 @@
       "effects": [
         { "kind": "plantBelief", "faction": "free-peoples", "characters": ["black-rider-1", "black-rider-2", "black-rider-3", "black-rider-4"], "place": "brandywine-bridge" },
         { "kind": "plantBelief", "faction": "mordor", "characters": ["frodo"], "place": "crickhollow" },
-        { "kind": "rewriteGoals", "character": "black-rider-1", "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 1, "weight": 1 } ] },
-        { "kind": "rewriteGoals", "character": "black-rider-2", "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 1, "weight": 1 } ] },
-        { "kind": "rewriteGoals", "character": "black-rider-3", "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 1, "weight": 1 } ] },
-        { "kind": "rewriteGoals", "character": "black-rider-4", "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 1, "weight": 1 } ] }
+        { "kind": "rewriteGoals", "character": "black-rider-1", "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 2.5, "weight": 1 } ] },
+        { "kind": "rewriteGoals", "character": "black-rider-2", "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 2.5, "weight": 1 } ] },
+        { "kind": "rewriteGoals", "character": "black-rider-3", "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 2.5, "weight": 1 } ] },
+        { "kind": "rewriteGoals", "character": "black-rider-4", "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 2.5, "weight": 1 } ] }
       ],
       "template": "{date}: At Crickhollow the hobbits hear that Black Riders have been asking after Baggins all over the Shire and now keep watch on the road by the Brandywine Bridge. In Hobbiton the riders learn that Frodo has moved to Buckland, and they ride east after him."
     },
@@ -181,10 +181,10 @@
       "effects": [
         { "kind": "adjustPool", "character": "frodo", "pool": "will", "by": -30 },
         { "kind": "plantBelief", "faction": "mordor", "characters": ["frodo"] },
-        { "kind": "rewriteGoals", "character": "black-rider-1", "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 1, "weight": 1 } ] },
-        { "kind": "rewriteGoals", "character": "black-rider-2", "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 1, "weight": 1 } ] },
-        { "kind": "rewriteGoals", "character": "black-rider-3", "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 1, "weight": 1 } ] },
-        { "kind": "rewriteGoals", "character": "black-rider-4", "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 1, "weight": 1 } ] }
+        { "kind": "rewriteGoals", "character": "black-rider-1", "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 2.5, "weight": 1 } ] },
+        { "kind": "rewriteGoals", "character": "black-rider-2", "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 2.5, "weight": 1 } ] },
+        { "kind": "rewriteGoals", "character": "black-rider-3", "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 2.5, "weight": 1 } ] },
+        { "kind": "rewriteGoals", "character": "black-rider-4", "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 2.5, "weight": 1 } ] }
       ],
       "template": "{date}: In the night, riders of the Nine come upon the camp in the dell below Weathertop. Before they are driven off, one of them stabs Frodo with a cursed blade, and a cold creeps from the wound into his will. Now the Enemy knows where the Ring-bearer is, and all the Nine ride to the hunt."
     },
