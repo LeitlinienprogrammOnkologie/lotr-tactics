@@ -1,14 +1,16 @@
 using System.Globalization;
+using LotrTactics.Core.Placements;
 using LotrTactics.Core.Scenarios;
 using ScenarioRun = LotrTactics.Core.Runs.Run;
 
 namespace LotrTactics.Cli;
 
-public static class Program
+public static partial class Program
 {
     public const int Success = 0;
     public const int ScenarioError = 1;
     public const int UsageError = 2;
+    public const int PlacementError = 3;
 
     public const ulong DefaultSeed = 1;
 
@@ -20,10 +22,19 @@ public static class Program
 
         Commands:
           run <scenario.json> [--seed <n>] [--faction <id>]
+              [--place <anchor>:<shift>[@<tick>]]... [--withdraw <anchor>@<tick>]...
                   Run the scenario once and print its chronicle. The seed is a whole number
                   from 0 up, and defaults to 1. The same scenario and seed always give the same run.
                   The chronicle is the true one, unless --faction names one of the scenario's
                   factions: then it is that faction's view, with only the entries it knows about.
+                  As Fate, --place shifts an anchor's probability by a signed number of percentage
+                  points, such as some-anchor:-30@2, from the tick given (0, the start, if left out),
+                  and --withdraw takes back the placements on an anchor on a tick, refunding them if
+                  it has not rolled yet. A run with placements ends with an account of Fate's points.
+          batch <scenario.json> [--runs <n>] [--first-seed <n>]
+                  Run the scenario once for each of n seeds in a row, 1000 by default, starting from the
+                  first seed, 1 by default. Print how often each anchor rolled and fired, and how many
+                  runs ended on each end condition. The same seeds always give the same report.
           help    Print this usage. Also -h and --help, or no command at all.
 
         """;
@@ -48,6 +59,11 @@ public static class Program
             return RunScenario(args.Skip(1).ToList(), output, error);
         }
 
+        if (args[0] == "batch")
+        {
+            return RunBatch(args.Skip(1).ToList(), output, error);
+        }
+
         return Misused(error, $"Unknown command '{args[0]}'.");
     }
 
@@ -56,9 +72,17 @@ public static class Program
         string? scenarioPath = null;
         string? faction = null;
         ulong seed = DefaultSeed;
+        var fate = new List<FateInput>();
         for (int i = 0; i < args.Count; i++)
         {
-            if (args[i] == "--seed")
+            if (FateOptions.IsFateOption(args[i]))
+            {
+                if (FateOptions.Read(args, ref i, fate) is { } problem)
+                {
+                    return Misused(error, problem);
+                }
+            }
+            else if (args[i] == "--seed")
             {
                 if (i + 1 == args.Count || !ulong.TryParse(args[i + 1], NumberStyles.None, CultureInfo.InvariantCulture, out seed))
                 {
@@ -113,8 +137,24 @@ public static class Program
             return UsageError;
         }
 
-        var run = ScenarioRun.Complete(scenario, seed);
+        ScenarioRun run;
+        try
+        {
+            run = ScenarioRun.Complete(scenario, seed, fate);
+        }
+        catch (FateException e)
+        {
+            error.WriteLine(e.Message);
+            return PlacementError;
+        }
+
         output.Write(faction is null ? run.Chronicle.ToText() : run.Chronicle.ToText(faction));
+        if (fate.Count > 0)
+        {
+            output.Write("\n");
+            FateReport.Write(run, output);
+        }
+
         return Success;
     }
 
