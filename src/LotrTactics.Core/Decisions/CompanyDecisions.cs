@@ -23,6 +23,7 @@ public sealed record TakeRoute(string Route) : CompanyAction;
 /// after taking the action), times the goal's weight. Taking a route counts its own travel days plus the quickest way
 /// on from its far end. Staying counts the day lost, unless the company is already there. A destination that can't be
 /// reached scores 0. A "reach a place" goal's destination is its place; a hunt goal's comes from <see cref="Hunting"/>.
+/// A goal with no destination, such as a hunt for an item the hunter's own faction holds, scores every action 0.
 /// Ties go to the action considered first: staying, then the routes in the map's order.
 /// Each member weighs routes in their own way (<see cref="RouteCosts"/>): with no caution or route preferences, a
 /// route counts its travel days; a cautious member also counts the danger they believe is on it, in travel days, so
@@ -70,12 +71,17 @@ internal static class CompanyDecisions
     private static Func<CompanyAction, double> Scorer(
         Goal goal, string member, Company company, string place, Func<Route, decimal> routeCost, DecisionContext context)
     {
-        string destination = goal switch
+        string? destination = goal switch
         {
             ReachPlaceGoal reach => reach.Place,
             HuntGoal hunt => Hunting.Destination(hunt, context.BeliefsOf(member)?.WhereIs(hunt.Character), company.Id, place, context),
+            HuntItemGoal hunt => Hunting.Destination(hunt, member, company.Id, place, context),
             _ => throw new NotSupportedException($"A {goal.GetType().Name} cannot be scored yet."),
         };
+        if (destination is null)
+        {
+            return _ => 0;
+        }
 
         var map = context.Scenario.Map;
         var daysToGoal = map.CostsTo(destination, routeCost);

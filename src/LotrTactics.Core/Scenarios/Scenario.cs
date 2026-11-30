@@ -3,6 +3,7 @@ using LotrTactics.Core.Calendars;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Chronicles;
 using LotrTactics.Core.Factions;
+using LotrTactics.Core.Items;
 using LotrTactics.Core.Maps;
 using LotrTactics.Core.Placements;
 
@@ -32,6 +33,9 @@ public sealed record Scenario(
     /// <summary>The fate budget and what placements cost (design §3).</summary>
     public FateRules Fate { get; init; } = FateRules.None;
 
+    /// <summary>The items characters hold (design §5), and who holds each when a run starts.</summary>
+    public IReadOnlyList<Item> Items { get; init; } = [];
+
     /// <summary>The ending rule's lengths and closing entries (design §10). The end conditions add to it.</summary>
     public EndingRule EndingRule { get; init; } = EndingRule.Default;
 
@@ -39,6 +43,11 @@ public sealed record Scenario(
     public Character Character(string id) =>
         Characters.FirstOrDefault(c => string.Equals(c.Id, id, StringComparison.Ordinal))
         ?? throw new KeyNotFoundException($"The scenario has no character '{id}'.");
+
+    /// <exception cref="KeyNotFoundException">The scenario has no item with this id.</exception>
+    public Item Item(string id) =>
+        Items.FirstOrDefault(i => string.Equals(i.Id, id, StringComparison.Ordinal))
+        ?? throw new KeyNotFoundException($"The scenario has no item '{id}'.");
 
     /// <summary>The id of the faction <paramref name="character"/> is in, or null if they are factionless.</summary>
     public string? FactionOf(string character) =>
@@ -112,6 +121,12 @@ public sealed record ScenarioTemplates(
     /// <c>{company}</c>, the company that held them. Required when a character is on a side.
     /// </summary>
     public ChronicleTemplate? Escape { get; init; }
+
+    /// <summary>
+    /// An item changing hands. Slots: <c>{date}</c>, <c>{holder}</c> for its new holder, <c>{item}</c>, and
+    /// <c>{character}</c> for the character it was taken from. Required when the scenario has items.
+    /// </summary>
+    public ChronicleTemplate? ItemTaken { get; init; }
 }
 
 /// <summary>

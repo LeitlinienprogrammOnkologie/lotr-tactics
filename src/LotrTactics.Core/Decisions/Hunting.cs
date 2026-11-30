@@ -24,6 +24,10 @@ namespace LotrTactics.Core.Decisions;
 /// The pick is a draw on the "search" stream at (the hunting company's id, the tick, the quarry's id). Every member of a
 /// company hunting the same quarry makes the same pick, and the pick doesn't depend on anything the hunters can't know.
 /// </para>
+/// <para>
+/// A hunt for an item (<see cref="HuntItemGoal"/>) hunts whoever the hunters' faction believes holds it, in just the
+/// same way, and is over while the faction believes one of its own members holds it.
+/// </para>
 /// </remarks>
 internal static class Hunting
 {
@@ -34,15 +38,40 @@ internal static class Hunting
     /// of <paramref name="hunt"/>'s quarry. It is <paramref name="place"/> itself when the hunters stay to search there.
     /// </summary>
     /// <param name="belief">Where the hunter's faction believes the quarry is, or null if it has never learned.</param>
-    public static string Destination(HuntGoal hunt, PositionBelief? belief, string company, string place, DecisionContext context)
+    public static string Destination(HuntGoal hunt, PositionBelief? belief, string company, string place, DecisionContext context) =>
+        Destination(hunt.Character, hunt.StaleAfter, hunt.SearchWidening, belief, company, place, context);
+
+    /// <summary>
+    /// The place the company <paramref name="company"/>, standing at <paramref name="place"/>, makes for today in pursuit
+    /// of <paramref name="hunt"/>'s item, as <paramref name="member"/>'s faction sees it. The quarry is whoever the faction
+    /// believes holds the item, hunted as a <see cref="HuntGoal"/> for them would be, draws and all. A faction with no
+    /// belief about the holder searches every place the hunters can reach, with draws keyed by the item.
+    /// </summary>
+    /// <returns>The place, or null if the hunt is over because the faction believes one of its own members holds the item.</returns>
+    public static string? Destination(HuntItemGoal hunt, string member, string company, string place, DecisionContext context)
     {
-        if (belief is not null && !belief.IsStaleOn(context.Tick, hunt.StaleAfter))
+        var beliefs = context.BeliefsOf(member);
+        if (beliefs?.WhoHolds(hunt.Item) is not { } holder)
+        {
+            return Destination(hunt.Item, hunt.StaleAfter, hunt.SearchWidening, belief: null, company, place, context);
+        }
+
+        return string.Equals(context.Scenario.FactionOf(holder.Holder), beliefs.Faction, StringComparison.Ordinal)
+            ? null
+            : Destination(holder.Holder, hunt.StaleAfter, hunt.SearchWidening, beliefs.WhereIs(holder.Holder), company, place, context);
+    }
+
+    /// <param name="quarry">The id of the character or item hunted, which keys the search draw.</param>
+    private static string Destination(
+        string quarry, int staleAfter, double searchWidening, PositionBelief? belief, string company, string place, DecisionContext context)
+    {
+        if (belief is not null && !belief.IsStaleOn(context.Tick, staleAfter))
         {
             return belief.Place;
         }
 
-        var area = SearchArea(hunt, belief, place, context);
-        var key = new DrawKey(Stream, EntityKey.Of(company), (ulong)context.Tick, EntityKey.Of(hunt.Character));
+        var area = SearchArea(staleAfter, searchWidening, belief, place, context);
+        var key = new DrawKey(Stream, EntityKey.Of(company), (ulong)context.Tick, EntityKey.Of(quarry));
         return area[(int)(context.Random.Uniform(key) * area.Count)];
     }
 
@@ -50,7 +79,7 @@ internal static class Hunting
     /// The places to search, in the map's order: those around a stale sighting, or with no sighting at all, every place
     /// the hunters at <paramref name="place"/> can reach. Never empty: it holds the sighted place, or the hunters' own.
     /// </summary>
-    private static List<string> SearchArea(HuntGoal hunt, PositionBelief? belief, string place, DecisionContext context)
+    private static List<string> SearchArea(int staleAfter, double searchWidening, PositionBelief? belief, string place, DecisionContext context)
     {
         var map = context.Scenario.Map;
         if (belief is null)
@@ -59,7 +88,7 @@ internal static class Hunting
             return map.Places.Select(p => p.Id).Where(reachable.ContainsKey).ToList();
         }
 
-        double reach = (belief.AgeOn(context.Tick) - hunt.StaleAfter) * hunt.SearchWidening;
+        double reach = (belief.AgeOn(context.Tick) - staleAfter) * searchWidening;
         var fromSighting = map.TravelDaysTo(belief.Place);
         return map.Places
             .Select(p => p.Id)

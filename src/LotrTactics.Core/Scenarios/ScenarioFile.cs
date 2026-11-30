@@ -4,6 +4,7 @@ using LotrTactics.Core.Characters;
 using LotrTactics.Core.Chronicles;
 using LotrTactics.Core.Decisions;
 using LotrTactics.Core.Factions;
+using LotrTactics.Core.Items;
 using LotrTactics.Core.Maps;
 
 namespace LotrTactics.Core.Scenarios;
@@ -28,7 +29,8 @@ namespace LotrTactics.Core.Scenarios;
 ///     "id": "...", "name": "...",
 ///     "goals": [                                        // optional
 ///       { "kind": "reachPlace", "place": "...", "weight": 1 },
-///       { "kind": "hunt", "character": "...", "staleAfter": 2, "searchWidening": 1, "weight": 1 }  // see HuntGoal
+///       { "kind": "hunt", "character": "...", "staleAfter": 2, "searchWidening": 1, "weight": 1 }, // see HuntGoal
+///       { "kind": "hunt", "item": "...", "staleAfter": 2, "searchWidening": 1, "weight": 1 }       // see HuntItemGoal
 ///     ],
 ///     "ratings": { "prowess": 1-10, "stealth": ..., "perception": ..., "leadership": ..., "persuasion": ... },  // optional, each defaults to 5
 ///     "caution": { ... }, "routePreferences": [ ... ],  // optional, see ScenarioFile.Caution.cs
@@ -38,8 +40,10 @@ namespace LotrTactics.Core.Scenarios;
 ///   "factions": [ { "id": "...", "name": "...", "members": [ "character-id", ... ], "disposition": -100 to 100 } ],  // optional; disposition 0 by default
 ///   "endConditions": [                                  // optional: the ending rule ends every run in any case
 ///     { "kind": "date", "id": "...", "date": "30 October 3018", "template": "{date}: ..." },
-///     { "kind": "reaches", "id": "...", "character": "...", "place": "...", "template": "{date}: {character} ... {place}." }
+///     { "kind": "reaches", "id": "...", "character": "...", "place": "...", "template": "{date}: {character} ... {place}." },
+///     { "kind": "heldBy", ... }                         // see ScenarioFile.Items.cs
 ///   ],
+///   "items": [ ... ],                                   // optional, see ScenarioFile.Items.cs
 ///   "anchors": [ ... ],                                 // optional, see ScenarioFile.Anchors.cs
 ///   "fate": { "budget": 12, "costPer10Points": 1 },     // optional, see ScenarioFile.Fate.cs
 ///   "endingRule": { ... }                               // optional unless its runs can reach it, see ScenarioFile.EndingRule.cs
@@ -65,12 +69,16 @@ public static partial class ScenarioFile
             CheckOwnDispositions(data.Characters ?? [], factions);
             var templates = WithEncounterTemplates(
                 Templates(data.Templates, companies.Count > 0, factions.Count > 0), data.Templates, HasSides(characters, factions));
+            var items = Items(data.Items ?? [], characters);
+            CheckHuntedItems(characters, items);
+            templates = WithItemTemplates(templates, data.Templates, items.Count > 0);
+            factions = WithBelievedHolders(factions, data.Factions ?? [], items, characters);
             var scenario = new Scenario(
                 data.Name,
                 calendar,
                 At("start", () => calendar.Parse(data.Start)),
                 templates,
-                EndConditions(data.EndConditions ?? [], calendar, characters, map),
+                EndConditions(data.EndConditions ?? [], calendar, characters, map, items),
                 map,
                 characters,
                 companies,
@@ -78,6 +86,7 @@ public static partial class ScenarioFile
             {
                 Anchors = Anchors(data.Anchors ?? [], calendar, characters, map),
                 Fate = Fate(data.Fate),
+                Items = items,
             };
             return scenario with { EndingRule = EndingRule(data.EndingRule, scenario) };
         }
@@ -201,9 +210,15 @@ public static partial class ScenarioFile
         };
     }
 
-    private static HuntGoal ToHuntGoal(HuntGoalData hunt, string where, string owner, List<string> characters)
+    /// <summary>A hunt for a character, or for an item, whose id <see cref="CheckHuntedItems"/> checks once items are read.</summary>
+    private static Goal ToHuntGoal(HuntGoalData hunt, string where, string owner, List<string> characters)
     {
-        if (!characters.Contains(hunt.Character, StringComparer.Ordinal))
+        if ((hunt.Character is null) == (hunt.Item is null))
+        {
+            throw new FormatException($"{where} must name either a \"character\" or an \"item\" to hunt.");
+        }
+
+        if (hunt.Character is not null && !characters.Contains(hunt.Character, StringComparer.Ordinal))
         {
             throw new FormatException($"{where}.character names '{hunt.Character}', who is not one of the scenario's characters.");
         }
@@ -223,7 +238,9 @@ public static partial class ScenarioFile
             throw new FormatException($"{where}.searchWidening must be more than 0, but is {hunt.SearchWidening}.");
         }
 
-        return new HuntGoal(hunt.Character, hunt.StaleAfter, hunt.SearchWidening, hunt.Weight);
+        return hunt.Item is { } item
+            ? new HuntItemGoal(item, hunt.StaleAfter, hunt.SearchWidening, hunt.Weight)
+            : new HuntGoal(hunt.Character!, hunt.StaleAfter, hunt.SearchWidening, hunt.Weight);
     }
 
     private static List<Company> Companies(IReadOnlyList<CompanyData> data, List<Character> characters, Map map)
@@ -272,7 +289,8 @@ public static partial class ScenarioFile
         return companies;
     }
 
-    private static List<EndCondition> EndConditions(IReadOnlyList<EndConditionData> data, Calendar calendar, List<Character> characters, Map map)
+    private static List<EndCondition> EndConditions(
+        IReadOnlyList<EndConditionData> data, Calendar calendar, List<Character> characters, Map map, List<Item> items)
     {
         var conditions = new List<EndCondition>();
         for (int i = 0; i < data.Count; i++)
@@ -290,6 +308,7 @@ public static partial class ScenarioFile
                     PlaceOn(map, reaches.Place, $"{where}.place"),
                     At($"{where}.template", () => ChronicleTemplate.Parse(
                         reaches.Template, ChronicleSlots.Date, ChronicleSlots.Character, ChronicleSlots.Place))),
+                HeldByEndConditionData heldBy => HeldBy(heldBy, where, items),
                 _ => throw new FormatException($"{where} has a kind this version cannot read."),
             };
 
@@ -337,6 +356,7 @@ public static partial class ScenarioFile
         IReadOnlyList<FactionData>? Factions = null,
         IReadOnlyList<AnchorData>? Anchors = null,
         FateData? Fate = null,
+        IReadOnlyList<ItemData>? Items = null,
         EndingRuleData? EndingRule = null);
 
     private sealed record TemplatesData(
@@ -349,9 +369,11 @@ public static partial class ScenarioFile
         string? EncounterOnRoute = null,
         string? Subdued = null,
         string? Killed = null,
-        string? Escape = null);
+        string? Escape = null,
+        string? ItemTaken = null);
 
-    private sealed record FactionData(string Id, string Name, IReadOnlyList<string> Members, int? Disposition = null);
+    private sealed record FactionData(
+        string Id, string Name, IReadOnlyList<string> Members, int? Disposition = null, FactionBeliefsData? Beliefs = null);
 
     private sealed record CharacterData(
         string Id,
@@ -371,13 +393,15 @@ public static partial class ScenarioFile
 
     private sealed record ReachPlaceGoalData(string Place, double Weight) : GoalData(Weight);
 
-    private sealed record HuntGoalData(string Character, int StaleAfter, double SearchWidening, double Weight) : GoalData(Weight);
+    private sealed record HuntGoalData(int StaleAfter, double SearchWidening, double Weight, string? Character = null, string? Item = null)
+        : GoalData(Weight);
 
     private sealed record CompanyData(string Id, string Name, IReadOnlyList<string> Members, string At);
 
     [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
     [JsonDerivedType(typeof(DateEndConditionData), "date")]
     [JsonDerivedType(typeof(ReachesEndConditionData), "reaches")]
+    [JsonDerivedType(typeof(HeldByEndConditionData), "heldBy")]
     private abstract record EndConditionData(string Id, string Template);
 
     private sealed record DateEndConditionData(string Id, string Date, string Template) : EndConditionData(Id, Template);

@@ -22,12 +22,13 @@ public sealed partial class Run
 
     /// <summary>
     /// Settles the day's encounters, then the escapes of characters subdued before today, and writes their entries. An
-    /// encounter and the changes of state it brings are known to the factions of both companies' active characters. An
+    /// encounter, the changes of state it brings and the items the winners take (each written after the change of state
+    /// of the character it was taken from) are known to the factions of both companies' active characters. An
     /// escape is known to the escaper's faction and to the factions of the captors they got away from.
     /// </summary>
     private void SettleEncountersAndEscapes(List<Sighting> sightings)
     {
-        foreach (var encounter in Encounters.OneTick(sightings, _companies, _states, Scenario, _random, Tick))
+        foreach (var encounter in Encounters.OneTick(sightings, _companies, _states, _items, Scenario, _random, Tick))
         {
             Write(encounter);
         }
@@ -68,6 +69,10 @@ public sealed partial class Run
         foreach (var change in encounter.Changes)
         {
             Write(change, encounter.NameOf(change.By!), knownTo);
+            foreach (var transfer in encounter.Transfers.Where(t => string.Equals(t.From, change.Character, StringComparison.Ordinal)))
+            {
+                Write(transfer, knownTo);
+            }
         }
     }
 
