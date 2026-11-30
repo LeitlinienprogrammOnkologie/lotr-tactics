@@ -1,4 +1,7 @@
+using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
+using LotrTactics.Cli;
 using LotrTactics.Core.Maps;
 using LotrTactics.Core.Runs;
 using LotrTactics.Core.Scenarios;
@@ -34,7 +37,7 @@ public class RoadToRivendellTests
     }
 
     [Fact]
-    public void TheFourHobbitsSetOutFromHobbitonOnTheSharedMapAndTheRunEndsWhenFrodoReachesBree()
+    public void TheFourHobbitsSetOutFromHobbitonOnTheSharedMapAndEveryRunEndsOnOneOfTheScenariosEndings()
     {
         var scenario = ScenarioFile.Load(ScenarioPath);
         var sharedMap = MapFile.Load(RepoPaths.At("data", "maps", "road-to-rivendell.json"));
@@ -43,12 +46,35 @@ public class RoadToRivendellTests
         var hobbits = scenario.Companies[0];
         Assert.Equal(["frodo", "sam", "merry", "pippin"], hobbits.Members);
         Assert.Equal(new AtPlace("hobbiton"), hobbits.Position);
-        var reachesBree = Assert.Single(scenario.EndConditions.OfType<ReachesEndCondition>());
-        Assert.Equal(("frodo", "bree"), (reachesBree.Character, reachesBree.Place));
 
-        var run = Run.Complete(scenario, GoldenSeed);
+        for (ulong seed = 1; seed <= 50; seed++)
+        {
+            var run = Run.Complete(scenario, seed);
 
-        Assert.Equal(reachesBree.Id, run.EndedBy);
+            Assert.Contains(run.EndedBy, scenario.EndConditions.Select(c => c.Id).Concat(EndingRule.Endings));
+        }
+    }
+
+    [Fact]
+    public void ARunFromTheCliChroniclesTheRoadFrom23SeptemberToTheClosingEntryOfItsEnding()
+    {
+        var scenario = ScenarioFile.Load(ScenarioPath);
+
+        for (ulong seed = 1; seed <= 10; seed++)
+        {
+            using var output = new StringWriter();
+            using var error = new StringWriter();
+            int exit = Program.Run(["run", ScenarioPath, "--seed", seed.ToString(CultureInfo.InvariantCulture)], output, error);
+            var run = Run.Complete(scenario, seed);
+
+            Assert.Equal((Program.Success, ""), (exit, error.ToString()));
+            Assert.Equal(run.Chronicle.ToText(), output.ToString());
+            var lines = output.ToString().TrimEnd('\n').Split('\n');
+            Assert.StartsWith("23 September 3018: ", lines[0], StringComparison.Ordinal);
+            Assert.All(lines, line => Assert.Matches(@"^\d{1,2} [A-Z][a-z]+ 3018: [A-Z].*\.$", line));
+            var ending = Assert.Single(scenario.EndConditions, c => c.Id == run.EndedBy);
+            Assert.Matches("^" + Regex.Replace(Regex.Escape(ending.Template.Text), @"\\\{[a-z]+}", ".+") + "$", lines[^1]);
+        }
     }
 
     [Fact]

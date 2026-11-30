@@ -1,4 +1,7 @@
 using LotrTactics.Cli;
+using LotrTactics.Core.Placements;
+using LotrTactics.Core.Runs;
+using LotrTactics.Core.Scenarios;
 using LotrTactics.Tests.GoldenRuns;
 using LotrTactics.Tests.Scenarios;
 
@@ -28,13 +31,15 @@ public class FateOptionTests
 
         Assert.Equal((Program.Success, ""), (exit, error));
         string golden = RoadToRivendellTests.GoldenChronicle;
-        string striderJoins = Assert.Single(golden.Split('\n'), l => l.Contains("Strider", StringComparison.Ordinal));
+        string striderJoins = Assert.Single(golden.Split('\n'), l => l.Contains("A Ranger called Strider", StringComparison.Ordinal));
+        var run = Run.Complete(ScenarioFile.Load(ScenarioPath), seed: 1, [new Placement(Strider, -85, Tick: 0)]);
+        Assert.DoesNotContain(striderJoins, run.Chronicle.ToText(), StringComparison.Ordinal);
         Assert.Equal(
-            golden.Replace(striderJoins + "\n", "", StringComparison.Ordinal) +
+            run.Chronicle.ToText() +
             """
 
             Fate points: budget 12, spent 8.5, refunded 0, locked 0, unused 3.5.
-            strider-joins-at-bree:-85@0 spent 8.5 on 28 September 3018 (tick 5), when the anchor rolled at 0% and missed.
+            strider-joins-at-bree:-85@0 spent 8.5 on 29 September 3018 (tick 6), when the anchor rolled at 0% and missed.
 
             """.ReplaceLineEndings("\n"),
             output);

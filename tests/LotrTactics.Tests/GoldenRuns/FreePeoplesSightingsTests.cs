@@ -18,17 +18,19 @@ public class FreePeoplesSightingsTests
     public void TheFreePeoplesSightTheBlackRidersThroughTheSameDetectionContests()
     {
         var scenario = ScenarioFile.Load(RoadToRivendellTests.ScenarioPath);
-        var riders = Assert.Single(scenario.Companies, c => c.Members.All(m => scenario.FactionOf(m) == Mordor));
+        var companies = scenario.Companies.Where(c => c.Members.All(m => scenario.FactionOf(m) == Mordor)).ToList();
+        Assert.NotEmpty(companies);
 
         var runs = Enumerable.Range(1, 100).Select(seed => Run.Complete(scenario, (ulong)seed)).ToList();
 
         // Only runs in which the riders stay together: a rider taken by the hobbits and escaping rides on alone.
         var sighted = runs
-            .Where(run => run.BeliefsOf(FreePeoples).WhereIsCompany(riders.Id) is not null)
-            .Where(run => !run.StateChanges.Any(c => riders.Members.Contains(c.Character, StringComparer.Ordinal)))
+            .SelectMany(run => companies.Select(riders => (Run: run, Riders: riders)))
+            .Where(s => s.Run.BeliefsOf(FreePeoples).WhereIsCompany(s.Riders.Id) is not null)
+            .Where(s => !s.Run.StateChanges.Any(c => s.Riders.Members.Contains(c.Character, StringComparer.Ordinal)))
             .ToList();
         Assert.NotEmpty(sighted);
-        foreach (var run in sighted)
+        foreach (var (run, riders) in sighted)
         {
             var beliefs = run.BeliefsOf(FreePeoples);
             Assert.All(riders.Members, rider => Assert.Equal(beliefs.WhereIsCompany(riders.Id), beliefs.WhereIs(rider)));
