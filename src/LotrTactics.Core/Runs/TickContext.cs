@@ -26,6 +26,22 @@ internal sealed record TickContext(
     CharacterGoals Goals,
     List<FactionBeliefs> Beliefs)
 {
-    /// <summary>What a company may go on when it decides now: the scenario, and what each faction believes now.</summary>
-    public DecisionContext Decisions => new(Scenario, Tick, Random, [.. Beliefs]) { Acts = States.Acts, GoalsOf = Goals.Of };
+    /// <summary>
+    /// What a company may go on when it decides now: the scenario, what each faction believes now, and the goals each
+    /// character strives for now: their own (<see cref="CharacterGoals"/>), then those the lures of items give them as
+    /// things stand (<see cref="Lures.Pulls"/>).
+    /// </summary>
+    public DecisionContext Decisions
+    {
+        get
+        {
+            var pulls = Lures.Pulls(this);
+            return new DecisionContext(Scenario, Tick, Random, [.. Beliefs])
+            {
+                Acts = States.Acts,
+                GoalsOf = character =>
+                    [.. Goals.Of(character), .. pulls.Where(p => string.Equals(p.Character, character, StringComparison.Ordinal)).Select(p => p.Goal)],
+            };
+        }
+    }
 }

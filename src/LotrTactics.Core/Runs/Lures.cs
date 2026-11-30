@@ -22,7 +22,8 @@ internal sealed record TakingAttempt(LureAttempt Attempt, ItemTransfer? Transfer
 /// <summary>
 /// The lure of items (design §5): characters near an item feel a pull to take it, the item's power against their will,
 /// and that pull is a goal to acquire the item in their utility AI (design §7). A companion of its holder in whom the
-/// lure wins tries to take it.
+/// lure wins tries to take it. Anyone else it pulls is drawn, in where their company goes, towards where their faction
+/// believes the holder is (<see cref="Decisions.CompanyDecisions"/>), never where the holder truly is (ADR-0002).
 /// </summary>
 /// <remarks>
 /// <para>
