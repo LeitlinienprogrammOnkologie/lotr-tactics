@@ -1,0 +1,16 @@
+{
+  "name": "The road to Rivendell",
+  "calendar": "../calendars/shire-reckoning.json",
+  "start": "23 September 3018",
+  "templates": {
+    "start": "{date}: The chronicle opens in the Shire. The Ring must leave Bag End before the Enemy's riders come looking for it."
+  },
+  "endConditions": [
+    {
+      "kind": "date",
+      "id": "out-of-time",
+      "date": "30 October 3018",
+      "template": "{date}: Time runs out for this chronicle, and the road to Rivendell is left unfinished."
+    }
+  ]
+}
