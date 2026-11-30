@@ -4,7 +4,7 @@ using ScenarioRun = LotrTactics.Core.Runs.Run;
 
 namespace LotrTactics.Cli;
 
-public static class Program
+public static partial class Program
 {
     public const int Success = 0;
     public const int ScenarioError = 1;
@@ -24,6 +24,10 @@ public static class Program
                   from 0 up, and defaults to 1. The same scenario and seed always give the same run.
                   The chronicle is the true one, unless --faction names one of the scenario's
                   factions: then it is that faction's view, with only the entries it knows about.
+          batch <scenario.json> [--runs <n>] [--first-seed <n>]
+                  Run the scenario once for each of n seeds in a row, 1000 by default, starting from the
+                  first seed, 1 by default. Print how often each anchor rolled and fired, and how many
+                  runs ended on each end condition. The same seeds always give the same report.
           help    Print this usage. Also -h and --help, or no command at all.
 
         """;
@@ -46,6 +50,11 @@ public static class Program
         if (args[0] == "run")
         {
             return RunScenario(args.Skip(1).ToList(), output, error);
+        }
+
+        if (args[0] == "batch")
+        {
+            return RunBatch(args.Skip(1).ToList(), output, error);
         }
 
         return Misused(error, $"Unknown command '{args[0]}'.");
