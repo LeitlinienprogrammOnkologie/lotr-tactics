@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using LotrTactics.Core.Maps;
 
 namespace LotrTactics.Core.Knowledge;
 
@@ -45,6 +46,27 @@ public sealed class FactionBeliefs
 
     /// <summary>Where the faction believes <paramref name="company"/> is, or null if it has never learned.</summary>
     public PositionBelief? WhereIsCompany(string company) => _companies.GetValueOrDefault(company);
+
+    /// <summary>
+    /// Whether <paramref name="sighting"/> tells the faction something it didn't already believe: it had never seen the
+    /// company, or not on the day before, or it saw the company then at another place, or on another route or heading
+    /// another way. Seeing a company where it was yesterday only renews the belief.
+    /// </summary>
+    public bool IsNews(Sighting sighting)
+    {
+        ArgumentNullException.ThrowIfNull(sighting);
+        return WhereIsCompany(sighting.Company) is not { } known
+            || known.Tick < sighting.Tick - 1
+            || !SameWhereabouts(known.Position, sighting.Position);
+
+        static bool SameWhereabouts(Position a, Position b) =>
+            (a, b) switch
+            {
+                (AtPlace x, AtPlace y) => string.Equals(x.Place, y.Place, StringComparison.Ordinal),
+                (OnRoute x, OnRoute y) => string.Equals(x.Route, y.Route, StringComparison.Ordinal) && string.Equals(x.To, y.To, StringComparison.Ordinal),
+                _ => false,
+            };
+    }
 
     /// <summary>
     /// These beliefs after learning <paramref name="sighting"/>: the company, and each character in it, was where it was

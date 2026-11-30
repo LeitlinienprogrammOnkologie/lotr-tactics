@@ -2,8 +2,10 @@ using LotrTactics.Core.Anchors;
 using LotrTactics.Core.Calendars;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Chronicles;
+using LotrTactics.Core.Decisions;
 using LotrTactics.Core.Knowledge;
 using LotrTactics.Core.Maps;
+using LotrTactics.Core.Placements;
 using LotrTactics.Core.Randomness;
 using LotrTactics.Core.Scenarios;
 
@@ -26,7 +28,7 @@ public sealed class Run
     private readonly KeyedRandom _random;
     private readonly AnchorEngine _anchors;
 
-    private Run(Scenario scenario, ulong seed)
+    private Run(Scenario scenario, ulong seed, IReadOnlyList<FateInput> fate)
     {
         Scenario = scenario;
         Seed = seed;
@@ -34,8 +36,10 @@ public sealed class Run
         _companies = [.. scenario.Companies];
         _beliefs = [.. scenario.Factions.Select(f => FactionBeliefs.None(f.Id))];
         _random = new KeyedRandom(seed);
-        _anchors = new AnchorEngine(scenario, seed);
+        Fate = new FateAccount(scenario.Fate, fate);
+        _anchors = new AnchorEngine(scenario, seed, Fate);
         Write(scenario.Templates.Start, EveryFaction);
+        Fate.MakeDue(Tick);
     }
 
     public Scenario Scenario { get; }
@@ -62,6 +66,9 @@ public sealed class Run
     /// <summary>Every anchor that has rolled so far, in the order they rolled, and whether it fired.</summary>
     public IReadOnlyList<AnchorRoll> AnchorRolls => _anchors.Rolls;
 
+    /// <summary>Fate's points and placements in this run (design §3).</summary>
+    public FateAccount Fate { get; }
+
     /// <summary>The id of the end condition that ended the run, or null while it is still going.</summary>
     public string? EndedBy { get; private set; }
 
@@ -74,16 +81,33 @@ public sealed class Run
         ?? throw new KeyNotFoundException($"The scenario has no faction '{faction}'.");
 
     /// <summary>Starts a run on its scenario's start date. The chronicle holds the start entry.</summary>
-    public static Run Start(Scenario scenario, ulong seed)
+    public static Run Start(Scenario scenario, ulong seed) => Start(scenario, seed, []);
+
+    /// <summary>
+    /// Starts a run on its scenario's start date, in which Fate makes <paramref name="fate"/>, each on its tick. The
+    /// chronicle holds the start entry.
+    /// </summary>
+    /// <exception cref="FateException">
+    /// An input cannot be made in the scenario: a placement is on none of its anchors, shifts by 0 or by more than 100
+    /// percentage points, is on a tick before 0, or goes over the fate budget even if every withdrawal is refunded; or a
+    /// withdrawal finds no placement standing.
+    /// </exception>
+    public static Run Start(Scenario scenario, ulong seed, IReadOnlyList<FateInput> fate)
     {
         ArgumentNullException.ThrowIfNull(scenario);
-        return new Run(scenario, seed);
+        ArgumentNullException.ThrowIfNull(fate);
+        FateAccount.Check(scenario, fate);
+        return new Run(scenario, seed, fate);
     }
 
     /// <summary>Plays a run from its start date until it ends.</summary>
-    public static Run Complete(Scenario scenario, ulong seed)
+    public static Run Complete(Scenario scenario, ulong seed) => Complete(scenario, seed, []);
+
+    /// <summary>Plays a run from its start date until it ends, with Fate making <paramref name="fate"/>, each on its tick.</summary>
+    /// <exception cref="FateException">An input cannot be made in the scenario, as for <see cref="Start(Scenario, ulong, IReadOnlyList{FateInput})"/>.</exception>
+    public static Run Complete(Scenario scenario, ulong seed, IReadOnlyList<FateInput> fate)
     {
-        var run = Start(scenario, seed);
+        var run = Start(scenario, seed, fate);
         while (!run.IsOver)
         {
             run.Step();
@@ -93,11 +117,15 @@ public sealed class Run
     }
 
     /// <summary>
-    /// Simulates the current tick: moving every company in the order the scenario lists them, then letting companies
-    /// detect each other where they stand at the end of the day, then rolling the anchors that are due, then checking
-    /// the end conditions. If one holds, the run ends on this tick with that condition's closing entry. Otherwise the
-    /// run moves on to the next day.
+    /// Simulates the current tick: moving every company in the order the scenario lists them, each deciding on what its
+    /// factions believed at the start of the day, then letting companies detect each other where they stand at the end
+    /// of the day, then rolling the anchors that are due, then checking the end conditions. If one holds, the run ends
+    /// on this tick with that condition's closing entry. Otherwise the run moves on to the next day.
     /// </summary>
+    /// <remarks>
+    /// Every sighting renews its faction's beliefs, but the chronicle only has an entry for one that is news to the
+    /// faction (<see cref="FactionBeliefs.IsNews"/>), and only for the first company to make it that day.
+    /// </remarks>
     /// <exception cref="InvalidOperationException">The run is over.</exception>
     public void Step()
     {
@@ -107,12 +135,14 @@ public sealed class Run
         }
 
         var movements = new List<Movement>();
+        var context = new DecisionContext(Scenario, Tick, _random, [.. _beliefs]);
         for (int i = 0; i < _companies.Count; i++)
         {
-            _companies[i] = Travel.OneTick(_companies[i], Scenario, movements);
+            _companies[i] = Travel.OneTick(_companies[i], context, movements);
         }
 
         var sightings = Detection.OneTick(_companies, Scenario, _random, Tick, Date);
+        var news = sightings.Where(s => BeliefsOf(s.Faction).IsNews(s)).DistinctBy(s => (s.Faction, s.Company)).ToList();
         foreach (var sighting in sightings)
         {
             int i = _beliefs.FindIndex(b => string.Equals(b.Faction, sighting.Faction, StringComparison.Ordinal));
@@ -124,7 +154,7 @@ public sealed class Run
             Write(movement, KnowersOf(movement.Company.Id, sightings));
         }
 
-        foreach (var detection in sightings.GroupBy(s => (s.Searcher, s.Company)))
+        foreach (var detection in news.GroupBy(s => (s.Searcher, s.Company)))
         {
             Write(detection.First(), Ordered(detection.Select(s => s.Faction)));
         }
@@ -140,12 +170,14 @@ public sealed class Run
             {
                 EndedBy = condition.Id;
                 WriteEnd(condition, sightings);
+                Fate.Close();
                 return;
             }
         }
 
         Tick++;
         Date = Scenario.Calendar.NextDay(Date);
+        Fate.MakeDue(Tick);
     }
 
     /// <param name="movements">What the companies did this tick.</param>

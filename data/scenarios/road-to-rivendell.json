@@ -12,18 +12,23 @@
   },
   "factions": [
     { "id": "free-peoples", "name": "The Free Peoples", "members": ["frodo", "sam", "merry", "pippin", "strider"] },
-    { "id": "mordor", "name": "Mordor", "members": [] }
+    { "id": "mordor", "name": "Mordor", "members": ["black-rider-1", "black-rider-2"] }
   ],
   "characters": [
     { "id": "frodo", "name": "Frodo", "goals": [ { "kind": "reachPlace", "place": "bree", "weight": 1 } ] },
     { "id": "sam", "name": "Sam" },
     { "id": "merry", "name": "Merry" },
     { "id": "pippin", "name": "Pippin" },
-    { "id": "strider", "name": "Strider" }
+    { "id": "strider", "name": "Strider" },
+    { "id": "black-rider-1", "name": "The first Black Rider", "ratings": { "perception": 7 },
+      "goals": [ { "kind": "hunt", "character": "frodo", "staleAfter": 2, "searchWidening": 1, "weight": 1 } ] },
+    { "id": "black-rider-2", "name": "The second Black Rider", "ratings": { "perception": 7 },
+      "goals": [ { "kind": "hunt", "character": "frodo", "staleAfter": 2, "searchWidening": 1, "weight": 1 } ] }
   ],
   "companies": [
     { "id": "hobbits", "name": "Frodo and his companions", "members": ["frodo", "sam", "merry", "pippin"], "at": "hobbiton" },
-    { "id": "strider", "name": "Strider", "members": ["strider"], "at": "bree" }
+    { "id": "strider", "name": "Strider", "members": ["strider"], "at": "bree" },
+    { "id": "black-riders", "name": "The Black Riders", "members": ["black-rider-1", "black-rider-2"], "at": "hobbiton" }
   ],
   "anchors": [
     {
@@ -39,6 +44,7 @@
       "template": "{date}: A Ranger called Strider, who has been keeping watch at Bree for Frodo, offers to guide the hobbits east, and they take him into their company."
     }
   ],
+  "fate": { "budget": 12, "costPer10Points": 1 },
   "endConditions": [
     {
       "kind": "reaches",

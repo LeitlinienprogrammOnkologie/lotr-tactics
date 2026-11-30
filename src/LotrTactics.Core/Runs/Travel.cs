@@ -1,7 +1,6 @@
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Decisions;
 using LotrTactics.Core.Maps;
-using LotrTactics.Core.Scenarios;
 
 namespace LotrTactics.Core.Runs;
 
@@ -22,16 +21,20 @@ internal static class Travel
 {
     public const decimal DaysPerTick = 1m;
 
-    /// <summary>Moves <paramref name="company"/> through one tick, adding what it did to <paramref name="movements"/>.</summary>
+    /// <summary>
+    /// Moves <paramref name="company"/> through one tick, adding what it did to <paramref name="movements"/>. It decides
+    /// at places with what <paramref name="context"/> lets it know.
+    /// </summary>
     /// <returns>The company where it stands at the end of the tick.</returns>
-    public static Company OneTick(Company company, Scenario scenario, List<Movement> movements)
+    public static Company OneTick(Company company, DecisionContext context, List<Movement> movements)
     {
+        var scenario = context.Scenario;
         decimal left = DaysPerTick;
         while (left > 0)
         {
             if (company.Position is AtPlace at)
             {
-                if (CompanyDecisions.Choose(company, at.Place, scenario) is not TakeRoute take)
+                if (CompanyDecisions.Choose(company, at.Place, context) is not TakeRoute take)
                 {
                     break;
                 }

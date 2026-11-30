@@ -1,0 +1,20 @@
+using LotrTactics.Core.Knowledge;
+using LotrTactics.Core.Randomness;
+using LotrTactics.Core.Scenarios;
+
+namespace LotrTactics.Core.Decisions;
+
+/// <summary>
+/// Everything a company may go on when it decides on <paramref name="Tick"/>: the scenario, whose map is common
+/// knowledge, the run's keyed randomness, and what each faction believes (ADR-0002). It holds no true position of any
+/// other company, so a decision can only learn where others are through its faction's beliefs.
+/// </summary>
+/// <param name="Beliefs">What each faction believes at the start of the tick, in the scenario's faction order.</param>
+internal sealed record DecisionContext(Scenario Scenario, int Tick, KeyedRandom Random, IReadOnlyList<FactionBeliefs> Beliefs)
+{
+    /// <summary>What <paramref name="character"/>'s faction believes, or null if they are factionless and believe nothing.</summary>
+    public FactionBeliefs? BeliefsOf(string character) =>
+        Scenario.FactionOf(character) is { } faction
+            ? Beliefs.First(b => string.Equals(b.Faction, faction, StringComparison.Ordinal))
+            : null;
+}
