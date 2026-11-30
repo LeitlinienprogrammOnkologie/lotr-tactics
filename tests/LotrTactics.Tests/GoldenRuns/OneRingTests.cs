@@ -1,12 +1,18 @@
+using System.Globalization;
+using LotrTactics.Core.Characters;
 using LotrTactics.Core.Factions;
+using LotrTactics.Core.Items;
 using LotrTactics.Core.Runs;
 using LotrTactics.Core.Scenarios;
+using LotrTactics.Tests.Build;
+using LotrTactics.Tests.Scenarios;
 
 namespace LotrTactics.Tests.GoldenRuns;
 
 /// <summary>
-/// The One Ring in the milestone-1 scenario: plain scenario data, an item held by Frodo with no effects yet (ADR-0005).
-/// If the Black Riders overcome its holder, they take it, and the run ends with the Ring lost to the enemy (design §14).
+/// The One Ring in the milestone-1 scenario: plain scenario data, an item held by Frodo (ADR-0005). It drains its
+/// holder's will each day, and a holder whose will runs out claims it, turning to the enemy. If the Black Riders
+/// overcome its holder, they take it, and the run ends with the Ring lost to the enemy (design §14).
 /// </summary>
 public class OneRingTests
 {
@@ -15,12 +21,68 @@ public class OneRingTests
     private static readonly Scenario Scenario = ScenarioFile.Load(RoadToRivendellTests.ScenarioPath);
 
     [Fact]
-    public void TheOneRingIsAnItemHeldByFrodoWithNoEffectsYet()
+    public void TheOneRingIsAnItemHeldByFrodoThatDrainsItsHolderAndClaimsThemWhenTheirWillRunsOut()
     {
         var ring = Assert.Single(Scenario.Items);
 
         Assert.Equal((Ring, "the One Ring", "frodo"), (ring.Id, ring.Name, ring.Holder));
-        Assert.Empty(ring.Effects);
+        Assert.Equal([new Drain(PerDay: 0.5), new Claim(WillAtMost: 0)], ring.Effects);
+    }
+
+    [Fact]
+    public void AtTheScenariosRateTheRingClaimsNoOneWithinTheMilestonesSpan()
+    {
+        // Every run ends by the date end condition at the latest, so the Ring drains on at most that many days and one.
+        var drain = Assert.Single(Scenario.Item(Ring).Effects.OfType<Drain>());
+        int lastTick = 0;
+        for (var date = Scenario.Start; date < Scenario.EndConditions.OfType<DateEndCondition>().Single().Date; date = Scenario.Calendar.NextDay(date))
+        {
+            lastTick++;
+        }
+
+        Assert.True(drain.PerDay * (lastTick + 1) < Scenario.Character("frodo").Pools.Will);
+
+        for (ulong seed = 1; seed <= 300; seed++)
+        {
+            var run = Run.Complete(Scenario, seed);
+
+            Assert.Empty(run.Claims);
+            Assert.DoesNotContain(run.StateChanges, c => c.To == CharacterState.Corrupted);
+            Assert.True(run.PoolsOf(run.HolderOf(Ring)).Will > 0);
+        }
+    }
+
+    [Fact]
+    public void WithAFastDrainFrodosWillFailsHeClaimsTheRingAndItIsLostToTheEnemy()
+    {
+        // A drain of 25 a day spends Frodo's will of 100 on the fourth day, 26 September, before he can reach Bree, unless
+        // the riders take the Ring first.
+        var fast = FastDrain(perDay: 25);
+        int claimed = 0;
+
+        for (ulong seed = 1; seed <= 50; seed++)
+        {
+            var run = Run.Complete(fast, seed);
+            if (run.ItemTransfers.Count > 0 || run.EndedBy != "ring-lost")
+            {
+                Assert.Empty(run.Claims);
+                continue;
+            }
+
+            claimed++;
+            Assert.Equal([new ItemClaim(3, Ring, "frodo")], run.Claims);
+            Assert.Equal((CharacterState.Corrupted, Side.Evil), (run.StateOf("frodo"), run.SideOf("frodo")));
+            Assert.Equal(3, run.Tick);
+            Assert.Equal(
+                [
+                    "26 September 3018: The will of Frodo is spent, and Frodo turns against old friends.",
+                    "26 September 3018: Frodo claims the One Ring as his own and will not part with it.",
+                    "26 September 3018: Frodo rides off with the One Ring, which is lost to the Enemy, and this stretch of the chronicle closes.",
+                ],
+                run.Chronicle.Entries.TakeLast(3).Select(e => e.Text));
+        }
+
+        Assert.InRange(claimed, 1, 50);
     }
 
     [Fact]
@@ -51,5 +113,24 @@ public class OneRingTests
         }
 
         Assert.InRange(taken, 1, 299);
+    }
+
+    /// <summary>The milestone scenario with the Ring draining <paramref name="perDay"/>, loaded from a copy of its file.</summary>
+    private static Scenario FastDrain(double perDay)
+    {
+        string json = File.ReadAllText(RoadToRivendellTests.ScenarioPath);
+        string drain = Assert.Single(Scenario.Item(Ring).Effects.OfType<Drain>()).PerDay.ToString(CultureInfo.InvariantCulture);
+        foreach (var (from, to) in new[]
+        {
+            ($"\"perDay\": {drain}", $"\"perDay\": {perDay.ToString(CultureInfo.InvariantCulture)}"),
+            ("\"../calendars/shire-reckoning.json\"", $"\"{TestScenario.ShireCalendar}\""),
+            ("\"../maps/road-to-rivendell.json\"", "\"map.json\""),
+        })
+        {
+            Assert.Contains(from, json, StringComparison.Ordinal);
+            json = json.Replace(from, to, StringComparison.Ordinal);
+        }
+
+        return TestScenario.Load(json, File.ReadAllText(RepoPaths.At("data", "maps", "road-to-rivendell.json")));
     }
 }

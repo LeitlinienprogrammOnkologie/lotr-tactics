@@ -14,7 +14,9 @@
     "subdued": "{date}: {character} is overpowered and taken captive by {company}.",
     "killed": "{date}: {character} is slain by {company}.",
     "escape": "{date}: {character} slips away from {company}.",
-    "itemTaken": "{date}: {holder} takes {item} from {character}."
+    "itemTaken": "{date}: {holder} takes {item} from {character}.",
+    "corrupted": "{date}: The will of {character} is spent, and {character} turns against old friends.",
+    "claim": "{date}: {holder} claims {item} as his own and will not part with it."
   },
   "factions": [
     { "id": "free-peoples", "name": "The Free Peoples", "disposition": 100, "members": ["frodo", "sam", "merry", "pippin", "strider"] },
@@ -33,7 +35,10 @@
       "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 1, "weight": 1 } ] }
   ],
   "items": [
-    { "id": "one-ring", "name": "the One Ring", "holder": "frodo", "effects": [] }
+    { "id": "one-ring", "name": "the One Ring", "holder": "frodo", "effects": [
+      { "kind": "drain", "perDay": 0.5 },
+      { "kind": "claim", "willAtMost": 0 }
+    ] }
   ],
   "companies": [
     { "id": "hobbits", "name": "Frodo and his companions", "members": ["frodo", "sam", "merry", "pippin"], "at": "hobbiton" },

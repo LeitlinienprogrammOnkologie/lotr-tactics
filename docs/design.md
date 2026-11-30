@@ -105,6 +105,9 @@ Hope reacts to **beliefs**, not the truth. A faction that believes the Ring-bear
 
 Individual corruption pulls one character out of their faction's side. Boromir breaking doesn't take Gondor with him.
 
+- A corrupted character is in play for the side they switched to: they act for it and count for it in the ending rule (§10). They leave companions of their old side and go on alone.
+- They stay on that side if they're then subdued or killed. A corrupted character who escapes is corrupted again, and only redemption back to active returns them to their old side.
+
 ### Companies, armies, places, items
 
 - A **company** is a group of characters travelling together and moving as one. A member whose own best action differs strongly from the company's leaves it, and the leader's leadership holds the group together. The Fellowship can therefore break up on its own, not only through the Amon Hen anchor.
@@ -118,7 +121,7 @@ Individual corruption pulls one character out of their faction's side. Boromir b
 | Worn | A large stealth bonus, but each use sends a **signal** to a named faction (Mordor) that becomes a **sighting** |
 | Lure | Characters nearby want to take it, scaled by the item's power against their will. This is how Boromir's breaking and Gollum's pursuit emerge |
 | Restricted destruction | It can only be destroyed at one place (Sammath Naur) |
-| Claim | A holder whose will runs out claims it and won't give it up or destroy it |
+| Claim | A holder whose will runs out claims it and won't give it up or destroy it. Captors can still take it by force |
 | Bound | When it's destroyed, bound characters are killed (Sauron, the Nazgûl) and bound factions' armies suffer a morale collapse |
 | Returned to maker | If the maker holds it again, their faction's armies gain strength and morale, and every good character's hope drains daily |
 
@@ -178,7 +181,7 @@ The war plays out until one side has fallen ([ADR-0003](adr/0003-run-until-one-s
   - If the last stand closes with the side still empty, the other side wins.
   - If both sides are empty in the same tick, the run is a draw. More generally, a last stand that closes while the other side has no active characters either ends the run as a draw.
   - A side that has never had an active character can't fall, so a scenario with no one on a side never opens a last stand.
-- **Who counts**: named characters on a side. Neutrals count for neither side, and a neutral who stays neutral never holds a last stand open.
+- **Who counts**: named characters on a side who are in play: active ones, and corrupted ones for the side they switched to (§5). Neutrals count for neither side, and a neutral who stays neutral never holds a last stand open.
 - **Stall rule**: if no character changes state for 365 days, counted from the last change or the start, the run ends as **undecided**, with a summary of where things stand.
 - Each tick checks the scenario's end conditions first, then the last stands, then the stall rule. The lengths of the last stand and the stall rule are scenario data.
 - **Turning points, not endings**: the Ring being destroyed (its "bound" effect fires) or reclaimed by its maker changes the war decisively, but the run plays on. After the Ring's destruction comes the mop-up of Saruman, Wormtongue and the rest. In the books Saruman lasts until the Scouring of the Shire.

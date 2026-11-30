@@ -125,7 +125,7 @@ In play for their side.
 _Avoid_: Alive, free
 
 **Corrupted**:
-Will broken, so the character has switched to the other side.
+Will broken, so the character has switched to the other side and is in play for it.
 _Avoid_: Turned, fallen, evil
 
 **Subdued**:

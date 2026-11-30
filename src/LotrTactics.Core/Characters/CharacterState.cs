@@ -6,7 +6,10 @@ public enum CharacterState
     /// <summary>In play for their side. Every character starts active.</summary>
     Active,
 
-    /// <summary>Will broken, so the character has switched to the other side. Reversible through specific events.</summary>
+    /// <summary>
+    /// Will broken, so the character has switched to the other side, and is in play for it. Reversible through specific
+    /// events.
+    /// </summary>
     Corrupted,
 
     /// <summary>Captured, imprisoned or dominated. Reversible by rescue or escape.</summary>
@@ -24,8 +27,12 @@ public enum CharacterState
 /// <summary>The rules of design §5's states table: who acts, and which changes of state can happen.</summary>
 public static class StateRules
 {
-    /// <summary>Whether a character in <paramref name="state"/> acts: travels, searches, fights and pursues goals.</summary>
-    public static bool Acts(CharacterState state) => state == CharacterState.Active;
+    /// <summary>
+    /// Whether a character in <paramref name="state"/> acts: travels, searches, fights and pursues goals. Active
+    /// characters act for the side they are on, and corrupted ones for the side they switched to (design §5), so both
+    /// count for their side in the ending rule (design §10).
+    /// </summary>
+    public static bool Acts(CharacterState state) => state is CharacterState.Active or CharacterState.Corrupted;
 
     /// <summary>Whether a character can enter <paramref name="state"/> for good: giving up by leaving, and being killed.</summary>
     public static bool CanBeForGood(CharacterState state) => state is CharacterState.GaveUp or CharacterState.Killed;

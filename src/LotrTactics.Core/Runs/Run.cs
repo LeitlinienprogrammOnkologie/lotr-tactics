@@ -20,8 +20,9 @@ namespace LotrTactics.Core.Runs;
 /// faction. A company's movements, and its member reaching a place, are known to its members' factions and to any
 /// faction that sighted it that day. A sighting is known to the factions that made it. An anchor firing is known to the
 /// factions of the characters it names, or to every faction if it names none. Encounters, changes of state and escapes
-/// are known as <see cref="SettleEncountersAndEscapes"/> says, and so is an item the winners of an encounter take. A
-/// company's factions are those of its active members. The ending rule's closing entries are known to every faction.
+/// are known as <see cref="SettleEncountersAndEscapes"/> says, and so is an item the winners of an encounter take. A will
+/// failing and a claim are known to the factions of those travelling with the character (<see cref="SettleItemEffects"/>).
+/// A company's factions are those of its members who act. The ending rule's closing entries are known to every faction.
 /// </remarks>
 public sealed partial class Run
 {
@@ -43,6 +44,7 @@ public sealed partial class Run
         Fate = new FateAccount(scenario.Fate, fate);
         _states = new CharacterStates(scenario);
         _items = new ItemHolders(scenario);
+        _pools = new CharacterPools(scenario);
         _anchors = new AnchorEngine(scenario, seed, Fate, _states);
         _endingRule = new EndingRuleCheck(scenario, _states);
         Write(scenario.Templates.Start, EveryFaction);
@@ -129,8 +131,9 @@ public sealed partial class Run
     /// <summary>
     /// Simulates the current tick: moving every company in the order the scenario lists them, each deciding on what its
     /// factions believed at the start of the day, then letting companies detect each other where they stand at the end
-    /// of the day, then settling the encounters those detections bring and the escapes of subdued characters, then
-    /// rolling the anchors that are due, then checking the end conditions, then the ending rule (design §10). If one of
+    /// of the day, then settling the encounters those detections bring and the escapes of subdued characters, then the
+    /// day's item effects and the wills they spend, then rolling the anchors that are due, then checking the end
+    /// conditions, then the ending rule (design §10). If one of
     /// them ends the run, it ends on this tick with that ending's closing entry. Otherwise the run moves on to the next day.
     /// </summary>
     /// <remarks>
@@ -171,6 +174,7 @@ public sealed partial class Run
         }
 
         SettleEncountersAndEscapes(sightings);
+        SettleItemEffects();
 
         foreach (var anchor in _anchors.Roll(Tick, Date, _companies, movements))
         {

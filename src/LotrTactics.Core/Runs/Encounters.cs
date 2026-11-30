@@ -25,7 +25,9 @@ internal sealed record Encounter(
 
 /// <summary>
 /// Encounters (design §9): when a company spots a company of the other side, it falls upon it. Two companies are
-/// enemies when an active character of one is on the side opposing an active character of the other.
+/// enemies when an active character of one is on the side opposing an active character of the other. Here, as
+/// everywhere characters act, "active" means those who act (<see cref="StateRules.Acts"/>), so a corrupted character
+/// fights for the side they switched to.
 /// </summary>
 /// <remarks>
 /// <para>

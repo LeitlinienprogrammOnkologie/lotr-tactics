@@ -11,8 +11,9 @@ internal sealed record Escape(StateChange Change, Company HeldBy);
 /// <summary>
 /// Subdued characters held by a company (design §5). Their captors are the company's active characters. At the end of
 /// each day after the one they were subdued on, a subdued character makes an escape contest of their stealth against
-/// their captors' best perception, and if they win it, they get away: active again, in a company of one where their
-/// captors stand. A character whose captors are all gone, subdued or killed themselves, gets away without a contest.
+/// their captors' best perception, and if they win it, they get away: active again, or corrupted again if they were
+/// corrupted when taken (<see cref="CharacterStates.Freed"/>), in a company of one where their captors stand. A
+/// character whose captors are all gone, subdued or killed themselves, gets away without a contest.
 /// </summary>
 /// <remarks>
 /// Characters try in the scenario's order. Each contest draws from the stream "escape" at (the character's id, the tick,
@@ -42,7 +43,7 @@ internal static class Captivity
                 continue;
             }
 
-            escapes.Add(new Escape(states.Change(character.Id, CharacterState.Active, tick, companies, holding.Id)!, holding));
+            escapes.Add(new Escape(states.Change(character.Id, states.Freed(character.Id), tick, companies, holding.Id)!, holding));
         }
 
         return escapes;
