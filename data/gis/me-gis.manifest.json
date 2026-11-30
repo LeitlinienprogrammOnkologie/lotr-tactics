@@ -1,0 +1,103 @@
+{
+  "name": "ME-GIS",
+  "repository": "https://github.com/andrewheiss/ME-GIS",
+  "commit": "cfd183b87f9fd65c2d602784232957b1e51502e4",
+  "commitDate": "2023-01-07",
+  "baseUrl": "https://raw.githubusercontent.com/andrewheiss/ME-GIS/cfd183b87f9fd65c2d602784232957b1e51502e4/",
+  "destination": "data/gis/me-gis",
+  "crs": "WGS 84 / UTM zone 31N (metres)",
+  "terms": "No licence file. The README asks people to request permission to use the data; personal and educational use is usually approved. Not redistributed in this repo: fetch it with tools/fetch-map-data.ps1.",
+  "layers": {
+    "Combined_Placenames": "Named places (points)",
+    "Roads": "Road network (lines)",
+    "Rivers": "Rivers and streams (lines)",
+    "Coastline2": "Coastline (lines)"
+  },
+  "files": [
+    {
+      "path": "Combined_Placenames.dbf",
+      "bytes": 80424,
+      "sha256": "edc01cc4cf1e921ca22c5eeca33e2f968c385fa3dfdc64a73db59d98f18673b3"
+    },
+    {
+      "path": "Combined_Placenames.prj",
+      "bytes": 416,
+      "sha256": "052918dd87142bec467b2b5345c9573fd9563b42ef21bd072aabcec401b55313"
+    },
+    {
+      "path": "Combined_Placenames.shp",
+      "bytes": 22080,
+      "sha256": "84c07c442ca004dfefd243be808a1342cd87223e6313cea1147f9dfed75d01d2"
+    },
+    {
+      "path": "Combined_Placenames.shx",
+      "bytes": 6380,
+      "sha256": "1ab9303e77d1e8f6b8a250ea43fff5b62371eb9a857d58a34dd1cf71aa6e22f6"
+    },
+    {
+      "path": "Roads.dbf",
+      "bytes": 61740,
+      "sha256": "d1ccb69631229022ecddb95f6f2e6537756330ab0fdadf1d34f7e16881ecd806"
+    },
+    {
+      "path": "Roads.prj",
+      "bytes": 400,
+      "sha256": "0bca38f3b0c76147278cd2be9e583eeeca2f15ffb9c69e10dfb4f1e1e80e8fc9"
+    },
+    {
+      "path": "Roads.shp",
+      "bytes": 573316,
+      "sha256": "922a7ce4b3bd221cbce889fa1f6498b302437bc926722e9cb2bef94bf2361768"
+    },
+    {
+      "path": "Roads.shx",
+      "bytes": 8180,
+      "sha256": "89fcc7972c9f300fe86a6ae0e94148ce9d29a27cca9db849ca79a16629fa73f9"
+    },
+    {
+      "path": "Rivers.dbf",
+      "bytes": 217465,
+      "sha256": "6fc9c067254340bcb001745edeb49cec0a6c02d48e45e2bb154b0ac91e4aef3b"
+    },
+    {
+      "path": "Rivers.prj",
+      "bytes": 409,
+      "sha256": "52c46a16466b191002771aeea39a1111967d95fe17220f78c3f5b4fc628e06b2"
+    },
+    {
+      "path": "Rivers.qpj",
+      "bytes": 597,
+      "sha256": "bbde027413b1c161216fb70de76b3a92f75331f52168cfc30a00a3c2b6f6ebda"
+    },
+    {
+      "path": "Rivers.shp",
+      "bytes": 3441036,
+      "sha256": "38b5d174cc64e0e5ddcd9f2e5339ad2c00dd729fd254f78da8ba86884afcbaba"
+    },
+    {
+      "path": "Rivers.shx",
+      "bytes": 20076,
+      "sha256": "fc767103ced9edf6186a82a9a02a96be296a6b17105fd3f79ffd50dc54852de9"
+    },
+    {
+      "path": "Coastline2.dbf",
+      "bytes": 24870,
+      "sha256": "867f2e0b298fbdf60dad1c5fea43323e5ba0b822d57b6d221311ed719941b433"
+    },
+    {
+      "path": "Coastline2.prj",
+      "bytes": 416,
+      "sha256": "052918dd87142bec467b2b5345c9573fd9563b42ef21bd072aabcec401b55313"
+    },
+    {
+      "path": "Coastline2.shp",
+      "bytes": 2429972,
+      "sha256": "59f4c2fc096da6f2a86998c8c288f2b39b07eca32f8cb74b2e256ae5d3035cb0"
+    },
+    {
+      "path": "Coastline2.shx",
+      "bytes": 980,
+      "sha256": "c9780c3b96e46342e4666aa37ade9ba6e9c095c603b1952cfa4f3490efb79958"
+    }
+  ]
+}

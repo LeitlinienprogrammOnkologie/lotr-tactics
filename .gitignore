@@ -3,5 +3,7 @@
 # Map posters (Tokie Pang's artwork): copyrighted, and too large for GitHub.
 images/
 
-# Raw ME-GIS layers (github.com/andrewheiss/ME-GIS): no licence, use on request.
-data/gis/
+# Downloaded map layers, such as data/gis/me-gis/ from github.com/andrewheiss/ME-GIS
+# (no licence, use on request). Fetch them with tools/fetch-map-data.ps1. The
+# manifests in data/gis/*.manifest.json, which pin each source and its hashes, are tracked.
+data/gis/*/

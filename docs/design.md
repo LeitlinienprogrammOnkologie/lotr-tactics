@@ -211,6 +211,7 @@ The project follows the layout of the sibling `new-tellus` repo ([ADR-0004](adr/
 - Every chronicle template and anchor description is written in our own words. Text from the books is never quoted.
 - **Third-party map material stays out of git, because this repo is public.**
   - The raw ME-GIS layers live in `data/gis/me-gis/`. ME-GIS has no licence; its README asks people to request permission and says personal and educational use is usually approved.
+  - Running `tools/fetch-map-data.ps1` after cloning downloads them. The script reads `data/gis/*.manifest.json`, which is committed and pins each source at an exact commit with every file's SHA-256 hash. It skips files that are already correct and fails if anything doesn't match, so every machine runs on identical map data.
   - The map posters in `images/` are Tokie Pang's copyrighted artwork. They're kept only as a visual reference.
   - Both folders are in `.gitignore`.
 - **Open question:** the map data derived from ME-GIS, place coordinates and route geometry, will be committed. It's worth asking the ME-GIS authors before that's published.
