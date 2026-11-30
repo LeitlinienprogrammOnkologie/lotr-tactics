@@ -1,7 +1,7 @@
 <Project>
   <!--
-    Build rules for every project under the repository root (ADR-0004). The Godot viewer, when it
-    arrives, gets its own Directory.Build.props that stops this file from being imported.
+    Build rules for every project under the repository root (ADR-0004). If the viewer turns out to be
+    a Godot app, it gets its own Directory.Build.props that stops this file from being imported.
   -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>

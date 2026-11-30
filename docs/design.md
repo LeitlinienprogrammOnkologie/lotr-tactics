@@ -182,7 +182,7 @@ The war plays out until one side has fallen ([ADR-0003](adr/0003-run-until-one-s
 - Every notable event produces a **chronicle entry** from a template in data: anchors firing, battles, changes of state, sightings, sides changing. Templates have slots for names, places and dates.
 - Each entry records **which factions know about it**, so the viewer can show the true history or one side's picture of events.
 - No LLM narration for now. A post-run "retell this chronicle as prose" feature using the local Ollama setup is a possible later addition.
-- The viewer is a Godot app with four parts:
+- Whether the viewer is a Godot app or a web app is still open ([ADR-0004](adr/0004-deterministic-headless-core.md)). Either way it has four parts:
   - a 2D stylised map of the place graph, drawn from the GIS coastline and rivers, with tokens moving along routes
   - the chronicle
   - an **anchor panel** showing pending anchors, their current probabilities and where fate has been placed
@@ -197,7 +197,7 @@ The project follows the layout of the sibling `new-tellus` repo ([ADR-0004](adr/
 - **Core**: a .NET 10 class library with no user interface. All state in a run is a pure function of (scenario, seed, fate placements, engine version).
 - **CLI**: single runs that print the chronicle, plus **batch** runs across many seeds that report how often each anchor fired. Batch runs are how anchor probabilities, goal weights and the fate budget get tuned.
 - **Tests**: xUnit.
-- **Viewer**: Godot 4.7 in C#. It only reads the core's state and event stream, and the core never references Godot.
+- **Viewer**: still open. It's either Godot 4.7 in C#, or a web app that plays back runs the CLI writes as JSON. Either way it only reads the core's state and event stream, and the core never references it.
 - **Data**: the map and scenarios are JSON files.
 - **Determinism is enforced at build time**:
   - `BannedSymbols.txt` (RS0030) bans `System.Random`, wall-clock time, `Guid.NewGuid`, `Stopwatch`, hash codes that vary between runs, and parallel loops.
@@ -231,7 +231,7 @@ The project follows the layout of the sibling `new-tellus` repo ([ADR-0004](adr/
 ### Later
 
 - **Milestone 2**: armies and battles.
-- The Godot viewer starts once there's something worth watching.
+- The viewer starts once there's something worth watching, and its technology is chosen then.
 - The full default scenario grows out of the milestones.
 
 ## 15. Definition of done
@@ -264,4 +264,4 @@ Every number below is a starting value. Batch runs will settle them.
 - Aftermath and epilogue effects after a turning point
 - LLM narration of the chronicle
 - Scored challenges for the player
-- The viewer's art style
+- The viewer's technology (Godot or a web app) and its art style

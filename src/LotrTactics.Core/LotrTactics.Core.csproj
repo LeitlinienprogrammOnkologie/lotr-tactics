@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The simulation: no user interface, and no reference to the CLI or to Godot (ADR-0004). -->
+  <!-- The simulation: no user interface, and no reference to the CLI, to any viewer or to Godot (ADR-0004). -->
   <PropertyGroup>
     <RootNamespace>LotrTactics.Core</RootNamespace>
     <AssemblyName>LotrTactics.Core</AssemblyName>
