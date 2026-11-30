@@ -39,6 +39,16 @@ public class FordOfBruinenTests
     }
 
     [Fact]
+    public void TheNineOvertakingFrodoHasNoCanonicalBasisSoItStartsNearZeroForFateToRaise()
+    {
+        // Design §3: an event with no canonical basis is an anchor with a near-zero base probability that Fate can raise.
+        var nine = Assert.Single(Milestone.Scenario.Anchors, a => a.Id == Nine);
+
+        Assert.InRange(nine.Probability, 0.001, 0.05);
+        Assert.True(Milestone.Scenario.Fate.CostOf(50) <= Milestone.Scenario.Fate.Budget, "Fate can raise it to an even chance within the budget.");
+    }
+
+    [Fact]
     public void WhereTheRiverRisesFrodoComesToRivendellThatDayAndTheRunEndsThere()
     {
         int reached = 0;
@@ -117,15 +127,17 @@ public class FordOfBruinenTests
     }
 
     [Fact]
-    public void LoweringTheFordRaisesHowOftenTheRingIsLost()
+    public void RaisingTheNineAtTheFordRaisesHowOftenTheRingIsLost()
     {
+        // Left near zero, the Nine hardly ever overtake Frodo. Fate making them certain loses the Ring wherever the flood
+        // fails to come, so the share lost rises.
         double Lost(params (string Anchor, bool Fires)[] settled) =>
             Enumerable.Range(1, 200).Count(seed => Milestone.Play((ulong)seed, settled).EndedBy == "ring-lost") / 200.0;
 
         double asItStands = Lost();
-        double withoutTheFord = Lost((Ford, false));
+        double withTheNine = Lost((Nine, true));
 
-        Assert.True(withoutTheFord > asItStands + 0.05, $"Without the Ford, the Ring was lost in {withoutTheFord:P0} of runs, against {asItStands:P0}.");
+        Assert.True(withTheNine > asItStands + 0.03, $"With the Nine raised, the Ring was lost in {withTheNine:P0} of runs, against {asItStands:P0}.");
     }
 
     /// <summary>Compares preconditions by kind and content, since a list of characters compares by reference.</summary>

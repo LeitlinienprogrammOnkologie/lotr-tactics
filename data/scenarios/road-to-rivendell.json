@@ -226,7 +226,7 @@
     {
       "id": "the-nine-at-the-ford",
       "name": "The Nine overtake Frodo at the Ford",
-      "probability": 0.4,
+      "probability": 0.02,
       "preconditions": [
         { "kind": "atPlace", "characters": ["frodo"], "place": "ford-of-bruinen" },
         { "kind": "fired", "anchor": "weathertop" },

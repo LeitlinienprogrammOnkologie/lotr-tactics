@@ -75,11 +75,11 @@ Every way to the Ford crosses the Last Bridge, so the anchor can roll whichever 
 ## 6. The Nine overtake Frodo at the Ford (`the-nine-at-the-ford`)
 
 - **Preconditions:** Frodo is at the Ford of Bruinen, `weathertop` has fired, and `ford-of-bruinen` has not fired.
-- **Starting probability:** 40% (50% before tuning)
+- **Starting probability:** 2% (50% before ticket 20's tuning, 40% after it)
 - **Effects:**
   - Frodo's will drops by 60, from the Witch-king's command. Together with the wound from Weathertop that spends it, so he claims the Ring and the run ends with it lost to the Enemy.
 - **Depends on:** `weathertop` having fired, and `ford-of-bruinen` having missed or never rolled, which it does when Glorfindel isn't there.
-- **Why:** In the books Frodo, already wounded, nearly obeyed the Witch-king at the Ford, so this is the canonical danger made real for the runs in which the flood doesn't come.
+- **Why:** In the books the Nine never overtake Frodo: he crosses before they reach him, and the flood takes them. The danger is canonical (wounded, he nearly obeyed the Witch-king's command at the Ford), but its coming true is not, so this is an event with no canonical basis. Design §3 gives such an event a near-zero base probability that Fate can raise, and so it starts at 2%. Fate can make it the usual outcome when the flood fails: +50 percentage points cost 5 of the 12 fate points.
 
 It is listed straight after the flood, so on the day Frodo reaches the Ford the flood rolls first. Without Weathertop no one is close behind him, so neither anchor rolls and he walks the last day and a half to Rivendell, arriving on 22 October.
 
@@ -87,7 +87,7 @@ It is listed straight after the flood, so on the day Frodo reaches the Ford the 
 
 - Crickhollow (1) decides the way to Bree, and Bree (2) the way to Weathertop and on to the Ford.
 - Weathertop (3) is the hinge: without it, neither the flood (5) nor the Nine (6) can roll.
-- At the Ford the flood (5) needs Glorfindel's ride (4), and the Nine (6) roll only where the flood didn't come. Lowering the flood or Glorfindel's ride therefore raises how often the Ring is lost.
+- At the Ford the flood (5) needs Glorfindel's ride (4), and the Nine (6) roll only where the flood didn't come. Left at its near-zero start, the Nine hardly ever overtake Frodo, so a missed flood mostly just lets him walk on to Rivendell; Fate raising the Nine is what makes the Ford deadly.
 
 ## What 1,000 seeds give with these values
 
