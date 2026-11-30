@@ -21,6 +21,7 @@ namespace LotrTactics.Core.Runs;
 /// faction that sighted it that day. A sighting is known to the factions that made it. An anchor firing is known to the
 /// factions of the characters it names, or to every faction if it names none. Encounters, changes of state and escapes
 /// are known as <see cref="SettleEncountersAndEscapes"/> says. A company's factions are those of its active members.
+/// The ending rule's closing entries are known to every faction.
 /// </remarks>
 public sealed partial class Run
 {
@@ -41,6 +42,7 @@ public sealed partial class Run
         Fate = new FateAccount(scenario.Fate, fate);
         _states = new CharacterStates(scenario);
         _anchors = new AnchorEngine(scenario, seed, Fate, _states);
+        _endingRule = new EndingRuleCheck(scenario, _states);
         Write(scenario.Templates.Start, EveryFaction);
         Fate.MakeDue(Tick);
     }
@@ -72,7 +74,10 @@ public sealed partial class Run
     /// <summary>Fate's points and placements in this run (design §3).</summary>
     public FateAccount Fate { get; }
 
-    /// <summary>The id of the end condition that ended the run, or null while it is still going.</summary>
+    /// <summary>
+    /// How the run ended, or null while it is still going: the id of the end condition that ended it, or one of the
+    /// ending rule's own (<see cref="EndingRule.Endings"/>): a side winning, a draw, or undecided.
+    /// </summary>
     public string? EndedBy { get; private set; }
 
     public bool IsOver => EndedBy is not null;
@@ -123,8 +128,8 @@ public sealed partial class Run
     /// Simulates the current tick: moving every company in the order the scenario lists them, each deciding on what its
     /// factions believed at the start of the day, then letting companies detect each other where they stand at the end
     /// of the day, then settling the encounters those detections bring and the escapes of subdued characters, then
-    /// rolling the anchors that are due, then checking the end conditions. If one holds, the run ends on this tick with
-    /// that condition's closing entry. Otherwise the run moves on to the next day.
+    /// rolling the anchors that are due, then checking the end conditions, then the ending rule (design §10). If one of
+    /// them ends the run, it ends on this tick with that ending's closing entry. Otherwise the run moves on to the next day.
     /// </summary>
     /// <remarks>
     /// Every sighting renews its faction's beliefs, but the chronicle only has an entry for one that is news to the
@@ -179,6 +184,11 @@ public sealed partial class Run
                 Fate.Close();
                 return;
             }
+        }
+
+        if (EndsByEndingRule())
+        {
+            return;
         }
 
         Tick++;

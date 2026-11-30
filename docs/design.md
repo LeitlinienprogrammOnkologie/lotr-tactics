@@ -176,9 +176,11 @@ The war plays out until one side has fallen ([ADR-0003](adr/0003-run-until-one-s
 - **Ending rule**: checked at the end of every tick. When a side has no active characters, a **last stand** of 90 days opens.
   - During the last stand, anything that gives the fallen side an active character revives it, and the run continues: a neutral swayed by events, a subdued character escaping, a character in despair regaining hope, a corrupted character redeemed.
   - If the last stand closes with the side still empty, the other side wins.
-  - If both sides are empty in the same tick, the run is a draw.
+  - If both sides are empty in the same tick, the run is a draw. More generally, a last stand that closes while the other side has no active characters either ends the run as a draw.
+  - A side that has never had an active character can't fall, so a scenario with no one on a side never opens a last stand.
 - **Who counts**: named characters on a side. Neutrals count for neither side, and a neutral who stays neutral never holds a last stand open.
-- **Stall rule**: if no character changes state for 365 days, the run ends as **undecided**, with a summary of where things stand.
+- **Stall rule**: if no character changes state for 365 days, counted from the last change or the start, the run ends as **undecided**, with a summary of where things stand.
+- Each tick checks the scenario's end conditions first, then the last stands, then the stall rule. The lengths of the last stand and the stall rule are scenario data.
 - **Turning points, not endings**: the Ring being destroyed (its "bound" effect fires) or reclaimed by its maker changes the war decisively, but the run plays on. After the Ring's destruction comes the mop-up of Saruman, Wormtongue and the rest. In the books Saruman lasts until the Scouring of the Shire.
 - **End conditions** in a scenario add to the ending rule and never replace it. Slice scenarios use them (see milestone 1).
 
