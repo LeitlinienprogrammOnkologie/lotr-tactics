@@ -18,6 +18,9 @@ namespace LotrTactics.Core.Runs;
 internal sealed record Encounter(
     Company Searcher, Company Spotted, IReadOnlyList<StateChange> Changes, IReadOnlyList<string> KnownTo, IReadOnlyList<ItemTransfer> Transfers)
 {
+    /// <summary>The items those at risk put on to get away (<see cref="Wearing"/>), in the order they were settled.</summary>
+    public IReadOnlyList<PutOn> PutOns { get; init; } = [];
+
     /// <summary>The name of the company a change was brought about by: one of the two in the encounter.</summary>
     public string NameOf(string company) =>
         string.Equals(company, Searcher.Id, StringComparison.Ordinal) ? Searcher.Name : Spotted.Name;
@@ -42,9 +45,15 @@ internal sealed record Encounter(
 /// (<see cref="ItemHolders.TakeFrom"/>).
 /// </para>
 /// <para>
+/// Before any of that, a character at risk who holds an item they can wear decides whether to put it on
+/// (<see cref="Wearing"/>). Wearing it, they first try to slip away: their stealth with the item's bonus against the
+/// best perception among the enemy's active characters. Slipping away, they escape; failing, they fight as above.
+/// </para>
+/// <para>
 /// A company that spotted more than one enemy meets them one after the other, in the order of the sightings, as it
-/// stands after the encounters before. The contests draw from the streams "encounter" and "encounter capture" at
-/// (the character's id, the tick, the enemy company's id), so no draw depends on the order of companies in a scenario.
+/// stands after the encounters before. The contests draw from the streams "encounter", "encounter capture" and
+/// "encounter slip" at (the character's id, the tick, the enemy company's id), so no draw depends on the order of
+/// companies in a scenario.
 /// </para>
 /// </remarks>
 internal static class Encounters
@@ -54,15 +63,20 @@ internal static class Encounters
 
     private static readonly RandomStream EscapeStream = RandomStream.Named("encounter");
     private static readonly RandomStream CaptureStream = RandomStream.Named("encounter capture");
+    private static readonly RandomStream SlipStream = RandomStream.Named("encounter slip");
 
     /// <summary>Settles the encounters that <paramref name="sightings"/>, the day's detections, bring about.</summary>
     /// <param name="companies">The companies where they stand at the end of the tick, which the encounters change.</param>
-    /// <param name="items">Who holds each item, which changes as the winners take what those they overcame carried.</param>
+    /// <param name="items">
+    /// Who holds each item, which changes as the winners take what those they overcame carried, and which items are worn.
+    /// </param>
+    /// <param name="pools">The wills that holders weigh the cost of wearing an item against.</param>
     public static List<Encounter> OneTick(
         IReadOnlyList<Sighting> sightings,
         List<Company> companies,
         CharacterStates states,
         ItemHolders items,
+        CharacterPools pools,
         Scenario scenario,
         KeyedRandom random,
         int tick)
@@ -98,9 +112,22 @@ internal static class Encounters
 
             var involved = Detection.FactionsOf(searcher, scenario, states.Acts).Concat(Detection.FactionsOf(spotted, scenario, states.Acts)).ToList();
             var knownTo = scenario.Factions.Select(f => f.Id).Where(f => involved.Contains(f, StringComparer.Ordinal)).ToList();
-            var outcomes = atRisk
-                .Select(r => (r.Character, Outcome: Outcome(r.Character, r.Own, r.Enemy, states, scenario, random, tick), By: r.Enemy.Id))
-                .ToList();
+            var putOns = new List<PutOn>();
+            var outcomes = new List<(string Character, CharacterState Outcome, string By)>();
+            foreach (var (character, own, enemy) in atRisk)
+            {
+                double escape = Contest.Chance(Prowess(character, scenario), BestProwess(enemy, states, scenario), Bonus(own, enemy, states, scenario));
+                string? item = Wearing.ToEscape(character, enemy, escape, scenario, states, pools, items, tick);
+                var worn = item is null ? null : Wearing.EffectOf(scenario.Item(item));
+                if (item is not null && items.Wear(item, tick) is { } use)
+                {
+                    var factions = Detection.FactionsOf(own, scenario, states.Acts).Append(worn!.SignalTo).ToList();
+                    putOns.Add(new PutOn(use, own, scenario.Factions.Select(f => f.Id).Where(f => factions.Contains(f, StringComparer.Ordinal)).ToList()));
+                }
+
+                outcomes.Add((character, Outcome(character, own, enemy, worn, states, scenario, random, tick), enemy.Id));
+            }
+
             var changes = new List<StateChange>();
             foreach (var (character, outcome, by) in outcomes)
             {
@@ -111,19 +138,29 @@ internal static class Encounters
             }
 
             var transfers = changes.SelectMany(change => items.TakeFrom(change, companies, states, tick)).ToList();
-            encounters.Add(new Encounter(searcher, spotted, changes, knownTo, transfers));
+            encounters.Add(new Encounter(searcher, spotted, changes, knownTo, transfers) { PutOns = putOns });
         }
 
         return encounters;
     }
 
-    /// <summary>What becomes of <paramref name="character"/> of <paramref name="own"/>, fallen upon by <paramref name="enemy"/>.</summary>
+    /// <summary>
+    /// What becomes of <paramref name="character"/> of <paramref name="own"/>, fallen upon by <paramref name="enemy"/>,
+    /// wearing the item whose effect is <paramref name="worn"/>, if any.
+    /// </summary>
     private static CharacterState Outcome(
-        string character, Company own, Company enemy, CharacterStates states, Scenario scenario, KeyedRandom random, int tick)
+        string character, Company own, Company enemy, Worn? worn, CharacterStates states, Scenario scenario, KeyedRandom random, int tick)
     {
-        int prowess = scenario.Character(character).Ratings.Prowess;
-        int enemyProwess = enemy.Members.Where(states.Acts).Max(m => scenario.Character(m).Ratings.Prowess);
-        double bonus = LeadershipBonus * (BestLeadership(own, states, scenario) - BestLeadership(enemy, states, scenario));
+        var slip = new DrawKey(SlipStream, EntityKey.Of(character), (ulong)tick, EntityKey.Of(enemy.Id));
+        if (worn is not null && Contest.Succeeds(
+            random, slip, scenario.Character(character).Ratings.Stealth, Wearing.BestPerception(enemy, scenario, states), worn.StealthBonus))
+        {
+            return CharacterState.Active;
+        }
+
+        int prowess = Prowess(character, scenario);
+        int enemyProwess = BestProwess(enemy, states, scenario);
+        double bonus = Bonus(own, enemy, states, scenario);
 
         var escape = new DrawKey(EscapeStream, EntityKey.Of(character), (ulong)tick, EntityKey.Of(enemy.Id));
         if (Contest.Succeeds(random, escape, prowess, enemyProwess, bonus))
@@ -134,6 +171,15 @@ internal static class Encounters
         var capture = new DrawKey(CaptureStream, EntityKey.Of(character), (ulong)tick, EntityKey.Of(enemy.Id));
         return Contest.Succeeds(random, capture, enemyProwess, prowess, -bonus) ? CharacterState.Subdued : CharacterState.Killed;
     }
+
+    private static int Prowess(string character, Scenario scenario) => scenario.Character(character).Ratings.Prowess;
+
+    private static int BestProwess(Company company, CharacterStates states, Scenario scenario) =>
+        company.Members.Where(states.Acts).Max(m => Prowess(m, scenario));
+
+    /// <summary>The leadership bonus of <paramref name="own"/> against <paramref name="enemy"/>.</summary>
+    private static double Bonus(Company own, Company enemy, CharacterStates states, Scenario scenario) =>
+        LeadershipBonus * (BestLeadership(own, states, scenario) - BestLeadership(enemy, states, scenario));
 
     private static int BestLeadership(Company company, CharacterStates states, Scenario scenario) =>
         company.Members.Where(states.Acts).Max(m => scenario.Character(m).Ratings.Leadership);

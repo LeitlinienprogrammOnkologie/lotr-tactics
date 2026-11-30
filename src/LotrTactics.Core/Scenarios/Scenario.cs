@@ -139,6 +139,12 @@ public sealed record ScenarioTemplates(
     /// <c>{holder}</c> and <c>{item}</c>. Required when an item has a claim effect.
     /// </summary>
     public ChronicleTemplate? Claim { get; init; }
+
+    /// <summary>
+    /// A holder putting on an item they can wear (design §5). Slots: <c>{date}</c>, <c>{holder}</c> and <c>{item}</c>.
+    /// Required when an item has a worn effect.
+    /// </summary>
+    public ChronicleTemplate? Worn { get; init; }
 }
 
 /// <summary>

@@ -25,3 +25,10 @@ public sealed record Drain(double PerDay) : ItemEffect;
 /// become corrupted and switch side, and from then on they will not hand it over (design §5).
 /// </summary>
 public sealed record Claim(double WillAtMost) : ItemEffect;
+
+/// <summary>
+/// The holder can wear the item (design §5). While they do, their stealth is <paramref name="StealthBonus"/> rating points
+/// higher, their will falls by <paramref name="ExtraDrain"/> more that day, and each use sends a signal to the faction
+/// <paramref name="SignalTo"/>, which learns where they are and that they hold the item, wherever they are.
+/// </summary>
+public sealed record Worn(double StealthBonus, double ExtraDrain, string SignalTo) : ItemEffect;

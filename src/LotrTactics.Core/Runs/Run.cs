@@ -22,6 +22,8 @@ namespace LotrTactics.Core.Runs;
 /// factions of the characters it names, or to every faction if it names none. Encounters, changes of state and escapes
 /// are known as <see cref="SettleEncountersAndEscapes"/> says, and so is an item the winners of an encounter take. A will
 /// failing and a claim are known to the factions of those travelling with the character (<see cref="SettleItemEffects"/>).
+/// An item being put on is known to the factions of those travelling with its holder and, through its signal, to the
+/// faction the signal goes to.
 /// A company's factions are those of its members who act. The ending rule's closing entries are known to every faction.
 /// </remarks>
 public sealed partial class Run

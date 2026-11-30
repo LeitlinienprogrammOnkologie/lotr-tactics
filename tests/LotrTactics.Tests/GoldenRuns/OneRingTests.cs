@@ -26,7 +26,9 @@ public class OneRingTests
         var ring = Assert.Single(Scenario.Items);
 
         Assert.Equal((Ring, "the One Ring", "frodo"), (ring.Id, ring.Name, ring.Holder));
-        Assert.Equal([new Drain(PerDay: 0.5), new Claim(WillAtMost: 0)], ring.Effects);
+        Assert.Equal(
+            [new Drain(PerDay: 0.5), new Claim(WillAtMost: 0), new Worn(StealthBonus: 5, ExtraDrain: 5, SignalTo: "mordor")],
+            ring.Effects);
     }
 
     [Fact]
