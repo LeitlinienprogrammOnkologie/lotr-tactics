@@ -36,7 +36,10 @@ public sealed partial class Run
 
     private void Meet(Company company)
     {
-        var subject = new IncidentSubject(company.Id, company.Name, company.Position, KnowersOf(company, []));
+        var subject = new IncidentSubject(company.Id, company.Name, company.Position, KnowersOf(company, []))
+        {
+            Sides = [.. company.Members.Where(_states.Acts).Select(_states.SideOf).Distinct()],
+        };
         if (_incidents.Draw(subject, _random, Tick) is not { } incident)
         {
             return;
