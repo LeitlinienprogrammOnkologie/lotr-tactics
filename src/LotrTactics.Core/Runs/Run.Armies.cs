@@ -22,7 +22,7 @@ public sealed partial class Run
         var context = decisions with { OwnerOf = _owners.Of };
         for (int i = 0; i < _armies.Count; i++)
         {
-            _armies[i] = March.OneTick(_armies[i], context, movements);
+            _armies[i] = March.OneTick(_armies[i], context, movements, DelayOf(_armies[i].Id));
         }
 
         return movements;

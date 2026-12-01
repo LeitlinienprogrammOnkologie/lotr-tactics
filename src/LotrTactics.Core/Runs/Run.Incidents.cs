@@ -88,6 +88,15 @@ public sealed partial class Run
                 int army = _armies.FindIndex(a => string.Equals(a.Id, meeting.Subject.Id, StringComparison.Ordinal));
                 _armies[army] = adjust.Applied(_armies[army], Scenario.Battles.BreakThreshold);
                 break;
+            case Delay delay:
+                DelayNextDay(meeting.Subject, delay.Days);
+                break;
+            case GiveAway when meeting.Company is { } company:
+                meeting.KnownTo.AddRange(GiveAwayToTheOtherSide(meeting.Subject, company));
+                break;
+            case Learn learn:
+                LearnOfTheNearestFoe(meeting.Subject, learn.Reach);
+                break;
             case { ActsOnlyOn: { } kind } when kind != meeting.Subject.Kind:
                 // An effect with no one to act on is silent: an incident is colour, not canon.
                 break;

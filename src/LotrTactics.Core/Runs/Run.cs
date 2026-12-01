@@ -32,7 +32,8 @@ namespace LotrTactics.Core.Runs;
 /// failing and a claim are known to the factions of those travelling with the character (<see cref="SettleItemEffects"/>),
 /// and so is an attempt to take an item from a companion and the item changing hands (<see cref="SettleLures"/>).
 /// An item being put on is known to the factions of those travelling with its holder and, through its signal, to the
-/// faction the signal goes to. An incident is known to the factions of the company or army that met it (<see cref="MeetIncidents"/>).
+/// faction the signal goes to. An incident is known to the factions of the company or army that met it (<see cref="MeetIncidents"/>),
+/// and one that gives a company away also to the factions of the other side.
 /// A company's factions are those of its members who act. The ending rule's closing entries are known to every faction.
 /// </remarks>
 public sealed partial class Run
@@ -246,13 +247,14 @@ public sealed partial class Run
         foreach (string id in _companies.Select(c => c.Id).ToList())
         {
             if (_companies.WithId(id) is { } company && !MarchesWithAnArmy(company)
-                && Travel.OneTick(company, decisions, movements, AtPlace) is { } moved)
+                && Travel.OneTick(company, decisions, movements, AtPlace, DelayOf(id)) is { } moved)
             {
                 _companies[_companies.IndexWithId(id)] = moved;
             }
         }
 
         var marches = MarchArmies(decisions);
+        _delays.Clear();
         ArmyLeaders.Follow(_companies, _armies, _states, Scenario);
         var searches = Detection.OneTick(_companies, Scenario, _random, Tick, Date, _states);
         var (armiesSaw, armySightings) = ArmyDetection.OneTick(_companies, _armies, Scenario, _random, Tick, Date, _states);

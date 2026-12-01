@@ -31,11 +31,13 @@ internal static class Travel
     /// Given the company as it stands at a place, returns it as it stands once the run has acted, perhaps with members
     /// joined or gone, or null if it is gone altogether.
     /// </param>
+    /// <param name="delay">The part of the day the company has lost, such as to an incident, and does not travel.</param>
     /// <returns>The company where it stands at the end of the tick, or null if it is gone.</returns>
-    public static Company? OneTick(Company company, DecisionContext context, List<Movement> movements, Func<Company, Company?> atPlace)
+    public static Company? OneTick(
+        Company company, DecisionContext context, List<Movement> movements, Func<Company, Company?> atPlace, decimal delay = 0)
     {
         var scenario = context.Scenario;
-        decimal left = DaysPerTick;
+        decimal left = DaysPerTick - delay;
         while (left > 0)
         {
             if (company.Position is AtPlace)

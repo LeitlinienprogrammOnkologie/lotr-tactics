@@ -62,9 +62,9 @@ Between anchors the world would be quiet. **Incidents** are small, non-canonical
 - Every draw is on its own `incidents` stream, keyed by the tick and the subject, so switching incidents on never shifts another stream's draws (§12).
 - **Effects** come from a light set, each acting on the subject that met the incident:
   - adjust the hope or will of a company's members who act, all of them or one drawn at random; an incident never takes a pool below 1, so it can't by itself make anyone give up or be corrupted
-  - cost a company or army part of its next day's travel
-  - give a company's whereabouts away to the other side
-  - tell a company or army where the nearest hostile company or army within reach is
+  - cost a company or army part of its next day's travel or march (delays met the same day add up, to at most the whole day)
+  - give a company's whereabouts away to the other side: every faction there gains a sighting, as detection would give, and hunters act on it
+  - tell a company or army where the nearest hostile company or army within reach (in travel days) truly is, with a sighting for each of its factions; with no one in reach it is silent
   - wear down or hearten an army, never below a strength of 1 or the break threshold
 - No incident kills, subdues, moves a character, changes a goal or disposition, or touches an item, and none can change a character's state. The loader rejects any other effect.
 - An incident for armies alone may wear down or hearten one; an incident a company could meet may not. An effect with no one to act on, such as members' pools when an army meets an incident for either, does nothing, and an army never meets an incident that names one member.
