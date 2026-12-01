@@ -33,7 +33,7 @@ public static partial class ScenarioFile
     {
         for (int i = 0; i < characters.Count; i++)
         {
-            Check(characters[i].Goals, $"characters[{i}]", FactionOf(characters[i].Id), StartingSideOf(characters[i]), "character");
+            Check(characters[i].Goals, $"characters[{i}]", FactionOf(characters[i].Id), StartingSideOf(characters[i], factions), "character");
         }
 
         for (int i = 0; i < armies.Count; i++)
@@ -53,7 +53,7 @@ public static partial class ScenarioFile
                         break;
                     case RewriteGoals rewrite:
                         var rewritten = characters.First(c => string.Equals(c.Id, rewrite.Character, StringComparison.Ordinal));
-                        Check(rewrite.Goals, where, FactionOf(rewritten.Id), StartingSideOf(rewritten), "character");
+                        Check(rewrite.Goals, where, FactionOf(rewritten.Id), StartingSideOf(rewritten, factions), "character");
                         break;
                     case RewriteArmyGoals rewrite:
                         string faction = Scenario.Fielded(armies, anchors).First(a => string.Equals(a.Id, rewrite.Army, StringComparison.Ordinal)).Faction;
@@ -77,13 +77,8 @@ public static partial class ScenarioFile
             }
         }
 
-        Side SideOf(string faction) => factions.First(f => string.Equals(f.Id, faction, StringComparison.Ordinal)).Side;
+        Side SideOf(string faction) => factions.First(f => string.Equals(f.Id, faction, StringComparison.Ordinal)).StartingSide;
 
         string? FactionOf(string character) => factions.Find(f => f.Members.Contains(character, StringComparer.Ordinal))?.Id;
-
-        Side StartingSideOf(Character character) =>
-            factions.Find(f => f.Members.Contains(character.Id, StringComparer.Ordinal)) is { } faction
-                ? faction.Side
-                : Dispositions.SideOf(character.Disposition);
     }
 }

@@ -1,3 +1,4 @@
+using LotrTactics.Core.Armies;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Factions;
 using LotrTactics.Core.Scenarios;
@@ -41,7 +42,7 @@ internal sealed partial class CharacterStates
 
     /// <summary>
     /// Whether <paramref name="character"/> is in their state for good, never to change again: killed, or given up by
-    /// leaving Middle-earth (<see cref="StateRules.CanBeForGood"/>).
+    /// leaving for good (<see cref="StateRules.CanBeForGood"/>).
     /// </summary>
     /// <exception cref="KeyNotFoundException">The scenario has no character with this id.</exception>
     public bool IsForGood(string character) => StandingOf(character).ForGood;
@@ -64,6 +65,13 @@ internal sealed partial class CharacterStates
     /// </summary>
     /// <exception cref="KeyNotFoundException">The scenario has no character with this id.</exception>
     public Side SideOf(string character) => StandingOf(character).SwitchedTo ?? OwnSideOf(character);
+
+    /// <summary>
+    /// The side <paramref name="army"/> fights for now: its faction's (<see cref="FactionDispositions.SideOf(Army)"/>), so
+    /// that whether a character acts for an army's side can be read here.
+    /// </summary>
+    /// <exception cref="KeyNotFoundException">The scenario has no faction with the army's faction's id.</exception>
+    public Side SideOf(Army army) => _sides.SideOf(army);
 
     /// <summary>
     /// The faction <paramref name="character"/> is in now, which they search for, tell what they see and decide by: the

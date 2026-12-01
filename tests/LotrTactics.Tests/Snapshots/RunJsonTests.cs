@@ -4,6 +4,7 @@ using LotrTactics.Core.Runs;
 using LotrTactics.Core.Snapshots;
 using LotrTactics.Tests.Build;
 using LotrTactics.Tests.GoldenRuns;
+using LotrTactics.Tests.Scenarios;
 using DominationScenario = LotrTactics.Tests.Domination.DominationScenario;
 
 namespace LotrTactics.Tests.Snapshots;
@@ -91,7 +92,7 @@ public class RunJsonTests
         var run = Run.Start(
             DominationScenario.Load(
                 DominationScenario.Led(DominationScenario.Json(), DominationScenario.Realm, "king", pull: 15),
-                DominationScenario.On("28 September 3018", "flight", DominationScenario.Move("counsellor", "coldwell"))),
+                TestScenario.On("28 September 3018", "flight", DominationScenario.Move("counsellor", "coldwell"))),
             seed: 1);
 
         while (true)

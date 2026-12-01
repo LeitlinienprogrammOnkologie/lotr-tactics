@@ -78,36 +78,41 @@ public class RohanAndTheEntsTargetTests
         Assert.True(Sides(report, RohanAndTheEnts.Rohan).Good >= report.Seeds.Count * 0.90, $"Rohan ended on the good side in {Sides(report, RohanAndTheEnts.Rohan).Good} of {report.Seeds.Count} runs.");
     }
 
-    [Fact]
-    public void LoweringTheEntsMarchByFiftyPointsLowersHowOftenIsengardsArmiesAreBrokenByAtLeastFifteenPoints()
+    [Theory]
+    [MemberData(nameof(SeedRanges))]
+    public void LoweringTheEntsMarchByFiftyPointsLowersHowOftenIsengardsArmiesAreBrokenByAtLeastFifteenPoints(int firstSeed)
     {
         // Without the Ents, Isengard keeps its garrison, so its armies are never all broken, however the Hornburg goes.
-        var lowered = WithPlacement(new Placement(EntsMarch, Shift: -50, Tick: 0));
+        var lowered = WithPlacement(firstSeed, new Placement(EntsMarch, Shift: -50, Tick: 0));
 
-        double asItStands = Share(AsItStands.Value, Broken);
+        double asItStands = Share(ReportFrom(firstSeed), Broken);
         double withoutTheEnts = Share(lowered, Broken);
         Assert.True(withoutTheEnts <= asItStands - 0.15, $"With the Ents' march lowered, Isengard's armies were broken in {withoutTheEnts:P1} of runs, against {asItStands:P1}.");
     }
 
-    [Fact]
-    public void LoweringTheHealingOfTheodenByFiftyPointsRaisesHowOftenTheHornburgFallsByAtLeastTenPoints()
+    [Theory]
+    [MemberData(nameof(SeedRanges))]
+    public void LoweringTheHealingOfTheodenByFiftyPointsRaisesHowOftenTheHornburgFallsByAtLeastTenPoints(int firstSeed)
     {
         // Without the healing no éoreds ride, and Gandalf never leaves the king to find Erkenbrand, so no help comes at dawn.
-        var lowered = WithPlacement(new Placement(Healing, Shift: -50, Tick: 0));
+        var lowered = WithPlacement(firstSeed, new Placement(Healing, Shift: -50, Tick: 0));
 
-        double asItStands = Share(AsItStands.Value, Falls);
+        double asItStands = Share(ReportFrom(firstSeed), Falls);
         double withoutTheHealing = Share(lowered, Falls);
         Assert.True(withoutTheHealing >= asItStands + 0.10, $"With the healing lowered, the Hornburg fell in {withoutTheHealing:P1} of runs, against {asItStands:P1}.");
     }
 
     private static BatchReport ReportFrom(int firstSeed) => firstSeed == 1 ? AsItStands.Value : AsItStandsOnOtherSeeds.Value;
 
-    /// <summary>The batch with Fate making <paramref name="placement"/> at the start of every run, paid from the scenario's own budget.</summary>
-    private static BatchReport WithPlacement(Placement placement)
+    /// <summary>
+    /// The batch over the seed range that starts at <paramref name="firstSeed"/>, with Fate making
+    /// <paramref name="placement"/> at the start of every run, paid from the scenario's own budget.
+    /// </summary>
+    private static BatchReport WithPlacement(int firstSeed, Placement placement)
     {
         var scenario = RohanAndTheEnts.Scenario;
         Assert.True(scenario.Fate.CostOf(placement.Shift) <= scenario.Fate.Budget, $"The placement costs more than the scenario's fate budget of {scenario.Fate.Budget}.");
-        return Batch.Complete(scenario, Seeds, seed => Run.Complete(scenario, seed, [placement]));
+        return Batch.Complete(scenario, firstSeed == 1 ? Seeds : OtherSeeds, seed => Run.Complete(scenario, seed, [placement]));
     }
 
     private static FactionSideTally Sides(BatchReport report, string faction) => Assert.Single(report.Sides, s => s.Faction == faction);

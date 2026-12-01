@@ -14,8 +14,11 @@ public sealed record Faction(string Id, string Name, IReadOnlyList<string> Membe
     /// </summary>
     public int Disposition { get; init; }
 
-    /// <summary>The side the faction starts on, from its disposition.</summary>
-    public Side Side => Dispositions.SideOf(Disposition);
+    /// <summary>
+    /// The side the faction starts a run on, from its <see cref="Disposition"/>. A run keeps the side it is on now
+    /// (<c>Run.SideOfFaction</c>).
+    /// </summary>
+    public Side StartingSide => Dispositions.SideOf(Disposition);
 
     /// <summary>Whether the faction's disposition is fixed: nothing in a run moves it (design §5).</summary>
     public bool Fixed { get; init; }
@@ -28,15 +31,15 @@ public sealed record Faction(string Id, string Name, IReadOnlyList<string> Membe
 
     /// <summary>
     /// The id of the member who leads the faction when a run starts, or null if it has no leader (design §5). The leader
-    /// changes only when they are killed or leave Middle-earth (<see cref="Succession"/>).
+    /// changes only when they are killed or leave for good (<see cref="LineOfSuccession"/>).
     /// </summary>
     public string? Leader { get; init; }
 
     /// <summary>
-    /// The ids of the members who take over, in order, once the leader is killed or leaves Middle-earth: the line of
+    /// The ids of the members who take over, in order, once the leader is killed or leaves for good: the line of
     /// succession after <see cref="Leader"/>. Empty for a faction with no one after its leader, or with no leader.
     /// </summary>
-    public IReadOnlyList<string> Succession { get; init; } = [];
+    public IReadOnlyList<string> LineOfSuccession { get; init; } = [];
 
     /// <summary>
     /// How hard the faction is to sway (design §8): the rating an envoy's persuasion contests against at its leader's

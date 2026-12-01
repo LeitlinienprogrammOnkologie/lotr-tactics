@@ -1,6 +1,7 @@
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Factions;
 using LotrTactics.Core.Runs;
+using LotrTactics.Tests.Armies;
 using LotrTactics.Tests.Runs;
 using static LotrTactics.Tests.Sway.SideChangeScenario;
 using Person = LotrTactics.Tests.Armies.LeaderScenario.Person;
@@ -23,9 +24,9 @@ public class SideChangeCharacterTests
         var run = Run.Start(
             Load(
                 Json(people: [new Person("warden", "west", "ashford"), new Person("raider", "east", "coldwell")]),
-                Anchor("breaking", Corrupt("warden"), day: 23),
-                Anchor("drifting", Shift("west", -71), day: 24),
-                Anchor("healing", Restore("warden"), day: 25)),
+                SwayScenario.Anchor("breaking", Corrupt("warden"), day: 23),
+                SwayScenario.Anchor("swaying", SwayScenario.Shift("west", -71), day: 24),
+                SwayScenario.Anchor("healing", Restore("warden"), day: 25)),
             seed: 1);
 
         run.SimulateTick();
@@ -49,8 +50,8 @@ public class SideChangeCharacterTests
         var run = Run.Start(
             Load(
                 Json(people: [new Person("warden", "west", "ashford"), new Person("raider", "east", "coldwell")], hillfolk: 80),
-                Anchor("turning", Shift("west", -160), day: 23),
-                Anchor("breaking", Corrupt("warden"), day: 24)),
+                SwayScenario.Anchor("turning", SwayScenario.Shift("west", -160), day: 23),
+                SwayScenario.Anchor("breaking", Corrupt("warden"), day: 24)),
             seed: 1);
 
         run.SimulateTicks(2);
@@ -67,7 +68,7 @@ public class SideChangeCharacterTests
         var run = Run.Start(
             Load(
                 Json(people: [new Person("warden", "west", "ashford", Company: "wayfarers"), new Person("elder", "hillfolk", "ashford", Company: "wayfarers")], hillfolk: hillfolk),
-                Anchor("turning", Shift(faction, by), day: 24)),
+                SwayScenario.Anchor("turning", SwayScenario.Shift(faction, by), day: 24)),
             seed: 1);
 
         run.SimulateTick();
@@ -88,7 +89,7 @@ public class SideChangeCharacterTests
         // evil side by the default harm shift of 5, to 60: the elder joins the good side, opposed to the raider.
         var run = Run.Start(
             Load(Json(
-                armies: [Army("horde", "east", "brookend")],
+                armies: [ArmyScenario.Army("horde", "east", "brookend")],
                 people: [new Person("raider", "east", "ashford", Company: "wayfarers"), new Person("elder", "hillfolk", "ashford", Company: "wayfarers")],
                 hillfolk: 55,
                 hillfolkCare: "brookend")),
@@ -108,7 +109,7 @@ public class SideChangeCharacterTests
         var run = Run.Start(
             Load(
                 Json(people: [new Person("warden", "west", "ashford", Company: "wayfarers"), new Person("elder", "hillfolk", "ashford", Company: "wayfarers")], hillfolk: hillfolk),
-                Anchor("turning", Shift("hillfolk", by), day: 23)),
+                SwayScenario.Anchor("turning", SwayScenario.Shift("hillfolk", by), day: 23)),
             seed: 1);
 
         run.SimulateTicks(3);
@@ -125,7 +126,7 @@ public class SideChangeCharacterTests
         // away by an escape contest (0.011 a day). The same evening the captors' side or the captive's changes.
         var scenario = Load(
             Json(people: [new Person("warden", "west", "ashford", Stealth: 1), new Person("raider", "east", "coldwell", Prowess: 10)]),
-            Anchor("ambush", $$"""{ "kind": "changeState", "character": "warden", "state": "subdued", "byCompanyOf": "raider" }, {{Shift(faction, by)}}""", day: 23));
+            SwayScenario.Anchor("ambush", $$"""{ "kind": "changeState", "character": "warden", "state": "subdued", "byCompanyOf": "raider" }, {{SwayScenario.Shift(faction, by)}}""", day: 23));
 
         for (ulong seed = 1; seed <= 10; seed++)
         {
@@ -148,10 +149,10 @@ public class SideChangeCharacterTests
         // contest only 0.12 of the days. That evening the east falls back to neutral.
         var scenario = Load(
             Json(
-                armies: [Army("guard", "west", "ashford", strength: 100), Army("horde", "east", "ashford", strength: 5000)],
+                armies: [ArmyScenario.Army("guard", "west", "ashford", strength: 100), ArmyScenario.Army("horde", "east", "ashford", strength: 5000)],
                 people: [new Person("squire", "west", "ashford", Prowess: 1, Stealth: 1)],
                 battles: """{ "battleDanger": 10 }"""),
-            Anchor("parley", Shift("east", +71), day: 23));
+            SwayScenario.Anchor("parley", SwayScenario.Shift("east", +71), day: 23));
 
         for (ulong seed = 1; seed <= 20; seed++)
         {

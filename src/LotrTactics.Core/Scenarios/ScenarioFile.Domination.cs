@@ -12,13 +12,15 @@ namespace LotrTactics.Core.Scenarios;
 /// "characters": [ {
 ///   ...,
 ///   "dominatedBy": "character-id"    // optional: another character, whose company starts at the same place, who is
-///                                    // on another side and who is not dominated themselves
+///                                    // not on the same side and who is not dominated themselves; neutral is no
+///                                    // side, so a neutral may dominate a neutral
 /// } ]
 /// </code>
 /// A scenario where a character starts dominated needs the template:
 /// <code>
 /// "templates": {
-///   "dominationEnds": "{date}: {character} ... {dominator} ..."   // {character} goes free of {dominator}'s hold
+///   "dominationEnds": "{date}: {character} ... {dominator} ..."   // {character} goes free of {dominator}'s hold, and
+///                                                                 // may name {place}, where {character} stands
 /// }
 /// </code>
 /// </summary>
@@ -26,7 +28,8 @@ public static partial class ScenarioFile
 {
     /// <summary>
     /// Checks that each character who starts dominated is held by another character, whose company starts at the same
-    /// place, who is on another side as the sides stand at the start, and who doesn't start dominated themselves.
+    /// place, who isn't on the same side as the sides stand at the start, and who doesn't start dominated themselves.
+    /// Neutral is no side, so a neutral may dominate a neutral.
     /// </summary>
     private static void CheckDominators(List<Character> characters, List<Company> companies, List<Faction> factions)
     {
@@ -50,8 +53,8 @@ public static partial class ScenarioFile
                 throw new FormatException($"{where} names '{dominator}', who starts dominated themselves.");
             }
 
-            var side = SideAtStart(character);
-            if (SideAtStart(holding) == side)
+            var side = StartingSideOf(character, factions);
+            if (side != Side.Neutral && StartingSideOf(holding, factions) == side)
             {
                 throw new FormatException($"{where} names '{dominator}', who is on the {side.ToString().ToLowerInvariant()} side, as '{character.Id}' is.");
             }
@@ -63,9 +66,6 @@ public static partial class ScenarioFile
             }
         }
 
-        Side SideAtStart(Character character) =>
-            Dispositions.SideOf(factions.Find(f => f.Members.Contains(character.Id, StringComparer.Ordinal))?.Disposition ?? character.Disposition);
-
         string PlaceAtStart(string character) => ((AtPlace)companies.Find(c => c.Has(character))!.Position).Place;
     }
 
@@ -75,10 +75,11 @@ public static partial class ScenarioFile
         int dominated = characters.FindIndex(c => c.DominatedBy is not null);
         return templates with
         {
-            DominationEnds = data.DominationEnds is { } text
-                ? At("templates.dominationEnds", () => ChronicleTemplate.Parse(text, ChronicleSlots.Date, ChronicleSlots.Character, ChronicleSlots.Dominator).As("dominationEnds"))
-                : dominated >= 0 ? throw new FormatException($"templates.dominationEnds is needed, because characters[{dominated}] starts dominated.")
-                : null,
+            DominationEnds = NeededTemplate(
+                "dominationEnds",
+                data.DominationEnds,
+                dominated >= 0 ? $"characters[{dominated}].dominatedBy" : null,
+                ChronicleSlots.Date, ChronicleSlots.Character, ChronicleSlots.Dominator, ChronicleSlots.Place),
         };
     }
 }

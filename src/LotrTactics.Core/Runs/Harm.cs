@@ -31,7 +31,7 @@ internal static class Harm
             int by = faction.Cares
                 .SelectMany(place => SidesThatHarmed(place, now, captures))
                 .Where(side => side != Side.Neutral && side != own)
-                .Sum(side => side == Side.Good ? -shift : shift);
+                .Sum(side => -side.Signed(shift));
             if (by != 0)
             {
                 moves.Add((faction.Id, by));

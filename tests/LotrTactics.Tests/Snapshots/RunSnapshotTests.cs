@@ -7,6 +7,7 @@ using LotrTactics.Core.Runs;
 using LotrTactics.Core.Snapshots;
 using LotrTactics.Tests.GoldenRuns;
 using LotrTactics.Tests.Runs;
+using LotrTactics.Tests.Scenarios;
 using DominationScenario = LotrTactics.Tests.Domination.DominationScenario;
 using SuccessionScenario = LotrTactics.Tests.Factions.SuccessionScenario;
 
@@ -152,7 +153,7 @@ public class RunSnapshotTests
         var run = Run.Start(
             SuccessionScenario.Load(
                 SuccessionScenario.Json(),
-                SuccessionScenario.On("25 September 3018", "regicide", SuccessionScenario.Kill("king"))),
+                TestScenario.On("25 September 3018", "regicide", SuccessionScenario.Kill("king"))),
             seed: 1);
         run.SimulateTicks(2);
         Assert.Equal(["king", "villain", "warden"], run.Snapshot().Factions.Select(f => f.Leader));
@@ -170,7 +171,7 @@ public class RunSnapshotTests
         var run = Run.Start(
             DominationScenario.Load(
                 DominationScenario.Json(),
-                DominationScenario.On("25 September 3018", "flight", DominationScenario.Move("counsellor", "coldwell"))),
+                TestScenario.On("25 September 3018", "flight", DominationScenario.Move("counsellor", "coldwell"))),
             seed: 1);
         run.SimulateTicks(2);
         Assert.Equal(

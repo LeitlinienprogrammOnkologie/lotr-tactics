@@ -16,9 +16,9 @@ public class LeaderFileTests
 
         var realm = scenario.Faction(SuccessionScenario.Realm);
         Assert.Equal("king", realm.Leader);
-        Assert.Equal(["heir", "nephew"], realm.Succession);
+        Assert.Equal(["heir", "nephew"], realm.LineOfSuccession);
         Assert.Equal("warden", scenario.Faction(SuccessionScenario.Woods).Leader);
-        Assert.Empty(scenario.Faction(SuccessionScenario.Woods).Succession);
+        Assert.Empty(scenario.Faction(SuccessionScenario.Woods).LineOfSuccession);
 
         var run = Run.Start(scenario, seed: 1);
 
@@ -52,7 +52,7 @@ public class LeaderFileTests
     [InlineData("[\"heir\", \"nephew\"]", "[\"king\", \"nephew\"]", "factions[0].succession[0]", "'king', who is named already in the faction's line")]
     [InlineData("[\"heir\", \"nephew\"]", "[\"heir\", \"heir\"]", "factions[0].succession[1]", "'heir', who is named already in the faction's line")]
     [InlineData("\"leader\": \"king\", ", "", "factions[0].succession", "\"leader\"")]
-    [InlineData(SuccessionScenario.SuccessionTemplate + ",", "", "templates.succession", "factions[0] has a leader")]
+    [InlineData(SuccessionScenario.SuccessionTemplate + ",", "", "templates.succession", "is needed, because of factions[0].leader")]
     [InlineData("now leads {faction}", "now leads {place}", "templates.succession", "{place}")]
     public void InvalidLeadersLinesOfSuccessionAndSuccessionTemplatesAreRejectedWithTheirLocation(
         string valid, string invalid, string expectedLocation, string expectedReason)

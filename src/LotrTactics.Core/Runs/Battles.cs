@@ -182,7 +182,7 @@ internal sealed class Battles
         List<Army> present,
         List<Army> armies,
         Side? garrison,
-        FactionDispositions factionSides,
+        FactionDispositions sides,
         Scenario scenario,
         KeyedRandom random,
         int tick,
@@ -191,19 +191,19 @@ internal sealed class Battles
     {
         var rules = scenario.Battles;
         double protection = scenario.ProtectionAt(battle.Place);
-        var sides = new Dictionary<Side, List<Army>>
+        var armiesOn = new Dictionary<Side, List<Army>>
         {
-            [Side.Good] = [.. present.Where(a => factionSides.SideOf(a) == Side.Good)],
-            [Side.Evil] = [.. present.Where(a => factionSides.SideOf(a) == Side.Evil)],
+            [Side.Good] = [.. present.Where(a => sides.SideOf(a) == Side.Good)],
+            [Side.Evil] = [.. present.Where(a => sides.SideOf(a) == Side.Evil)],
         };
         var losses = new Dictionary<Side, int> { [Side.Good] = 0, [Side.Evil] = 0 };
         battle = battle with { Rounds = battle.Rounds + 1, Factions = battle.Factions.Union(FactionsOf(present)) };
         foreach (var side in (Side[])[Side.Good, Side.Evil])
         {
-            var own = sides[side];
+            var own = armiesOn[side];
             var enemy = side.Opposite();
             double led = 1 + (rules.LeadershipBonus * leadership(battle.Place, enemy));
-            double inflicted = EffectiveStrength(sides[enemy]) * led * rules.CasualtyRate / (side == garrison ? protection : 1);
+            double inflicted = EffectiveStrength(armiesOn[enemy]) * led * rules.CasualtyRate / (side == garrison ? protection : 1);
             int strength = own.Sum(a => a.Strength);
             foreach (var army in own)
             {

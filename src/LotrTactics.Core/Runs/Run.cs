@@ -225,7 +225,7 @@ public sealed partial class Run
     /// army whose leader no longer leads it, at a cost in morale, then giving each place where only the other side's
     /// armies stand to their faction (<see cref="Captures"/>), then freeing every dominated character whose dominator is no
     /// longer at their place (<see cref="SettleDominations"/>), then handing the leadership of every faction whose leader
-    /// was killed or left Middle-earth that day to the next in its line of succession (<see cref="Successions"/>), once
+    /// was killed or left for good that day to the next in its line of succession (<see cref="Successions"/>), once
     /// every change of state the day brings is settled, then swaying the factions (<see cref="SettleSway"/>): moving their
     /// dispositions by the day's harm to the places they care about, then by the envoys' persuasion contests, then each
     /// faction's leader pulling its disposition toward the side they are in play for, so that a change of side takes effect
@@ -266,7 +266,7 @@ public sealed partial class Run
         }
 
         var marches = MarchArmies(decisions);
-        ArmyLeaders.Follow(_companies, _armies, _states, _dispositions);
+        ArmyLeaders.Follow(_companies, _armies, _states);
         var searches = Detection.OneTick(_companies, Scenario, _random, Tick, Date, _states);
         var (armiesSaw, armySightings) = ArmyDetection.OneTick(_companies, _armies, Scenario, _random, Tick, Date, _states, _dispositions);
         List<Sighting> sightings = [.. searches, .. armiesSaw];
@@ -314,7 +314,7 @@ public sealed partial class Run
         }
 
         var inBattle = FightBattles();
-        ArmyLeaders.Follow(_companies, _armies, _states, _dispositions);
+        ArmyLeaders.Follow(_companies, _armies, _states);
         SettleEncountersAndEscapes(searches, inBattle);
         SettleLures();
         SettleItemEffects();
@@ -543,4 +543,4 @@ public sealed partial class Run
         string date = Scenario.Calendar.Format(Date);
         Chronicle.Add(new ChronicleEntry(Tick, date, template.Render([(ChronicleSlots.Date, date), .. values])) { KnownTo = knownTo, Kind = template.Kind });
     }
-}
+}

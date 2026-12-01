@@ -1,6 +1,7 @@
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Maps;
 using LotrTactics.Core.Runs;
+using LotrTactics.Tests.Scenarios;
 using static LotrTactics.Tests.Domination.DominationScenario;
 
 namespace LotrTactics.Tests.Domination;
@@ -51,7 +52,7 @@ public class DominatedArmyLeaderTests
     {
         // The guard is raised to lead the household at Brookend on the first day; the king stays at Ashford.
         string army = """{ "id": "household", "name": "The household", "faction": "realm", "strength": 100, "morale": 80, "at": "brookend", "leader": "guard" }""";
-        var run = Run.Start(Load(Json(), On("23 September 3018", "muster", $$"""{ "kind": "addArmy", "army": {{army}} }""")), seed: 1);
+        var run = Run.Start(Load(Json(), TestScenario.On("23 September 3018", "muster", $$"""{ "kind": "addArmy", "army": {{army}} }""")), seed: 1);
 
         run.SimulateTick();
 
@@ -61,7 +62,7 @@ public class DominatedArmyLeaderTests
 
     /// <summary><paramref name="json"/> in which the realm fields the household, led by <paramref name="leader"/>.</summary>
     private static string WithHousehold(string json, string leader) =>
-        Replace(json, "\"endConditions\": [", $"\"armies\": [{Household(leader)}],\n  \"endConditions\": [");
+        TestScenario.Replace(json, "\"endConditions\": [", $"\"armies\": [{Household(leader)}],\n  \"endConditions\": [");
 
     private static string Household(string leader) =>
         $$"""{ "id": "household", "name": "The household", "faction": "realm", "strength": 100, "morale": 80, "at": "ashford", "leader": "{{leader}}", "goals": [ { "kind": "reachPlace", "place": "coldwell", "weight": 1 } ] }""";

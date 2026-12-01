@@ -30,8 +30,8 @@ public class SideChangeEndingTests
         var run = Run.Complete(
             Load(
                 Json(people: [People[0], People[2]]),
-                Anchor("rousing", Shift("hillfolk", -60), day: 23),
-                Anchor("fall", Kill("elder", by: "warden"), day: 24)),
+                SwayScenario.Anchor("rousing", SwayScenario.Shift("hillfolk", -60), day: 23),
+                SwayScenario.Anchor("fall", Kill("elder", by: "warden"), day: 24)),
             seed: 1);
 
         Assert.Equal((EndingRule.GoodWins, 1 + LastStandDays), (run.EndedBy, run.Tick));
@@ -45,8 +45,8 @@ public class SideChangeEndingTests
         var run = Run.Start(
             Load(
                 Json(people: People),
-                Anchor("fall", Kill("raider", by: "warden"), day: 23),
-                Anchor("rousing", Shift("hillfolk", -60), day: 24)),
+                SwayScenario.Anchor("fall", Kill("raider", by: "warden"), day: 23),
+                SwayScenario.Anchor("rousing", SwayScenario.Shift("hillfolk", -60), day: 24)),
             seed: 1);
 
         run.SimulateTick();
@@ -67,7 +67,7 @@ public class SideChangeEndingTests
     public void ASideWhoseOnlyCharactersFactionFallsBackToNeutralFalls()
     {
         var run = Run.Complete(
-            Load(Json(people: [People[0], People[1]]), Anchor("drifting", Shift("west", -71), day: 23)),
+            Load(Json(people: [People[0], People[1]]), SwayScenario.Anchor("swaying", SwayScenario.Shift("west", -71), day: 23)),
             seed: 1);
 
         Assert.Equal((EndingRule.EvilWins, LastStandDays), (run.EndedBy, run.Tick));

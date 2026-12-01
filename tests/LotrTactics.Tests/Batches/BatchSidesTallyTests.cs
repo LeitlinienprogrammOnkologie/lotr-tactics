@@ -48,10 +48,10 @@ public class BatchSidesTallyTests
         // The realm falls back to neutral and rejoins the good side, and the king and then the heir are killed.
         var scenario = Load(
             Json(),
-            On("24 September 3018", "regicide", Kill("king")),
-            On("25 September 3018", "despair", SwayScenario.Shift(Realm, -71)),
-            On("26 September 3018", "fratricide", Kill("heir")),
-            On("27 September 3018", "hope", SwayScenario.Shift(Realm, +71)));
+            TestScenario.On("24 September 3018", "regicide", Kill("king")),
+            TestScenario.On("25 September 3018", "despair", SwayScenario.Shift(Realm, -71)),
+            TestScenario.On("26 September 3018", "fratricide", Kill("heir")),
+            TestScenario.On("27 September 3018", "hope", SwayScenario.Shift(Realm, +71)));
 
         var realm = Batch.Complete(scenario, new SeedRange(First: 1, Count: 2)).Sides[0];
 

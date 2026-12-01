@@ -112,8 +112,7 @@ internal static class SwayScenario
         """;
 
     /// <summary>Loads <paramref name="json"/> beside <see cref="TestScenario.TravelMap"/>, with <paramref name="anchors"/>.</summary>
-    public static Scenario Load(string json, params string[] anchors) =>
-        TestScenario.Load(anchors.Length == 0 ? json : TestScenario.WithAnchors(json, anchors), TestScenario.TravelMap);
+    public static Scenario Load(string json, params string[] anchors) => TestScenario.Load(json, TestScenario.TravelMap, anchors);
 
     /// <summary>The one member of each faction: the warden of the west, the raider of the east and the elder of the woodfolk.</summary>
     public static string MemberOf(string faction) =>
@@ -134,10 +133,10 @@ internal static class SwayScenario
         foreach (string faction in factions)
         {
             string members = $"\"members\": [\"{MemberOf(faction)}\"], \"disposition\"";
-            json = Replace(json, members, $"\"members\": [\"{MemberOf(faction)}\"], \"leader\": \"{MemberOf(faction)}\", \"disposition\"");
+            json = TestScenario.Replace(json, members, $"\"members\": [\"{MemberOf(faction)}\"], \"leader\": \"{MemberOf(faction)}\", \"disposition\"");
         }
 
-        return Replace(
+        return TestScenario.Replace(
             json,
             "\"start\": \"{date}: the run starts.\",",
             "\"start\": \"{date}: the run starts.\",\n    \"succession\": \"{date}: {character} now leads {faction}.\",");
@@ -148,7 +147,7 @@ internal static class SwayScenario
     /// <c>{ <paramref name="sway"/> }</c>.
     /// </summary>
     public static string WithSway(string json, string sway) =>
-        Replace(json, "\"start\": \"23 September 3018\",", $"\"start\": \"23 September 3018\",\n  \"sway\": {{ {sway} }},");
+        TestScenario.Replace(json, "\"start\": \"23 September 3018\",", $"\"start\": \"23 September 3018\",\n  \"sway\": {{ {sway} }},");
 
     /// <summary>An anchor effect that changes <paramref name="character"/>'s state to <paramref name="state"/>.</summary>
     public static string ChangeState(string character, string state) =>
@@ -157,11 +156,6 @@ internal static class SwayScenario
     /// <summary>An anchor effect that has the raider's company take <paramref name="character"/> captive.</summary>
     public static string Capture(string character) =>
         $$"""{ "kind": "changeState", "character": "{{character}}", "state": "subdued", "byCompanyOf": "raider" }""";
-
-    private static string Replace(string json, string what, string with) =>
-        json.Contains(what, StringComparison.Ordinal)
-            ? json.Replace(what, with, StringComparison.Ordinal)
-            : throw new ArgumentException($"The scenario has no {what} to replace.", nameof(json));
 
     /// <summary>
     /// An anchor (<see cref="EffectScenario.Anchor"/>) that always fires, on <paramref name="day"/> of September 3018

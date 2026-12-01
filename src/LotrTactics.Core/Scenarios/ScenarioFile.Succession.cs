@@ -6,7 +6,7 @@ namespace LotrTactics.Core.Scenarios;
 
 /// <summary>
 /// Faction leaders and their lines of succession (design §5). A faction may name its leader, and after them, in order,
-/// who takes over once the leader is killed or leaves Middle-earth:
+/// who takes over once the leader is killed or leaves for good:
 /// <code>
 /// "factions": [ {
 ///   ...,
@@ -53,7 +53,7 @@ public static partial class ScenarioFile
                 line.Add(successor);
             }
 
-            return faction with { Leader = leader, Succession = line[1..] };
+            return faction with { Leader = leader, LineOfSuccession = line[1..] };
 
             string Member(string character, string at) =>
                 faction.Members.Contains(CharacterIn(characters, character, at), StringComparer.Ordinal)
@@ -68,10 +68,8 @@ public static partial class ScenarioFile
         int led = factions.FindIndex(f => f.Leader is not null);
         return templates with
         {
-            Succession = data.Succession is { } text
-                ? At("templates.succession", () => ChronicleTemplate.Parse(text, ChronicleSlots.Date, ChronicleSlots.Faction, ChronicleSlots.Character).As("succession"))
-                : led >= 0 ? throw new FormatException($"templates.succession is needed, because factions[{led}] has a leader.")
-                : null,
+            Succession = NeededTemplate(
+                "succession", data.Succession, led >= 0 ? $"factions[{led}].leader" : null, ChronicleSlots.Date, ChronicleSlots.Faction, ChronicleSlots.Character),
         };
     }
 }

@@ -31,22 +31,21 @@ internal static class ArmyLeaders
     /// Whether <paramref name="army"/>, one of <paramref name="armies"/>, is led now: it has a leader, who acts for its
     /// side, and whose company marches with it.
     /// </summary>
-    /// <param name="sides">Each faction's side as it is now.</param>
-    public static bool IsLed(Army army, IReadOnlyList<Army> armies, IReadOnlyList<Company> companies, CharacterStates states, FactionDispositions sides) =>
-        CanLead(army, states, sides)
+    public static bool IsLed(Army army, IReadOnlyList<Army> armies, IReadOnlyList<Company> companies, CharacterStates states) =>
+        CanLead(army, states)
         && companies.CompanyOf(army.Leader!) is { } company
-        && string.Equals(MarchedWith(company, armies, states, sides)?.Id, army.Id, StringComparison.Ordinal);
+        && string.Equals(MarchedWith(company, armies, states)?.Id, army.Id, StringComparison.Ordinal);
 
     /// <summary>The army <paramref name="company"/> marches with, its leader travelling in it, or null if none.</summary>
-    public static Army? MarchedWith(Company company, IReadOnlyList<Army> armies, CharacterStates states, FactionDispositions sides) =>
-        armies.LastOrDefault(a => CanLead(a, states, sides) && company.Has(a.Leader!));
+    public static Army? MarchedWith(Company company, IReadOnlyList<Army> armies, CharacterStates states) =>
+        armies.LastOrDefault(a => CanLead(a, states) && company.Has(a.Leader!));
 
     /// <summary>Puts the company of every army's leader where the army stands now.</summary>
-    public static void Follow(List<Company> companies, IReadOnlyList<Army> armies, CharacterStates states, FactionDispositions sides)
+    public static void Follow(List<Company> companies, IReadOnlyList<Army> armies, CharacterStates states)
     {
         foreach (var army in armies)
         {
-            if (IsLed(army, armies, companies, states, sides))
+            if (IsLed(army, armies, companies, states))
             {
                 BringTo(army, companies, states);
             }
@@ -58,14 +57,14 @@ internal static class ArmyLeaders
     /// company then comes to the army's place and marches with it from then on, it being the last to join, or otherwise
     /// with no leader.
     /// </summary>
-    public static Army Joining(Army army, List<Company> companies, CharacterStates states, FactionDispositions sides)
+    public static Army Joining(Army army, List<Company> companies, CharacterStates states)
     {
         if (army.Leader is null)
         {
             return army;
         }
 
-        if (!CanLead(army, states, sides))
+        if (!CanLead(army, states))
         {
             return army with { Leader = null };
         }
@@ -97,13 +96,13 @@ internal static class ArmyLeaders
     /// </summary>
     /// <returns>The armies that lost their leader, in the order they stand.</returns>
     public static List<LeaderLost> SettleLeaderless(
-        List<Army> armies, IReadOnlyList<Company> companies, CharacterStates states, FactionDispositions sides, Scenario scenario)
+        List<Army> armies, IReadOnlyList<Company> companies, CharacterStates states, Scenario scenario)
     {
         var lost = new List<LeaderLost>();
         for (int i = 0; i < armies.Count; i++)
         {
             var army = armies[i];
-            if (army.Leader is not { } leader || IsLed(army, armies, companies, states, sides))
+            if (army.Leader is not { } leader || IsLed(army, armies, companies, states))
             {
                 continue;
             }
@@ -120,6 +119,6 @@ internal static class ArmyLeaders
     }
 
     /// <summary>Whether <paramref name="army"/> has a leader who acts for its side, both as they are now, and so can lead it.</summary>
-    private static bool CanLead(Army army, CharacterStates states, FactionDispositions sides) =>
-        army.Leader is { } leader && states.Acts(leader) && states.SideOf(leader) == sides.SideOf(army);
+    private static bool CanLead(Army army, CharacterStates states) =>
+        army.Leader is { } leader && states.Acts(leader) && states.SideOf(leader) == states.SideOf(army);
 }
