@@ -208,6 +208,41 @@ public class BattleRiskTests
     }
 
     [Fact]
+    public void TheWallsShieldTheGarrisonsCharactersAsTheyShieldItsArmiesButNotTheBesiegers()
+    {
+        // Ashford's fortifications of 4, at a fortifications factor of 2.5, divide the garrison's danger by 1 + 2.5 * 4
+        // = 11, as they divide its casualties. Outnumbered fifty to one at a danger of 4, the squire (prowess 5) faces
+        // nearly 8 in the open and falls about four days in five (0.80); on the walls he faces about 0.7 and falls about
+        // one day in ten (0.095). The raider (prowess 5), besieging the same walls against fifty times his side's
+        // strength, gets no such shelter.
+        string Json(string? owner, int fortifications) => JsonWithPeople(
+            [Army("guard", "west", "ashford", strength: 100), Army("horde", "east", "ashford", strength: 5000),
+             Army("host", "west", "brookend", strength: 5000), Army("raiders", "east", "brookend", strength: 100)],
+            [new Person("squire", "west", "ashford"), new Person("raider", "east", "brookend")],
+            battles: """{ "battleDanger": 4, "fortificationsFactor": 2.5 }""",
+            places: [Place("ashford", owner: owner, fortifications: fortifications), Place("brookend", owner: "west", fortifications: fortifications)]);
+        var open = Load(Json(owner: null, fortifications: 0));
+        var walled = Load(Json(owner: "west", fortifications: 4));
+
+        int fallenInTheOpen = 0, fallenOnTheWalls = 0, raidersFallen = 0;
+        for (ulong seed = 1; seed <= 20; seed++)
+        {
+            var inTheOpen = Run.Start(open, seed);
+            inTheOpen.SimulateTick();
+            var onTheWalls = Run.Start(walled, seed);
+            onTheWalls.SimulateTick();
+
+            fallenInTheOpen += inTheOpen.StateOf("squire") == CharacterState.Active ? 0 : 1;
+            fallenOnTheWalls += onTheWalls.StateOf("squire") == CharacterState.Active ? 0 : 1;
+            raidersFallen += onTheWalls.StateOf("raider") == CharacterState.Active ? 0 : 1;
+        }
+
+        Assert.InRange(fallenInTheOpen, 11, 20);
+        Assert.InRange(fallenOnTheWalls, 0, 6);
+        Assert.InRange(raidersFallen, 11, 20);
+    }
+
+    [Fact]
     public void ACharacterLostInBattleFeedsTheEndingRuleAsAnyChangeOfStateDoes()
     {
         // The squire, the good side's only character, always falls at a danger of 10; with a last stand of 0 days, the

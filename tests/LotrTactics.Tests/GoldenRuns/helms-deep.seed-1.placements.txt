@@ -47,13 +47,12 @@
 4 March 3019: Erkenbrand's footmen appear at Hornburg.
 5 March 3019: From Saruman's Dunlendings comes word of Erkenbrand at Hornburg.
 5 March 3019: Erkenbrand's footmen, some 1000 strong, are seen at Hornburg, and word of them goes back from Saruman's Uruk-hai.
-6 March 3019: Saruman's Uruk-hai overpower Gamling at Hornburg and drag the prisoner off alive.
+6 March 3019: Saruman's Uruk-hai cut down Gamling in the fighting at Hornburg.
 6 March 3019: The Hornburg's garrison give way and fall back from Hornburg towards Helm's Dike.
 6 March 3019: The Hornburg's garrison have lost Gamling, and fight on without a leader.
 7 March 3019: The Hornburg's garrison come to Helm's Dike.
 7 March 3019: The Hornburg's garrison march out of Helm's Dike towards Hornburg.
 7 March 3019: The Hornburg's garrison come to Hornburg.
-7 March 3019: From Théoden's company comes word of Gamling at Hornburg.
 7 March 3019: The Hornburg's garrison break at Hornburg and scatter in flight.
 7 March 3019: Time runs out for this chronicle, and the war in the Westfold is left undecided.
 
@@ -64,5 +63,5 @@ Erkenbrand's footmen (Rohan): strength 795, morale 68, at Hornburg.
 
 Fate points: budget 12, spent 5, refunded 3, locked 0, unused 7.
 hornburg-stormed:+30@0 refunded 3 on 3 March 3019 (tick 1).
-huorns-gather:-50@1 spent 5 on 3 March 3019 (tick 1), when the anchor rolled at 40% and missed.
+huorns-gather:-50@1 spent 5 on 3 March 3019 (tick 1), when the anchor rolled at 45% and missed.
 dawn-at-the-hornburg:+10@3 came too late and cost nothing: the anchor rolled on 4 March 3019 (tick 2).

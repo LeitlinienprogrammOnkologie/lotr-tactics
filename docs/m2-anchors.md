@@ -2,7 +2,7 @@
 
 The anchors of the Helm's Deep scenario, `data/scenarios/helms-deep.json`, are where the slice's feel lives (design §13), so they are listed here for review, as milestone 1's are in [m1-anchors.md](m1-anchors.md). Each one rolls once, on the first day all its preconditions hold, and fires if its draw falls below its probability (design §4). Preconditions on the war (a battle at a place, an army at a place, who owns a place) are checked at the end of the day, after the day's battles. Fate shifts an anchor's probability at 1 point per 10 percentage points, from a budget of 12.
 
-Each anchor's starting probability is the one every run starts from, before Fate moves it. These are first choices, made so that the books' outcome, the Hornburg holding, is the most common ending; ticket 16 tunes them against target shares agreed with the user. A test (`HelmsDeepAnchorReviewListTests`) checks that this list names every anchor in the scenario's order, with its preconditions, its starting probability, the anchors it depends on and its canonical basis, so change both together.
+Each anchor's starting probability is the one every run starts from, before Fate moves it. The user approved the first choices on 1 December 2026 as the starting point for tuning, and ticket 16 raised the Huorns, the dawn arrival and the swallowing from 90% to 95% to meet the target shares agreed that day ([m2-tuning.md](m2-tuning.md)). A test (`HelmsDeepAnchorReviewListTests`) checks that this list names every anchor in the scenario's order, with its preconditions, its starting probability, the anchors it depends on and its canonical basis, so change both together.
 
 The dates come from Appendix B for March 3019: on the 2nd the Rohirrim ride west from Edoras and Erkenbrand is beaten at the second battle of the Fords of Isen; on the 3rd Théoden falls back on Helm's Deep and the battle of the Hornburg begins; on the 4th Théoden and Gandalf leave the Deep for Isengard. The story in *The Two Towers* fills in the night of the 3rd and the dawn of the 4th.
 
@@ -45,7 +45,7 @@ Erkenbrand's company stands in the Westfold at the start of 3 March, so the anch
 ## 3. The Huorns gather at the mouth of the Deeping-coomb (`huorns-gather`)
 
 - **Preconditions:** a battle is fought at the Hornburg.
-- **Starting probability:** 90%
+- **Starting probability:** 95%
 - **Effects:**
   - The Huorns, an army of Fangorn 2,000 strong with no leader, appear at Helm's Dike, and hold it.
 - **Depends on:** nothing, though the host can only be swallowed (anchor 5) if the Huorns have come.
@@ -57,7 +57,7 @@ It rolls at the end of the first day of the siege, which is 3 March in every run
 ## 4. Gandalf and Erkenbrand come at dawn (`dawn-at-the-hornburg`)
 
 - **Preconditions:** `gandalf-seeks-erkenbrand` has fired, a battle is fought at the Hornburg, on or after 4 March 3019, and `hornburg-stormed` has not fired.
-- **Starting probability:** 90%
+- **Starting probability:** 95%
 - **Effects:**
   - Erkenbrand joins Gandalf's company, if he isn't in it already.
   - Gandalf's and Erkenbrand's goals become protecting the Hornburg.
@@ -72,7 +72,7 @@ The army is led by Gandalf rather than Erkenbrand because a character leads at m
 ## 5. The Huorns swallow the broken host (`huorns-swallow-the-host`)
 
 - **Preconditions:** `huorns-gather` and `dawn-at-the-hornburg` have fired, and a battle is fought at the Hornburg.
-- **Starting probability:** 90%
+- **Starting probability:** 95%
 - **Effects:**
   - Saruman's Uruk-hai leave the run.
   - Saruman's Dunlendings leave the run.
@@ -114,26 +114,28 @@ Seeds 1 to 1,000, with no fate placements (`lotr-tactics batch data/scenarios/he
 | --- | --- | --- | --- |
 | The second battle of the Fords of Isen | 87.9% | 82.6% | 94.0% |
 | Gandalf leaves the king to seek Erkenbrand | 82.6% | 78.3% | 94.8% |
-| The Huorns gather at the mouth of the Deeping-coomb | 100.0% | 89.5% | 89.5% |
-| Gandalf and Erkenbrand come at dawn | 76.6% | 70.5% | 92.0% |
-| The Huorns swallow the broken host | 62.7% | 55.4% | 88.4% |
+| The Huorns gather at the mouth of the Deeping-coomb | 100.0% | 94.0% | 94.0% |
+| Gandalf and Erkenbrand come at dawn | 76.6% | 74.2% | 96.9% |
+| The Huorns swallow the broken host | 69.7% | 65.3% | 93.7% |
 | The Hornburg is stormed in the night | 100.0% | 2.0% | 2.0% |
 
-The Hornburg holds in 55.4% of runs, falls in 29.5% and is left undecided at the date cap in 15.1%. Seeds 1,001 to 2,000 give 57.0%, 30.4% and 12.6%. Isengard takes the Fords of Isen in 99.6% of runs and the Hornburg in 29.5%. The Westfold riders break in every run, the Hornburg's garrison in 52.7% and the éoreds in 36.0%; the host is never broken by battle, only removed by the Huorns.
+The Hornburg holds in 65.3% of runs, falls in 25.8% and is left undecided at the date cap in 8.9%. Seeds 1,001 to 2,000 give 67.3%, 26.2% and 6.5%. Isengard takes the Fords of Isen in 99.6% of runs and the Hornburg in 25.8%. The Westfold riders break in every run, the Hornburg's garrison in 40.9% and the éoreds in 28.5%; the host is never broken by battle, only removed by the Huorns.
 
 Fate's placements move the outcome a long way, over the same seeds:
 
 | Placement | Cost | Holds | Falls | Undecided |
 | --- | --- | --- | --- | --- |
-| None | 0 | 55.4% | 29.5% | 15.1% |
-| The Huorns +10 (certain) | 1 | 62.4% | 29.5% | 8.1% |
-| The Huorns −90 (never) | 9 | 0.0% | 29.5% | 70.5% |
-| Help at dawn +10 (certain) | 1 | 60.1% | 23.4% | 16.5% |
-| Help at dawn −90 (never) | 9 | 0.0% | 100.0% | 0.0% |
-| The storming +50 | 5 | 26.2% | 66.4% | 7.4% |
+| None | 0 | 65.3% | 25.8% | 8.9% |
+| The Huorns +10 (certain) | 1 | 69.5% | 25.8% | 4.7% |
+| The Huorns −50 | 5 | 30.7% | 25.8% | 43.5% |
+| The Huorns −100 (never) | 10 | 0.0% | 25.8% | 74.2% |
+| Help at dawn +10 (certain) | 1 | 67.4% | 23.4% | 9.2% |
+| Help at dawn −50 | 5 | 30.4% | 65.0% | 4.6% |
+| Help at dawn −100 (never) | 10 | 0.0% | 100.0% | 0.0% |
+| The storming +50 | 5 | 30.6% | 64.4% | 5.0% |
 
-## Notes for tuning (ticket 16)
+## Notes from tuning (ticket 16)
 
-- The canonical chain needs five anchors to fire, so the starting probabilities are high (90–95%). The biggest leak is anchor 1 never rolling (12% of runs), mostly because the Westfold riders fell back from the Fords instead of routing, taking Erkenbrand with them.
+- The canonical chain needs five anchors to fire, so the starting probabilities are high (95%). The biggest leak is still anchor 1 never rolling (12% of runs): the Westfold riders fall back from the Fords instead of routing, taking Erkenbrand with them, or Erkenbrand falls there. Ticket 16 left it, since it is the war going differently by itself, not a flaw.
 - The share left undecided comes from runs where help came but the host was not swallowed: the battle rules alone never break the host, and the reinforced defenders hold out to 7 March.
-- The Huorns' strength (2,000), the footmen's (1,000, morale 90) and the morale effects (20 on the host at dawn; 50, 40 and 10 for the storming) are first guesses.
+- The Huorns' strength (2,000), the footmen's (1,000, morale 90) and the morale effects (20 on the host at dawn; 50, 40 and 10 for the storming) are unchanged: tuning showed that none of them moves the endings (see [m2-tuning.md](m2-tuning.md)).

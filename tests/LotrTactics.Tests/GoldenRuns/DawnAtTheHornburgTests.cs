@@ -93,7 +93,8 @@ public class DawnAtTheHornburgTests
     [Fact]
     public void FatePlacementsOnTheDawnMoveHowOftenTheHornburgFalls()
     {
-        // User stories 4 and 5: Fate decides whether help comes, and so how often the Hornburg falls.
+        // User stories 4 and 5: Fate decides whether help comes, and so how often the Hornburg falls. Help is already
+        // likely (95%), so making it certain spares the Hornburg only in a few runs more; keeping it away dooms it.
         double Fell(params (string Anchor, bool Fires)[] settled) =>
             Enumerable.Range(1, 200).Count(seed => HelmsDeep.Play((ulong)seed, settled).EndedBy == "hornburg-falls") / 200.0;
 
@@ -101,7 +102,7 @@ public class DawnAtTheHornburgTests
         double withHelp = Fell((AnchorId, true));
         double withoutHelp = Fell((AnchorId, false));
 
-        Assert.True(withHelp < asItStands - 0.03, $"With help raised, the Hornburg fell in {withHelp:P0} of runs, against {asItStands:P0}.");
+        Assert.True(withHelp < asItStands - 0.01, $"With help raised, the Hornburg fell in {withHelp:P0} of runs, against {asItStands:P0}.");
         Assert.True(withoutHelp > asItStands + 0.3, $"With help lowered, the Hornburg fell in {withoutHelp:P0} of runs, against {asItStands:P0}.");
     }
 }

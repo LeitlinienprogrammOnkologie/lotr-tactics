@@ -152,7 +152,7 @@
     {
       "id": "huorns-gather",
       "name": "The Huorns gather at the mouth of the Deeping-coomb",
-      "probability": 0.9,
+      "probability": 0.95,
       "preconditions": [
         { "kind": "battleAt", "place": "hornburg" }
       ],
@@ -166,7 +166,7 @@
     {
       "id": "dawn-at-the-hornburg",
       "name": "Gandalf and Erkenbrand come at dawn",
-      "probability": 0.9,
+      "probability": 0.95,
       "preconditions": [
         { "kind": "fired", "anchor": "gandalf-seeks-erkenbrand" },
         { "kind": "battleAt", "place": "hornburg" },
@@ -188,7 +188,7 @@
     {
       "id": "huorns-swallow-the-host",
       "name": "The Huorns swallow the broken host",
-      "probability": 0.9,
+      "probability": 0.95,
       "preconditions": [
         { "kind": "fired", "anchor": "huorns-gather" },
         { "kind": "fired", "anchor": "dawn-at-the-hornburg" },
