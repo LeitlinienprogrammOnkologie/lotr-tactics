@@ -43,8 +43,9 @@ public static partial class Program
                   winning, a draw or undecided. Fate makes the placements and withdrawals in every
                   run, as for run. With armies, also print how many runs saw each place
                   change owner, and each army broken: retreat, rout or be destroyed in battle, or be
-                  removed by an anchor, which is also counted apart. The same seeds and placements
-                  always give the same report.
+                  removed by an anchor, which is also counted apart. With incidents, also print how many
+                  runs saw each incident happen. The same seeds and placements always give the same
+                  report.
           help    Print this usage. Also -h and --help, or no command at all.
 
         """;

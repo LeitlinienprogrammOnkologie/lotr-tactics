@@ -343,5 +343,10 @@
     "spent": 0,
     "refunded": 3,
     "locked": 0
+  },
+  "incidents": {
+    "spent": [],
+    "cooldowns": [],
+    "delays": []
   }
 }

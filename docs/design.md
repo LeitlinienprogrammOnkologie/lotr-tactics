@@ -69,6 +69,7 @@ Between anchors the world would be quiet. **Incidents** are small, non-canonical
 - No incident kills, subdues, moves a character, changes a goal or disposition, or touches an item, and none can change a character's state. The loader rejects any other effect.
 - An incident for armies alone may wear down or hearten one; an incident a company could meet may not. An effect with no one to act on, such as members' pools when an army meets an incident for either, does nothing, and an army never meets an incident that names one member.
 - An incident's entry is known to the subject's factions, and one that gives a company away also to those it was given away to.
+- A run's snapshot carries its incident state: the place incidents that have happened, when each common incident last happened, and the delays waiting for the next day. Batch runs report how many runs saw each incident and the first seed that did.
 
 ## 5. World model
 
@@ -233,7 +234,7 @@ The war plays out until one side has fallen ([ADR-0003](adr/0003-run-until-one-s
 The project follows the layout of the sibling `new-tellus` repo ([ADR-0004](adr/0004-deterministic-headless-core.md)):
 
 - **Core**: a .NET 10 class library with no user interface. All state in a run is a pure function of (scenario, seed, fate placements, engine version).
-- **CLI**: single runs that print the chronicle, plus **batch** runs across many seeds that report how often each anchor fired, how runs ended and, with armies, how often each place changed owner and each army was broken (retreated, routed or was destroyed in a battle, or was removed by an anchor, which is also counted apart). A single run ends with how every army it fielded stood, or how, where and when it left the run. Both take the same fate placements. Batch runs are how anchor probabilities, goal weights and the fate budget get tuned.
+- **CLI**: single runs that print the chronicle, plus **batch** runs across many seeds that report how often each anchor fired, how runs ended and, with armies, how often each place changed owner and each army was broken (retreated, routed or was destroyed in a battle, or was removed by an anchor, which is also counted apart), and, with incidents, how many runs saw each incident. A single run ends with how every army it fielded stood, or how, where and when it left the run. Both take the same fate placements. Batch runs are how anchor probabilities, goal weights and the fate budget get tuned.
 - **Tests**: xUnit.
 - **Viewer**: a React app built with Vite, running locally, with the core compiled to WebAssembly in a Web Worker (ADR-0004, amended December 2026). It reads the core's state and event stream and makes Fate's inputs, and the core never references it.
 - **Data**: the map and scenarios are JSON files.

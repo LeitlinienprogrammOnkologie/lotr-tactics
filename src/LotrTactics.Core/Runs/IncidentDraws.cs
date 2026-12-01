@@ -39,6 +39,13 @@ internal sealed class IncidentDraws
     /// <summary>Every incident that has happened so far, in the order it happened.</summary>
     public IReadOnlyList<IncidentMet> Met => _met;
 
+    /// <summary>The ids of the place incidents that have happened, in the scenario's order.</summary>
+    public IReadOnlyList<string> Spent => [.. _scenario.Incidents.Incidents.Select(i => i.Id).Where(_spent.Contains)];
+
+    /// <summary>Every common incident that has happened and the tick it last happened on, in the scenario's order.</summary>
+    public IReadOnlyList<(string Incident, int Tick)> LastMet =>
+        [.. _scenario.Incidents.Incidents.Where(i => _lastMet.ContainsKey(i.Id)).Select(i => (i.Id, _lastMet[i.Id]))];
+
     /// <summary>
     /// Draws whether <paramref name="subject"/> meets an incident on <paramref name="tick"/>, and which. The one it meets
     /// is recorded as having happened, and a place incident is spent.
