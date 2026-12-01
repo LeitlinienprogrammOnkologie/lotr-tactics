@@ -14,10 +14,10 @@ namespace LotrTactics.Tests.Sway;
 public class LeaderPullTests
 {
     [Fact]
-    public void AnActiveGoodLeaderBringsADriftedFactionBack()
+    public void AnActiveGoodLeaderBringsBackAFactionSwayedTowardNeutral()
     {
-        // The West drifts to +40, still good, on the first day, and its warden pulls it back by 5 a day from then on.
-        var scenario = Load(WithSway(Led(Json(west: 80), West), "\"leaderPull\": 5"), Anchor("drift", Shift(West, -40)));
+        // The West is swayed to +40, still good, on the first day, and its warden pulls it back by 5 a day from then on.
+        var scenario = Load(WithSway(Led(Json(west: 80), West), "\"leaderPull\": 5"), Anchor("swaying", Shift(West, -40)));
 
         var run = Run.Start(scenario, seed: 1);
         run.SimulateTick();
@@ -51,9 +51,9 @@ public class LeaderPullTests
     }
 
     [Fact]
-    public void ACorruptedLeaderDragsTheirFactionTowardTheSideTheySwitchedToUntilItChangesSide()
+    public void ACorruptedLeaderPullsTheirFactionTowardTheSideTheySwitchedToUntilItChangesSide()
     {
-        // The warden's will fails on the first day, and he drags the West down by 20 a day from +80: to +20 on the
+        // The warden's will fails on the first day, and he pulls the West down by 20 a day from +80: to +20 on the
         // third day, inside ±30, and to -60 on the seventh.
         var scenario = Load(WithSway(Led(Json(west: 80), West), "\"leaderPull\": 20"), Anchor("fall", ChangeState("warden", "corrupted")));
 
@@ -123,7 +123,7 @@ public class LeaderPullTests
     [Fact]
     public void ALeaderWhoTakesOverPullsOnTheDayTheyDo()
     {
-        // The corrupted king drags the realm down from +100 by 10 a day until he is killed on the third day. The heir
+        // The corrupted king pulls the realm down from +100 by 10 a day until he is killed on the third day. The heir
         // takes over at the end of that day, and pulls it back up the same evening.
         var scenario = Factions.SuccessionScenario.Load(
             WithSway(Factions.SuccessionScenario.Json(), "\"leaderPull\": 10"),
@@ -142,7 +142,7 @@ public class LeaderPullTests
     [Fact]
     public void AChangeOfSideThePullBringsIsSeenByAnchorsFromTheNextDay()
     {
-        // The corrupted warden drags the West inside ±30 at the end of 25 September, after that day's anchors rolled.
+        // The corrupted warden pulls the West inside ±30 at the end of 25 September, after that day's anchors rolled.
         var scenario = Load(
             WithSway(Led(Json(west: 80), West), "\"leaderPull\": 20"),
             Anchor("fall", ChangeState("warden", "corrupted")),

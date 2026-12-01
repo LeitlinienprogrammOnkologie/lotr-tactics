@@ -41,7 +41,7 @@ internal sealed partial class CharacterStates
 
     /// <summary>
     /// Whether <paramref name="character"/> is in their state for good, never to change again: killed, or given up by
-    /// leaving Middle-earth (<see cref="StateRules.CanBeForGood"/>).
+    /// leaving for good (<see cref="StateRules.CanBeForGood"/>).
     /// </summary>
     /// <exception cref="KeyNotFoundException">The scenario has no character with this id.</exception>
     public bool IsForGood(string character) => StandingOf(character).ForGood;

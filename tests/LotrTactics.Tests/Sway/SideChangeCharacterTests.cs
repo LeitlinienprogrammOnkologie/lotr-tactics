@@ -24,7 +24,7 @@ public class SideChangeCharacterTests
             Load(
                 Json(people: [new Person("warden", "west", "ashford"), new Person("raider", "east", "coldwell")]),
                 Anchor("breaking", Corrupt("warden"), day: 23),
-                Anchor("drifting", Shift("west", -71), day: 24),
+                Anchor("swaying", Shift("west", -71), day: 24),
                 Anchor("healing", Restore("warden"), day: 25)),
             seed: 1);
 

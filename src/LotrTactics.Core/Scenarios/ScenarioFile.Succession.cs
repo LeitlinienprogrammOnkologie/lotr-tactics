@@ -6,7 +6,7 @@ namespace LotrTactics.Core.Scenarios;
 
 /// <summary>
 /// Faction leaders and their lines of succession (design §5). A faction may name its leader, and after them, in order,
-/// who takes over once the leader is killed or leaves Middle-earth:
+/// who takes over once the leader is killed or leaves for good:
 /// <code>
 /// "factions": [ {
 ///   ...,

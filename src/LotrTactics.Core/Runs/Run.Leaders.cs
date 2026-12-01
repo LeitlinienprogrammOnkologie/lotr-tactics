@@ -12,14 +12,14 @@ public sealed partial class Run
 
     /// <summary>
     /// The id of the character who leads <paramref name="faction"/> now, or null if it has no leader: the scenario gave
-    /// it none, or no one is left in its line of succession. A leader killed or gone from Middle-earth during a tick is
+    /// it none, or no one is left in its line of succession. A leader killed or gone for good during a tick is
     /// succeeded at the end of it (<see cref="SimulateTick"/>), so until then they are still named here.
     /// </summary>
     /// <exception cref="KeyNotFoundException">The scenario has no faction with this id.</exception>
     public string? LeaderOf(string faction) => _leaders.Of(faction);
 
     /// <summary>
-    /// Hands the leadership of every faction whose leader was killed or left Middle-earth to the next in its line
+    /// Hands the leadership of every faction whose leader was killed or left for good to the next in its line
     /// (<see cref="FactionLeaders.Settle"/>), and writes each succession, known to every faction.
     /// </summary>
     private void SettleSuccessions()

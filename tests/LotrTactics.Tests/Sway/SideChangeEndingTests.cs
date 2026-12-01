@@ -67,7 +67,7 @@ public class SideChangeEndingTests
     public void ASideWhoseOnlyCharactersFactionFallsBackToNeutralFalls()
     {
         var run = Run.Complete(
-            Load(Json(people: [People[0], People[1]]), Anchor("drifting", Shift("west", -71), day: 23)),
+            Load(Json(people: [People[0], People[1]]), Anchor("swaying", Shift("west", -71), day: 23)),
             seed: 1);
 
         Assert.Equal((EndingRule.EvilWins, LastStandDays), (run.EndedBy, run.Tick));

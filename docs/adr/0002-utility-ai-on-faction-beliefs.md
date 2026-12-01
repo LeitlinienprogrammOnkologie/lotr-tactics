@@ -36,7 +36,7 @@ If a later scenario needs a faction's change of side to be secret, as a betrayal
 
 ## Amendment (December 2026): where a faction's leader is, is open to its envoys
 
-Milestone 3's envoys make for wherever the leader of the faction they would sway is, as it stands at the start of the day, not where their own faction believes the leader is. That is a second deliberate exception, kept for these reasons:
+Milestone 3's envoys make for wherever the leader of the faction they would sway is, as it stands at the start of the day, not where their own faction believes the leader is: the place the leader stands at, or, for a leader on a route, the place they're making for. So a leader on the move reveals to the envoys where they're going. That is a second deliberate exception, kept for these reasons:
 
 - A faction's leader holds court in plain sight. Where a king sits, and where he rides to, is known across the country, so an envoy setting out to argue with him knows where to go, as Gandalf knows to ride for Edoras.
 - It tells the envoy nothing about where the enemy's armies or characters are, only where one named character of the faction being swayed is. An envoy who meets a rival there learns of them as anyone does, through detection.

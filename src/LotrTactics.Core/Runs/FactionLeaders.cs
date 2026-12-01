@@ -6,11 +6,11 @@ namespace LotrTactics.Core.Runs;
 
 /// <summary>
 /// On <paramref name="Tick"/>, <paramref name="To"/> took over the leadership of <paramref name="Faction"/> from
-/// <paramref name="From"/>, who had been killed or had left Middle-earth (design §5). Plain data, so a run's successions
+/// <paramref name="From"/>, who had been killed or had left for good (design §5). Plain data, so a run's successions
 /// can be written out (ADR-0004).
 /// </summary>
 /// <param name="From">The id of the leader who was succeeded.</param>
-/// <param name="To">The id of the new leader: the next character in the faction's line who is alive and still in Middle-earth.</param>
+/// <param name="To">The id of the new leader: the next character in the faction's line who is alive and hasn't left for good.</param>
 public sealed record Succession(int Tick, string Faction, string From, string To);
 
 /// <summary>
@@ -67,7 +67,7 @@ internal sealed class FactionLeaders
 
     /// <summary>
     /// Hands the leadership of every faction, in the scenario's order, whose leader has been killed or has left
-    /// Middle-earth (<see cref="CharacterStates.IsForGood"/>) to the next character in its line of succession who is
+    /// for good (<see cref="CharacterStates.IsForGood"/>) to the next character in its line of succession who is
     /// neither, skipping those who are. A faction with no one left in its line has no leader from then on. A leader in
     /// any other state, such as captured or corrupted, stays the leader.
     /// </summary>

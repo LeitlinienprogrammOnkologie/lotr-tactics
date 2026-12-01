@@ -55,7 +55,7 @@ public class SideChangeFileTests
         var e = Assert.Throws<ScenarioException>(() => Load(json));
         Assert.Contains("armies[0].goals[0].place names 'brookend', which the army's own side owns already", e.Message, StringComparison.Ordinal);
 
-        var scenario = Load(json, Anchor("drifting", Shift("hillfolk", -60), day: 25));
+        var scenario = Load(json, Anchor("swaying", Shift("hillfolk", -60), day: 25));
         Assert.Equal("riders", Assert.Single(scenario.Armies).Id);
     }
 
@@ -64,7 +64,7 @@ public class SideChangeFileTests
     {
         var e = Assert.Throws<ScenarioException>(() => Load(
             Json(armies: [Capturing(Army("riders", "west", "ashford", goes: "brookend"))], places: [Place("brookend", owner: "west")]),
-            Anchor("drifting", Shift("west", -60), day: 25)));
+            Anchor("swaying", Shift("west", -60), day: 25)));
 
         Assert.Contains("armies[0].goals[0].place names 'brookend', which the army's own side owns already", e.Message, StringComparison.Ordinal);
     }

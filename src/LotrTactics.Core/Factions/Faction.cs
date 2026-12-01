@@ -28,12 +28,12 @@ public sealed record Faction(string Id, string Name, IReadOnlyList<string> Membe
 
     /// <summary>
     /// The id of the member who leads the faction when a run starts, or null if it has no leader (design §5). The leader
-    /// changes only when they are killed or leave Middle-earth (<see cref="Succession"/>).
+    /// changes only when they are killed or leave for good (<see cref="Succession"/>).
     /// </summary>
     public string? Leader { get; init; }
 
     /// <summary>
-    /// The ids of the members who take over, in order, once the leader is killed or leaves Middle-earth: the line of
+    /// The ids of the members who take over, in order, once the leader is killed or leaves for good: the line of
     /// succession after <see cref="Leader"/>. Empty for a faction with no one after its leader, or with no leader.
     /// </summary>
     public IReadOnlyList<string> Succession { get; init; } = [];
