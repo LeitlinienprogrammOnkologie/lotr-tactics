@@ -57,4 +57,45 @@ public class ArmyIncidentTests
 
         Assert.Equal(["host", "host"], run.Incidents.Select(i => i.Subject));
     }
+
+    [Theory]
+    [InlineData(1000, 80, -0.1, -5, 900, 75)]
+    [InlineData(1000, 80, 0.1, 5, 1100, 85)]
+    [InlineData(1000, 98, 0.05, 5, 1050, 100)]
+    [InlineData(1000, 33, -0.05, -10, 950, 30)]
+    [InlineData(1000, 25, -0.05, -10, 950, 25)]
+    [InlineData(5, 80, -0.1, -5, 4, 75)]
+    [InlineData(1, 80, -0.1, -5, 1, 75)]
+    public void AdjustArmyMovesStrengthByAFractionAndMoraleByAnAmountButNeverBelow1OrTheBreakThreshold(
+        int strength, double morale, double strengthBy, double moraleBy, int expectedStrength, double expectedMorale)
+    {
+        // The host breaks below a morale of 30.
+        var scenario = ArmyIncidentScenario.Load(
+            ArmyScenario.Json(
+                armies: [ArmyScenario.Army("host", "west", "ashford", strength, morale)],
+                battles: ArmyScenario.BattleSection(breakThreshold: 30, routThreshold: 10)),
+            IncidentScenario.File(("ashford", ArmyIncidentScenario.Incident("drums", "army", ArmyIncidentScenario.AdjustArmy(strengthBy, moraleBy)))));
+        var run = Run.Start(scenario, seed: 1);
+
+        run.SimulateTick();
+
+        var host = Assert.Single(run.Armies);
+        Assert.Equal((expectedStrength, expectedMorale), (host.Strength, host.Morale));
+    }
+
+    [Fact]
+    public void AnArmyMeetingAnIncidentForEitherHasItsEntryButNoMembersPoolsToMove()
+    {
+        var scenario = ArmyIncidentScenario.Load(
+            ArmyScenario.Json(armies: [ArmyScenario.Army("host", "west", "ashford")]),
+            IncidentScenario.File(("ashford", ArmyIncidentScenario.Incident("rain", null, IncidentScenario.AdjustPool("hope", -10)))));
+        var run = Run.Start(scenario, seed: 1);
+
+        run.SimulateTick();
+
+        Assert.Equal([new IncidentMet("rain", 0, "host")], run.Incidents);
+        Assert.Equal(
+            "23 September 3018: The host meet the rain at Ashford.",
+            Assert.Single(run.Chronicle.Entries, e => string.Equals(e.Kind, "incident", StringComparison.Ordinal)).Text);
+    }
 }

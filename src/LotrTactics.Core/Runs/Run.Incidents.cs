@@ -75,6 +75,13 @@ public sealed partial class Run
                 }
 
                 break;
+            case AdjustArmyBy adjust when meeting.Subject.Kind == SubjectKind.Army:
+                int army = _armies.FindIndex(a => string.Equals(a.Id, meeting.Subject.Id, StringComparison.Ordinal));
+                _armies[army] = adjust.Applied(_armies[army], Scenario.Battles.BreakThreshold);
+                break;
+            case { ActsOnlyOn: { } kind } when kind != meeting.Subject.Kind:
+                // An effect with no one to act on is silent: an incident is colour, not canon.
+                break;
             default:
                 throw new NotSupportedException($"An incident cannot apply a {effect.GetType().Name} yet.");
         }
