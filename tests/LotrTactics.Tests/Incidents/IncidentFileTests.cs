@@ -51,7 +51,7 @@ public class IncidentFileTests
     [InlineData(
         "\"kind\": \"adjustPool\", \"pool\": \"hope\"",
         "\"kind\": \"changeState\", \"character\": \"walker\", \"state\": \"killed\", \"pool\": \"hope\"",
-        "places.ashford[0].effects[0].kind must be one of \"adjustPool\", but is 'changeState': an incident only nudges a run.")]
+        "places.ashford[0].effects[0].kind must be one of \"adjustPool\", \"delay\", but is 'changeState': an incident only nudges a run.")]
     [InlineData("{subject} gets a letter at {place}", "{subject} gets a letter from {from}", "places.ashford[0].template: ")]
     public void AWrongIncidentIsRejectedWithWhereItIs(string valid, string invalid, string expected)
     {

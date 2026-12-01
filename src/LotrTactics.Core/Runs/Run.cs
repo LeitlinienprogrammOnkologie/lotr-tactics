@@ -246,13 +246,14 @@ public sealed partial class Run
         foreach (string id in _companies.Select(c => c.Id).ToList())
         {
             if (_companies.WithId(id) is { } company && !MarchesWithAnArmy(company)
-                && Travel.OneTick(company, decisions, movements, AtPlace) is { } moved)
+                && Travel.OneTick(company, decisions, movements, AtPlace, DelayOf(id)) is { } moved)
             {
                 _companies[_companies.IndexWithId(id)] = moved;
             }
         }
 
         var marches = MarchArmies(decisions);
+        _delays.Clear();
         ArmyLeaders.Follow(_companies, _armies, _states, Scenario);
         var searches = Detection.OneTick(_companies, Scenario, _random, Tick, Date, _states);
         var (armiesSaw, armySightings) = ArmyDetection.OneTick(_companies, _armies, Scenario, _random, Tick, Date, _states);

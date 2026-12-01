@@ -69,6 +69,9 @@ public sealed partial class Run
                 }
 
                 break;
+            case Delay delay:
+                DelayNextDay(meeting.Subject, delay.Days);
+                break;
             default:
                 throw new NotSupportedException($"An incident cannot apply a {effect.GetType().Name} yet.");
         }

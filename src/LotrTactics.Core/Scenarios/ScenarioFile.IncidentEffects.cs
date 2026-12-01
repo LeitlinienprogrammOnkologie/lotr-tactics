@@ -45,6 +45,7 @@ public static partial class ScenarioFile
         return data switch
         {
             AdjustPoolIncidentData adjust => AdjustCompanyPoolOf(adjust, where),
+            DelayIncidentData delay => DelayOf(delay, where),
             _ => throw new FormatException($"{where} has a kind this version cannot read."),
         };
     }
@@ -65,6 +66,7 @@ public static partial class ScenarioFile
 
     [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
     [JsonDerivedType(typeof(AdjustPoolIncidentData), "adjustPool")]
+    [JsonDerivedType(typeof(DelayIncidentData), "delay")]
     private abstract record IncidentEffectData;
 
     private sealed record AdjustPoolIncidentData(string Pool, double By, string Who) : IncidentEffectData;

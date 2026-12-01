@@ -25,11 +25,12 @@ internal static class March
     /// Moves <paramref name="army"/> through one tick, adding what it did to <paramref name="movements"/>. It decides at
     /// places with what <paramref name="context"/> lets it know.
     /// </summary>
+    /// <param name="delay">The part of the day the army has lost, such as to an incident, and does not march.</param>
     /// <returns>The army where it stands at the end of the tick.</returns>
-    public static Army OneTick(Army army, DecisionContext context, List<ArmyMovement> movements)
+    public static Army OneTick(Army army, DecisionContext context, List<ArmyMovement> movements, decimal delay = 0)
     {
         var map = context.Scenario.Map;
-        decimal left = Travel.DaysPerTick;
+        decimal left = Travel.DaysPerTick - delay;
         while (left > 0)
         {
             if (army.Position is AtPlace at)
