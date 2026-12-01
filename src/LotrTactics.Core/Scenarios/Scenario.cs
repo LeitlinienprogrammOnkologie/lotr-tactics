@@ -247,6 +247,13 @@ public sealed record ScenarioTemplates(
     public ChronicleTemplate? BattleBegins { get; init; }
 
     /// <summary>
+    /// A battle beginning at a place with fortifications above zero, which makes it a siege (design §9); it takes the
+    /// place of <see cref="BattleBegins"/>. Slots: <c>{date}</c> and <c>{place}</c>. Required when the scenario has
+    /// armies and a fortified place.
+    /// </summary>
+    public ChronicleTemplate? SiegeBegins { get; init; }
+
+    /// <summary>
     /// A battle ending, once one side has no army left at the place. Slots: <c>{date}</c>, <c>{place}</c>,
     /// <c>{days}</c> for the rounds fought, and <c>{goodLosses}</c> and <c>{evilLosses}</c> for the troops each side lost
     /// in it. Required when the scenario has armies.
