@@ -48,7 +48,11 @@ public sealed record IncidentRules(double DailyChance, IReadOnlyList<Incident> I
 public sealed record IncidentMet(string Incident, int Tick, string Subject);
 
 /// <summary>
-/// Who meets an incident, and where: a company with a member who acts. Its factions know the incident's entry.
+/// Who meets an incident, and where: a company with a member who acts, or an army. Its factions know the incident's entry.
 /// </summary>
 /// <param name="Factions">The ids of the subject's factions, in the scenario's faction order.</param>
-internal sealed record IncidentSubject(string Id, string Name, Position Position, IReadOnlyList<string> Factions);
+internal sealed record IncidentSubject(string Id, string Name, Position Position, IReadOnlyList<string> Factions)
+{
+    /// <summary>Whether the subject is a company or an army.</summary>
+    public SubjectKind Kind { get; init; } = SubjectKind.Company;
+}

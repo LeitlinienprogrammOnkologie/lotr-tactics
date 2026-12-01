@@ -23,6 +23,7 @@ namespace LotrTactics.Core.Scenarios;
 ///       "id": "...",                   // unique in the file
 ///       "name": "...",
 ///       "weight": 1,                   // optional, 1 by default; more than 0
+///       "subject": "army",             // optional: "company" or "army" if only one of them can meet it
 ///       "effects": [ ... ],            // see ScenarioFile.IncidentEffects.cs
 ///       "template": "{date}: {subject} ... {place}."   // and {character} where an effect picks one member
 ///     } ]
@@ -112,10 +113,23 @@ public static partial class ScenarioFile
             data.Name,
             place,
             data.Weight,
-            [new StandsAt(place)],
+            [new StandsAt(place), .. SubjectFilter(data.Subject, where)],
             effects,
             At($"{where}.template", () => ChronicleTemplate.Parse(data.Template, [.. slots]).As(IncidentKind)));
     }
+
+    /// <summary>
+    /// The filter for who can meet an incident whose <c>subject</c> is <paramref name="subject"/>: a company, an army, or
+    /// either if it has none.
+    /// </summary>
+    private static List<IncidentFilter> SubjectFilter(string? subject, string where) =>
+        subject switch
+        {
+            null => [],
+            "company" => [new MetBy(SubjectKind.Company)],
+            "army" => [new MetBy(SubjectKind.Army)],
+            _ => throw new FormatException($"{where}.subject must be \"company\" or \"army\", but is '{subject}'."),
+        };
 
     /// <summary>The kind of every incident's chronicle entry.</summary>
     private const string IncidentKind = "incident";
@@ -125,7 +139,8 @@ public static partial class ScenarioFile
     private sealed record IncidentsData(IReadOnlyDictionary<string, IReadOnlyList<IncidentData>>? Places = null);
 
     /// <param name="Effects">Each effect as written, read by its kind (<see cref="IncidentEffectOf"/>).</param>
-    private sealed record IncidentData(string Id, string Name, IReadOnlyList<JsonElement> Effects, string Template, double Weight = 1);
+    /// <param name="Subject">Who can meet it: "company", "army", or either if it is left out.</param>
+    private sealed record IncidentData(string Id, string Name, IReadOnlyList<JsonElement> Effects, string Template, double Weight = 1, string? Subject = null);
 
     /// <summary>
     /// The source-generated metadata for reading an incidents file, used with <see cref="DataFile.NewOptions"/>: the file
