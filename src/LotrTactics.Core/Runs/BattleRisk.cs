@@ -72,7 +72,7 @@ internal static class BattleRisk
         var perils = new List<Peril>();
         foreach (var place in scenario.Map.Places)
         {
-            var present = context.Armies.Where(a => a.Position is AtPlace at && string.Equals(at.Place, place.Id, StringComparison.Ordinal)).ToList();
+            var present = context.Armies.At(place.Id).ToList();
             if (present.Count == 0)
             {
                 continue;
@@ -83,13 +83,13 @@ internal static class BattleRisk
                 foreach (var side in (Side[])[Side.Good, Side.Evil])
                 {
                     var atRisk = company.Members.Where(m => states.Acts(m) && states.SideOf(m) == side).ToList();
-                    var enemies = present.Where(a => Battles.SideOf(a, scenario) == side.Opposite()).ToList();
+                    var enemies = present.Where(a => scenario.SideOf(a) == side.Opposite()).ToList();
                     if (atRisk.Count == 0 || enemies.Count == 0)
                     {
                         continue;
                     }
 
-                    var own = present.Where(a => Battles.SideOf(a, scenario) == side).ToList();
+                    var own = present.Where(a => scenario.SideOf(a) == side).ToList();
                     var slip = new DrawKey(SlipStream, EntityKey.Of(company.Id), (ulong)tick, EntityKey.Of(place.Id));
                     if (own.Count == 0
                         && scenario.ContestCurve.Succeeds(random, slip, Detection.WeakestStealth(company, scenario, states.Acts), Ratings.Unrated))

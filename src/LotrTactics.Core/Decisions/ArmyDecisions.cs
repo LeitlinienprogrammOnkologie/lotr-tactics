@@ -106,11 +106,11 @@ internal static class ArmyDecisions
     private static Func<string, double> Danger(Army army, DecisionContext context)
     {
         var scenario = context.Scenario;
-        var side = SideOf(army.Faction, scenario);
+        var side = scenario.Faction(army.Faction).Side;
         int strength = Math.Max(army.Strength, 1);
         var threats = new List<(IReadOnlyDictionary<string, decimal> DaysFrom, double Advantage)>();
         var believed = context.Beliefs.Of(army.Faction).Armies
-            .Where(b => !string.Equals(b.Key, army.Id, StringComparison.Ordinal) && side.Opposes(SideOf(b.Value.Faction, scenario)))
+            .Where(b => !string.Equals(b.Key, army.Id, StringComparison.Ordinal) && side.Opposes(scenario.Faction(b.Value.Faction).Side))
             .GroupBy(b => b.Value.Place, StringComparer.Ordinal)
             .OrderBy(g => g.Key, StringComparer.Ordinal);
         foreach (var armiesThere in believed)
@@ -125,12 +125,7 @@ internal static class ArmyDecisions
         return place =>
         {
             double danger = threats.Sum(t => t.Advantage * CompanyDecisions.Closeness(t.DaysFrom.TryGetValue(place, out decimal days) ? days : null));
-            return context.OwnerOf(place) is { } owner && SideOf(owner, scenario) == side
-                ? danger / (1 + scenario.Battles.FortificationsFactor * scenario.FortificationsOf(place))
-                : danger;
+            return context.OwnerOf(place) is { } owner && scenario.Faction(owner).Side == side ? danger / scenario.ProtectionAt(place) : danger;
         };
     }
-
-    private static Side SideOf(string faction, Scenario scenario) =>
-        Dispositions.SideOf(scenario.Factions.First(f => string.Equals(f.Id, faction, StringComparison.Ordinal)).Disposition);
 }

@@ -34,7 +34,7 @@ internal static class Captures
         var captures = new List<Capture>();
         foreach (var place in scenario.Map.Places)
         {
-            var present = armies.Where(a => a.Position is AtPlace at && string.Equals(at.Place, place.Id, StringComparison.Ordinal)).ToList();
+            var present = armies.At(place.Id).ToList();
             if (present.Count == 0)
             {
                 continue;
@@ -57,21 +57,18 @@ internal static class Captures
     /// </summary>
     private static Army? Taker(List<Army> present, string? owner, Scenario scenario)
     {
-        bool HasArmyOf(Side side) => present.Exists(a => SideOf(a.Faction, scenario) == side);
+        bool HasArmyOf(Side side) => present.Exists(a => scenario.SideOf(a) == side);
 
         if (owner is null)
         {
             return HasArmyOf(Side.Good) == HasArmyOf(Side.Evil)
                 ? null
-                : present.First(a => SideOf(a.Faction, scenario) != Side.Neutral);
+                : present.First(a => scenario.SideOf(a) != Side.Neutral);
         }
 
-        var garrison = SideOf(owner, scenario);
+        var garrison = scenario.Faction(owner).Side;
         return garrison == Side.Neutral || HasArmyOf(garrison)
             ? null
-            : present.Find(a => SideOf(a.Faction, scenario) == garrison.Opposite());
+            : present.Find(a => scenario.SideOf(a) == garrison.Opposite());
     }
-
-    private static Side SideOf(string faction, Scenario scenario) =>
-        Dispositions.SideOf(scenario.Factions.First(f => string.Equals(f.Id, faction, StringComparison.Ordinal)).Disposition);
 }

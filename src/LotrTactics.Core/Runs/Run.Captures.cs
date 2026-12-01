@@ -23,9 +23,9 @@ public sealed partial class Run
             Write(
                 Scenario.Templates.PlaceCaptured!,
                 Scenario.InFactionOrder(owners),
-                (ChronicleSlots.Army, _armies.First(a => string.Equals(a.Id, capture.Army, StringComparison.Ordinal)).Name),
+                (ChronicleSlots.Army, _armies.WithId(capture.Army).Name),
                 (ChronicleSlots.Place, Scenario.Map.Place(capture.Place).Name),
-                (ChronicleSlots.Faction, Scenario.Factions.First(f => string.Equals(f.Id, capture.To, StringComparison.Ordinal)).Name));
+                (ChronicleSlots.Faction, Scenario.Faction(capture.To).Name));
         }
     }
 }

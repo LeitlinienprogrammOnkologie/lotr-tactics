@@ -66,11 +66,11 @@ public static partial class ScenarioFile
             }
         }
 
-        Side SideOf(string faction) => Dispositions.SideOf(factions.First(f => string.Equals(f.Id, faction, StringComparison.Ordinal)).Disposition);
+        Side SideOf(string faction) => factions.First(f => string.Equals(f.Id, faction, StringComparison.Ordinal)).Side;
 
         Side StartingSideOf(Character character) =>
             factions.Find(f => f.Members.Contains(character.Id, StringComparer.Ordinal)) is { } faction
-                ? Dispositions.SideOf(faction.Disposition)
+                ? faction.Side
                 : Dispositions.SideOf(character.Disposition);
     }
 }

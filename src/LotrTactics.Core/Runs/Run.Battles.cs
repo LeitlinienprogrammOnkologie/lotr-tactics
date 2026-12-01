@@ -92,7 +92,7 @@ public sealed partial class Run
 
     /// <summary>The factions of the armies at <paramref name="place"/>.</summary>
     private IEnumerable<string> ArmyFactionsAt(string place) =>
-        _armies.Where(a => a.Position is Maps.AtPlace at && string.Equals(at.Place, place, StringComparison.Ordinal)).Select(a => a.Faction);
+        _armies.At(place).Select(a => a.Faction);
 
     /// <summary>The factions of the characters who act at <paramref name="place"/>.</summary>
     private IEnumerable<string> CharacterFactionsAt(string place) =>

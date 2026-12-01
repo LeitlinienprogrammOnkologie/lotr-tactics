@@ -60,9 +60,7 @@ public static partial class ScenarioFile
     private static void CheckArmyEffects(List<Anchor> anchors, List<Army> armies, IEnumerable<string> companies)
     {
         var seen = new HashSet<string>([.. companies, .. armies.Select(a => a.Id)], StringComparer.Ordinal);
-        var effects = anchors
-            .SelectMany((anchor, i) => anchor.Effects.Select((effect, n) => (Effect: effect, Where: $"anchors[{i}].effects[{n}]")))
-            .ToList();
+        var effects = EffectsOf(anchors);
         foreach (var (effect, where) in effects)
         {
             if (effect is AddArmy add && UniqueIds.Problem(add.Army.Id, $"{where}.army", seen.Add) is { } problem)
@@ -71,11 +69,10 @@ public static partial class ScenarioFile
             }
         }
 
-        var fielded = new HashSet<string>([.. armies.Select(a => a.Id), .. effects.Select(e => e.Effect).OfType<AddArmy>().Select(a => a.Army.Id)], StringComparer.Ordinal);
+        var fielded = new HashSet<string>(Scenario.Fielded(armies, anchors).Select(a => a.Id), StringComparer.Ordinal);
         foreach (var (effect, where) in effects)
         {
-            string? army = effect switch { RemoveArmy remove => remove.Army, AdjustArmy adjust => adjust.Army, _ => null };
-            if (army is not null && !fielded.Contains(army))
+            if (effect is ArmyEffect { Army: var army } && !fielded.Contains(army))
             {
                 throw new FormatException($"{where}.army names '{army}', which is not one of the scenario's armies.");
             }
@@ -85,21 +82,14 @@ public static partial class ScenarioFile
     /// <summary>Reads the templates the anchors' effects on armies need.</summary>
     private static ScenarioTemplates WithArmyEffectTemplates(ScenarioTemplates templates, TemplatesData data, List<Anchor> anchors)
     {
-        var effects = anchors
-            .SelectMany((anchor, i) => anchor.Effects.Select((effect, n) => (Effect: effect, Where: $"anchors[{i}].effects[{n}]")))
-            .ToList();
+        var effects = EffectsOf(anchors);
         return templates with
         {
-            ArmyAppears = Template("armyAppears", data.ArmyAppears, NeededBy<AddArmy>(), ChronicleSlots.Date, ChronicleSlots.Army, ChronicleSlots.Place),
-            ArmyRemoved = Template("armyRemoved", data.ArmyRemoved, NeededBy<RemoveArmy>(), ChronicleSlots.Date, ChronicleSlots.Army),
+            ArmyAppears = NeededTemplate("armyAppears", data.ArmyAppears, NeededBy<AddArmy>(), ChronicleSlots.Date, ChronicleSlots.Army, ChronicleSlots.Place),
+            ArmyRemoved = NeededTemplate("armyRemoved", data.ArmyRemoved, NeededBy<RemoveArmy>(), ChronicleSlots.Date, ChronicleSlots.Army),
         };
 
         string? NeededBy<T>() => effects.Where(e => e.Effect is T).Select(e => e.Where).FirstOrDefault();
-
-        static ChronicleTemplate? Template(string key, string? text, string? neededBy, params string[] slots) =>
-            text is not null ? At($"templates.{key}", () => ChronicleTemplate.Parse(text, slots))
-            : neededBy is not null ? throw new FormatException($"templates.{key} is needed, because of {neededBy}.")
-            : null;
     }
 
     private sealed record AddArmyData(ArmyData Army) : EffectData;

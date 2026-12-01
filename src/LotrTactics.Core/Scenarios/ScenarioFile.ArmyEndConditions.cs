@@ -27,7 +27,7 @@ public static partial class ScenarioFile
         string? owner = places.FirstOrDefault(p => string.Equals(p.Place, place, StringComparison.Ordinal))?.Owner;
         bool holdsAtStart = owner is not null
             && (faction is null
-                ? Dispositions.SideOf(factions.First(f => string.Equals(f.Id, owner, StringComparison.Ordinal)).Disposition) == side
+                ? factions.First(f => string.Equals(f.Id, owner, StringComparison.Ordinal)).Side == side
                 : string.Equals(owner, faction, StringComparison.Ordinal));
         if (holdsAtStart)
         {
@@ -46,7 +46,7 @@ public static partial class ScenarioFile
         ArmiesBrokenEndConditionData data, string where, IReadOnlyList<Faction> factions, IReadOnlyList<Army> armies, IReadOnlyList<Anchor> anchors)
     {
         string faction = FactionIn([.. factions.Select(f => f.Id)], data.Faction, $"{where}.faction");
-        var fielded = armies.Concat(anchors.SelectMany(a => a.Effects.OfType<AddArmy>().Select(add => add.Army)));
+        var fielded = Scenario.Fielded(armies, anchors);
         if (!fielded.Any(a => string.Equals(a.Faction, faction, StringComparison.Ordinal)))
         {
             throw new FormatException($"{where}.faction names '{faction}', which fields no army, so its armies could never be broken.");

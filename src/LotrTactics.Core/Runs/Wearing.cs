@@ -100,7 +100,7 @@ internal static class Wearing
     {
         var (scenario, states) = (context.Scenario, context.States);
         var faction = scenario.Factions.First(f => string.Equals(f.Id, worn.SignalTo, StringComparison.Ordinal));
-        bool isEnemy = Dispositions.SideOf(faction.Disposition).Opposes(states.SideOf(character));
+        bool isEnemy = faction.Side.Opposes(states.SideOf(character));
         bool knows = Detection.FactionsOf(enemy, scenario, states).Contains(faction.Id, StringComparer.Ordinal);
         return isEnemy && !knows ? SignalCost : 0;
     }

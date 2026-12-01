@@ -347,8 +347,7 @@ public sealed partial class Run
                 PlantPositionBelief plant => plant.Faction,
                 PlantHolderBelief plant => plant.Faction,
                 AddArmy add => add.Army.Faction,
-                RemoveArmy remove => Scenario.FieldedArmy(remove.Army).Faction,
-                AdjustArmy adjust => Scenario.FieldedArmy(adjust.Army).Faction,
+                ArmyEffect onArmy => Scenario.FieldedArmy(onArmy.Army).Faction,
                 _ => null,
             })
             .OfType<string>()

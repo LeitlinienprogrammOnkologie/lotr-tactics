@@ -84,7 +84,7 @@ public sealed partial class Run
     private void Write(ArmySighting sighting, List<string> knownTo)
     {
         var map = Scenario.Map;
-        string army = _armies.First(a => string.Equals(a.Id, sighting.Army, StringComparison.Ordinal)).Name;
+        string army = _armies.WithId(sighting.Army).Name;
         string strength = sighting.Strength.ToString(CultureInfo.InvariantCulture);
         switch (sighting.Position)
         {
@@ -115,5 +115,5 @@ public sealed partial class Run
     /// <summary>The name of the company or army with the id <paramref name="searcher"/>, which made a sighting.</summary>
     private string NameOfSearcher(string searcher) =>
         _companies.WithId(searcher)?.Name
-        ?? _armies.First(a => string.Equals(a.Id, searcher, StringComparison.Ordinal)).Name;
+        ?? _armies.WithId(searcher).Name;
 }

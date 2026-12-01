@@ -52,7 +52,7 @@ internal static class ArmyDetection
     {
         List<Party> parties = [
             .. companies.Select(c => new Party(c.Id, c.Position, Detection.FactionsOf(c, scenario, states), c, null)),
-            .. armies.Select(a => new Party(a.Id, SeenAt(a), [a.Faction], null, a))];
+            .. armies.Select(a => new Party(a.Id, ArmyLists.PositionInTravelDays(a), [a.Faction], null, a))];
         var seenCompanies = new List<Sighting>();
         var seenArmies = new List<ArmySighting>();
         foreach (var searcher in parties)
@@ -67,7 +67,7 @@ internal static class ArmyDetection
                 }
 
                 var learners = searcher.Factions
-                    .Where(f => target.Factions.Any(t => SideOf(f, scenario).Opposes(SideOf(t, scenario))))
+                    .Where(f => target.Factions.Any(t => scenario.Faction(f).Side.Opposes(scenario.Faction(t).Side)))
                     .ToList();
                 if (learners.Count == 0)
                 {
@@ -96,16 +96,6 @@ internal static class ArmyDetection
         return (seenCompanies, seenArmies);
     }
 
-    /// <summary>
-    /// Where <paramref name="army"/> stands for seeing and being seen: on a route, how many of the route's travel days it
-    /// has covered, rather than how many days it has marched.
-    /// </summary>
-    private static Position SeenAt(Army army) =>
-        army.Position is OnRoute on ? on with { DaysTravelled = on.DaysTravelled / army.MarchPace } : army.Position;
-
-    private static Side SideOf(string faction, Scenario scenario) =>
-        Dispositions.SideOf(scenario.Factions.First(f => string.Equals(f.Id, faction, StringComparison.Ordinal)).Disposition);
-
     private static int Perception(Party party, Scenario scenario, CharacterStates states) =>
         party.Company is { } company ? Detection.BestPerception(company, scenario, states.Acts) : Ratings.Unrated;
 
@@ -113,7 +103,7 @@ internal static class ArmyDetection
         party.Company is { } company ? Detection.WeakestStealth(company, scenario, states.Acts) : Ratings.Unrated;
 
     /// <summary>
-    /// A company or an army, as detection sees it: where it stands (<see cref="SeenAt"/>) and the factions it searches
+    /// A company or an army, as detection sees it: where it stands (<see cref="ArmyLists.PositionInTravelDays"/>) and the factions it searches
     /// for, or whose enemies it hides from.
     /// </summary>
     private sealed record Party(string Id, Position SeenAt, List<string> Factions, Company? Company, Army? Army);

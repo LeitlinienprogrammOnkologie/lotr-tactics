@@ -47,7 +47,7 @@ internal static class ArmyLeaders
             if (IsLed(army, armies, companies, states, scenario))
             {
                 int index = companies.IndexOfCompanyOf(army.Leader!);
-                companies[index] = companies[index] with { Position = PositionOf(army) };
+                companies[index] = companies[index] with { Position = army.PositionInTravelDays() };
             }
         }
     }
@@ -70,7 +70,7 @@ internal static class ArmyLeaders
         }
 
         int index = companies.IndexOfCompanyOf(army.Leader);
-        companies[index] = companies[index] with { Position = PositionOf(army) };
+        companies[index] = companies[index] with { Position = army.PositionInTravelDays() };
         return army;
     }
 
@@ -103,12 +103,5 @@ internal static class ArmyLeaders
 
     /// <summary>Whether <paramref name="army"/> has a leader who acts for its side, and so can lead it.</summary>
     private static bool CanLead(Army army, CharacterStates states, Scenario scenario) =>
-        army.Leader is { } leader && states.Acts(leader) && states.SideOf(leader) == Battles.SideOf(army, scenario);
-
-    /// <summary>
-    /// Where a company marching with <paramref name="army"/> stands: where the army does, counting the days on a route
-    /// in the route's travel days, as a company does, rather than in days marched.
-    /// </summary>
-    private static Position PositionOf(Army army) =>
-        army.Position is OnRoute on ? on with { DaysTravelled = on.DaysTravelled / army.MarchPace } : army.Position;
+        army.Leader is { } leader && states.Acts(leader) && states.SideOf(leader) == scenario.SideOf(army);
 }

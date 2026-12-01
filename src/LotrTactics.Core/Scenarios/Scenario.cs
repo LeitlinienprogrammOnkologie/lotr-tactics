@@ -66,8 +66,11 @@ public sealed record Scenario(
     /// Every army the scenario can field in a run: <see cref="Armies"/>, then those anchors add
     /// (<see cref="Anchors.AddArmy"/>), in anchor order.
     /// </summary>
-    internal IEnumerable<Army> FieldedArmies =>
-        Armies.Concat(Anchors.SelectMany(a => a.Effects.OfType<AddArmy>().Select(add => add.Army)));
+    internal IEnumerable<Army> FieldedArmies => Fielded(Armies, Anchors);
+
+    /// <summary><paramref name="armies"/>, then those <paramref name="anchors"/> add, in anchor order.</summary>
+    internal static IEnumerable<Army> Fielded(IEnumerable<Army> armies, IEnumerable<Anchor> anchors) =>
+        armies.Concat(anchors.SelectMany(a => a.Effects.OfType<AddArmy>().Select(add => add.Army)));
 
     /// <summary>
     /// The army with id <paramref name="id"/> as the scenario fields it: one of <see cref="Armies"/>, or one an anchor
@@ -99,6 +102,15 @@ public sealed record Scenario(
     /// <summary>How strongly <paramref name="place"/> is built for defence: 0 for an open place (design §5).</summary>
     public int FortificationsOf(string place) =>
         Places.FirstOrDefault(p => string.Equals(p.Place, place, StringComparison.Ordinal))?.Fortifications ?? 0;
+
+    /// <summary>
+    /// What <paramref name="place"/>'s fortifications divide its garrison's harm by: 1 plus the fortifications factor
+    /// (<see cref="BattleRules.FortificationsFactor"/>) times its fortifications, so 1 at an open place.
+    /// </summary>
+    internal double ProtectionAt(string place) => 1 + (Battles.FortificationsFactor * FortificationsOf(place));
+
+    /// <summary>The side <paramref name="army"/> fights for: its faction's.</summary>
+    internal Side SideOf(Army army) => Faction(army.Faction).Side;
 
     /// <summary>The id of the faction <paramref name="character"/> is in, or null if they are factionless.</summary>
     public string? FactionOf(string character) =>

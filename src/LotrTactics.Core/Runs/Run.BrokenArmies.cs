@@ -84,7 +84,7 @@ public sealed partial class Run
             condition.Template,
             EveryFaction,
             (ChronicleSlots.Place, Scenario.Map.Place(condition.Place).Name),
-            (ChronicleSlots.Faction, Scenario.Factions.First(f => string.Equals(f.Id, owner, StringComparison.Ordinal)).Name));
+            (ChronicleSlots.Faction, Scenario.Faction(owner).Name));
     }
 
     /// <summary>Writes the closing entry of a run that ended with a faction's armies all gone. Every faction knows it.</summary>
@@ -92,5 +92,5 @@ public sealed partial class Run
         Write(
             condition.Template,
             EveryFaction,
-            (ChronicleSlots.Faction, Scenario.Factions.First(f => string.Equals(f.Id, condition.Faction, StringComparison.Ordinal)).Name));
+            (ChronicleSlots.Faction, Scenario.Faction(condition.Faction).Name));
 }
