@@ -10,12 +10,12 @@ public sealed partial class Run
     private readonly Battles _battles = new();
 
     /// <summary>
-    /// Fights the day's rounds wherever armies of opposite sides stand at a place (<see cref="Runs.Battles"/>), and writes
-    /// what came of them. Each entry is known to the factions that have had an army at the place during the battle.
+    /// Fights the day's rounds wherever armies of opposite sides stand at a place (<see cref="Runs.Battles"/>), breaking
+    /// armies whose morale falls too low, and writes what came of them. Each entry is known to the factions that have had an army at the place during the battle.
     /// </summary>
     private void FightBattles()
     {
-        foreach (var happened in _battles.OneTick(_armies, Scenario, _random, Tick))
+        foreach (var happened in _battles.OneTick(_armies, _owners, Scenario, _random, Tick))
         {
             Write(happened);
         }
@@ -33,6 +33,17 @@ public sealed partial class Run
                 break;
             case ArmyDestroyed destroyed:
                 Write(templates.ArmyDestroyed!, knownTo, (ChronicleSlots.Army, destroyed.Army.Name), (ChronicleSlots.Place, place));
+                break;
+            case ArmyRetreated retreated:
+                Write(
+                    templates.ArmyRetreats!,
+                    knownTo,
+                    (ChronicleSlots.Army, retreated.Army.Name),
+                    (ChronicleSlots.From, place),
+                    (ChronicleSlots.To, Scenario.Map.Place(retreated.To).Name));
+                break;
+            case ArmyRouted routed:
+                Write(templates.ArmyRouts!, knownTo, (ChronicleSlots.Army, routed.Army.Name), (ChronicleSlots.Place, place));
                 break;
             case BattleEnded ended:
                 Write(

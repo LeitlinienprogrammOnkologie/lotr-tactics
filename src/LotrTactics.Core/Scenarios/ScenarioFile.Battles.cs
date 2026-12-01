@@ -1,3 +1,4 @@
+using LotrTactics.Core.Armies;
 using LotrTactics.Core.Chronicles;
 
 namespace LotrTactics.Core.Scenarios;
@@ -9,7 +10,9 @@ namespace LotrTactics.Core.Scenarios;
 ///   "armyDetectionBonus": 20,  // optional, 0 or more, 20 if left out: rating points added to detecting an army
 ///   "casualtyRate": 0.1,       // optional, more than 0: share of the enemy's strength, scaled by morale, a side loses each round
 ///   "noise": 0.2,              // optional, 0 or more: how much each army's losses vary from round to round
-///   "moraleLoss": 100          // optional, 0 or more: morale an army loses for losing its whole strength, in proportion for less
+///   "moraleLoss": 100,         // optional, 0 or more: morale an army loses for losing its whole strength, in proportion for less
+///   "breakThreshold": 30,      // optional, 0 to 100: morale below which an army breaks after a round and retreats
+///   "routThreshold": 10        // optional, 0 to breakThreshold: morale below which a broken army routs even with somewhere to go
 /// }
 /// </code>
 /// A scenario without "battles", or a value left out, plays on <see cref="BattleRules.Default"/>'s. A scenario with
@@ -18,7 +21,9 @@ namespace LotrTactics.Core.Scenarios;
 /// "templates": {
 ///   "battleBegins": "{date}: ... {place}.",            // armies of the two sides joining battle at a place
 ///   "battleEnds": "{date}: ... {place} ... {days} ... {goodLosses} ... {evilLosses}.",  // its length in days, each side's losses
-///   "armyDestroyed": "{date}: {army} ... {place}."     // an army brought to zero strength in a battle
+///   "armyDestroyed": "{date}: {army} ... {place}.",    // an army brought to zero strength in a battle
+///   "armyRetreats": "{date}: {army} ... {from} ... {to}.",  // a broken army leaving the battle along a route
+///   "armyRouts": "{date}: {army} ... {place}."         // a broken army with nowhere to go, or below the rout threshold, leaving the run
 /// }
 /// </code>
 /// </summary>
@@ -32,7 +37,7 @@ public static partial class ScenarioFile
             return rules;
         }
 
-        return rules with
+        rules = rules with
         {
             ArmyDetectionBonus = NotNegative(data.ArmyDetectionBonus, rules.ArmyDetectionBonus, "battles.armyDetectionBonus"),
             CasualtyRate = data.CasualtyRate switch
@@ -43,7 +48,13 @@ public static partial class ScenarioFile
             },
             Noise = NotNegative(data.Noise, rules.Noise, "battles.noise"),
             MoraleLoss = NotNegative(data.MoraleLoss, rules.MoraleLoss, "battles.moraleLoss"),
+            BreakThreshold = MoraleFrom(data.BreakThreshold, rules.BreakThreshold, "battles.breakThreshold"),
+            RoutThreshold = MoraleFrom(data.RoutThreshold, rules.RoutThreshold, "battles.routThreshold"),
         };
+        return rules.RoutThreshold <= rules.BreakThreshold
+            ? rules
+            : throw new FormatException(
+                $"battles.routThreshold must not be more than battles.breakThreshold ({rules.BreakThreshold}), but is {rules.RoutThreshold}.");
 
         static double NotNegative(double? value, double otherwise, string where) =>
             value switch
@@ -51,6 +62,14 @@ public static partial class ScenarioFile
                 null => otherwise,
                 >= 0 => value.Value,
                 _ => throw new FormatException($"{where} must be 0 or more, but is {value}."),
+            };
+
+        static double MoraleFrom(double? value, double otherwise, string where) =>
+            value switch
+            {
+                null => otherwise,
+                >= Army.LowestMorale and <= Army.HighestMorale => value.Value,
+                _ => throw new FormatException($"{where} must be from {Army.LowestMorale} to {Army.HighestMorale}, but is {value}."),
             };
     }
 
@@ -63,8 +82,16 @@ public static partial class ScenarioFile
                 ChronicleSlots.Date, ChronicleSlots.Place, ChronicleSlots.Days, ChronicleSlots.GoodLosses, ChronicleSlots.EvilLosses),
             ArmyDestroyed = ArmyTemplate(
                 "armyDestroyed", data.ArmyDestroyed, hasArmies, ChronicleSlots.Date, ChronicleSlots.Army, ChronicleSlots.Place),
+            ArmyRetreats = ArmyTemplate(
+                "armyRetreats", data.ArmyRetreats, hasArmies, ChronicleSlots.Date, ChronicleSlots.Army, ChronicleSlots.From, ChronicleSlots.To),
+            ArmyRouts = ArmyTemplate("armyRouts", data.ArmyRouts, hasArmies, ChronicleSlots.Date, ChronicleSlots.Army, ChronicleSlots.Place),
         };
 
     private sealed record BattlesData(
-        double? ArmyDetectionBonus = null, double? CasualtyRate = null, double? Noise = null, double? MoraleLoss = null);
+        double? ArmyDetectionBonus = null,
+        double? CasualtyRate = null,
+        double? Noise = null,
+        double? MoraleLoss = null,
+        double? BreakThreshold = null,
+        double? RoutThreshold = null);
 }

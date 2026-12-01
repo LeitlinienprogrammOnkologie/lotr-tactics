@@ -32,4 +32,16 @@ public sealed record BattleRules
     /// share of this. 0 or more.
     /// </summary>
     public double MoraleLoss { get; init; } = 100;
+
+    /// <summary>
+    /// The morale below which an army breaks after a round of a battle and retreats, or routs if it has nowhere to go.
+    /// From 0 to 100; 0 means no army ever breaks.
+    /// </summary>
+    public double BreakThreshold { get; init; } = 30;
+
+    /// <summary>
+    /// The morale below which a broken army routs even with somewhere to retreat to. From 0 to
+    /// <see cref="BreakThreshold"/>.
+    /// </summary>
+    public double RoutThreshold { get; init; } = 10;
 }
