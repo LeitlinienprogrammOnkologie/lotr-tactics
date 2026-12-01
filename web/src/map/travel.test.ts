@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import type { CharacterSnapshot, PositionSnapshot, RunSnapshot } from '../core/types.ts';
 import type { Point } from './geometry.ts';
 import type { MapData } from './mapData.ts';
-import { daysBetween, daysText, defaultFocus, nearestFoe, pathBetween, placesPassed, pointOf } from './travel.ts';
+import { daysBetween, daysText, defaultFocus, nearestFoe, pathBetween, placesPassed, pointOf, sideOfCompany } from './travel.ts';
 
 // a --2 days-- b --4 days-- c, in a straight line east, 10 m a day; and d, 1 day north of b.
 const map: MapData = {
@@ -65,6 +65,7 @@ const character = (id: string, faction: string, state: CharacterSnapshot['state'
   name: id,
   faction,
   state,
+  dominatedBy: null,
   will: 50,
   hope: 50,
   ratings: { prowess: 5, stealth: 5, perception: 5, leadership: 5, persuasion: 5 },
@@ -84,8 +85,8 @@ const snapshot = (): RunSnapshot => ({
   armies: [],
   places: [],
   factions: [
-    { id: 'free', name: 'Free', side: 'good' },
-    { id: 'dark', name: 'Dark', side: 'evil' },
+    { id: 'free', name: 'Free', side: 'good', disposition: 100, leader: null },
+    { id: 'dark', name: 'Dark', side: 'evil', disposition: -100, leader: null },
   ],
   characters: [character('w1', 'free'), character('w2', 'free'), character('g', 'free'), character('h1', 'dark'), character('h2', 'dark')],
   anchors: [],
@@ -98,6 +99,16 @@ test('the nearest foe is the closest company of the other side by travel days', 
   assert.equal(foe?.id, 'near');
   assert.equal(foe?.days, 1);
   assert.equal(nearestFoe(run.companies[2], run, map)?.id, 'walkers');
+});
+
+test("a company's side and its foes follow its faction's side as it changes during the run", () => {
+  const run = snapshot();
+  const fallenBack = { ...run, factions: run.factions.map((f) => (f.id === 'dark' ? { ...f, side: 'neutral' as const, disposition: 20 } : f)) };
+  assert.equal(sideOfCompany(fallenBack.companies[2], fallenBack), 'neutral');
+  assert.equal(nearestFoe(fallenBack.companies[0], fallenBack, map), null);
+  const turned = { ...run, factions: run.factions.map((f) => (f.id === 'free' ? { ...f, side: 'evil' as const, disposition: -60 } : f)) };
+  assert.equal(sideOfCompany(turned.companies[0], turned), 'evil');
+  assert.equal(nearestFoe(turned.companies[2], turned, map), null);
 });
 
 test('the viewer follows the biggest company on the good side', () => {

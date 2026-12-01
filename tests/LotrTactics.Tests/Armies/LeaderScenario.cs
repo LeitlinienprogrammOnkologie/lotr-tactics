@@ -21,7 +21,7 @@ internal static class LeaderScenario
         foreach (var (faction, name) in new[] { ("west", "The West"), ("east", "The East"), ("hillfolk", "The Hillfolk") })
         {
             string members = string.Join(", ", people.Where(p => p.Faction == faction).Select(p => $"\"{p.Id}\""));
-            json = Replace(json, $"\"name\": \"{name}\", \"members\": []", $"\"name\": \"{name}\", \"members\": [{members}]");
+            json = TestScenario.Replace(json, $"\"name\": \"{name}\", \"members\": []", $"\"name\": \"{name}\", \"members\": [{members}]");
         }
 
         string characters = string.Join(",\n", people.Select(p => p.Json));
@@ -29,8 +29,8 @@ internal static class LeaderScenario
             ",\n",
             people.GroupBy(p => p.CompanyId).Select(g =>
                 $$"""{ "id": "{{g.Key}}", "name": "The {{g.Key}}", "members": [{{string.Join(", ", g.Select(p => $"\"{p.Id}\""))}}], "at": "{{g.First().At}}" }"""));
-        json = Replace(json, "\"factions\": [", $"\"characters\": [ {characters} ],\n  \"companies\": [ {companies} ],\n  \"factions\": [");
-        return Replace(
+        json = TestScenario.Replace(json, "\"factions\": [", $"\"characters\": [ {characters} ],\n  \"companies\": [ {companies} ],\n  \"factions\": [");
+        return TestScenario.Replace(
             json,
             "\"start\": \"{date}: the run starts.\",",
             """
@@ -43,19 +43,14 @@ internal static class LeaderScenario
     }
 
     /// <summary><paramref name="army"/>, an <see cref="ArmyScenario.Army"/>, led by <paramref name="leader"/>.</summary>
-    public static string Led(string army, string leader) => Replace(army, "\"name\":", $"\"leader\": \"{leader}\", \"name\":");
+    public static string Led(string army, string leader) => TestScenario.Replace(army, "\"name\":", $"\"leader\": \"{leader}\", \"name\":");
 
     /// <summary><paramref name="json"/> with the template for an army an anchor adds, which such an anchor needs.</summary>
     public static string WithArmyAppears(string json) =>
-        Replace(json, "\"start\": \"{date}: the run starts.\",", "\"start\": \"{date}: the run starts.\",\n    \"armyAppears\": \"{date}: {army} appear at {place}.\",");
+        TestScenario.Replace(json, "\"start\": \"{date}: the run starts.\",", "\"start\": \"{date}: the run starts.\",\n    \"armyAppears\": \"{date}: {army} appear at {place}.\",");
 
     /// <summary>Loads <paramref name="json"/> with <paramref name="anchors"/> beside <see cref="TestScenario.TravelMap"/>.</summary>
-    public static Scenario Load(string json, params string[] anchors) => ArmyScenario.Load(TestScenario.WithAnchors(json, anchors));
-
-    private static string Replace(string json, string what, string with) =>
-        json.Contains(what, StringComparison.Ordinal)
-            ? json.Replace(what, with, StringComparison.Ordinal)
-            : throw new InvalidOperationException($"The scenario has no '{what}' to replace.");
+    public static Scenario Load(string json, params string[] anchors) => TestScenario.Load(json, TestScenario.TravelMap, anchors);
 
     /// <summary>
     /// A character in <paramref name="Faction"/>, named after their id ("king" is "The king"), travelling in the company

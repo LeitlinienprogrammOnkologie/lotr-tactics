@@ -32,7 +32,7 @@ public sealed partial class Run
     /// Whether <paramref name="company"/> marches with an army, its leader travelling in it (<see cref="ArmyLeaders"/>),
     /// and so makes no way of its own.
     /// </summary>
-    private bool MarchesWithAnArmy(Company company) => ArmyLeaders.MarchedWith(company, _armies, _states, Scenario) is not null;
+    private bool MarchesWithAnArmy(Company company) => ArmyLeaders.MarchedWith(company, _armies, _states) is not null;
 
     /// <summary>
     /// Takes the leader from every army whose leader no longer leads it, which costs it morale

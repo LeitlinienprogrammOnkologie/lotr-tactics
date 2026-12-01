@@ -53,6 +53,9 @@ public sealed record Scenario(
     /// <summary>The tuning values for armies and battles (design §9, §16).</summary>
     public BattleRules Battles { get; init; } = BattleRules.Default;
 
+    /// <summary>The tuning values for swaying factions (design §5, §8, §16).</summary>
+    public SwayRules Sway { get; init; } = SwayRules.Default;
+
     /// <summary>
     /// What the scenario says about places on its map beyond the shared map: their owners when a run starts and their
     /// fortifications (design §5, §13). Each place is listed at most once; one left out has no owner and no fortifications.
@@ -109,9 +112,6 @@ public sealed record Scenario(
     /// </summary>
     internal double ProtectionAt(string place) => 1 + (Battles.FortificationsFactor * FortificationsOf(place));
 
-    /// <summary>The side <paramref name="army"/> fights for: its faction's.</summary>
-    internal Side SideOf(Army army) => Faction(army.Faction).Side;
-
     /// <summary>The id of the faction <paramref name="character"/> is in, or null if they are factionless.</summary>
     public string? FactionOf(string character) =>
         Factions.FirstOrDefault(f => f.Members.Contains(character, StringComparer.Ordinal))?.Id;
@@ -127,7 +127,8 @@ public sealed record Scenario(
 
     /// <summary>
     /// The side <paramref name="character"/> starts on: their faction's, from its disposition, or for a factionless
-    /// character, their own. What happens to them in a run can change it (a corrupted character switches side).
+    /// character, their own. What happens in a run can change it: their faction's disposition can move, and a corrupted
+    /// character switches side.
     /// </summary>
     /// <exception cref="KeyNotFoundException">The scenario has no character with this id.</exception>
     public Side SideOf(string character)
@@ -230,10 +231,18 @@ public sealed record ScenarioTemplates(
     public ChronicleTemplate? GaveUp { get; init; }
 
     /// <summary>
-    /// A corrupted character redeemed, or one who gave up finding hope again: active again, for the side they started on.
+    /// A corrupted character redeemed, or one who gave up finding hope again: active again, for their faction's side as it is
+    /// then.
     /// Slots: <c>{date}</c> and <c>{character}</c>. Required when an anchor can make a character active.
     /// </summary>
     public ChronicleTemplate? Restored { get; init; }
+
+    /// <summary>
+    /// A dominated character going free (design §5): their dominator is no longer at their place at the end of a day, or
+    /// an anchor makes them active. Slots: <c>{date}</c>, <c>{character}</c> and <c>{dominator}</c>, the character who
+    /// held them. Required when a character starts dominated.
+    /// </summary>
+    public ChronicleTemplate? DominationEnds { get; init; }
 
     /// <summary>
     /// An anchor's effect skipped because it could no longer apply when the anchor fired (<see cref="Anchors.SkippedEffect"/>).
@@ -272,6 +281,13 @@ public sealed record ScenarioTemplates(
     /// an anchor adds, has a leader.
     /// </summary>
     public ChronicleTemplate? ArmyLeaderless { get; init; }
+
+    /// <summary>
+    /// A faction's leader succeeded, once they were killed or left for good, by the next character in its line of
+    /// succession who is alive and hasn't left for good (design §5). Slots: <c>{date}</c>, <c>{faction}</c> and
+    /// <c>{character}</c> for the new leader. Required when a faction has a leader.
+    /// </summary>
+    public ChronicleTemplate? Succession { get; init; }
 
     /// <summary>
     /// Armies of the two sides joining battle at a place (design §9). Slots: <c>{date}</c> and <c>{place}</c>. Required
@@ -347,6 +363,24 @@ public sealed record ScenarioTemplates(
     /// <c>{army}</c> for the army that took it. Required when the scenario has armies.
     /// </summary>
     public ChronicleTemplate? PlaceCaptured { get; init; }
+
+    /// <summary>
+    /// A faction joining the good side, its disposition having reached +60 (design §5). Slots: <c>{date}</c> and
+    /// <c>{faction}</c>. Required when the scenario can move a disposition.
+    /// </summary>
+    public ChronicleTemplate? JoinsGood { get; init; }
+
+    /// <summary>
+    /// A faction joining the evil side, its disposition having reached -60 (design §5). Slots: <c>{date}</c> and
+    /// <c>{faction}</c>. Required when the scenario can move a disposition.
+    /// </summary>
+    public ChronicleTemplate? JoinsEvil { get; init; }
+
+    /// <summary>
+    /// A faction on a side falling back to neutral, its disposition having come back inside ±30 (design §5). Slots:
+    /// <c>{date}</c> and <c>{faction}</c>. Required when the scenario can move a disposition.
+    /// </summary>
+    public ChronicleTemplate? FallsBackToNeutral { get; init; }
 }
 
 /// <summary>

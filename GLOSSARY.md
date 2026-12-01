@@ -83,28 +83,56 @@ A people or power with its own leader and disposition, such as Gondor, Mordor or
 _Avoid_: Nation, kingdom, team, player
 
 **Leader**:
-The character whose state drives a faction's disposition and conduct. Not an army leader.
-_Avoid_: Ruler, commander, king
+The member of a faction whose state drives its disposition, through their pull, and its conduct, named in scenario data. They stay the leader while they're alive and in Middle-earth, even captured, dominated, corrupted or given up in despair. Killed or gone, they're succeeded by the next in the faction's line of succession. Not an army leader.
+_Avoid_: Ruler, commander, king, head
+
+**Line of succession**:
+The members of a faction who take over its leadership, in order, once the leader is killed or leaves Middle-earth. Those in line who are killed or gone are skipped, and a faction with no one left in line has no leader.
+_Avoid_: Heirs, chain of command, succession order
+
+**Pull**:
+The daily move a faction's leader gives its disposition, at the end of each day, toward the side they're in play for: while they're active, the side the faction started on, or for a faction that started neutral, the side it's on now; the side they switched to once corrupted; and their dominator's while dominated. So a faction swayed off its side comes back once its leader is free, and a faction that was won is held on the side it joined. A captured leader, a leader who has given up, the active leader of a faction that started neutral and is neutral still, and a faction with no leader pull nowhere, and a fixed faction never moves. The rate is scenario data.
+_Avoid_: Drag, drift, leader effect, influence
 
 **Side**:
-Good or evil: the two allegiances whose survival decides a run.
+Good or evil: the two allegiances whose survival decides a run. A faction joins one when its disposition reaches +60 or −60, and stays on it until its disposition comes back inside ±30. Its members, armies and places are on its side as it is now, and sides are open to see.
 _Avoid_: Team, alliance, alignment
 
 **Neutral**:
-A faction or character currently on neither side.
+A faction or character currently on neither side: their disposition hasn't reached ±60, or has come back inside ±30 since it last did.
 _Avoid_: Unaligned, independent
 
 **Disposition**:
-How far a faction or factionless character leans towards good or evil. It determines their side.
+How far a faction or factionless character leans towards good or evil, from −100 to +100. It can move during a run, and their side follows it.
 _Avoid_: Loyalty, alignment, attitude, reputation
 
+**Fixed**:
+Said of a faction's disposition that nothing in a run can move, as marked in scenario data.
+_Avoid_: Locked, frozen, unswayable, immovable
+
+**Cares**:
+The places a faction cares about, such as its land or its forests, listed in scenario data. A side it isn't on harming one of them, by an army standing, fighting or capturing there, sways the faction away from that side.
+_Avoid_: Interests, homeland, territory, holdings
+
+**Harm**:
+What an army of a side does to a place a faction cares about by standing there at the end of a day, fighting a battle there or capturing it. Each side that harms one of the faction's places moves its disposition away from that side, once per place each day, by the scenario's harm shift. Only a side the faction isn't on harms it, and neutral armies harm no one.
+_Avoid_: Damage, ravaging, despoiling, threat
+
 **Sway**:
-To move a disposition, either through an envoy or through events.
+To move a faction's disposition towards a side, either through an envoy winning persuasion contests with it or through events. A fixed disposition can't be swayed.
 _Avoid_: Recruit, convince, convert
 
+**Sway phase**:
+The part of the end of each day in which dispositions move by what the day brought, in a fixed order: harm first, then the envoys' persuasion contests, then each leader's pull. It comes after the day's battles, anchors, captures and successions and before the end conditions, and a change of side it brings takes effect from the next day. An anchor's shift is the one move outside it.
+_Avoid_: Diplomacy phase, sway step, disposition update
+
 **Envoy**:
-A character who travels to a faction or neutral character to sway them.
+A character striving to sway a faction: they make for wherever its leader is, and each day they stand there, argue for their side in a persuasion contest. A faction with no leader can't be reached by envoys, and a neutral envoy argues for no side.
 _Avoid_: Diplomat, ambassador, emissary
+
+**Resistance**:
+How hard a faction is to sway, from 1 to 10 like a rating: what an envoy's persuasion is set against at the leader's place when no one of the side opposed to the envoy is there to argue back.
+_Avoid_: Stubbornness, defiance, will (which is a character's pool)
 
 ### Characters and their condition
 
@@ -141,12 +169,20 @@ In play for their side.
 _Avoid_: Alive, free
 
 **Corrupted**:
-Will broken, so the character has switched to the other side and is in play for it.
+Will broken, so the character has switched to the other side from the one they were on then, and is in play for it, whatever their faction does later.
 _Avoid_: Turned, fallen, evil
 
 **Subdued**:
-Captured, imprisoned or dominated, and able to come back through rescue or escape.
+Captured, imprisoned or dominated, and able to come back through rescue or escape, or for the dominated, once their dominator leaves them.
 _Avoid_: Captured (too narrow), defeated
+
+**Dominated**:
+Subdued by a named character, their dominator, at the same place, as Théoden is by Gríma. A dominated character doesn't act and stays where they are, and goes free when their dominator is no longer at their place or an anchor frees them. Not corrupted: they don't switch side.
+_Avoid_: Bewitched, enthralled, spellbound, possessed
+
+**Dominator**:
+The character who holds a dominated character, at the same place. A faction leader they dominate pulls the faction toward the dominator's side.
+_Avoid_: Master, captor (which belongs to captives), controller
 
 **Gave up**:
 Hope gone, either in despair or by leaving Middle-earth.

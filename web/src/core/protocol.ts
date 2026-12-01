@@ -3,7 +3,7 @@ import type { Severity } from '../watch/pacing.ts';
 import type { ChronicleEntry, RunSnapshot } from './types.ts';
 
 /** The slice scenarios the page offers, by their file names in data/scenarios/. */
-export const scenarios = ['road-to-rivendell', 'helms-deep'] as const;
+export const scenarios = ['road-to-rivendell', 'helms-deep', 'rohan-and-the-ents'] as const;
 export type ScenarioId = (typeof scenarios)[number];
 
 /** How many days ahead the worker looks, so the page can slow down before a turning point and warn Fate of a roll. */

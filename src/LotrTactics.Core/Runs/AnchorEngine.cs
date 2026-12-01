@@ -3,6 +3,7 @@ using LotrTactics.Core.Armies;
 using LotrTactics.Core.Calendars;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Decisions;
+using LotrTactics.Core.Factions;
 using LotrTactics.Core.Items;
 using LotrTactics.Core.Beliefs;
 using LotrTactics.Core.Maps;
@@ -35,6 +36,9 @@ internal sealed record ArmyAdded(Army Army) : EffectOutcome;
 
 /// <summary>An army an anchor removed left the run.</summary>
 internal sealed record ArmyRemoved(Army Army) : EffectOutcome;
+
+/// <summary>A faction changed side, its disposition shifted.</summary>
+internal sealed record SideChanged(SideChange Change) : EffectOutcome;
 
 /// <summary>An effect was skipped (<see cref="SkippedEffect"/>); <paramref name="SubjectName"/> names what it could not apply to.</summary>
 internal sealed record Skipped(SkippedEffect Effect, string SubjectName) : EffectOutcome;
@@ -137,8 +141,8 @@ internal sealed class AnchorEngine
     /// <summary>
     /// Applies <paramref name="effect"/> of the anchor firing, or skips it if it can no longer apply, adding what came of it
     /// to the firing's outcomes. Moving a character, joining or leaving a company, adjusting a pool or rewriting goals is
-    /// skipped if a character it names has been killed, and removing or adjusting an army if it is not in the run. A
-    /// planted belief and an adjusted army have no entry but the anchor's own.
+    /// skipped if a character it names has been killed, and removing, adjusting or rewriting the goals of an army if it is
+    /// not in the run. A planted belief, an adjusted army and an army's rewritten goals have no entry but the anchor's own.
     /// </summary>
     private void Apply(AnchorEffect effect, Firing firing)
     {
@@ -156,6 +160,9 @@ internal sealed class AnchorEngine
                 break;
             case MoveCharacter or JoinCompany or LeaveCompany:
                 SkipForCharacter(effect, effect.Involved.First(c => !IsInACompany(c, companies)), firing);
+                break;
+            case ChangeState { To: CharacterState.Active } change when firing.States.DominatorOf(change.Character) is not null:
+                firing.Outcomes.Add(new DominationEnded(Domination.Free(change.Character, firing.Tick, companies, firing.States)));
                 break;
             case ChangeState change:
                 Apply(change, firing);
@@ -198,7 +205,7 @@ internal sealed class AnchorEngine
                 SkipForItem(destroy, destroy.Item, firing);
                 break;
             case AddArmy add:
-                var added = ArmyLeaders.Joining(add.Army, companies, firing.States, _scenario);
+                var added = ArmyLeaders.Joining(add.Army, companies, firing.States);
                 firing.Armies.Add(added);
                 firing.Outcomes.Add(new ArmyAdded(added));
                 break;
@@ -214,8 +221,21 @@ internal sealed class AnchorEngine
                     Morale = Math.Clamp(army.Morale + adjust.MoraleBy, Army.LowestMorale, Army.HighestMorale),
                 };
                 break;
+            case RewriteArmyGoals rewrite when IndexOfArmy(rewrite.Army, firing) is >= 0 and int r:
+                firing.Armies[r] = firing.Armies[r] with { Goals = rewrite.Goals };
+                break;
             case ArmyEffect onArmy:
                 SkipForArmy(onArmy, onArmy.Army, firing);
+                break;
+            case ShiftDisposition shift when firing.Context.Dispositions.IsFixed(shift.Faction):
+                Skip(shift, shift.Faction, _scenario.Faction(shift.Faction).Name, firing);
+                break;
+            case ShiftDisposition shift:
+                if (firing.Context.Dispositions.Shift(shift.Faction, shift.By, firing.Tick) is { } sideChange)
+                {
+                    firing.Outcomes.Add(new SideChanged(sideChange));
+                }
+
                 break;
             default:
                 throw new NotSupportedException($"A {effect.GetType().Name} cannot be applied yet.");
@@ -348,6 +368,7 @@ internal sealed class AnchorEngine
             BattleAt battle => context.Battles.IsFoughtAt(battle.Place, context.Tick),
             PlaceOwned owned => context.Owners.Pass(owned.Owner),
             ArmyAt army => context.Armies.At(army.Place).Any(a => string.Equals(a.Id, army.Army, StringComparison.Ordinal)),
+            FactionOnSide onSide => context.Dispositions.SideOf(onSide.Faction) == onSide.Side,
             _ => throw new NotSupportedException($"A {precondition.GetType().Name} cannot be checked yet."),
         };
 

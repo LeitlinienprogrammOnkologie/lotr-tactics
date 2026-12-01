@@ -1,4 +1,5 @@
 using LotrTactics.Core.Beliefs;
+using LotrTactics.Core.Factions;
 using LotrTactics.Core.Randomness;
 using LotrTactics.Core.Scenarios;
 
@@ -32,13 +33,34 @@ internal sealed record DecisionContext(Scenario Scenario, int Tick, KeyedRandom 
 
     /// <summary>
     /// The id of the faction that owns a place, as at the start of the tick, or null if no one does. Who owns a place is
-    /// open to see, like the map, an exception to deciding on beliefs that ADR-0002's amendment records. The scenario's
-    /// starting owners, unless the run says otherwise, as after a capture.
+    /// open to see, like the map, an exception to deciding on beliefs that ADR-0002's first amendment records. The
+    /// scenario's starting owners, unless the run says otherwise, as after a capture.
     /// </summary>
     public Func<string, string?> OwnerOf { get; init; } = place =>
         Scenario.Places.FirstOrDefault(p => string.Equals(p.Place, place, StringComparison.Ordinal))?.Owner;
+
+    /// <summary>
+    /// The side a faction is on, as at the start of the tick. Sides are open to see, like owners, another exception to
+    /// deciding on beliefs that ADR-0002's first amendment records in its part on sides. The side each faction starts on,
+    /// unless the run says otherwise, as after a faction's disposition has moved.
+    /// </summary>
+    public Func<string, Side> SideOf { get; init; } = faction => Scenario.Faction(faction).StartingSide;
+
+    /// <summary>
+    /// Who leads a faction and where they are, as at the start of the tick (<see cref="LeaderWhereabouts"/>), or null if
+    /// the faction has no leader or the leader is in no company. Where a faction's leader is, is open to its envoys: an
+    /// exception to deciding on beliefs, like who owns a place, that ADR-0002's second amendment records. No faction has
+    /// a leader unless the run says otherwise.
+    /// </summary>
+    public Func<string, LeaderWhereabouts?> WhereLeaderIs { get; init; } = _ => null;
 
     /// <summary>What <paramref name="character"/>'s faction believes, or null if they are factionless and believe nothing.</summary>
     public FactionBeliefs? BeliefsOf(string character) =>
         FactionOf(character) is { } faction ? Beliefs.Of(faction) : null;
 }
+
+/// <summary>
+/// A faction's leader, <paramref name="Leader"/>, is at <paramref name="Place"/>, or making for it along a route: where the
+/// faction's envoys make for (design §8).
+/// </summary>
+internal sealed record LeaderWhereabouts(string Leader, string Place);

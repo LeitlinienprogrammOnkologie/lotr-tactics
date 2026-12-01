@@ -88,16 +88,17 @@ internal static class TestScenario
         $$"""{ "kind": "reaches", "id": "reached", "character": "{{character}}", "place": "{{place}}", "template": "{date}: {character} has reached {place}." }""";
 
     /// <summary>
-    /// Loads <paramref name="json"/> as scenario.json. If <paramref name="map"/> is given, it is written beside it as
-    /// map.json, which the scenario can reference as <c>"map": "map.json"</c>.
+    /// Loads <paramref name="json"/> as scenario.json, with an "anchors" list holding <paramref name="anchors"/> if any are
+    /// given (<see cref="WithAnchors"/>). If <paramref name="map"/> is given, it is written beside it as map.json, which
+    /// the scenario can reference as <c>"map": "map.json"</c>.
     /// </summary>
-    public static Scenario Load(string json, string? map = null)
+    public static Scenario Load(string json, string? map = null, params string[] anchors)
     {
         var directory = Directory.CreateTempSubdirectory("lotr-tactics-test-");
         try
         {
             string path = Path.Combine(directory.FullName, "scenario.json");
-            File.WriteAllText(path, json);
+            File.WriteAllText(path, anchors.Length == 0 ? json : WithAnchors(json, anchors));
             if (map is not null)
             {
                 File.WriteAllText(Path.Combine(directory.FullName, "map.json"), map);
@@ -114,6 +115,19 @@ internal static class TestScenario
     /// <summary>Adds an "anchors" list holding <paramref name="anchors"/> to a scenario such as <see cref="TravelJson"/>.</summary>
     public static string WithAnchors(string json, params string[] anchors) =>
         json.Replace("\"endConditions\": [", $"\"anchors\": [ {string.Join(", ", anchors)} ],\n  \"endConditions\": [", StringComparison.Ordinal);
+
+    /// <summary><paramref name="json"/> with <paramref name="what"/> replaced by <paramref name="with"/>, which must be there.</summary>
+    public static string Replace(string json, string what, string with) =>
+        json.Contains(what, StringComparison.Ordinal)
+            ? json.Replace(what, with, StringComparison.Ordinal)
+            : throw new ArgumentException($"The scenario has no {what} to replace.", nameof(json));
+
+    /// <summary>
+    /// An anchor (<see cref="Runs.EffectScenario.Anchor"/>) that rolls on <paramref name="date"/> and always fires,
+    /// applying <paramref name="effects"/>.
+    /// </summary>
+    public static string On(string date, string id, params string[] effects) =>
+        Runs.EffectScenario.Anchor(id, string.Join(", ", effects), $$"""{ "kind": "dateWindow", "from": "{{date}}" }""");
 
     private static string Goal(string? place, double weight) =>
         place is null ? "" : $$"""{ "kind": "reachPlace", "place": "{{place}}", "weight": {{weight.ToString(CultureInfo.InvariantCulture)}} }""";

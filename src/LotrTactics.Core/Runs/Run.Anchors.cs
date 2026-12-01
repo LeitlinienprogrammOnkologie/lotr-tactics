@@ -21,7 +21,8 @@ public sealed partial class Run
     /// Writes an anchor firing, then what came of its effects in order: changes of state, each followed by the items taken
     /// from that character, items changing hands, armies appearing and leaving the run, and effects skipped. All are
     /// known to those who know the anchor fired, who believe an item's new holder has it. An item destroyed or an army
-    /// adjusted has no entry but the anchor's own. Then come the wills that failed and the claims made once the effects
+    /// adjusted has no entry but the anchor's own. A dominated character going free is known, as every freeing is, to
+    /// their faction and their dominator's (<see cref="Write(Freeing)"/>). Then come the wills that failed and the claims made once the effects
     /// had applied, known, as every will failing is, to the factions of those travelling with the character.
     /// </summary>
     private void Write(AnchorFiring firing)
@@ -57,6 +58,12 @@ public sealed partial class Run
                 case ArmyRemoved removed:
                     NoteRemoved(removed.Army);
                     Write(Scenario.Templates.ArmyRemoved!, knownTo, (ChronicleSlots.Army, removed.Army.Name));
+                    break;
+                case SideChanged changed:
+                    Write(changed.Change);
+                    break;
+                case DominationEnded ended:
+                    Write(ended.Freeing);
                     break;
                 case Skipped skipped:
                     Write(

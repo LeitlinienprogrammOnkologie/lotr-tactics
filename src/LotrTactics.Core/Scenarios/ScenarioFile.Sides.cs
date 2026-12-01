@@ -6,8 +6,9 @@ namespace LotrTactics.Core.Scenarios;
 
 /// <summary>
 /// Sides and what comes of them (design §5, §9). A faction's <c>"disposition"</c>, from -100 to 100, puts its members on
-/// a side; a factionless character carries their own. Once any character is on a side, encounters and changes of state
-/// can happen, so the scenario needs their templates:
+/// a side; a factionless character carries their own. Once any character is on a side, or the scenario can put one on a
+/// side by moving a disposition (ScenarioFile.SideChanges.cs), encounters and changes of state can happen, so the scenario
+/// needs their templates:
 /// <code>
 /// "templates": {
 ///   "encounterAtPlace": "{date}: {searcher} ... {company} ... {place}.",
@@ -45,8 +46,16 @@ public static partial class ScenarioFile
 
     /// <summary>Whether any character starts on a side, so that encounters and changes of state can happen.</summary>
     private static bool HasSides(List<Character> characters, List<Faction> factions) =>
-        characters.Any(c =>
-            Dispositions.SideOf(factions.Find(f => f.Members.Contains(c.Id, StringComparer.Ordinal))?.Disposition ?? c.Disposition) != Side.Neutral);
+        characters.Any(c => StartingSideOf(c, factions) != Side.Neutral);
+
+    /// <summary>
+    /// The side <paramref name="character"/> starts a run on: their faction's (<see cref="Faction.StartingSide"/>), or
+    /// for a factionless character, the one their own disposition gives.
+    /// </summary>
+    private static Side StartingSideOf(Character character, List<Faction> factions) =>
+        factions.Find(f => f.Members.Contains(character.Id, StringComparer.Ordinal)) is { } faction
+            ? faction.StartingSide
+            : Dispositions.SideOf(character.Disposition);
 
     private static ScenarioTemplates WithEncounterTemplates(ScenarioTemplates templates, TemplatesData data, bool hasSides)
     {

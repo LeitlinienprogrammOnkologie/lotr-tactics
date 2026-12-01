@@ -31,8 +31,14 @@ internal static class Travel
     /// Given the company as it stands at a place, returns it as it stands once the run has acted, perhaps with members
     /// joined or gone, or null if it is gone altogether.
     /// </param>
+    /// <param name="settingOut">
+    /// Given the company as it is about to set out from a place, returns it as it sets out: without those who stay where
+    /// they are, the dominated, whom the run leaves behind (<see cref="CharacterStates.LeaveDominatedBehind"/>). It always
+    /// keeps those who act.
+    /// </param>
     /// <returns>The company where it stands at the end of the tick, or null if it is gone.</returns>
-    public static Company? OneTick(Company company, DecisionContext context, List<Movement> movements, Func<Company, Company?> atPlace)
+    public static Company? OneTick(
+        Company company, DecisionContext context, List<Movement> movements, Func<Company, Company?> atPlace, Func<Company, Company> settingOut)
     {
         var scenario = context.Scenario;
         decimal left = DaysPerTick;
@@ -61,7 +67,7 @@ internal static class Travel
                 }
 
                 var route = scenario.Map.Route(take.Route);
-                company = company with { Position = new OnRoute(route.Id, at.Place, route.OtherEnd(at.Place), 0) };
+                company = settingOut(company) with { Position = new OnRoute(route.Id, at.Place, route.OtherEnd(at.Place), 0) };
                 movements.Add(new Departure(company, at.Place, route.OtherEnd(at.Place)));
             }
 

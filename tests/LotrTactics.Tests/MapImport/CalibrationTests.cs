@@ -133,6 +133,51 @@ public class CalibrationTests
         Assert.Equal([1.0m, 3.0m], gis.LoadMap().Routes.Select(r => r.TravelDays));
     }
 
+    [Fact]
+    public void AJourneyLeftUncalibratedWithItsReasonSetsAndChecksNothing()
+    {
+        using var gis = new ImportFixture();
+        string calibration = ImportFixture.Journey(("ashby", "23 September 3018"), ("swift-bridge", null), ("brindle", "26 September 3018"));
+
+        // Through Swift Bridge to Brindle in a day, where the calibrated journey takes four: it would fail as a check.
+        var (exit, _, error) = gis.Import(
+            Kingsway,
+            KingswayRoutes,
+            kmPerDay: null,
+            calibration: calibration[..calibration.LastIndexOf('}')] + """
+              , "uncalibrated": [
+                {
+                  "travellers": "A courier in a hurry",
+                  "stops": [ { "place": "ashby", "date": "1 October 3018" }, { "place": "swift-bridge" }, { "place": "brindle", "date": "1 October 3018" } ],
+                  "reason": "The tale says he flew, which no one else can."
+                }
+              ]
+            }
+            """);
+
+        Assert.Equal((ImportProgram.Success, ""), (exit, error));
+        Assert.Equal([1.0m, 3.0m], gis.LoadMap().Routes.Select(r => r.TravelDays));
+    }
+
+    [Fact]
+    public void AJourneyLeftUncalibratedMustSayWhy()
+    {
+        using var gis = new ImportFixture();
+        string calibration = ImportFixture.Journey(("ashby", "23 September 3018"), ("swift-bridge", null), ("brindle", "26 September 3018"));
+
+        var (exit, _, error) = gis.Import(
+            Kingsway,
+            KingswayRoutes,
+            kmPerDay: null,
+            calibration: calibration[..calibration.LastIndexOf('}')] + """
+              , "uncalibrated": [ { "stops": [ { "place": "ashby", "date": "1 October 3018" }, { "place": "brindle", "date": "1 October 3018" } ] } ]
+            }
+            """);
+
+        Assert.Equal(ImportProgram.ImportError, exit);
+        Assert.Contains("'reason'", error, StringComparison.Ordinal);
+    }
+
     private const string Lane = """{ "lane": 10 }""";
 
     /// <summary>A calibration or pace the tool must refuse, the kmPerDay beside it, and what the error must say.</summary>

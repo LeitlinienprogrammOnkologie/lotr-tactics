@@ -25,6 +25,9 @@ namespace LotrTactics.MapImport;
 ///           { "place": "place-id", "date": "26 September 3018", "event": "..." }
 ///         ]
 ///       }
+///     ],
+///     "uncalibrated": [
+///       { "travellers": "...", "stops": [ ... ], "reason": "Why travel days are not calibrated against this journey." }
 ///     ]
 ///   },
 ///   "kmPerDay": { "moor": 10 },
@@ -32,7 +35,8 @@ namespace LotrTactics.MapImport;
 ///     { "id": "...", "name": "...", "gis": "Name in the place layer", "description": "What the place is, in our own words." },
 ///     { "id": "...", "name": "...", "gis": "...", "offRoad": true },
 ///     { "id": "...", "name": "...", "crossing": { "road": ["place-id", "place-id"], "river": "River name" } },
-///     { "id": "...", "name": "...", "along": { "road": ["place-id", "place-id"], "fraction": 0.25 } }
+///     { "id": "...", "name": "...", "along": { "road": ["place-id", "place-id"], "fraction": 0.25 } },
+///     { "id": "...", "name": "...", "along": { "crossCountry": ["place-id", "place-id"], "fraction": 0.7 } }
 ///   ],
 ///   "routes": [ { "between": ["place-id", "place-id"], "way": "road", "terrain": "road", "danger": 0 } ]
 /// }
@@ -49,7 +53,8 @@ namespace LotrTactics.MapImport;
 /// split over its other routes. That sets a pace for each terrain the dated journeys cross: their kilometres on that
 /// terrain over their days there. Every other route, including those after a journey's last date, goes at its
 /// terrain's pace, and kmPerDay gives the pace of a terrain no dated journey crosses. Travel days are to the nearest
-/// tenth of a day; a leg's days add up exactly.
+/// tenth of a day; a leg's days add up exactly. A dated journey that would mislead the calibration goes in
+/// "uncalibrated" with its reason, and neither sets nor checks any route's days.
 /// </para>
 /// </summary>
 internal sealed record Recipe(
@@ -102,8 +107,9 @@ internal sealed record RecipeLayers(string Places, string Roads, string Rivers);
 
 /// <summary>
 /// A place on the imported map. It comes from the place layer (<see cref="Gis"/>, the layer's name for it), or is
-/// added by hand where a road crosses a river (<see cref="Crossing"/>) or part of the way along a road
-/// (<see cref="Along"/>). A place from the layer is snapped to the nearest road unless it is <see cref="OffRoad"/>.
+/// added by hand where a road crosses a river (<see cref="Crossing"/>) or part of the way along a road or a straight
+/// way across country (<see cref="Along"/>). A place from the layer is snapped to the nearest road unless it is
+/// <see cref="OffRoad"/>.
 /// </summary>
 internal sealed record RecipePlace(
     string Id,
@@ -117,8 +123,11 @@ internal sealed record RecipePlace(
 /// <summary>Where the road between two places crosses the river of this name.</summary>
 internal sealed record RecipeCrossing(IReadOnlyList<string> Road, string River);
 
-/// <summary>This fraction of the way along the road from the first place to the second.</summary>
-internal sealed record RecipeAlong(IReadOnlyList<string> Road, double Fraction);
+/// <summary>
+/// This fraction of the way from the first place to the second, along the road between them (<see cref="Road"/>) or
+/// along the straight line a cross-country route would take (<see cref="CrossCountry"/>), which puts it off the road.
+/// </summary>
+internal sealed record RecipeAlong(double Fraction, IReadOnlyList<string>? Road = null, IReadOnlyList<string>? CrossCountry = null);
 
 /// <summary>
 /// A route between two places. Its <see cref="Way"/> is "road", following the road network, or "crossCountry",
@@ -126,11 +135,24 @@ internal sealed record RecipeAlong(IReadOnlyList<string> Road, double Fraction);
 /// </summary>
 internal sealed record RecipeRoute(IReadOnlyList<string> Between, string Way, string Terrain, double Danger);
 
-/// <summary>Journeys the books date, on the calendar in the file <see cref="Calendar"/>, that travel days are calibrated against, in order.</summary>
-internal sealed record RecipeCalibration(string Calendar, IReadOnlyList<RecipeJourney> Journeys);
+/// <summary>
+/// Journeys the books date, on the calendar in the file <see cref="Calendar"/>, that travel days are calibrated against,
+/// in order, and those deliberately left <see cref="Uncalibrated"/>, which the tool doesn't read.
+/// </summary>
+internal sealed record RecipeCalibration(
+    string Calendar,
+    IReadOnlyList<RecipeJourney> Journeys,
+    IReadOnlyList<RecipeUncalibratedJourney>? Uncalibrated = null);
 
 /// <summary>One dated journey: who made it, which the tool doesn't read, and its stops in order.</summary>
 internal sealed record RecipeJourney(IReadOnlyList<RecipeStop> Stops, string? Travellers = null);
+
+/// <summary>
+/// A journey the books date that travel days are not calibrated against, kept in the recipe with the
+/// <see cref="Reason"/> it is left out, so that no one adds it later without knowing why. It neither sets nor checks
+/// any route's days.
+/// </summary>
+internal sealed record RecipeUncalibratedJourney(IReadOnlyList<RecipeStop> Stops, string Reason, string? Travellers = null);
 
 /// <summary>
 /// A place on the calibrated journey, with the date the books give for it, if any, and what happened there in our

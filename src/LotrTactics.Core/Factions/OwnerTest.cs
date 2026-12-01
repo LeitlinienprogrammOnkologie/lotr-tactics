@@ -9,10 +9,13 @@ namespace LotrTactics.Core.Factions;
 /// <param name="Side">The side whose factions own the place, or null if <paramref name="Faction"/> says instead.</param>
 public sealed record OwnerTest(string Place, string? Faction, Side? Side)
 {
-    /// <summary>Whether <paramref name="owner"/>, the id of the place's owner or null, passes, with <paramref name="factions"/> giving each faction's side.</summary>
-    internal bool IsMetBy(string? owner, IEnumerable<Faction> factions) =>
+    /// <summary>
+    /// Whether <paramref name="owner"/>, the id of the place's owner or null, passes, with <paramref name="sideOf"/> giving
+    /// the side each faction is on.
+    /// </summary>
+    internal bool IsMetBy(string? owner, Func<string, Side> sideOf) =>
         owner is not null
         && (Faction is not null
             ? string.Equals(owner, Faction, StringComparison.Ordinal)
-            : factions.First(f => string.Equals(f.Id, owner, StringComparison.Ordinal)).Side == Side);
+            : sideOf(owner) == Side);
 }

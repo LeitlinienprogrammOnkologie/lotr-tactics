@@ -42,7 +42,9 @@ internal sealed record BattleEnded(Battle Battle) : BattleEvent(Battle);
 /// <summary>
 /// The battles being fought in a run, and the one way they go on: a round a day (design §9, spec "Battles"). Armies of
 /// opposite sides at the same place at the end of movement are at battle there, and fight one round each tick until one
-/// side has no army left at the place. Armies on routes never fight, and neutral armies fight no one.
+/// side has no army left at the place. Armies on routes never fight, and neutral armies fight no one. An army's side is
+/// its faction's as it is now, so a faction changing side can begin a battle, or end one (spec "What a change of side
+/// does").
 /// </summary>
 /// <remarks>
 /// <para>
@@ -91,10 +93,10 @@ internal sealed class Battles
     /// <summary>
     /// Fights the tick's rounds: every place where armies of opposite sides stand fights one, beginning a battle there if
     /// none was going on, and armies whose morale broke in it retreat or rout. A battle ends once one side has no army
-    /// left at its place, whether through the round or because its armies have marched away. Changes
-    /// <paramref name="armies"/>' strength, morale and position, and takes the destroyed and routed out of it.
-    /// <paramref name="owners"/> tells whose garrison each place's fortifications protect, and where broken armies
-    /// would rather go.
+    /// left at its place, whether through the round or because its armies have marched away or are no longer of that
+    /// side. Changes <paramref name="armies"/>' strength, morale and position, and takes the destroyed and routed out of
+    /// it. <paramref name="owners"/> tells whose garrison each place's fortifications protect, and where broken armies
+    /// would rather go, and <paramref name="sides"/> each army's side.
     /// </summary>
     /// <param name="leadership">
     /// The best leadership among the active characters of a side at a place, its army leaders among them, or 0 if it has
@@ -105,6 +107,7 @@ internal sealed class Battles
     public List<BattleEvent> OneTick(
         List<Army> armies,
         PlaceOwners owners,
+        FactionDispositions sides,
         Scenario scenario,
         KeyedRandom random,
         int tick,
@@ -116,7 +119,7 @@ internal sealed class Battles
         {
             var battle = At(place.Id);
             var present = ArmiesAt(place.Id, armies);
-            if (!AreAtBattle(present, scenario))
+            if (!AreAtBattle(present, sides))
             {
                 if (battle is not null)
                 {
@@ -136,10 +139,10 @@ internal sealed class Battles
             _lastRounds[place.Id] = tick;
             battle = battle with { Factions = battle.Factions.Union(witnesses(place.Id)) };
 
-            battle = Round(battle, present, armies, GarrisonSideOf(place.Id, owners, scenario), scenario, random, tick, events, leadership);
-            Break(battle, armies, owners, scenario, events);
+            battle = Round(battle, present, armies, owners.SideOf(place.Id), sides, scenario, random, tick, events, leadership);
+            Break(battle, armies, owners, sides, scenario, events);
             _ongoing[_ongoing.FindIndex(b => string.Equals(b.Place, place.Id, StringComparison.Ordinal))] = battle;
-            if (!AreAtBattle(ArmiesAt(place.Id, armies), scenario))
+            if (!AreAtBattle(ArmiesAt(place.Id, armies), sides))
             {
                 End(battle, events);
             }
@@ -150,15 +153,16 @@ internal sealed class Battles
 
     /// <summary>
     /// Ends every battle that is no longer being fought because armies left it since the day's rounds, as when an anchor
-    /// removes one side's last army there: one side, or both, has no army left at its place.
+    /// removes one side's last army there, or because a faction changed side: one side, or both, has no army left at its
+    /// place, each army on the side <paramref name="sides"/> gives it now.
     /// </summary>
     /// <returns>The battles that ended, in map order.</returns>
-    public List<BattleEvent> EndOver(List<Army> armies, Scenario scenario)
+    public List<BattleEvent> EndOver(List<Army> armies, FactionDispositions sides, Scenario scenario)
     {
         var events = new List<BattleEvent>();
         foreach (var place in scenario.Map.Places)
         {
-            if (At(place.Id) is { } battle && !AreAtBattle(ArmiesAt(place.Id, armies), scenario))
+            if (At(place.Id) is { } battle && !AreAtBattle(ArmiesAt(place.Id, armies), sides))
             {
                 End(battle, events);
             }
@@ -178,6 +182,7 @@ internal sealed class Battles
         List<Army> present,
         List<Army> armies,
         Side? garrison,
+        FactionDispositions sides,
         Scenario scenario,
         KeyedRandom random,
         int tick,
@@ -186,19 +191,19 @@ internal sealed class Battles
     {
         var rules = scenario.Battles;
         double protection = scenario.ProtectionAt(battle.Place);
-        var sides = new Dictionary<Side, List<Army>>
+        var armiesOn = new Dictionary<Side, List<Army>>
         {
-            [Side.Good] = [.. present.Where(a => scenario.SideOf(a) == Side.Good)],
-            [Side.Evil] = [.. present.Where(a => scenario.SideOf(a) == Side.Evil)],
+            [Side.Good] = [.. present.Where(a => sides.SideOf(a) == Side.Good)],
+            [Side.Evil] = [.. present.Where(a => sides.SideOf(a) == Side.Evil)],
         };
         var losses = new Dictionary<Side, int> { [Side.Good] = 0, [Side.Evil] = 0 };
         battle = battle with { Rounds = battle.Rounds + 1, Factions = battle.Factions.Union(FactionsOf(present)) };
         foreach (var side in (Side[])[Side.Good, Side.Evil])
         {
-            var own = sides[side];
+            var own = armiesOn[side];
             var enemy = side.Opposite();
             double led = 1 + (rules.LeadershipBonus * leadership(battle.Place, enemy));
-            double inflicted = EffectiveStrength(sides[enemy]) * led * rules.CasualtyRate / (side == garrison ? protection : 1);
+            double inflicted = EffectiveStrength(armiesOn[enemy]) * led * rules.CasualtyRate / (side == garrison ? protection : 1);
             int strength = own.Sum(a => a.Strength);
             foreach (var army in own)
             {
@@ -231,18 +236,18 @@ internal sealed class Battles
     /// Sends every army at <paramref name="battle"/>'s place whose morale has broken off along a route, or routs it,
     /// changing <paramref name="armies"/> and adding what happened to <paramref name="events"/>.
     /// </summary>
-    private static void Break(Battle battle, List<Army> armies, PlaceOwners owners, Scenario scenario, List<BattleEvent> events)
+    private static void Break(Battle battle, List<Army> armies, PlaceOwners owners, FactionDispositions sides, Scenario scenario, List<BattleEvent> events)
     {
         var rules = scenario.Battles;
         var present = ArmiesAt(battle.Place, armies);
-        var broken = present.Where(a => scenario.SideOf(a) == Side.Good)
-            .Concat(present.Where(a => scenario.SideOf(a) == Side.Evil))
+        var broken = present.Where(a => sides.SideOf(a) == Side.Good)
+            .Concat(present.Where(a => sides.SideOf(a) == Side.Evil))
             .Where(a => a.Morale < rules.BreakThreshold)
             .ToList();
         foreach (var army in broken)
         {
             int index = armies.FindIndex(a => string.Equals(a.Id, army.Id, StringComparison.Ordinal));
-            var route = army.Morale < rules.RoutThreshold ? null : RetreatRoute(army, battle.Place, armies, owners, scenario);
+            var route = army.Morale < rules.RoutThreshold ? null : RetreatRoute(army, battle.Place, armies, owners, sides, scenario);
             if (route is null)
             {
                 armies.RemoveAt(index);
@@ -261,12 +266,12 @@ internal sealed class Battles
     /// army of the other side stands, one its side owns first, then the shortest, then the first on the map. Null if
     /// there is none.
     /// </summary>
-    private static Route? RetreatRoute(Army army, string place, List<Army> armies, PlaceOwners owners, Scenario scenario)
+    private static Route? RetreatRoute(Army army, string place, List<Army> armies, PlaceOwners owners, FactionDispositions sides, Scenario scenario)
     {
-        var side = scenario.SideOf(army);
+        var side = sides.SideOf(army);
         return scenario.Map.RoutesFrom(place)
-            .Where(r => !ArmiesAt(r.OtherEnd(place), armies).Any(a => scenario.SideOf(a) == side.Opposite()))
-            .OrderBy(r => GarrisonSideOf(r.OtherEnd(place), owners, scenario) == side ? 0 : 1)
+            .Where(r => !ArmiesAt(r.OtherEnd(place), armies).Any(a => sides.SideOf(a) == side.Opposite()))
+            .OrderBy(r => owners.SideOf(r.OtherEnd(place)) == side ? 0 : 1)
             .ThenBy(r => r.TravelDays)
             .FirstOrDefault();
     }
@@ -279,15 +284,12 @@ internal sealed class Battles
     /// What <paramref name="place"/>'s fortifications divide <paramref name="side"/>'s harm by: 1 plus the fortifications
     /// factor times the fortifications if <paramref name="side"/> garrisons it, and 1 otherwise.
     /// </summary>
+    /// <remarks>
+    /// The side whose armies garrison a place is its owner's as it is now (<see cref="PlaceOwners.SideOf"/>). A neutral
+    /// owner's side fights no one, so its fortifications protect no one.
+    /// </remarks>
     internal static double ProtectionOf(string place, Side side, PlaceOwners owners, Scenario scenario) =>
-        GarrisonSideOf(place, owners, scenario) == side ? scenario.ProtectionAt(place) : 1;
-
-    /// <summary>
-    /// The side whose armies garrison <paramref name="place"/>: its owner's, or null if no one owns it. A neutral owner's
-    /// side fights no one, so its fortifications protect no one.
-    /// </summary>
-    private static Side? GarrisonSideOf(string place, PlaceOwners owners, Scenario scenario) =>
-        owners.Of(place) is { } owner ? scenario.Faction(owner).Side : null;
+        owners.SideOf(place) == side ? scenario.ProtectionAt(place) : 1;
 
     private void End(Battle battle, List<BattleEvent> events)
     {
@@ -295,9 +297,9 @@ internal sealed class Battles
         events.Add(new BattleEnded(battle));
     }
 
-    /// <summary>Whether <paramref name="present"/>, the armies at one place, include armies of both sides.</summary>
-    private static bool AreAtBattle(List<Army> present, Scenario scenario) =>
-        present.Any(a => scenario.SideOf(a) == Side.Good) && present.Any(a => scenario.SideOf(a) == Side.Evil);
+    /// <summary>Whether <paramref name="present"/>, the armies at one place, include armies of both sides, as they are now.</summary>
+    private static bool AreAtBattle(List<Army> present, FactionDispositions sides) =>
+        present.Any(a => sides.SideOf(a) == Side.Good) && present.Any(a => sides.SideOf(a) == Side.Evil);
 
     private static List<Army> ArmiesAt(string place, List<Army> armies) => [.. armies.At(place)];
 
