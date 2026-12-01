@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Chronicles;
+using LotrTactics.Core.Factions;
 using LotrTactics.Core.Placements;
 using LotrTactics.Core.Scenarios;
 
@@ -41,6 +42,7 @@ public static partial class RunJson
         var options = DataFile.NewOptions();
         options.Converters.Add(new JsonStringEnumConverter<CharacterState>(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
         options.Converters.Add(new JsonStringEnumConverter<PlacementState>(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
+        options.Converters.Add(new JsonStringEnumConverter<Side>(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
         return options;
     }
 

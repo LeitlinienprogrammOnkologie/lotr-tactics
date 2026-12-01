@@ -32,7 +32,7 @@ public static partial class ScenarioFile
         return new OwnedByEndCondition(
             data.Id,
             test,
-            At($"{where}.template", () => ChronicleTemplate.Parse(data.Template, ChronicleSlots.Date, ChronicleSlots.Place, ChronicleSlots.Faction)));
+            At($"{where}.template", () => ChronicleTemplate.Parse(data.Template, ChronicleSlots.Date, ChronicleSlots.Place, ChronicleSlots.Faction).As("ending")));
     }
 
     private static ArmiesBrokenEndCondition ArmiesBroken(
@@ -48,7 +48,7 @@ public static partial class ScenarioFile
         return new ArmiesBrokenEndCondition(
             data.Id,
             faction,
-            At($"{where}.template", () => ChronicleTemplate.Parse(data.Template, ChronicleSlots.Date, ChronicleSlots.Faction)));
+            At($"{where}.template", () => ChronicleTemplate.Parse(data.Template, ChronicleSlots.Date, ChronicleSlots.Faction).As("ending")));
     }
 
     /// <summary>

@@ -19,6 +19,12 @@ public class WestfoldMapTests
     private static Map Westfold => MapFile.Load(MapPath);
 
     [Fact]
+    public void EveryPlaceHasADescriptionForTheViewer()
+    {
+        Assert.All(Westfold.Places, p => Assert.False(string.IsNullOrWhiteSpace(p.Description), p.Id));
+    }
+
+    [Fact]
     public void TheMapHasTheWestfoldsPlacesAndEveryOneCanReachEveryOther()
     {
         var map = Westfold;

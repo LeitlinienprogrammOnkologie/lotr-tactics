@@ -512,6 +512,6 @@ public sealed partial class Run
     private void Write(ChronicleTemplate template, List<string> knownTo, params ReadOnlySpan<(string Slot, string Value)> values)
     {
         string date = Scenario.Calendar.Format(Date);
-        Chronicle.Add(new ChronicleEntry(Tick, date, template.Render([(ChronicleSlots.Date, date), .. values])) { KnownTo = knownTo });
+        Chronicle.Add(new ChronicleEntry(Tick, date, template.Render([(ChronicleSlots.Date, date), .. values])) { KnownTo = knownTo, Kind = template.Kind });
     }
 }

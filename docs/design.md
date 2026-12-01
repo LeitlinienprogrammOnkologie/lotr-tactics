@@ -225,7 +225,7 @@ The project follows the layout of the sibling `new-tellus` repo ([ADR-0004](adr/
 ## 13. Content rules
 
 - I (Claude) draft the map and scenario data from facts in the books: names, Appendix B dates, routes and travel times. You review it, especially the anchor list and its probabilities, because that's where the game's feel lives.
-- Every chronicle template and anchor description is written in our own words. Text from the books is never quoted.
+- Every chronicle template, anchor description and place description is written in our own words. Text from the books is never quoted.
 - **Third-party map material stays out of git, because this repo is public.**
   - The raw ME-GIS layers live in `data/gis/me-gis/`. ME-GIS has no licence; its README asks people to request permission and says personal and educational use is usually approved.
   - Running `tools/fetch-map-data.ps1` after cloning downloads them. The script reads `data/gis/*.manifest.json`, which is committed and pins each source at an exact commit with every file's SHA-256 hash. It skips files that are already correct and fails if anything doesn't match, so every machine runs on identical map data.

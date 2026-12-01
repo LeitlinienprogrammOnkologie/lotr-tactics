@@ -117,7 +117,7 @@ public static partial class ScenarioFile
 
         ChronicleTemplate? Needed(string key, string? text) =>
             text is not null
-                ? At($"templates.{key}", () => ChronicleTemplate.Parse(text, ChronicleSlots.Date, ChronicleSlots.Character, ChronicleSlots.Army, ChronicleSlots.Place))
+                ? At($"templates.{key}", () => ChronicleTemplate.Parse(text, ChronicleSlots.Date, ChronicleSlots.Character, ChronicleSlots.Army, ChronicleSlots.Place).As(key))
                 : hasArmies && hasSides
                     ? throw new FormatException($"templates.{key} is needed, because the scenario has armies and characters on sides.")
                     : null;
@@ -128,7 +128,7 @@ public static partial class ScenarioFile
         templates with
         {
             SiegeBegins = data.SiegeBegins is { } text
-                ? At("templates.siegeBegins", () => ChronicleTemplate.Parse(text, ChronicleSlots.Date, ChronicleSlots.Place))
+                ? At("templates.siegeBegins", () => ChronicleTemplate.Parse(text, ChronicleSlots.Date, ChronicleSlots.Place).As("siegeBegins"))
                 : hasArmies && places.Any(p => p.Fortifications > 0)
                     ? throw new FormatException("templates.siegeBegins is needed, because the scenario has armies and a fortified place.")
                     : null,

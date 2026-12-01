@@ -71,7 +71,7 @@ public static partial class ScenarioFile
                 anchor.Probability,
                 preconditions,
                 effects,
-                At($"{where}.template", () => ChronicleTemplate.Parse(anchor.Template, ChronicleSlots.Date))));
+                At($"{where}.template", () => ChronicleTemplate.Parse(anchor.Template, ChronicleSlots.Date).As("anchor"))));
         }
 
         return anchors;

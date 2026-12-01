@@ -8,11 +8,11 @@ namespace LotrTactics.Core.Scenarios;
 /// <code>
 /// {
 ///   "name": "...",
-///   "places": [ { "id": "...", "name": "..." } ],
+///   "places": [ { "id": "...", "name": "...", "description": "..." } ],
 ///   "routes": [ { "id": "...", "between": ["place-id", "place-id"], "travelDays": 1.5, "terrain": "road", "danger": 0 } ]
 /// }
 /// </code>
-/// Routes are travelled in either direction. Travel days may be fractions and must be more than 0. Terrain is any
+/// A place's description is optional: what the place is, for a viewer to show. Routes are travelled in either direction. Travel days may be fractions and must be more than 0. Terrain is any
 /// name the map chooses, and danger is a number from 0 up.
 /// </summary>
 public static partial class MapFile
@@ -43,7 +43,7 @@ public static partial class MapFile
         var data = DataFile.Parse(name, json, "map", Context.MapData);
         try
         {
-            var places = data.Places.Select(p => new Place(p.Id, p.Name)).ToList();
+            var places = data.Places.Select(p => new Place(p.Id, p.Name, p.Description)).ToList();
             var routes = data.Routes.Select((r, i) => ToRoute(r, i)).ToList();
             return new Map(data.Name, places, routes);
         }
@@ -60,7 +60,7 @@ public static partial class MapFile
 
     private sealed record MapData(string Name, IReadOnlyList<PlaceData> Places, IReadOnlyList<RouteData> Routes);
 
-    private sealed record PlaceData(string Id, string Name);
+    private sealed record PlaceData(string Id, string Name, string? Description = null);
 
     private sealed record RouteData(string Id, IReadOnlyList<string> Between, decimal TravelDays, string Terrain, double Danger);
 

@@ -7,6 +7,7 @@ export interface RunSnapshot {
   companies: CompanySnapshot[];
   armies: ArmySnapshot[];
   places: PlaceSnapshot[];
+  factions: FactionSnapshot[];
   characters: CharacterSnapshot[];
   anchors: AnchorSnapshot[];
   fate: FateSnapshot;
@@ -36,11 +37,23 @@ export type PositionSnapshot =
 export interface PlaceSnapshot {
   id: string;
   owner: string | null;
+  /** How strongly the place is built for defence: 0 for an open place. */
+  fortifications: number;
 }
+
+export interface FactionSnapshot {
+  id: string;
+  name: string;
+  side: Side;
+}
+
+export type Side = 'neutral' | 'good' | 'evil';
 
 export interface CharacterSnapshot {
   id: string;
   name: string;
+  /** The faction they are in now, or null if they are in none. */
+  faction: string | null;
   state: 'active' | 'corrupted' | 'subdued' | 'gaveUp' | 'killed';
   will: number;
   hope: number;
@@ -76,6 +89,8 @@ export interface ChronicleEntry {
   date: string;
   text: string;
   knownTo: string[];
+  /** What kind of event it is: its template's key, such as "departure" or "sightingAtPlace", or "anchor" or "ending". */
+  kind: string;
 }
 
 export interface ChroniclePage {

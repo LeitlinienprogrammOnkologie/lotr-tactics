@@ -92,8 +92,8 @@ public class TravelTests
         Assert.Equal(2, run.Tick);
         Assert.Equal(
             [
-                new ChronicleEntry(2, "25 September 3018", "25 September 3018: The walkers arrive at Coldwell."),
-                new ChronicleEntry(2, "25 September 3018", "25 September 3018: The walker has reached Coldwell."),
+                new ChronicleEntry(2, "25 September 3018", "25 September 3018: The walkers arrive at Coldwell.") { Kind = "arrival" },
+                new ChronicleEntry(2, "25 September 3018", "25 September 3018: The walker has reached Coldwell.") { Kind = "ending" },
             ],
             run.Chronicle.Entries.TakeLast(2));
     }

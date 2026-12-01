@@ -29,7 +29,7 @@ namespace LotrTactics.MapImport;
 ///   },
 ///   "kmPerDay": { "moor": 10 },
 ///   "places": [
-///     { "id": "...", "name": "...", "gis": "Name in the place layer" },
+///     { "id": "...", "name": "...", "gis": "Name in the place layer", "description": "What the place is, in our own words." },
 ///     { "id": "...", "name": "...", "gis": "...", "offRoad": true },
 ///     { "id": "...", "name": "...", "crossing": { "road": ["place-id", "place-id"], "river": "River name" } },
 ///     { "id": "...", "name": "...", "along": { "road": ["place-id", "place-id"], "fraction": 0.25 } }
@@ -111,7 +111,8 @@ internal sealed record RecipePlace(
     string? Gis = null,
     bool OffRoad = false,
     RecipeCrossing? Crossing = null,
-    RecipeAlong? Along = null);
+    RecipeAlong? Along = null,
+    string? Description = null);
 
 /// <summary>Where the road between two places crosses the river of this name.</summary>
 internal sealed record RecipeCrossing(IReadOnlyList<string> Road, string River);

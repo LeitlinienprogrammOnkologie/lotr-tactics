@@ -1,5 +1,6 @@
 using LotrTactics.Core.Chronicles;
 using LotrTactics.Core.Runs;
+using LotrTactics.Core.Snapshots;
 using LotrTactics.Tests.GoldenRuns;
 
 namespace LotrTactics.Tests.Snapshots;
@@ -86,5 +87,32 @@ public class ChroniclePageTests
 
         Assert.Throws<ArgumentOutOfRangeException>(() => run.Chronicle.After(seen));
         Assert.Throws<ArgumentOutOfRangeException>(() => run.Chronicle.After(seen, HelmsDeep.Rohan));
+    }
+
+    [Fact]
+    public void EachEntrySaysWhatKindOfEventItIsByTheTemplateItWasWrittenFrom()
+    {
+        var run = Run.Complete(Milestone.Scenario, seed: 1);
+
+        var kinds = run.Chronicle.Entries.Select(e => e.Kind).Distinct().Order(StringComparer.Ordinal);
+
+        Assert.Equal(["anchor", "arrival", "departure", "ending", "sightingAtPlace", "start"], kinds);
+        Assert.Equal("start", run.Chronicle.Entries[0].Kind);
+        Assert.Equal("ending", run.Chronicle.Entries[^1].Kind);
+        Assert.All(
+            run.Chronicle.Entries.Where(e => e.Kind == "departure"),
+            e => Assert.Contains(" set out from ", e.Text, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void AChroniclePageKeepsEachEntrysKindInItsJson()
+    {
+        var run = Run.Complete(Milestone.Scenario, seed: 1);
+        var page = run.Chronicle.After(0);
+
+        var read = RunJson.ReadChroniclePage(RunJson.Write(page));
+
+        Assert.Equal(page.Entries, read.Entries);
+        Assert.Contains("\"kind\":\"departure\"", RunJson.Write(page), StringComparison.Ordinal);
     }
 }

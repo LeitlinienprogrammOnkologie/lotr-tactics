@@ -54,6 +54,44 @@ public class MapImportTests
     }
 
     [Fact]
+    public void APlacesDescriptionGoesFromTheRecipeToTheMapAndAPlaceWithoutOneHasNone()
+    {
+        using var gis = new ImportFixture();
+
+        var (exit, _, error) = gis.Import(
+            """
+            { "id": "ashby", "name": "Ashby", "gis": "Ashby", "description": "A market town at the end of the Kingsway." },
+            { "id": "brindle", "name": "Brindle", "gis": "Brindle" }
+            """,
+            """{ "between": ["ashby", "brindle"], "way": "road", "terrain": "road", "danger": 1 }""");
+
+        Assert.Equal((ImportProgram.Success, ""), (exit, error));
+        Assert.Equal(
+            [new Place("ashby", "Ashby", "A market town at the end of the Kingsway."), new Place("brindle", "Brindle")],
+            gis.LoadMap().Places);
+        Assert.Equal(1, File.ReadAllText(gis.MapPath).Split("\"description\"").Length - 1);
+    }
+
+    [Fact]
+    public void ThePositionsFileHoldsTheRiversAroundTheMapClippedToItsEdgesForTheViewerToDraw()
+    {
+        using var gis = new ImportFixture();
+
+        // Ashby, Brindle and the Kingsway between them span x 0 to 12 km and y 0 to 8 km. A quarter of the larger
+        // side, 3 km, widens that on every side, so the Swift is cut at y -3 km and 11 km, and the Brook, at x 30 km,
+        // is left out.
+        gis.Import(AshbyAndBrindle, """{ "between": ["ashby", "brindle"], "way": "road", "terrain": "road", "danger": 0 }""");
+
+        var rivers = gis.LoadPositions().GetProperty("rivers").EnumerateArray().ToList();
+        var swift = Assert.Single(rivers);
+        Assert.Equal("Swift", swift.GetProperty("name").GetString());
+        Assert.Equal(
+            ["[3000, -3000]", "[3000, 11000]"],
+            swift.GetProperty("line").EnumerateArray().Select(p => p.GetRawText()));
+        Assert.DoesNotContain("Swift", File.ReadAllText(gis.MapPath), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void PlacesAreSnappedToTheRoadAndTheirPositionsGoOnlyToThePositionsFile()
     {
         using var gis = new ImportFixture();

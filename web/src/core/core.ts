@@ -83,15 +83,26 @@ export class Core {
   async readScenarioFiles(scenario: string, read: (path: string) => Promise<string>): Promise<ScenarioFiles> {
     const text = await read(scenario);
     const files: ScenarioFiles = { [scenario]: text };
-    const references = JSON.parse(text) as { calendar?: unknown; map?: unknown };
-    for (const reference of [references.calendar, references.map]) {
-      if (typeof reference === 'string') {
-        const path = this.exports.Resolve(scenario, reference);
+    for (const path of [this.calendarOf(scenario, text), this.mapOf(scenario, text)]) {
+      if (path !== null) {
         files[path] = await read(path);
       }
     }
 
     return files;
+  }
+
+  /** The full path of the map the scenario file at `scenario`, with the text `text`, references, or null if it has none. */
+  mapOf(scenario: string, text: string): string | null {
+    return this.reference(scenario, (JSON.parse(text) as { map?: unknown }).map);
+  }
+
+  private calendarOf(scenario: string, text: string): string | null {
+    return this.reference(scenario, (JSON.parse(text) as { calendar?: unknown }).calendar);
+  }
+
+  private reference(scenario: string, reference: unknown): string | null {
+    return typeof reference === 'string' ? this.exports.Resolve(scenario, reference) : null;
   }
 }
 

@@ -84,7 +84,7 @@ public static partial class ScenarioFile
         return templates with
         {
             ArmyLeaderless = data.ArmyLeaderless is { } text
-                ? At("templates.armyLeaderless", () => ChronicleTemplate.Parse(text, ChronicleSlots.Date, ChronicleSlots.Army, ChronicleSlots.Character))
+                ? At("templates.armyLeaderless", () => ChronicleTemplate.Parse(text, ChronicleSlots.Date, ChronicleSlots.Army, ChronicleSlots.Character).As("armyLeaderless"))
                 : neededBy is not null ? throw new FormatException($"templates.armyLeaderless is needed, because {neededBy} has a leader.")
                 : null,
         };

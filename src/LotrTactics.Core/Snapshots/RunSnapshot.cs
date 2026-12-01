@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using LotrTactics.Core.Characters;
+using LotrTactics.Core.Factions;
 using LotrTactics.Core.Placements;
 
 namespace LotrTactics.Core.Snapshots;
@@ -16,6 +17,7 @@ namespace LotrTactics.Core.Snapshots;
 /// <param name="Companies">The companies, in the run's order (<see cref="Runs.Run.Companies"/>).</param>
 /// <param name="Armies">The armies in the run, in the run's order (<see cref="Runs.Run.Armies"/>).</param>
 /// <param name="Places">Every place on the scenario's map, in the map's order.</param>
+/// <param name="Factions">Every faction in the scenario, in the scenario's order.</param>
 /// <param name="Characters">Every character in the scenario, in the scenario's order.</param>
 /// <param name="Anchors">The anchor panel: every anchor in the scenario, in the scenario's order.</param>
 /// <param name="Fate">Fate's points (<see cref="Runs.Run.Fate"/>).</param>
@@ -26,6 +28,7 @@ public sealed record RunSnapshot(
     IReadOnlyList<CompanySnapshot> Companies,
     IReadOnlyList<ArmySnapshot> Armies,
     IReadOnlyList<PlaceSnapshot> Places,
+    IReadOnlyList<FactionSnapshot> Factions,
     IReadOnlyList<CharacterSnapshot> Characters,
     IReadOnlyList<AnchorSnapshot> Anchors,
     FateSnapshot Fate);
@@ -53,11 +56,20 @@ public sealed record AtPlaceSnapshot(string Place) : PositionSnapshot;
 /// </summary>
 public sealed record OnRouteSnapshot(string Route, string From, string To, decimal DaysTravelled, decimal RouteDays) : PositionSnapshot;
 
-/// <summary>A place on the map, and the id of the faction that owns it, or null if no one does.</summary>
-public sealed record PlaceSnapshot(string Id, string? Owner);
+/// <summary>
+/// A place on the map, the id of the faction that owns it, or null if no one does, and how strongly it is built for
+/// defence: 0 for an open place (<see cref="Runs.Run.FortificationsOf"/>).
+/// </summary>
+public sealed record PlaceSnapshot(string Id, string? Owner, int Fortifications);
 
-/// <summary>A character, their state, and their will and hope.</summary>
-public sealed record CharacterSnapshot(string Id, string Name, CharacterState State, double Will, double Hope);
+/// <summary>A faction and the side it is on.</summary>
+public sealed record FactionSnapshot(string Id, string Name, Side Side);
+
+/// <summary>
+/// A character, the id of the faction they are in now, or null if they are in none, their state, and their will and
+/// hope. A character who has switched side is in the first faction on the side they switched to (design §5).
+/// </summary>
+public sealed record CharacterSnapshot(string Id, string Name, string? Faction, CharacterState State, double Will, double Hope);
 
 /// <summary>An anchor as the anchor panel shows it.</summary>
 /// <param name="RolledOn">The tick it rolled on, or null if it has not rolled yet.</param>

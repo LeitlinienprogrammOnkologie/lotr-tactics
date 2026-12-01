@@ -1,7 +1,10 @@
 // A smoke check of the page in a headless browser: Microsoft Edge or Google Chrome as installed, driven by
 // playwright-core (no browser download). Run `npm run smoke`, which builds the page first. It serves dist/, starts a
-// Road to Rivendell run, plays it, places on Strider joining at Bree while it plays, and waits for the end. It checks
-// that the run ended with a chronicle, that the placement was made on a tick after the first, and that the page stayed
+// Road to Rivendell run, plays it at 4× without stopping at turning points, places on Strider joining at Bree while it
+// plays, and waits for the end. It checks that the map drew the scenario's places and the run's tokens, that the
+// hobbits' company moved on it, that the run opened with a card describing Hobbiton, that picking Weathertop describes
+// it, that the portraits were drawn, that a turning point was laid over the map as a card, that the run ended with a
+// chronicle and a summary, that the placement was made on a tick after the first, and that the page stayed
 // responsive meanwhile: no long task (50 ms or more) on the page's main thread, and no gap of MAX_FRAME_GAP_MS (100 ms,
 // the delay a person notices) or more between animation frames. It also checks that the runtime was loaded in the
 // worker, not on the page.
@@ -70,16 +73,38 @@ try {
   await page.getByRole('button', { name: 'Start' }).waitFor({ timeout: 30_000 });
   await page.getByRole('button', { name: 'Start' }).click();
   await page.getByTestId('status').waitFor();
+  await page.locator('[data-token="hobbits"]').waitFor();
+  const placesDrawn = await page.locator('[data-place]').count();
+  const charactersDrawn = await page.locator('[data-character]').count();
+  const hobbitsAt = () => page.locator('[data-token="hobbits"]').evaluate((g) => (g as SVGGElement).style.transform);
+  const hobbitsAtStart = await hobbitsAt();
+  const opening = (await page.getByTestId('card').first().textContent()) ?? '';
+  await page.locator('[data-place="weathertop"] .place-hit').dispatchEvent('pointerdown');
+  const placeCard = (await page.getByTestId('place-card').textContent()) ?? '';
+  await page.getByTestId('place-card').getByRole('button', { name: 'Close' }).click();
+  const portraitsDrawn = await page.locator('[data-character] image').count();
 
+  await page.getByRole('checkbox', { name: 'Stop at turning points' }).uncheck();
+  await page.getByRole('group', { name: 'Speed' }).getByRole('button', { name: '4×' }).click();
   await page.evaluate(() => ((window as unknown as { watching: boolean }).watching = true));
   const started = Date.now();
+  let cardSeen = false;
+  const watchCards = (async () => {
+    try {
+      await page.locator('[data-testid="card"][aria-label^="Day "]').first().waitFor({ timeout: 90_000 });
+      cardSeen = true;
+    } catch {
+      // Checked below.
+    }
+  })();
   await page.getByRole('button', { name: 'Play' }).click();
-  await page.getByTestId('status').filter({ hasText: /^Tick [1-9]\d*, .*playing/ }).waitFor();
-  const strider = page.locator('tr[data-anchor="strider-joins-at-bree"]');
-  await strider.getByRole('button', { name: 'Place' }).click();
-  await strider.getByRole('cell', { name: /\+10@[1-9]\d* / }).waitFor();
-  await page.getByTestId('status').filter({ hasText: 'Ended by' }).waitFor({ timeout: 60_000 });
+  await page.getByTestId('status').filter({ hasText: /^Day [1-9]\d* · .*playing/ }).waitFor();
+  const strider = page.locator('[data-anchor="strider-joins-at-bree"]');
+  await strider.getByRole('button', { name: '+10' }).click();
+  await strider.getByTestId('placements').filter({ hasText: /\+10 on day [1-9]\d* / }).waitFor();
+  await page.getByTestId('status').filter({ hasText: 'Ended by' }).waitFor({ timeout: 90_000 });
   const playedMs = Date.now() - started;
+  await watchCards;
 
   const { longTasks, maxFrameGap } = await page.evaluate(() => {
     const w = window as unknown as { longTasks: number[]; maxFrameGap: number; watching: boolean };
@@ -87,16 +112,26 @@ try {
     return { longTasks: w.longTasks, maxFrameGap: w.maxFrameGap };
   });
   const status = await page.getByTestId('status').textContent();
+  const hobbitsAtEnd = await hobbitsAt();
   const entries = await page.getByTestId('chronicle').locator('li').count();
-  const placements = await strider.locator('td').nth(3).textContent();
+  const placements = await strider.getByTestId('placements').textContent();
+  const summary = await page.getByTestId('summary').count();
   const runtimeOnPage = await page.evaluate(() =>
     performance.getEntriesByType('resource').some((r) => r.name.includes('dotnet.native.wasm')),
   );
 
   console.log(`      ${status} ${entries} chronicle entries; Strider joining at Bree: ${placements}; played in ${playedMs} ms.`);
+  check(placesDrawn >= 10, `the map drew the scenario's places (${placesDrawn})`);
+  check(charactersDrawn >= 10, `the map drew a token for each character in a company (${charactersDrawn})`);
+  check(hobbitsAtEnd !== hobbitsAtStart, `the hobbits' company moved on the map (${hobbitsAtStart} to ${hobbitsAtEnd})`);
+  check(/Hobbiton.*Bag End/.test(opening), 'the run opens with a card describing where the followed company starts');
+  check(/Weathertop.*Amon Sûl.*Ways on: /.test(placeCard), 'picking a place on the map describes it');
+  check(portraitsDrawn >= 4, `the map drew the characters' portraits (${portraitsDrawn})`);
+  check(cardSeen, 'a turning point was laid over the map as a card while the run played');
   check(/Ended by \S+\./.test(status ?? ''), 'the run played to its end');
   check(entries > 0, 'the page lists the chronicle');
-  check(/\+10@[1-9]\d* /.test(placements ?? ''), 'Fate placed on an anchor while the run played');
+  check(summary === 1, 'the end of the run is summed up');
+  check(/\+10 on day [1-9]\d* /.test(placements ?? ''), 'Fate placed on an anchor while the run played');
   check(longTasks.length === 0, `no long task on the page while the run played (${longTasks.map(Math.round).join(', ') || 'none'})`);
   check(maxFrameGap < MAX_FRAME_GAP_MS, `animation frames kept coming (longest gap ${Math.round(maxFrameGap)} ms, under ${MAX_FRAME_GAP_MS})`);
   check(!runtimeOnPage, 'the runtime was loaded by the worker, not the page');

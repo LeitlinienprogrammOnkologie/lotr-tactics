@@ -4,11 +4,13 @@
   "type": "module",
   "scripts": {
     "core": "node scripts/core.ts",
-    "dev": "npm run core && vite",
-    "build": "npm run core && tsc --noEmit && vite build",
+    "dev": "npm run core && npm run portraits && vite",
+    "portraits": "node scripts/portraits.ts",
+    "build": "npm run core && npm run portraits && tsc --noEmit && vite build",
     "golden": "npm run core && node scripts/golden.ts",
     "smoke": "npm run build && node scripts/smoke.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"src/**/*.test.ts\""
   },
   "dependencies": {
     "react": "^19.3.1",

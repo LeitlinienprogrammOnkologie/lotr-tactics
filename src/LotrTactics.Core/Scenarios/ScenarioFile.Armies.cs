@@ -111,7 +111,7 @@ public static partial class ScenarioFile
 
     /// <summary>The template <paramref name="key"/>, which a scenario with armies needs.</summary>
     private static ChronicleTemplate? ArmyTemplate(string key, string? text, bool hasArmies, params string[] slots) =>
-        text is not null ? At($"templates.{key}", () => ChronicleTemplate.Parse(text, slots))
+        text is not null ? At($"templates.{key}", () => ChronicleTemplate.Parse(text, slots).As(key))
         : hasArmies ? throw new FormatException($"templates.{key} is needed, because the scenario has armies.")
         : null;
 

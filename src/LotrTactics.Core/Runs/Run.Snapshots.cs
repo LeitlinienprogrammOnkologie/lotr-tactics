@@ -16,7 +16,8 @@ public sealed partial class Run
             EndedBy,
             [.. _companies.Select(c => new CompanySnapshot(c.Id, c.Name, [.. c.Members], SnapshotOf(c.Position, marchPace: 1)))],
             [.. _armies.Select(a => new ArmySnapshot(a.Id, a.Name, a.Faction, a.Strength, a.Morale, a.Leader, SnapshotOf(a.Position, a.MarchPace)))],
-            [.. Scenario.Map.Places.Select(p => new PlaceSnapshot(p.Id, _owners.Of(p.Id)))],
+            [.. Scenario.Map.Places.Select(p => new PlaceSnapshot(p.Id, _owners.Of(p.Id), Scenario.FortificationsOf(p.Id)))],
+            [.. Scenario.Factions.Select(f => new FactionSnapshot(f.Id, f.Name, f.Side))],
             [.. Scenario.Characters.Select(SnapshotOf)],
             [.. Scenario.Anchors.Select(SnapshotOf)],
             new FateSnapshot(Fate.Budget, Fate.Free, Fate.Spent, Fate.Refunded, Fate.Locked));
@@ -46,6 +47,7 @@ public sealed partial class Run
     private CharacterSnapshot SnapshotOf(Character character)
     {
         var pool = _pools.Of(character.Id);
-        return new CharacterSnapshot(character.Id, character.Name, _states.Of(character.Id), pool.Will, pool.Hope);
+        return new CharacterSnapshot(
+            character.Id, character.Name, _states.FactionOf(character.Id), _states.Of(character.Id), pool.Will, pool.Hope);
     }
 }

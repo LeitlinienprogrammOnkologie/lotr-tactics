@@ -1,6 +1,7 @@
 using LotrTactics.Core.Anchors;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Chronicles;
+using LotrTactics.Core.Factions;
 using LotrTactics.Core.Placements;
 using LotrTactics.Core.Runs;
 using LotrTactics.Core.Snapshots;
@@ -90,6 +91,43 @@ public class RunSnapshotTests
         Assert.Equal("isengard", Assert.Single(places, p => p.Id == "fords-of-isen").Owner);
         Assert.Equal("rohan", Assert.Single(places, p => p.Id == "hornburg").Owner);
         Assert.Null(Assert.Single(places, p => p.Id == "edge-of-fangorn").Owner);
+    }
+
+    [Fact]
+    public void ASnapshotHoldsTheFortificationsOfEveryPlaceOnTheMap()
+    {
+        var run = AfterTheFirstDay();
+
+        var places = run.Snapshot().Places;
+
+        Assert.Equal(4, Assert.Single(places, p => p.Id == "hornburg").Fortifications);
+        Assert.Equal(0, Assert.Single(places, p => p.Id == "westfold").Fortifications);
+        Assert.Equal(HelmsDeep.Scenario.Map.Places.Select(p => run.FortificationsOf(p.Id)), places.Select(p => p.Fortifications));
+    }
+
+    [Fact]
+    public void ASnapshotHoldsEveryFactionWithItsSideInTheScenariosOrder()
+    {
+        var factions = AfterTheFirstDay().Snapshot().Factions;
+
+        Assert.Equal(
+            [
+                new FactionSnapshot("rohan", "Rohan", Side.Good),
+                new FactionSnapshot("free-peoples", "The Free Peoples", Side.Good),
+                new FactionSnapshot("isengard", "Isengard", Side.Evil),
+                new FactionSnapshot("fangorn", "Fangorn", Side.Good),
+            ],
+            factions);
+    }
+
+    [Fact]
+    public void ASnapshotHoldsTheFactionEveryCharacterIsInNow()
+    {
+        var characters = AfterTheFirstDay().Snapshot().Characters;
+
+        Assert.Equal("rohan", Assert.Single(characters, c => c.Id == "theoden").Faction);
+        Assert.Equal("free-peoples", Assert.Single(characters, c => c.Id == "gandalf").Faction);
+        Assert.Equal("isengard", Assert.Single(characters, c => c.Id == "saruman").Faction);
     }
 
     [Fact]

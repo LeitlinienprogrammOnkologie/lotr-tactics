@@ -102,14 +102,14 @@ public static partial class ScenarioFile
                 "neutral" => Side.Neutral,
                 _ => throw new FormatException($"{where}.side must be \"good\", \"evil\" or \"neutral\", but is '{data.Side}'."),
             },
-            At($"{where}.template", () => ChronicleTemplate.Parse(data.Template, ChronicleSlots.Date, ChronicleSlots.Holder, ChronicleSlots.Item)));
+            At($"{where}.template", () => ChronicleTemplate.Parse(data.Template, ChronicleSlots.Date, ChronicleSlots.Holder, ChronicleSlots.Item).As("ending")));
 
     private static ScenarioTemplates WithItemTemplates(ScenarioTemplates templates, TemplatesData data, bool hasItems) =>
         templates with
         {
             ItemTaken = data.ItemTaken is { } text
                 ? At("templates.itemTaken", () => ChronicleTemplate.Parse(
-                    text, ChronicleSlots.Date, ChronicleSlots.Holder, ChronicleSlots.Item, ChronicleSlots.Character))
+                    text, ChronicleSlots.Date, ChronicleSlots.Holder, ChronicleSlots.Item, ChronicleSlots.Character).As("itemTaken"))
                 : hasItems ? throw new FormatException("templates.itemTaken is needed, because the scenario has items.")
                 : null,
         };

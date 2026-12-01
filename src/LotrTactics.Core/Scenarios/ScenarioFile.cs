@@ -168,7 +168,7 @@ public static partial class ScenarioFile
     {
         const string companies = "companies", factions = "factions";
         return new ScenarioTemplates(
-            At("templates.start", () => ChronicleTemplate.Parse(data.Start, ChronicleSlots.Date)),
+            At("templates.start", () => ChronicleTemplate.Parse(data.Start, ChronicleSlots.Date).As("start")),
             Optional("departure", data.Departure, hasCompanies, companies, ChronicleSlots.Date, ChronicleSlots.Company, ChronicleSlots.From, ChronicleSlots.To),
             Optional("arrival", data.Arrival, hasCompanies, companies, ChronicleSlots.Date, ChronicleSlots.Company, ChronicleSlots.Place),
             Optional(
@@ -179,7 +179,7 @@ public static partial class ScenarioFile
                 ChronicleSlots.Date, ChronicleSlots.Searcher, ChronicleSlots.Company, ChronicleSlots.From, ChronicleSlots.To));
 
         static ChronicleTemplate? Optional(string key, string? text, bool needed, string because, params string[] slots) =>
-            text is not null ? At($"templates.{key}", () => ChronicleTemplate.Parse(text, slots))
+            text is not null ? At($"templates.{key}", () => ChronicleTemplate.Parse(text, slots).As(key))
             : needed ? throw new FormatException($"templates.{key} is needed, because the scenario has {because}.")
             : null;
     }
@@ -378,13 +378,13 @@ public static partial class ScenarioFile
                 DateEndConditionData date => new DateEndCondition(
                     date.Id,
                     At($"{where}.date", () => calendar.Parse(date.Date)),
-                    At($"{where}.template", () => ChronicleTemplate.Parse(date.Template, ChronicleSlots.Date))),
+                    At($"{where}.template", () => ChronicleTemplate.Parse(date.Template, ChronicleSlots.Date).As("ending"))),
                 ReachesEndConditionData reaches => new ReachesEndCondition(
                     reaches.Id,
                     CharacterIn(characters, reaches.Character, $"{where}.character"),
                     PlaceOn(map, reaches.Place, $"{where}.place"),
                     At($"{where}.template", () => ChronicleTemplate.Parse(
-                        reaches.Template, ChronicleSlots.Date, ChronicleSlots.Character, ChronicleSlots.Place))),
+                        reaches.Template, ChronicleSlots.Date, ChronicleSlots.Character, ChronicleSlots.Place).As("ending"))),
                 HeldByEndConditionData heldBy => HeldBy(heldBy, where, items),
                 OwnedByEndConditionData ownedBy => OwnedBy(ownedBy, where, war.Factions, map, war.Places),
                 ArmiesBrokenEndConditionData broken => ArmiesBroken(broken, where, war.Factions, war.Armies, war.Anchors),

@@ -1,7 +1,8 @@
 namespace LotrTactics.Core.Maps;
 
 /// <summary>A named location on the map.</summary>
-public sealed record Place(string Id, string Name);
+/// <param name="Description">What the place is, for a viewer to show; null if the map gives none.</param>
+public sealed record Place(string Id, string Name, string? Description = null);
 
 /// <summary>
 /// A way between two places, travelled in either direction. A company spends <paramref name="TravelDays"/> days of

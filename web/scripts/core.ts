@@ -1,8 +1,9 @@
 // Publishes the core for the browser (src/LotrTactics.Browser) and copies what the page needs into public/: its
-// _framework folder, and the scenario, map and calendar files from data/. Never data/gis/: the positions
-// derived from ME-GIS stay local (design §13), and the .import.json files only say how a map was imported.
+// _framework folder, the scenario, map and calendar files from data/, and the positions files in data/gis/positions/
+// if the map import has written them here. Those hold coordinates derived from ME-GIS, so their copy is gitignored like
+// the originals and the page is never deployed (design §13). The raw layers and the .import.json files are not copied.
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -32,4 +33,20 @@ for (const folder of ['scenarios', 'maps', 'calendars']) {
   }
 }
 
+const positions = join(repo, 'data', 'gis', 'positions');
+const publicPositions = join(web, 'public', 'gis', 'positions');
+rmSync(join(web, 'public', 'gis'), { recursive: true, force: true });
+const found = existsSync(positions) ? readdirSync(positions).filter((file) => file.endsWith('.json')) : [];
+if (found.length > 0) {
+  mkdirSync(publicPositions, { recursive: true });
+  for (const file of found) {
+    cpSync(join(positions, file), join(publicPositions, file));
+  }
+}
+
 console.log(`Core published to ${publicFramework}; scenarios, maps and calendars copied to ${publicData}.`);
+console.log(
+  found.length > 0
+    ? `Map positions copied to ${publicPositions}: ${found.join(', ')}.`
+    : 'No map positions found, so the map is schematic. For the real geography, run tools/fetch-map-data.ps1 and the map import.',
+);

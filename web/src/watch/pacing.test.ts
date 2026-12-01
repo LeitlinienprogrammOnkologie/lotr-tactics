@@ -1,0 +1,84 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { AnchorSnapshot, ChronicleEntry, RunSnapshot } from '../core/types.ts';
+import { beatOf, DAY_MS, dayOf, holdMs, isTravel, severityOf, stopsFor, strongest, toneOf, withoutDate } from './pacing.ts';
+
+const entry = (kind: string, text = 'x'): ChronicleEntry => ({ tick: 4, date: '27 September 3018', text, knownTo: [], kind });
+const anchor = (id: string, rolledOn: number | null, fired = false): AnchorSnapshot => ({
+  id,
+  name: id,
+  rolledOn,
+  fired,
+  probability: 0.5,
+  placements: [],
+});
+const snapshot = (anchors: AnchorSnapshot[], endedBy: string | null = null): RunSnapshot => ({
+  tick: 4,
+  date: '27 September 3018',
+  endedBy,
+  companies: [],
+  armies: [],
+  places: [],
+  factions: [],
+  characters: [],
+  anchors,
+  fate: { budget: 0, free: 0, spent: 0, refunded: 0, locked: 0 },
+});
+
+test('travel is routine, a sighting worth noticing, and anchors, encounters and deaths are turning points', () => {
+  assert.equal(severityOf('departure'), 0);
+  assert.ok(isTravel('arrival') && isTravel('armyDeparture') && !isTravel('sightingAtPlace'));
+  assert.equal(severityOf('sightingOnRoute'), 1);
+  assert.equal(severityOf('anchor'), 2);
+  assert.equal(severityOf('killed'), 2);
+  assert.equal(severityOf('some-kind-a-later-core-adds'), 0);
+  assert.deepEqual(['anchor', 'ending', 'escape', 'killed', 'arrival'].map(toneOf), ['fate', 'end', 'hope', 'danger', 'routine']);
+});
+
+test("a day's beat is its strongest event, and an anchor that rolled that day is a turning point even if it missed", () => {
+  // The snapshot after the step that lived day 3: it is day 4 now.
+  assert.equal(beatOf(snapshot([]), [entry('departure'), entry('arrival')], 'd3').severity, 0);
+  const sighted = beatOf(snapshot([]), [entry('departure'), entry('sightingAtPlace')], 'd3');
+  assert.equal(sighted.severity, 1);
+  assert.deepEqual(sighted.entries.map((e) => e.kind), ['sightingAtPlace']);
+  const missed = beatOf(snapshot([anchor('weathertop', 3), anchor('ford', null), anchor('shire', 2, true)]), [], 'd3');
+  assert.equal(missed.severity, 2);
+  assert.deepEqual([missed.tick, missed.date], [3, 'd3']);
+  assert.deepEqual(missed.rolls.map((a) => a.id), ['weathertop']);
+  // The step a run ends on lives no new day.
+  const end = beatOf(snapshot([anchor('ford', 4, true)], 'reached'), [], 'd4');
+  assert.equal(end.severity, 2);
+  assert.deepEqual(end.rolls.map((a) => a.id), ['ford']);
+  assert.equal(dayOf(snapshot([], 'reached')), 4);
+});
+
+test('a day holds longer the more it matters, the closer a foe is, and the faster the speed the shorter', () => {
+  assert.equal(holdMs(0, 1, null), DAY_MS);
+  assert.equal(holdMs(0, 4, null), DAY_MS / 4);
+  assert.ok(holdMs(1, 1, null) > holdMs(0, 1, null));
+  assert.ok(holdMs(2, 1, null) > holdMs(1, 1, null));
+  assert.ok(holdMs(0, 1, 1) > holdMs(0, 1, 5));
+  assert.ok(holdMs(0, 1, null, 2) > holdMs(0, 1, null, 1));
+});
+
+test('the chronicle drops the date an entry starts with, since it shows it once for the day', () => {
+  assert.equal(withoutDate(entry('arrival', '27 September 3018: The walkers arrive.')), 'The walkers arrive.');
+  assert.equal(withoutDate(entry('arrival', 'No date here.')), 'No date here.');
+});
+
+test('the clock stops the day before an anchor rolls and at turning points, but not again for a roll it warned of', () => {
+  const warned = new Set(['weathertop']);
+  const roll = beatOf(snapshot([anchor('weathertop', 3, true)]), [entry('anchor')], 'd3');
+  assert.equal(stopsFor(roll, [], warned), false);
+  assert.equal(stopsFor(roll, [], new Set()), true);
+  assert.equal(stopsFor(beatOf(snapshot([]), [entry('sightingAtPlace')], 'd3'), [], warned), false);
+  assert.equal(stopsFor(beatOf(snapshot([]), [entry('sightingAtPlace')], 'd3'), [{ anchor: 'ford', inDays: 1 }], warned), true);
+  assert.equal(stopsFor(beatOf(snapshot([]), [entry('killed')], 'd3'), [], warned), true);
+});
+
+test('a card shows the strongest entries of a day, in the order they happened', () => {
+  const day = [entry('sightingAtPlace', 's1'), entry('killed', 'k'), entry('sightingOnRoute', 's2'), entry('anchor', 'a')];
+  const { shown, more } = strongest(day, 3);
+  assert.deepEqual(shown.map((e) => e.text), ['s1', 'k', 'a']);
+  assert.equal(more, 1);
+});

@@ -63,7 +63,7 @@ public static partial class ScenarioFile
         };
 
         ChronicleTemplate? Needed(string key, string? text, params string[] slots) =>
-            text is not null ? At($"templates.{key}", () => ChronicleTemplate.Parse(text, slots))
+            text is not null ? At($"templates.{key}", () => ChronicleTemplate.Parse(text, slots).As(key))
             : hasSides ? throw new FormatException($"templates.{key} is needed, because the scenario has characters on sides.")
             : null;
     }

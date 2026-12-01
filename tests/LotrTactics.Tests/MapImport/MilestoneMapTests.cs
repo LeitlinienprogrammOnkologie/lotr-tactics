@@ -29,6 +29,12 @@ public class MilestoneMapTests
     }
 
     [Fact]
+    public void EveryPlaceHasADescriptionForTheViewer()
+    {
+        Assert.All(MilestoneMap.Places, p => Assert.False(string.IsNullOrWhiteSpace(p.Description), p.Id));
+    }
+
+    [Fact]
     public void TheMapHasFifteenToTwentyPlacesAndEveryOneCanReachRivendellFromHobbiton()
     {
         var map = MilestoneMap;

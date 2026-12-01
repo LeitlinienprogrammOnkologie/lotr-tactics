@@ -198,7 +198,7 @@ public static partial class ScenarioFile
     /// missing, fails when <paramref name="neededBy"/> names an effect that needs it, and is null otherwise.
     /// </summary>
     private static ChronicleTemplate? NeededTemplate(string key, string? text, string? neededBy, params string[] slots) =>
-        text is not null ? At($"templates.{key}", () => ChronicleTemplate.Parse(text, slots))
+        text is not null ? At($"templates.{key}", () => ChronicleTemplate.Parse(text, slots).As(key))
         : neededBy is not null ? throw new FormatException($"templates.{key} is needed, because of {neededBy}.")
         : null;
 

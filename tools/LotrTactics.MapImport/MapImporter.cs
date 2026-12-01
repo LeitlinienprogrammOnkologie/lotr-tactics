@@ -85,7 +85,7 @@ public static class MapImporter
             Resolve(recipe.Map),
             MapJson(map),
             Resolve(recipe.Positions),
-            PositionsJson(map, recipe.Places.Select(p => located[p.Id]).ToList(), routes),
+            PositionsJson(map, recipe.Places.Select(p => located[p.Id]).ToList(), routes, Backdrop(rivers, located.Values, routes)),
             Report(map, routes, kmPerDay, Resolve(recipe.Map), Resolve(recipe.Positions)));
     }
 
@@ -211,7 +211,7 @@ public static class MapImporter
     {
         try
         {
-            return new Map(recipe.Name, recipe.Places.Select(p => new Place(p.Id, p.Name)).ToList(), routes.Select(r => r.Route).ToList());
+            return new Map(recipe.Name, recipe.Places.Select(p => new Place(p.Id, p.Name, p.Description)).ToList(), routes.Select(r => r.Route).ToList());
         }
         catch (ArgumentException e)
         {
@@ -225,7 +225,9 @@ public static class MapImporter
         json.Append("{\n");
         json.Append($"  \"name\": {Text(map.Name)},\n");
         json.Append("  \"places\": [");
-        json.AppendJoin(",", map.Places.Select(p => $"\n    {{ \"id\": {Text(p.Id)}, \"name\": {Text(p.Name)} }}"));
+        json.AppendJoin(",", map.Places.Select(p =>
+            $"\n    {{ \"id\": {Text(p.Id)}, \"name\": {Text(p.Name)}" +
+            (p.Description is null ? "" : $", \"description\": {Text(p.Description)}") + " }"));
         json.Append(map.Places.Count > 0 ? "\n  ],\n" : "],\n");
         json.Append("  \"routes\": [");
         json.AppendJoin(",", map.Routes.Select(r =>
@@ -237,7 +239,27 @@ public static class MapImporter
         return json.ToString();
     }
 
-    private static string PositionsJson(Map map, List<LocatedPlace> places, List<TracedRoute> routes)
+    /// <summary>
+    /// The rivers a viewer draws behind the map (design §11): every river within the area the places and route lines
+    /// span, widened on every side by a quarter of its longer side, cut at its edges and simplified to a thousandth of
+    /// that side, which a drawing can't show anyway.
+    /// </summary>
+    private static List<(string? Name, List<Point> Line)> Backdrop(
+        IReadOnlyList<Feature> rivers, IEnumerable<LocatedPlace> places, IEnumerable<TracedRoute> routes)
+    {
+        var spanned = Bounds.Around(places.Select(p => p.At).Concat(routes.SelectMany(r => r.Line)));
+        double side = Math.Max(spanned.LongerSide, 1);
+        var area = spanned.Widened(side / 4);
+        return
+        [
+            .. rivers.SelectMany(river => river.Parts
+                .SelectMany(part => Geometry.Clip(part, area))
+                .Select(piece => (river.Name, Geometry.Simplify(piece, side / 1000)))),
+        ];
+    }
+
+    private static string PositionsJson(
+        Map map, List<LocatedPlace> places, List<TracedRoute> routes, List<(string? Name, List<Point> Line)> rivers)
     {
         var json = new StringBuilder();
         json.Append("{\n");
@@ -251,7 +273,11 @@ public static class MapImporter
         json.Append("  \"routes\": [");
         json.AppendJoin(",", routes.Select(r =>
             $"\n    {{ \"id\": {Text(r.Route.Id)}, \"lengthMetres\": {Number(r.Length)}, \"line\": [{string.Join(", ", r.Line.Select(Coordinates))}] }}"));
-        json.Append(routes.Count > 0 ? "\n  ]\n" : "]\n");
+        json.Append(routes.Count > 0 ? "\n  ],\n" : "],\n");
+        json.Append("  \"rivers\": [");
+        json.AppendJoin(",", rivers.Select(r =>
+            $"\n    {{ {(r.Name is { } name ? $"\"name\": {Text(name)}, " : "")}\"line\": [{string.Join(", ", r.Line.Select(Coordinates))}] }}"));
+        json.Append(rivers.Count > 0 ? "\n  ]\n" : "]\n");
         json.Append("}\n");
         return json.ToString();
     }

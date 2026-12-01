@@ -48,7 +48,7 @@ public static partial class ScenarioFile
         return templates with
         {
             Worn = data.Worn is { } text
-                ? At("templates.worn", () => ChronicleTemplate.Parse(text, ChronicleSlots.Date, ChronicleSlots.Holder, ChronicleSlots.Item))
+                ? At("templates.worn", () => ChronicleTemplate.Parse(text, ChronicleSlots.Date, ChronicleSlots.Holder, ChronicleSlots.Item).As("worn"))
                 : worn is not null ? throw new FormatException($"templates.worn is needed, because an item can be worn: {worn}.")
                 : null,
         };

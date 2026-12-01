@@ -53,15 +53,24 @@
     ]
   },
   "places": [
-    { "id": "edge-of-fangorn", "name": "Edge of Fangorn", "gis": "Fangorn", "offRoad": true },
-    { "id": "edoras", "name": "Edoras", "gis": "Edoras" },
-    { "id": "westfold", "name": "Westfold", "along": { "road": ["edoras", "fords-of-isen"], "fraction": 0.6 } },
-    { "id": "helms-dike", "name": "Helm's Dike", "along": { "road": ["westfold", "helms-deep"], "fraction": 0.4 } },
-    { "id": "hornburg", "name": "Hornburg", "along": { "road": ["helms-dike", "helms-deep"], "fraction": 0.8 } },
-    { "id": "helms-deep", "name": "Helm's Deep", "gis": "Helm's Deep" },
-    { "id": "fords-of-isen", "name": "Fords of Isen", "gis": "Fords of Isen" },
-    { "id": "nan-curunir", "name": "Nan Curunír", "gis": "Nan Curunír" },
-    { "id": "isengard", "name": "Isengard", "gis": "Isengard" }
+    { "id": "edge-of-fangorn", "name": "Edge of Fangorn", "gis": "Fangorn", "offRoad": true,
+      "description": "The eaves of Fangorn Forest at the southern end of the Misty Mountains, old and dark and full of watchful trees. The Ents who herd them have roused against Isengard, and the Huorns stir with them." },
+    { "id": "edoras", "name": "Edoras", "gis": "Edoras",
+      "description": "The royal town of Rohan on a green hill below the White Mountains, crowned by Meduseld, the golden hall of its kings. Théoden has ridden out from it to war, freed at last from Saruman's counsel." },
+    { "id": "westfold", "name": "Westfold", "along": { "road": ["edoras", "fords-of-isen"], "fraction": 0.6 },
+      "description": "The fertile vale west of Edoras between the White Mountains and the Isen, a country of farms whose people have fled before Isengard's host. Its lord is Erkenbrand." },
+    { "id": "helms-dike", "name": "Helm's Dike", "along": { "road": ["westfold", "helms-deep"], "fraction": 0.4 },
+      "description": "An old earthwork and ditch across the mouth of the Deeping-coomb, some way below the Hornburg. It is the outer line of the defence, too long to hold against a great host." },
+    { "id": "hornburg", "name": "Hornburg", "along": { "road": ["helms-dike", "helms-deep"], "fraction": 0.8 },
+      "description": "A fortress on a rock at the mouth of Helm's Deep, its tower and walls raised by the men of Gondor long ago. The Deeping Wall runs from it across the gorge to the cliffs." },
+    { "id": "helms-deep", "name": "Helm's Deep", "gis": "Helm's Deep",
+      "description": "A narrow gorge winding back into the White Mountains behind the Hornburg, ending in the Glittering Caves. The people of the Westfold shelter in its caves, and the defenders fall back into it if the walls are lost." },
+    { "id": "fords-of-isen", "name": "Fords of Isen", "gis": "Fords of Isen",
+      "description": "The crossing of the River Isen, by an island in midstream, where the road from Isengard enters Rohan. Théodred fell here in the first battle; now the Riders of the Westfold hold it as best they can." },
+    { "id": "nan-curunir", "name": "Nan Curunír", "gis": "Nan Curunír",
+      "description": "The Wizard's Vale in the last southern spur of the Misty Mountains, once green and fair, now full of pits, forges and smoke. Saruman's armies march down it to the war." },
+    { "id": "isengard", "name": "Isengard", "gis": "Isengard",
+      "description": "Saruman's fortress: a great ring of stone around the black tower of Orthanc, at the head of Nan Curunír. Its forges and pits have bred his armies of Orcs and Uruk-hai." }
   ],
   "routes": [
     { "between": ["edge-of-fangorn", "edoras"], "way": "crossCountry", "terrain": "plains", "danger": 2 },
