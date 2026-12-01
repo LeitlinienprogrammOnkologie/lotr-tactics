@@ -11,20 +11,25 @@
   "joinMetres": 500,
   "calibration": {
     "calendar": "../calendars/shire-reckoning.json",
-    "journey": [
-      { "place": "hobbiton", "date": "23 September 3018", "event": "Frodo, Sam and Pippin set off from Bag End as night falls, the evening a Black Rider comes asking for Baggins." },
-      { "place": "woodhall", "date": "24 September 3018", "event": "Riders on the road; the hobbits spend the night with Gildor's Elves in the woods above Woodhall. Dated by the story, not Appendix B." },
-      { "place": "bucklebury-ferry" },
-      { "place": "crickhollow", "date": "25 September 3018", "event": "The short cut over the fields, the ferry after dark, and the house at Crickhollow late that night. Dated by the story, not Appendix B." },
-      { "place": "old-forest", "date": "26 September 3018", "event": "Through the Old Forest to Tom Bombadil's house, where the hobbits stay two nights." },
-      { "place": "barrow-downs", "date": "28 September 3018", "event": "Lost in fog on the downs, the hobbits are taken by a Barrow-wight." },
-      { "place": "bree", "date": "29 September 3018", "event": "The hobbits come into Bree after dark and take rooms at the inn; they leave the next morning." },
-      { "place": "midgewater-marshes" },
-      { "place": "weathertop", "date": "6 October 3018", "event": "Riders fall on the camp below Weathertop at night, and Frodo is wounded." },
-      { "place": "last-bridge", "date": "13 October 3018", "event": "The company crosses the Hoarwell by the Last Bridge, then leaves the road for the hills." },
-      { "place": "trollshaws" },
-      { "place": "ford-of-bruinen", "date": "20 October 3018", "event": "Frodo outrides the Nine to the Ford of Bruinen, and the river rises against them." },
-      { "place": "rivendell" }
+    "journeys": [
+      {
+        "travellers": "Frodo, Sam and Pippin, with Merry from Bucklebury Ferry and Strider from Bree",
+        "stops": [
+          { "place": "hobbiton", "date": "23 September 3018", "event": "Frodo, Sam and Pippin set off from Bag End as night falls, the evening a Black Rider comes asking for Baggins." },
+          { "place": "woodhall", "date": "24 September 3018", "event": "Riders on the road; the hobbits spend the night with Gildor's Elves in the woods above Woodhall. Dated by the story, not Appendix B." },
+          { "place": "bucklebury-ferry" },
+          { "place": "crickhollow", "date": "25 September 3018", "event": "The short cut over the fields, the ferry after dark, and the house at Crickhollow late that night. Dated by the story, not Appendix B." },
+          { "place": "old-forest", "date": "26 September 3018", "event": "Through the Old Forest to Tom Bombadil's house, where the hobbits stay two nights." },
+          { "place": "barrow-downs", "date": "28 September 3018", "event": "Lost in fog on the downs, the hobbits are taken by a Barrow-wight." },
+          { "place": "bree", "date": "29 September 3018", "event": "The hobbits come into Bree after dark and take rooms at the inn; they leave the next morning." },
+          { "place": "midgewater-marshes" },
+          { "place": "weathertop", "date": "6 October 3018", "event": "Riders fall on the camp below Weathertop at night, and Frodo is wounded." },
+          { "place": "last-bridge", "date": "13 October 3018", "event": "The company crosses the Hoarwell by the Last Bridge, then leaves the road for the hills." },
+          { "place": "trollshaws" },
+          { "place": "ford-of-bruinen", "date": "20 October 3018", "event": "Frodo outrides the Nine to the Ford of Bruinen, and the river rises against them." },
+          { "place": "rivendell" }
+        ]
+      }
     ]
   },
   "places": [

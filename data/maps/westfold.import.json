@@ -1,0 +1,72 @@
+{
+  "name": "The Westfold, imported from ME-GIS",
+  "layers": {
+    "places": "../gis/me-gis/Combined_Placenames",
+    "roads": "../gis/me-gis/Roads",
+    "rivers": "../gis/me-gis/Rivers"
+  },
+  "map": "westfold.json",
+  "positions": "../gis/positions/westfold.json",
+  "maxSnapMetres": 6000,
+  "joinMetres": 500,
+  "calibration": {
+    "calendar": "../calendars/shire-reckoning.json",
+    "journeys": [
+      {
+        "travellers": "Aragorn, Legolas and Gimli with Gandalf, then with Théoden's riders from Edoras",
+        "stops": [
+          { "place": "edge-of-fangorn", "date": "1 March 3019", "event": "In the eaves of Fangorn the three hunters find Gandalf come back as the White Rider, and they ride with him for Edoras. Appendix B, 1 March." },
+          { "place": "edoras", "date": "2 March 3019", "event": "Gandalf reaches Edoras and heals Théoden, and that afternoon the Rohirrim ride west against Saruman. Appendix B, 2 March." },
+          { "place": "westfold" },
+          { "place": "helms-dike" },
+          { "place": "hornburg", "date": "3 March 3019", "event": "Hearing that the Fords are lost, the king turns aside to Helm's Deep and is in the Hornburg when the battle begins that night. Appendix B, 3 March." }
+        ]
+      },
+      {
+        "travellers": "Isengard's host of Orcs, Uruk-hai and Dunlendings",
+        "stops": [
+          { "place": "isengard", "date": "2 March 3019", "event": "The host leaves Isengard on the night the Ents arrive, as Merry later tells it; Appendix B puts the second battle of the Fords of Isen, where Erkenbrand is beaten, on the same day. Dated by the story and Appendix B, 2 March." },
+          { "place": "nan-curunir" },
+          { "place": "fords-of-isen" },
+          { "place": "westfold" },
+          { "place": "helms-dike" },
+          { "place": "hornburg", "date": "3 March 3019", "event": "The host storms Helm's Dike and assaults the Hornburg and the Deeping Wall through the night. Appendix B, 3 March." }
+        ]
+      },
+      {
+        "travellers": "Théoden and Gandalf with their company, after the battle. Every route here is already calibrated, so this journey only checks that it arrives in time.",
+        "stops": [
+          { "place": "hornburg", "date": "4 March 3019", "event": "Théoden and Gandalf set out from Helm's Deep for Isengard in the afternoon. Appendix B, 4 March." },
+          { "place": "helms-dike" },
+          { "place": "westfold" },
+          { "place": "fords-of-isen" },
+          { "place": "nan-curunir" },
+          { "place": "isengard", "date": "5 March 3019", "event": "The king's company comes to the broken gates of Isengard at noon and parleys with Saruman. Appendix B, 5 March." }
+        ]
+      }
+    ]
+  },
+  "places": [
+    { "id": "edge-of-fangorn", "name": "Edge of Fangorn", "gis": "Fangorn", "offRoad": true },
+    { "id": "edoras", "name": "Edoras", "gis": "Edoras" },
+    { "id": "westfold", "name": "Westfold", "along": { "road": ["edoras", "fords-of-isen"], "fraction": 0.6 } },
+    { "id": "helms-dike", "name": "Helm's Dike", "along": { "road": ["westfold", "helms-deep"], "fraction": 0.4 } },
+    { "id": "hornburg", "name": "Hornburg", "along": { "road": ["helms-dike", "helms-deep"], "fraction": 0.8 } },
+    { "id": "helms-deep", "name": "Helm's Deep", "gis": "Helm's Deep" },
+    { "id": "fords-of-isen", "name": "Fords of Isen", "gis": "Fords of Isen" },
+    { "id": "nan-curunir", "name": "Nan Curunír", "gis": "Nan Curunír" },
+    { "id": "isengard", "name": "Isengard", "gis": "Isengard" }
+  ],
+  "routes": [
+    { "between": ["edge-of-fangorn", "edoras"], "way": "crossCountry", "terrain": "plains", "danger": 2 },
+    { "between": ["edoras", "westfold"], "way": "road", "terrain": "road", "danger": 1 },
+    { "between": ["westfold", "helms-dike"], "way": "road", "terrain": "road", "danger": 1 },
+    { "between": ["helms-dike", "hornburg"], "way": "road", "terrain": "road", "danger": 1 },
+    { "between": ["helms-dike", "helms-deep"], "way": "road", "terrain": "road", "danger": 1 },
+    { "between": ["hornburg", "helms-deep"], "way": "road", "terrain": "road", "danger": 0 },
+    { "between": ["westfold", "fords-of-isen"], "way": "road", "terrain": "road", "danger": 2 },
+    { "between": ["fords-of-isen", "nan-curunir"], "way": "road", "terrain": "road", "danger": 3 },
+    { "between": ["nan-curunir", "isengard"], "way": "road", "terrain": "road", "danger": 3 },
+    { "between": ["isengard", "edge-of-fangorn"], "way": "crossCountry", "terrain": "plains", "danger": 3 }
+  ]
+}

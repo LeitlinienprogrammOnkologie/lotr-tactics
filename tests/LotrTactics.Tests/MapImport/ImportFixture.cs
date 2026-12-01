@@ -97,18 +97,24 @@ internal sealed class ImportFixture : IDisposable
     }
 
     /// <summary>
-    /// A calibration object on the Shire calendar for a journey through these stops, each a place id and the date
+    /// A calibration object on the Shire calendar for one journey through these stops, each a place id and the date
     /// the books give for it, or null for none.
     /// </summary>
-    public static string Journey(params (string Place, string? Date)[] stops) =>
+    public static string Journey(params (string Place, string? Date)[] stops) => Journeys(stops);
+
+    /// <summary>A calibration object on the Shire calendar for these journeys, in order, each given as its stops.</summary>
+    public static string Journeys(params (string Place, string? Date)[][] journeys) =>
         $$"""
         {
           "calendar": "{{RepoPaths.At("data", "calendars", "shire-reckoning.json").Replace('\\', '/')}}",
-          "journey": [ {{string.Join(", ", stops.Select(s => s.Date is null
-              ? $$"""{ "place": "{{s.Place}}" }"""
-              : $$"""{ "place": "{{s.Place}}", "date": "{{s.Date}}", "event": "Something happens at {{s.Place}}." }"""))}} ]
+          "journeys": [ {{string.Join(", ", journeys.Select((stops, i) => JourneyJson($"Travellers {i + 1}", stops)))}} ]
         }
         """;
+
+    private static string JourneyJson(string travellers, (string Place, string? Date)[] stops) =>
+        $$"""{ "travellers": "{{travellers}}", "stops": [ {{string.Join(", ", stops.Select(s => s.Date is null
+            ? $$"""{ "place": "{{s.Place}}" }"""
+            : $$"""{ "place": "{{s.Place}}", "date": "{{s.Date}}", "event": "Something happens at {{s.Place}}." }"""))}} ] }""";
 
     public static (int Exit, string Output, string Error) Run(params string[] args)
     {
