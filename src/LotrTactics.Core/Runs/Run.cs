@@ -26,8 +26,9 @@ namespace LotrTactics.Core.Runs;
 /// active character at the place (<see cref="FightBattles"/>). A place changing owner is known to its old and new owners. A
 /// sighting, of a company or an army and by a company or an army, is known to the
 /// factions that made it. An anchor firing, and what its effects bring about, is known to the factions of the
-/// characters it names, those it plants a belief in and those of the armies it acts on, or to every faction if it
-/// names none (<see cref="Write(AnchorFiring)"/>). Encounters, changes of state and escapes are known as
+/// characters it names, those it plants a belief in, those of the armies it acts on and those whose dispositions it
+/// shifts, or to every faction if it names none (<see cref="Write(AnchorFiring)"/>), except that a faction changing
+/// side is known to every faction. Encounters, changes of state and escapes are known as
 /// <see cref="SettleEncountersAndEscapes"/> says, and so is an item the winners of an encounter take. A will
 /// failing and a claim are known to the factions of those travelling with the character (<see cref="SettleItemEffects"/>),
 /// and so is an attempt to take an item from a companion and the item changing hands (<see cref="SettleLures"/>).
@@ -57,6 +58,7 @@ public sealed partial class Run
         _beliefs = [.. scenario.Factions.Select(StartingBeliefs)];
         _random = new KeyedRandom(seed);
         Fate = new FateAccount(scenario, fate);
+        _dispositions = new FactionDispositions(scenario);
         _states = new CharacterStates(scenario);
         _items = new ItemHolders(scenario);
         _owners = new PlaceOwners(scenario);
@@ -380,8 +382,9 @@ public sealed partial class Run
 
     /// <summary>
     /// The factions that know <paramref name="anchor"/> fired: those of the characters it names in its preconditions and
-    /// effects, those it plants a belief in, and those of the armies its effects act on, or every faction if it names
-    /// none. A belief planted in a faction is not known to the factions of the characters it is about.
+    /// effects, those it plants a belief in, those of the armies its effects act on, and those whose dispositions it
+    /// shifts, or every faction if it names none. A belief planted in a faction is not known to the factions of the
+    /// characters it is about.
     /// </summary>
     private List<string> KnowersOf(Anchor anchor)
     {
@@ -395,6 +398,7 @@ public sealed partial class Run
                 PlantHolderBelief plant => plant.Faction,
                 AddArmy add => add.Army.Faction,
                 ArmyEffect onArmy => Scenario.FieldedArmy(onArmy.Army).Faction,
+                ShiftDisposition shift => shift.Faction,
                 _ => null,
             })
             .OfType<string>()
@@ -407,7 +411,7 @@ public sealed partial class Run
     private List<string> EveryFaction => [.. Scenario.Factions.Select(f => f.Id)];
 
     /// <summary>What the parts of the current tick work on: the run as it stands now.</summary>
-    private TickContext Now => new(Scenario, Tick, Date, _random, _companies, _states, _items, _pools, _goals, _beliefs, _armies, _owners, _battles);
+    private TickContext Now => new(Scenario, Tick, Date, _random, _companies, _states, _items, _pools, _goals, _beliefs, _armies, _owners, _battles, _dispositions);
 
     /// <summary>
     /// Writes the closing entry. Reaching a place is known to those who know where the character's company is this

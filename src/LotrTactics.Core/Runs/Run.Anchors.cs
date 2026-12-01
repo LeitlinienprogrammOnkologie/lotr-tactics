@@ -58,6 +58,9 @@ public sealed partial class Run
                     NoteRemoved(removed.Army);
                     Write(Scenario.Templates.ArmyRemoved!, knownTo, (ChronicleSlots.Army, removed.Army.Name));
                     break;
+                case SideChanged changed:
+                    Write(changed.Change);
+                    break;
                 case Skipped skipped:
                     Write(
                         Scenario.Templates.EffectSkipped!,

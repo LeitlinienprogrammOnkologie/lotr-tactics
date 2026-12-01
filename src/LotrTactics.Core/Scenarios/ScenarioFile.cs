@@ -44,7 +44,8 @@ namespace LotrTactics.Core.Scenarios;
 ///     "pools": { "will": 0-100, "hope": 0-100 }         // optional, each starts at 100 by default; see ScenarioFile.Pools.cs
 ///   } ],
 ///   "companies": [ { "id": "...", "name": "...", "members": [ "character-id", ... ], "at": "place-id" } ],
-///   "factions": [ { "id": "...", "name": "...", "members": [ "character-id", ... ], "disposition": -100 to 100 } ],  // optional; disposition 0 by default
+///   "factions": [ { "id": "...", "name": "...", "members": [ "character-id", ... ], "disposition": -100 to 100,  // optional; disposition 0 by default
+///                   "fixed": true } ],                 // optional, false by default: nothing in a run moves its disposition
 ///   "endConditions": [                                  // optional: the ending rule ends every run in any case
 ///     { "kind": "date", "id": "...", "date": "30 October 3018", "template": "{date}: ..." },
 ///     { "kind": "reaches", "id": "...", "character": "...", "place": "...", "template": "{date}: {character} ... {place}." },
@@ -122,6 +123,7 @@ public static partial class ScenarioFile
             factions = WithBelievedHolders(factions, data.Factions ?? [], items, characters);
             var anchors = Anchors(data.Anchors ?? [], calendar, characters, map, items, factions);
             templates = WithAnchorTemplates(templates, data.Templates, anchors);
+            templates = WithSideTemplates(templates, data.Templates, anchors, factions);
             List<string> factionIds = [.. factions.Select(f => f.Id)];
             var places = Places(data.Places ?? [], factionIds, map);
             var armies = Armies(data.Armies ?? [], factionIds, [.. characters.Select(c => c.Id)], companies.Select(c => c.Id), map);
@@ -210,6 +212,7 @@ public static partial class ScenarioFile
             factions.Add(new Faction(faction.Id, faction.Name, faction.Members)
             {
                 Disposition = Disposition(faction.Disposition, $"{where}.disposition"),
+                Fixed = faction.Fixed,
             });
         }
 
@@ -477,10 +480,13 @@ public static partial class ScenarioFile
         string? TakenInBattle = null,
         string? ArmySightingAtPlace = null,
         string? ArmySightingOnRoute = null,
-        string? PlaceCaptured = null);
+        string? PlaceCaptured = null,
+        string? JoinsGood = null,
+        string? JoinsEvil = null,
+        string? FallsBackToNeutral = null);
 
     private sealed record FactionData(
-        string Id, string Name, IReadOnlyList<string> Members, int? Disposition = null, FactionBeliefsData? Beliefs = null);
+        string Id, string Name, IReadOnlyList<string> Members, int? Disposition = null, FactionBeliefsData? Beliefs = null, bool Fixed = false);
 
     private sealed record CharacterData(
         string Id,

@@ -3,6 +3,7 @@ using LotrTactics.Core.Armies;
 using LotrTactics.Core.Calendars;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Decisions;
+using LotrTactics.Core.Factions;
 using LotrTactics.Core.Items;
 using LotrTactics.Core.Beliefs;
 using LotrTactics.Core.Maps;
@@ -35,6 +36,9 @@ internal sealed record ArmyAdded(Army Army) : EffectOutcome;
 
 /// <summary>An army an anchor removed left the run.</summary>
 internal sealed record ArmyRemoved(Army Army) : EffectOutcome;
+
+/// <summary>A faction changed side, its disposition shifted.</summary>
+internal sealed record SideChanged(SideChange Change) : EffectOutcome;
 
 /// <summary>An effect was skipped (<see cref="SkippedEffect"/>); <paramref name="SubjectName"/> names what it could not apply to.</summary>
 internal sealed record Skipped(SkippedEffect Effect, string SubjectName) : EffectOutcome;
@@ -217,6 +221,16 @@ internal sealed class AnchorEngine
             case ArmyEffect onArmy:
                 SkipForArmy(onArmy, onArmy.Army, firing);
                 break;
+            case ShiftDisposition shift when firing.Context.Dispositions.IsFixed(shift.Faction):
+                Skip(shift, shift.Faction, _scenario.Faction(shift.Faction).Name, firing);
+                break;
+            case ShiftDisposition shift:
+                if (firing.Context.Dispositions.Shift(shift.Faction, shift.By, firing.Tick) is { } sideChange)
+                {
+                    firing.Outcomes.Add(new SideChanged(sideChange));
+                }
+
+                break;
             default:
                 throw new NotSupportedException($"A {effect.GetType().Name} cannot be applied yet.");
         }
@@ -348,6 +362,7 @@ internal sealed class AnchorEngine
             BattleAt battle => context.Battles.IsFoughtAt(battle.Place, context.Tick),
             PlaceOwned owned => context.Owners.Pass(owned.Owner),
             ArmyAt army => context.Armies.At(army.Place).Any(a => string.Equals(a.Id, army.Army, StringComparison.Ordinal)),
+            FactionOnSide onSide => context.Dispositions.SideOf(onSide.Faction) == onSide.Side,
             _ => throw new NotSupportedException($"A {precondition.GetType().Name} cannot be checked yet."),
         };
 

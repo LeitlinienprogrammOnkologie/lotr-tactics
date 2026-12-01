@@ -23,13 +23,15 @@ namespace LotrTactics.Core.Scenarios;
 ///     { "kind": "notFired", "anchor": "anchor-id" },                                     // not rolled yet, or rolled and missed
 ///     { "kind": "battleAt", "place": "place-id" },                                       // a battle or siege is fought there that day
 ///     { "kind": "placeOwned", "place": "place-id", "faction": "faction-id" },            // or "side": "good", "evil" or "neutral"
-///     { "kind": "armyAt", "army": "army-id", "place": "place-id" }                       // a scenario army or one an anchor adds
+///     { "kind": "armyAt", "army": "army-id", "place": "place-id" },                      // a scenario army or one an anchor adds
+///     { "kind": "onSide", "faction": "faction-id", "side": "good" }                      // or "evil" or "neutral": the faction's side now
 ///   ],
 ///   "effects": [                                     // optional: applied in order when it fires
 ///     { "kind": "moveCharacter", "character": "character-id", "place": "place-id" },
 ///     { "kind": "joinCompany", "character": "character-id", "companyOf": "character-id" },
 ///     { "kind": "leaveCompany", "character": "character-id" },
-///     ...                                            // and the effects in ScenarioFile.AnchorEffects.cs and ScenarioFile.ArmyEffects.cs
+///     ...                                            // and the effects in ScenarioFile.AnchorEffects.cs, ScenarioFile.ArmyEffects.cs
+///                                                    // and ScenarioFile.Dispositions.cs
 ///   ],
 ///   "template": "{date}: ..."
 /// }
@@ -101,6 +103,7 @@ public static partial class ScenarioFile
             BattleAtData battle => new BattleAt(PlaceOn(map, battle.Place, $"{where}.place")),
             PlaceOwnedData owned => PlaceOwnedOf(owned, where, map, factions),
             ArmyAtData army => new ArmyAt(army.Army, PlaceOn(map, army.Place, $"{where}.place")),
+            OnSideData onSide => OnSideOf(onSide, where, factions),
             _ => throw new FormatException($"{where} has a kind this version cannot read."),
         };
 
@@ -160,6 +163,7 @@ public static partial class ScenarioFile
             AddArmyData add => AddArmyOf(add, where, characters, map, factions),
             RemoveArmyData remove => new RemoveArmy(remove.Army),
             AdjustArmyData adjust => AdjustArmyOf(adjust, where),
+            ShiftDispositionData shift => ShiftDispositionOf(shift, where, factions),
             _ => throw new FormatException($"{where} has a kind this version cannot read."),
         };
 
@@ -179,6 +183,7 @@ public static partial class ScenarioFile
     [JsonDerivedType(typeof(BattleAtData), "battleAt")]
     [JsonDerivedType(typeof(PlaceOwnedData), "placeOwned")]
     [JsonDerivedType(typeof(ArmyAtData), "armyAt")]
+    [JsonDerivedType(typeof(OnSideData), "onSide")]
     private abstract record PreconditionData;
 
     private sealed record AtPlaceData(IReadOnlyList<string> Characters, string Place) : PreconditionData;
@@ -208,6 +213,7 @@ public static partial class ScenarioFile
     [JsonDerivedType(typeof(AddArmyData), "addArmy")]
     [JsonDerivedType(typeof(RemoveArmyData), "removeArmy")]
     [JsonDerivedType(typeof(AdjustArmyData), "adjustArmy")]
+    [JsonDerivedType(typeof(ShiftDispositionData), "shiftDisposition")]
     private abstract record EffectData;
 
     private sealed record MoveCharacterData(string Character, string Place) : EffectData;

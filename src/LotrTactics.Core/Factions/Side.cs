@@ -13,13 +13,9 @@ public enum Side
 
 /// <summary>
 /// How far a faction or factionless character leans towards good or evil (design §5): from <see cref="Lowest"/> (evil)
-/// to <see cref="Highest"/> (good). Crossing <see cref="JoinsSideAt"/> either way joins that side.
+/// to <see cref="Highest"/> (good). Reaching <see cref="JoinsSideAt"/> either way joins that side, and only coming back
+/// inside <see cref="FallsBackInside"/> returns to neutral. The gap between the two stops a side flip-flopping.
 /// </summary>
-/// <remarks>
-/// Dispositions are fixed in milestone 1, so a side follows from the disposition alone. Once swaying moves them, a
-/// disposition falling back inside ±30 returns to neutral; that gap needs the side a disposition had before, and comes
-/// with swaying.
-/// </remarks>
 public static class Dispositions
 {
     public const int Lowest = -100;
@@ -29,10 +25,30 @@ public static class Dispositions
     /// <summary>How far from 0 a disposition must reach to join a side. A tuning value (design §16).</summary>
     public const int JoinsSideAt = 60;
 
-    /// <summary>The side <paramref name="disposition"/> puts a faction or factionless character on.</summary>
+    /// <summary>
+    /// How close to 0 a disposition on a side must come to fall back to neutral: below +30 for the good side, above -30
+    /// for the evil side. A tuning value (design §16).
+    /// </summary>
+    public const int FallsBackInside = 30;
+
+    /// <summary>
+    /// The side <paramref name="disposition"/> puts a faction or factionless character on when they have no side before
+    /// it, as when a run starts.
+    /// </summary>
     public static Side SideOf(int disposition) =>
         disposition >= JoinsSideAt ? Side.Good
         : disposition <= -JoinsSideAt ? Side.Evil
+        : Side.Neutral;
+
+    /// <summary>
+    /// The side a faction or factionless character on <paramref name="side"/> is on once their disposition has moved to
+    /// <paramref name="disposition"/>: the side it reaches at ±60, or else the side they were on, unless it has come back
+    /// inside ±30, which is neutral.
+    /// </summary>
+    public static Side SideAfter(Side side, int disposition) =>
+        SideOf(disposition) is var reached and not Side.Neutral ? reached
+        : side == Side.Good && disposition >= FallsBackInside ? Side.Good
+        : side == Side.Evil && disposition <= -FallsBackInside ? Side.Evil
         : Side.Neutral;
 
     /// <summary>The other side: good for evil and evil for good. Neutral has no other side.</summary>
