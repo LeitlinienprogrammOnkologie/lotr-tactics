@@ -109,7 +109,7 @@
       "strength": 3000, "morale": 75, "at": "isengard", "marchPace": 1,
       "goals": [ { "kind": "capturePlace", "place": "hornburg", "weight": 1 } ] },
     { "id": "eoreds", "name": "Théoden's éoreds", "faction": "rohan",
-      "strength": 1000, "morale": 90, "at": "edoras", "marchPace": 1.5, "leader": "theoden",
+      "strength": 1000, "morale": 90, "at": "edoras", "marchPace": 0.75, "leader": "theoden",
       "goals": [ { "kind": "protectPlace", "place": "hornburg", "weight": 1 } ] },
     { "id": "hornburg-garrison", "name": "The Hornburg's garrison", "faction": "rohan",
       "strength": 1000, "morale": 75, "at": "hornburg", "marchPace": 1, "leader": "gamling",

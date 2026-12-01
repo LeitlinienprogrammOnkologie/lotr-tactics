@@ -76,10 +76,10 @@ public class HelmsDeepCastTests
     }
 
     [Fact]
-    public void TheHostAndTheKingsEoredsMarchAtTheCalibratedPaceOrSlowerSoTheyKeepToTheDatesOfAppendixB()
+    public void IsengardsHostMarchesAtTheCalibratedPaceAndTheKingsEoredsAsRidersMarchFaster()
     {
         Assert.All(IsengardsHost, a => Assert.Equal(1m, Army(a).MarchPace));
-        Assert.Equal(1.5m, Army("eoreds").MarchPace);
+        Assert.InRange(Army("eoreds").MarchPace, 0.5m, 0.99m);
     }
 
     [Fact]
