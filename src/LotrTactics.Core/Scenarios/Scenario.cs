@@ -62,6 +62,16 @@ public sealed record Scenario(
     /// <summary>The armies the scenario fields (design §5), where each stands when a run starts.</summary>
     public IReadOnlyList<Army> Armies { get; init; } = [];
 
+    /// <summary>
+    /// The army with id <paramref name="id"/> as the scenario fields it: one of <see cref="Armies"/>, or one an anchor
+    /// adds (<see cref="Anchors.AddArmy"/>). Army ids are unique among both.
+    /// </summary>
+    /// <exception cref="KeyNotFoundException">Neither the scenario nor any anchor fields an army with this id.</exception>
+    internal Army FieldedArmy(string id) =>
+        Armies.Concat(Anchors.SelectMany(a => a.Effects.OfType<AddArmy>().Select(add => add.Army)))
+            .FirstOrDefault(a => string.Equals(a.Id, id, StringComparison.Ordinal))
+        ?? throw new KeyNotFoundException($"The scenario fields no army '{id}'.");
+
     /// <exception cref="KeyNotFoundException">The scenario has no character with this id.</exception>
     public Character Character(string id) =>
         Characters.FirstOrDefault(c => string.Equals(c.Id, id, StringComparison.Ordinal))
@@ -202,9 +212,21 @@ public sealed record ScenarioTemplates(
     /// <summary>
     /// An anchor's effect skipped because it could no longer apply when the anchor fired (<see cref="Anchors.SkippedEffect"/>).
     /// Slots: <c>{date}</c>, <c>{anchor}</c> for the anchor's name and <c>{subject}</c> for the name of the character or
-    /// item the effect could not apply to. Required when an anchor has effects.
+    /// item the effect could not apply to: a character, an item or an army. Required when an anchor has effects.
     /// </summary>
     public ChronicleTemplate? EffectSkipped { get; init; }
+
+    /// <summary>
+    /// An army an anchor adds (<see cref="Anchors.AddArmy"/>) appearing at its place. Slots: <c>{date}</c>, <c>{army}</c>
+    /// and <c>{place}</c>. Required when an anchor can add an army.
+    /// </summary>
+    public ChronicleTemplate? ArmyAppears { get; init; }
+
+    /// <summary>
+    /// An army an anchor removes (<see cref="Anchors.RemoveArmy"/>) leaving the run. Slots: <c>{date}</c> and
+    /// <c>{army}</c>. Required when an anchor can remove an army.
+    /// </summary>
+    public ChronicleTemplate? ArmyRemoved { get; init; }
 
     /// <summary>
     /// An army marching off from a place along a route. Slots: <c>{date}</c>, <c>{army}</c>, <c>{from}</c> and

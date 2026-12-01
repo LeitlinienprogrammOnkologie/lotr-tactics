@@ -1,3 +1,4 @@
+using LotrTactics.Core.Armies;
 using LotrTactics.Core.Beliefs;
 using LotrTactics.Core.Calendars;
 using LotrTactics.Core.Characters;
@@ -9,11 +10,12 @@ namespace LotrTactics.Core.Runs;
 
 /// <summary>
 /// What the parts of a run's tick work on together: the scenario, the tick and its date, the run's keyed randomness, and
-/// the run's companies, character states, item holders, pools, goals and beliefs as they stand, which those parts read
+/// the run's companies, character states, item holders, pools, goals, beliefs and armies as they stand, which those parts read
 /// and change. <see cref="DecisionContext"/> is its counterpart for decisions, which may read only beliefs.
 /// </summary>
 /// <param name="Companies">The companies where they stand now.</param>
 /// <param name="Beliefs">What each faction believes now, in the scenario's faction order.</param>
+/// <param name="Armies">The armies where they stand now.</param>
 internal sealed record TickContext(
     Scenario Scenario,
     int Tick,
@@ -24,7 +26,8 @@ internal sealed record TickContext(
     ItemHolders Items,
     CharacterPools Pools,
     CharacterGoals Goals,
-    List<FactionBeliefs> Beliefs)
+    List<FactionBeliefs> Beliefs,
+    List<Army> Armies)
 {
     /// <summary>
     /// What a company may go on when it decides now: the scenario, what each faction believes now, and the goals each

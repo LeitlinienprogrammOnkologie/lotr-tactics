@@ -1,3 +1,4 @@
+using LotrTactics.Core.Armies;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Decisions;
 
@@ -22,7 +23,7 @@ public abstract record AnchorEffect
 /// <paramref name="Anchor"/> could no longer apply to <paramref name="Subject"/>, so it was skipped. Plain data
 /// (ADR-0004).
 /// </summary>
-/// <param name="Subject">The id of the character or item the effect could not apply to.</param>
+/// <param name="Subject">The id of the character, item or army the effect could not apply to.</param>
 public sealed record SkippedEffect(int Tick, string Anchor, AnchorEffect Effect, string Subject);
 
 /// <summary>
@@ -125,6 +126,35 @@ public sealed record PlantPositionBelief(string Faction, IReadOnlyList<string> C
 /// item that has been destroyed.
 /// </summary>
 public sealed record PlantHolderBelief(string Faction, string Item, string? Holder = null) : AnchorEffect
+{
+    public override IReadOnlyList<string> Involved => [];
+}
+
+/// <summary>
+/// <paramref name="Army"/> joins the run where it stands, at a place, as a scenario's army does when a run starts (design
+/// §5): from the next day it marches by its goals. It comes after the armies already in the run.
+/// </summary>
+public sealed record AddArmy(Army Army) : AnchorEffect
+{
+    public override IReadOnlyList<string> Involved => [];
+}
+
+/// <summary>
+/// The army <paramref name="Army"/> leaves the run, wherever it is, as a host lost to the war. Skipped if it is not in
+/// the run: not added yet, or gone already.
+/// </summary>
+public sealed record RemoveArmy(string Army) : AnchorEffect
+{
+    public override IReadOnlyList<string> Involved => [];
+}
+
+/// <summary>
+/// The army <paramref name="Army"/>'s strength moves by <paramref name="StrengthBy"/> troops, staying 0 or more, and its
+/// morale by <paramref name="MoraleBy"/>, staying from <see cref="Armies.Army.LowestMorale"/> to
+/// <see cref="Armies.Army.HighestMorale"/> (design §5), as an event heartens or shakes a host. Skipped if it is not in the
+/// run: not added yet, or gone already.
+/// </summary>
+public sealed record AdjustArmy(string Army, int StrengthBy, double MoraleBy) : AnchorEffect
 {
     public override IReadOnlyList<string> Involved => [];
 }
