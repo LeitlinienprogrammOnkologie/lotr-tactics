@@ -270,6 +270,9 @@ Every number below is a starting value. Batch runs will settle them.
 | Ratings / pools | 1–10 / 0–100 |
 | Contest curve steepness | 0.5, in scenario data (`contests.steepness`) |
 | Detection reach along the routes from a place | 1 travel day in milestone 1, in scenario data (`detection.reach`) |
+| Battle casualty rate | 0.1 of the enemy's strength scaled by morale, per round, in scenario data (`battles.casualtyRate`) |
+| Battle casualty noise | 0.2, each army's losses scaled by 1 + 0.2 × a normal draw (`battles.noise`) |
+| Morale lost for losing strength | 100 for the whole strength, in proportion for less (`battles.moraleLoss`) |
 | Anchor base probabilities, goal weights, drain rates | Set during milestone 1 |
 
 ## 17. Deliberately deferred

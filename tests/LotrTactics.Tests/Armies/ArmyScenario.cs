@@ -17,8 +17,9 @@ internal static class ArmyScenario
     /// A scenario fielding <paramref name="armies"/> (see <see cref="Army"/>), with <paramref name="places"/> (see
     /// <see cref="Place"/>) giving places owners and fortifications. Either list left empty leaves its section out.
     /// <paramref name="ends"/> goes before the date end condition "deadline", so it must end in a comma.
+    /// <paramref name="battles"/>, if given, is the body of the scenario's "battles" section (see <see cref="BattleSection"/>).
     /// </summary>
-    public static string Json(string[]? armies = null, string[]? places = null, string ends = "") =>
+    public static string Json(string[]? armies = null, string[]? places = null, string ends = "", string? battles = null) =>
         $$"""
         {
           "name": "Army test",
@@ -29,6 +30,9 @@ internal static class ArmyScenario
             "start": "{date}: the run starts.",
             "armyDeparture": "{date}: {army} march from {from} for {to}.",
             "armyArrival": "{date}: {army} arrive at {place}.",
+            "battleBegins": "{date}: battle is joined at {place}.",
+            "battleEnds": "{date}: the battle at {place} ends after {days} days; the good side lost {goodLosses} and the evil side {evilLosses}.",
+            "armyDestroyed": "{date}: {army} are destroyed at {place}.",
             "sightingAtPlace": "{date}: {searcher} sight {company} at {place}.",
             "sightingOnRoute": "{date}: {searcher} sight {company} between {from} and {to}."
           },
@@ -39,6 +43,7 @@ internal static class ArmyScenario
           ],
           {{Section("places", places)}}
           {{Section("armies", armies)}}
+          {{(battles is null ? "" : $"\"battles\": {{ {battles} }},")}}
           "endConditions": [
             {{ends}}
             { "kind": "date", "id": "deadline", "date": "30 September 3018", "template": "{date}: the deadline passes." }
@@ -68,6 +73,15 @@ internal static class ArmyScenario
         owner is null
             ? $$"""{ "place": "{{place}}", "fortifications": {{fortifications}} }"""
             : $$"""{ "place": "{{place}}", "owner": "{{owner}}", "fortifications": {{fortifications}} }""";
+
+    /// <summary>
+    /// The body of a "battles" section: the casualty rate, the noise on casualties and the morale lost for losing the
+    /// whole strength.
+    /// </summary>
+    public static string BattleSection(double casualtyRate = 0.1, double noise = 0.2, double moraleLoss = 100) =>
+        string.Create(
+            CultureInfo.InvariantCulture,
+            $"\"casualtyRate\": {casualtyRate}, \"noise\": {noise}, \"moraleLoss\": {moraleLoss}");
 
     /// <summary>Loads <paramref name="json"/> beside <see cref="TestScenario.TravelMap"/>.</summary>
     public static Scenario Load(string json) => TestScenario.Load(json, TestScenario.TravelMap);

@@ -59,6 +59,9 @@ public sealed record Scenario(
     /// <summary>The armies the scenario fields (design §5), where each stands when a run starts.</summary>
     public IReadOnlyList<Army> Armies { get; init; } = [];
 
+    /// <summary>The numbers the scenario's battles are fought by (design §9, §16).</summary>
+    public BattleRules Battles { get; init; } = BattleRules.Default;
+
     /// <exception cref="KeyNotFoundException">The scenario has no character with this id.</exception>
     public Character Character(string id) =>
         Characters.FirstOrDefault(c => string.Equals(c.Id, id, StringComparison.Ordinal))
@@ -214,6 +217,25 @@ public sealed record ScenarioTemplates(
     /// Required when the scenario has armies.
     /// </summary>
     public ChronicleTemplate? ArmyArrival { get; init; }
+
+    /// <summary>
+    /// Armies of the two sides joining battle at a place (design §9). Slots: <c>{date}</c> and <c>{place}</c>. Required
+    /// when the scenario has armies.
+    /// </summary>
+    public ChronicleTemplate? BattleBegins { get; init; }
+
+    /// <summary>
+    /// A battle ending, once one side has no army left at the place. Slots: <c>{date}</c>, <c>{place}</c>,
+    /// <c>{days}</c> for the rounds fought, and <c>{goodLosses}</c> and <c>{evilLosses}</c> for the troops each side lost
+    /// in it. Required when the scenario has armies.
+    /// </summary>
+    public ChronicleTemplate? BattleEnds { get; init; }
+
+    /// <summary>
+    /// An army brought to zero strength in a battle, and so gone from the run. Slots: <c>{date}</c>, <c>{army}</c> and
+    /// <c>{place}</c>. Required when the scenario has armies.
+    /// </summary>
+    public ChronicleTemplate? ArmyDestroyed { get; init; }
 }
 
 /// <summary>

@@ -26,6 +26,7 @@ namespace LotrTactics.Core.Scenarios;
 ///     // and five templates for encounters and changes of state, required when a character is on a side: see ScenarioFile.Sides.cs
 ///     // and the templates anchor effects need: see ScenarioFile.AnchorEffects.cs
 ///     // and two templates for armies marching, required when there are armies: see ScenarioFile.Armies.cs
+///     // and three templates for battles, required when there are armies: see ScenarioFile.Battles.cs
 ///   },
 ///   "characters": [ {
 ///     "id": "...", "name": "...",
@@ -53,6 +54,7 @@ namespace LotrTactics.Core.Scenarios;
 ///   "fate": { "budget": 12, "costPer10Points": 1 },     // optional, see ScenarioFile.Fate.cs
 ///   "detection": { "reach": 1 },                        // optional, see ScenarioFile.Detection.cs
 ///   "contests": { "steepness": 0.5 },                   // optional, see ScenarioFile.Contests.cs
+///   "battles": { "casualtyRate": 0.1, ... },            // optional, see ScenarioFile.Battles.cs
 ///   "endingRule": { ... }                               // optional unless its runs can reach it, see ScenarioFile.EndingRule.cs
 /// }
 /// </code>
@@ -90,6 +92,7 @@ public static partial class ScenarioFile
             var places = Places(data.Places ?? [], factionIds, map);
             var armies = Armies(data.Armies ?? [], factionIds, [.. characters.Select(c => c.Id)], companies.Select(c => c.Id), map);
             templates = WithArmyTemplates(templates, data.Templates, armies.Count > 0);
+            templates = WithBattleTemplates(templates, data.Templates, armies.Count > 0);
             var scenario = new Scenario(
                 data.Name,
                 calendar,
@@ -108,6 +111,7 @@ public static partial class ScenarioFile
                 ContestCurve = ContestCurve(data.Contests),
                 Places = places,
                 Armies = armies,
+                Battles = BattleRules(data.Battles),
             };
             return scenario with { EndingRule = EndingRule(data.EndingRule, scenario) };
         }
@@ -387,7 +391,8 @@ public static partial class ScenarioFile
         DetectionData? Detection = null,
         ContestsData? Contests = null,
         IReadOnlyList<PlaceData>? Places = null,
-        IReadOnlyList<ArmyData>? Armies = null);
+        IReadOnlyList<ArmyData>? Armies = null,
+        BattlesData? Battles = null);
 
     private sealed record TemplatesData(
         string Start,
@@ -409,7 +414,10 @@ public static partial class ScenarioFile
         string? Restored = null,
         string? EffectSkipped = null,
         string? ArmyDeparture = null,
-        string? ArmyArrival = null);
+        string? ArmyArrival = null,
+        string? BattleBegins = null,
+        string? BattleEnds = null,
+        string? ArmyDestroyed = null);
 
     private sealed record FactionData(
         string Id, string Name, IReadOnlyList<string> Members, int? Disposition = null, FactionBeliefsData? Beliefs = null);
