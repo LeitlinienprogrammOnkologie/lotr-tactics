@@ -67,8 +67,10 @@ public class BattleTests
     {
         // At the starting casualty rate of 0.1, the raiders lose about 300 of their 1000 in the first round and the guard
         // about 80 of 3000; the raiders' morale falls faster than their strength, so they are gone in four rounds or so.
-        var scenario = Load(Json(armies: [
-            Army("guard", "west", "ashford", strength: 3000, morale: 100), Army("raiders", "east", "ashford", strength: 1000, morale: 80)]));
+        // With no break or rout threshold, no army breaks, and the battle is fought to the end.
+        var scenario = Load(Json(
+            armies: [Army("guard", "west", "ashford", strength: 3000, morale: 100), Army("raiders", "east", "ashford", strength: 1000, morale: 80)],
+            battles: BattleSection()));
 
         for (ulong seed = 1; seed <= 20; seed++)
         {

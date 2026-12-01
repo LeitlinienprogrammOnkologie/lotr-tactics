@@ -254,6 +254,13 @@ public sealed record ScenarioTemplates(
     public ChronicleTemplate? BattleBegins { get; init; }
 
     /// <summary>
+    /// A battle beginning at a place with fortifications above zero, which makes it a siege (design §9); it takes the
+    /// place of <see cref="BattleBegins"/>. Slots: <c>{date}</c> and <c>{place}</c>. Required when the scenario has
+    /// armies and a fortified place.
+    /// </summary>
+    public ChronicleTemplate? SiegeBegins { get; init; }
+
+    /// <summary>
     /// A battle ending, once one side has no army left at the place. Slots: <c>{date}</c>, <c>{place}</c>,
     /// <c>{days}</c> for the rounds fought, and <c>{goodLosses}</c> and <c>{evilLosses}</c> for the troops each side lost
     /// in it. Required when the scenario has armies.
@@ -265,6 +272,20 @@ public sealed record ScenarioTemplates(
     /// <c>{place}</c>. Required when the scenario has armies.
     /// </summary>
     public ChronicleTemplate? ArmyDestroyed { get; init; }
+
+    /// <summary>
+    /// An army whose morale broke in a battle leaving it along a route (design §9). Slots: <c>{date}</c>, <c>{army}</c>,
+    /// <c>{from}</c> for the battle's place and <c>{to}</c> for the place it falls back to. Required when the scenario has
+    /// armies.
+    /// </summary>
+    public ChronicleTemplate? ArmyRetreats { get; init; }
+
+    /// <summary>
+    /// An army whose morale broke in a battle with nowhere to retreat to, or fell below the rout threshold, routing and so
+    /// gone from the run (design §9). Slots: <c>{date}</c>, <c>{army}</c> and <c>{place}</c>. Required when the scenario
+    /// has armies.
+    /// </summary>
+    public ChronicleTemplate? ArmyRouts { get; init; }
 
     /// <summary>
     /// A company or army sighting a hostile army at a place. Slots: <c>{date}</c>, <c>{searcher}</c> for the name of the

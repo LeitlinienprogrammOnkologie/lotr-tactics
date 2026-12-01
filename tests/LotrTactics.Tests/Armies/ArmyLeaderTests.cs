@@ -36,6 +36,25 @@ public class ArmyLeaderTests
         Assert.DoesNotContain(run.Chronicle.Entries, e => e.Text.Contains("The court", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public void TheLeadersCompanyRetreatsWithTheArmyOnTheDayItBreaks()
+    {
+        // The riders, at 50 morale, lose about 300 of their 1000 to the far stronger raiders at Brookend, and so about 30
+        // morale, breaking below the default threshold of 30 without routing: they fall back along a route to a place
+        // without enemies, and the king with them.
+        var run = Run.Start(
+            Load(JsonWithPeople(
+                [Led(Army("riders", "west", "brookend", strength: 1000, morale: 50), "king"), Army("raiders", "east", "brookend", strength: 3000, morale: 100)],
+                [new Person("king", "west", "brookend", Leadership: 1)])),
+            seed: 1);
+
+        run.SimulateTick();
+
+        var riders = run.Armies.Single(a => a.Id == "riders");
+        Assert.IsType<OnRoute>(riders.Position);
+        Assert.Equal(riders.Position, Assert.Single(run.Companies).Position);
+    }
+
     [Theory]
     [InlineData("""{ "kind": "changeState", "character": "king", "state": "killed", "byCompanyOf": "warlord" }""", "")]
     [InlineData("""{ "kind": "changeState", "character": "king", "state": "subdued", "byCompanyOf": "warlord" }""", "")]

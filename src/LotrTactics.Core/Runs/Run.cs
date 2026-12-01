@@ -21,7 +21,7 @@ namespace LotrTactics.Core.Runs;
 /// faction. A company's movements, and its member reaching a place, are known to its members' factions and to any
 /// faction that sighted it that day. An army's movements are known to its own faction, and so is the army losing its
 /// leader, which is also known to the leader's faction. A battle beginning and ending,
-/// and an army destroyed in it, are known to the factions that have had an army at the place while it lasted
+/// and an army destroyed, retreating or routing in it, are known to the factions that have had an army at the place while it lasted
 /// (<see cref="FightBattles"/>). A sighting, of a company or an army and by a company or an army, is known to the
 /// factions that made it. An anchor firing, and what its effects bring about, is known to the factions of the
 /// characters it names, those it plants a belief in and those of the armies it acts on, or to every faction if it
@@ -160,8 +160,8 @@ public sealed partial class Run
     /// each deciding on what its faction believed at the start of the day, with the company of each army's leader going
     /// where its army goes instead of its own way (<see cref="ArmyLeaders"/>), then letting companies detect each other where
     /// they stand at the end of the day, then fighting a round of battle wherever armies of opposite sides stand at the
-    /// same place, then settling the encounters those detections bring and the escapes of subdued
-    /// characters, then the attempts of those in the grip of an item's lure to take it from a companion, then the day's
+    /// same place, the companies of the leaders of armies that broke and retreated going with them, then settling the
+    /// encounters those detections bring and the escapes of subdued characters, then the attempts of those in the grip of an item's lure to take it from a companion, then the day's
     /// item effects and the wills they spend, then rolling every anchor that is due, then taking the leader from every
     /// army whose leader no longer leads it, at a cost in morale, then checking the end conditions,
     /// then the ending rule (design §10). If one of them ends the run, it ends on this tick with that ending's closing
@@ -246,6 +246,7 @@ public sealed partial class Run
         }
 
         FightBattles();
+        ArmyLeaders.Follow(_companies, _armies, _states, Scenario);
         SettleEncountersAndEscapes(searches);
         SettleLures();
         SettleItemEffects();

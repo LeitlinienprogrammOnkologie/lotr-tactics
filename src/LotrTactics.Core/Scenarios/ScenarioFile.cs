@@ -26,7 +26,8 @@ namespace LotrTactics.Core.Scenarios;
 ///     // and five templates for encounters and changes of state, required when a character is on a side: see ScenarioFile.Sides.cs
 ///     // and the templates anchor effects need: see ScenarioFile.AnchorEffects.cs
 ///     // and two templates for armies marching, required when there are armies: see ScenarioFile.Armies.cs
-///     // and three templates for battles, required when there are armies: see ScenarioFile.Battles.cs
+///     // and five templates for battles, required when there are armies: see ScenarioFile.Battles.cs
+///     // and one for sieges, required when there are armies and a fortified place: see ScenarioFile.Battles.cs
 ///   },
 ///   "characters": [ {
 ///     "id": "...", "name": "...",
@@ -95,6 +96,7 @@ public static partial class ScenarioFile
             CheckArmyLeaders(anchors, armies, characters, companies, factions);
             templates = WithArmyTemplates(templates, data.Templates, armies.Count > 0 || AddsArmies(anchors));
             templates = WithBattleTemplates(templates, data.Templates, armies.Count > 0 || AddsArmies(anchors));
+            templates = WithSiegeTemplate(templates, data.Templates, armies.Count > 0 || AddsArmies(anchors), places);
             templates = WithArmyEffectTemplates(templates, data.Templates, anchors);
             templates = WithLeaderTemplate(templates, data.Templates, anchors, armies);
             var scenario = new Scenario(
@@ -423,8 +425,11 @@ public static partial class ScenarioFile
         string? ArmyArrival = null,
         string? ArmyLeaderless = null,
         string? BattleBegins = null,
+        string? SiegeBegins = null,
         string? BattleEnds = null,
         string? ArmyDestroyed = null,
+        string? ArmyRetreats = null,
+        string? ArmyRouts = null,
         string? ArmySightingAtPlace = null,
         string? ArmySightingOnRoute = null);
 

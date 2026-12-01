@@ -36,8 +36,11 @@ internal static class ArmyScenario
             "armyDeparture": "{date}: {army} march from {from} for {to}.",
             "armyArrival": "{date}: {army} arrive at {place}.",
             "battleBegins": "{date}: battle is joined at {place}.",
+            "siegeBegins": "{date}: the siege of {place} begins.",
             "battleEnds": "{date}: the battle at {place} ends after {days} days; the good side lost {goodLosses} and the evil side {evilLosses}.",
             "armyDestroyed": "{date}: {army} are destroyed at {place}.",
+            "armyRetreats": "{date}: {army} fall back from {from} to {to}.",
+            "armyRouts": "{date}: {army} break and scatter at {place}.",
             "armySightingAtPlace": "{date}: {searcher} sight {army}, {strength} strong, at {place}.",
             "armySightingOnRoute": "{date}: {searcher} sight {army}, {strength} strong, between {from} and {to}.",
             "encounterAtPlace": "{date}: {searcher} fall upon {company} at {place}.",
@@ -89,13 +92,15 @@ internal static class ArmyScenario
             : $$"""{ "place": "{{place}}", "owner": "{{owner}}", "fortifications": {{fortifications}} }""";
 
     /// <summary>
-    /// A "battles" section: the casualty rate, the noise on casualties and the morale lost for losing the
-    /// whole strength.
+    /// A "battles" section: the casualty rate, the noise on casualties, the morale lost for losing the whole strength,
+    /// and the morale below which an army breaks and below which it routs. Unlike the scenario defaults, both thresholds
+    /// are 0 unless given, so armies fight on until one side is destroyed.
     /// </summary>
-    public static string BattleSection(double casualtyRate = 0.1, double noise = 0.2, double moraleLoss = 100) =>
+    public static string BattleSection(
+        double casualtyRate = 0.1, double noise = 0.2, double moraleLoss = 100, double breakThreshold = 0, double routThreshold = 0) =>
         string.Create(
             CultureInfo.InvariantCulture,
-            $"{{ \"casualtyRate\": {casualtyRate}, \"noise\": {noise}, \"moraleLoss\": {moraleLoss} }}");
+            $"{{ \"casualtyRate\": {casualtyRate}, \"noise\": {noise}, \"moraleLoss\": {moraleLoss}, \"breakThreshold\": {breakThreshold}, \"routThreshold\": {routThreshold} }}");
 
     /// <summary>
     /// A company "scouts" (named "The scouts") of one character, the scout, in <paramref name="Faction"/>, at

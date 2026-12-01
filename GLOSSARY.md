@@ -242,6 +242,14 @@ _Avoid_: Turn, phase
 A battle at a fortified place that lasts several days.
 _Avoid_: Assault (one round of a siege)
 
+**Retreat**:
+An army whose morale broke in a battle leaving it along a route to an adjacent place with no hostile army, preferring one its side owns.
+_Avoid_: Withdrawal, fall back, flee
+
+**Rout**:
+An army whose morale broke with nowhere to retreat to, or fell below the rout threshold, leaving the run for good.
+_Avoid_: Flight, scatter, disband
+
 ### Endings
 
 **Ending rule**:
