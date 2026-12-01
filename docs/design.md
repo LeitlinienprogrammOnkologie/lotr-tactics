@@ -256,11 +256,14 @@ The war plays out until one side has fallen ([ADR-0003](adr/0003-run-until-one-s
 - Every notable event produces a **chronicle entry** from a template in data: anchors firing, battles, changes of state, sightings, sides changing, leaders succeeded, dominated characters going free. Templates have slots for names, places and dates.
 - Each entry records **which factions know about it**, so the viewer can show the true history or one side's picture of events.
 - No LLM narration for now. A post-run "retell this chronicle as prose" feature using the local Ollama setup is a possible later addition.
-- The viewer is a web app that runs the core in the browser, so Fate can act while a run plays ([ADR-0004](adr/0004-deterministic-headless-core.md), amended December 2026). It has four parts:
-  - a 2D stylised map of the place graph, drawn from the GIS coastline and rivers, with tokens moving along routes
+- The viewer is a web app that runs the core in the browser, so Fate can act while a run plays ([ADR-0004](adr/0004-deterministic-headless-core.md), amended December 2026). It has five parts:
+  - a 2D stylised map of the place graph, drawn from the GIS coastline and rivers, with tokens moving along routes, coloured by side as sides are now
   - the chronicle
+  - a **faction panel** showing each faction's disposition on a bar marked where it joins a side (±60) and falls back to neutral (inside ±30), its side and its leader
   - an **anchor panel** showing pending anchors, their current probabilities and where fate has been placed
   - time controls: pause, speed and step one tick
+
+  A dominated character is shown as dominated by their dominator, by name. A change of side, a dominated character going free and a succession hold the watch longer, get a card over the map and stop the clock, as anchors rolling, deaths and battles do.
 
   A run ends with a summary comparing it against canon, such as "19 of 31 anchors happened".
 
