@@ -5,10 +5,11 @@ namespace LotrTactics.Core.Runs;
 
 /// <summary>
 /// A dominated character went free of <paramref name="Dominator"/>'s hold: <paramref name="Change"/> took them from
-/// subdued back to active, where they stand.
+/// subdued back to active, where they stand, at <paramref name="Place"/>.
 /// </summary>
 /// <param name="Dominator">The id of the character who had dominated them.</param>
-internal sealed record Freeing(StateChange Change, string Dominator);
+/// <param name="Place">The id of the place where they stood when they went free.</param>
+internal sealed record Freeing(StateChange Change, string Dominator, string Place);
 
 /// <summary>An anchor's change-state effect made a dominated character active, freeing them (<see cref="Freeing"/>).</summary>
 internal sealed record DominationEnded(Freeing Freeing) : EffectOutcome;
@@ -52,11 +53,13 @@ internal static class Domination
 
     /// <summary>
     /// Frees the dominated <paramref name="character"/> on <paramref name="tick"/>: active again, where they stand, in the
-    /// company they are in (<see cref="CharacterStates.Change"/>).
+    /// company they are in (<see cref="CharacterStates.Change"/>). A dominated character always stands at a place, since
+    /// they stay where they are.
     /// </summary>
     public static Freeing Free(string character, int tick, List<Company> companies, CharacterStates states)
     {
         string dominator = states.DominatorOf(character)!;
-        return new Freeing(states.Change(character, CharacterState.Active, tick, companies)!, dominator);
+        string place = ((AtPlace)companies.CompanyOf(character)!.Position).Place;
+        return new Freeing(states.Change(character, CharacterState.Active, tick, companies)!, dominator, place);
     }
 }

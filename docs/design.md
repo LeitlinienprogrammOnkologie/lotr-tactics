@@ -84,10 +84,10 @@ A graph of named **places** (about 80–150 in the full map) joined by **routes*
 - Some dispositions are **fixed** in data, such as Mordor's and the Nazgûl's. Nothing in a run moves a fixed disposition: an anchor's shift on one is skipped and noted. Fixed is a plain flag for now: a disposition fixed only while a named leader leads, as Isengard's is while Saruman leads it, waits for a later milestone.
 - Characters inherit their faction's side. Characters without a faction (Beorn, Bombadil, Radagast, Gollum) carry their own disposition.
 - A faction's **leader** drives it. At the end of each day the leader **pulls** the faction's disposition toward the side they're in play for, by the scenario's rate (`sway.leaderPull`), stopping at ±100, and the side follows the thresholds.
-  - An active leader pulls toward their own side, their faction's as it is now, so a faction that drifted comes back once its leader is free, and one that has joined a side is drawn further onto it. A neutral faction's active leader is neutral, and pulls nowhere.
+  - An active leader pulls toward the side their faction started on, so a faction swayed off it comes back once its leader is free, even from neutral or from the other side. A faction that started neutral is pulled toward the side it's on now: once it's won, its leader holds it on that side, and while it's still neutral, its leader pulls nowhere.
   - A corrupted leader pulls toward the side they switched to.
-  - A dominated leader drags the faction toward the dominator's side. Théoden dominated by Gríma means a Rohan sliding out of the war.
-  - A captured leader, a leader who has given up, a neutral leader and a faction with no leader pull nowhere, and a fixed faction never moves.
+  - A dominated leader pulls the faction toward the dominator's side. Théoden dominated by Gríma means a Rohan sliding out of the war.
+  - A captured leader, a leader who has given up, the active leader of a faction that started neutral and is neutral still, and a faction with no leader pull nowhere, and a fixed faction never moves.
   - Left long enough under a corrupted or dominated leader, a faction crosses the thresholds. Rohan could leave the war, and in a long enough run join Isengard.
   - The pull is the sway phase's last step (§8). It comes after the day's battles, anchors, captures, freeings of the dominated (below) and successions, so a leader who took over or went free that day pulls that evening, and before the end conditions. A change of side it brings takes effect from the next day: anchors see it at their next roll.
   - A leader who has given up stalling the faction, as with Denethor's Gondor, comes later.
@@ -130,17 +130,17 @@ Individual corruption pulls one character out of their faction's side. Boromir b
 - The side they switched to is recorded when they're corrupted: the other side from the one they were on then. Their faction changing side later doesn't change theirs.
 - They stay on that side if they're then subdued or killed. A corrupted character who escapes is corrupted again, and only redemption back to active returns them to their faction's side, as it is then.
 
-**Domination** is a kind of subdued: the character is held by a named character, their **dominator**, at the same place, as Théoden is by Gríma. It isn't corruption: a corrupted Théoden would switch side and ride off to serve Isengard, while a dominated one sits passive at Edoras and his people drift.
+**Domination** is a kind of subdued: the character is held by a named character, their **dominator**, at the same place, as Théoden is by Gríma. It isn't corruption: a corrupted Théoden would switch side and ride off to serve Isengard, while a dominated one sits passive at Edoras as his people slide out of the war.
 
-- A scenario can start a character dominated, naming the dominator. It's a load error if the dominator isn't at the same place at the start, is on the dominated character's own side, or starts dominated themselves.
+- A scenario can start a character dominated, naming the dominator. It's a load error if the dominator isn't at the same place at the start, is on the dominated character's own side, or starts dominated themselves. Neutral isn't a side, so a neutral may dominate a neutral.
 - A dominated character doesn't act, can't lead an army (one they were to lead goes on without a leader, with the usual morale loss) and doesn't count for the ending rule, like anyone subdued.
 - They stay where they are. When their company sets out from their place, on its own way or with an army, they stay behind, alone.
 - They make no escape contest.
 - They go free, active again where they stand and in the company they're in, in two ways, each with a chronicle entry naming the dominator, known to the freed character's faction and the dominator's:
-  - At the end of a day their dominator isn't at their place, for any reason: gone on their way or moved off, killed, or taken. A dominator is at the place as an anchor's presence test sees it, so one who is subdued or has given up holds no one, even where they stand. This comes after the day's captures and before successions and the sway phase (§8), so a freed leader pulls their faction toward their own side that same evening.
+  - At the end of a day their dominator isn't at their place, for any reason: gone on their way or moved off, killed, or taken. A dominator is at the place as an anchor's presence test sees it, so one who is subdued or has given up holds no one, even where they stand. This comes after the day's captures and before successions and the sway phase (§8), so a freed leader pulls their faction back toward the side it started on that same evening.
   - When an anchor's change-state effect makes them active, at once.
 - Any other change of state, such as being killed, ends the domination too, with that change's own entry.
-- Only domination drags a faction: a dominated leader pulls toward their dominator's side, while a captured leader pulls nowhere.
+- Of the subdued, only a dominated leader pulls their faction, toward their dominator's side, while a captured leader pulls nowhere.
 
 ### Companies, armies, places, items
 
@@ -195,7 +195,7 @@ Neutrals are in play, and either side can win them over. That's a major source o
   - At the end of each day, an envoy who acts and is on a side, standing at the place where the leader of a faction they strive to sway stands, makes one persuasion contest for that faction. It's set against the best persuasion among the characters there who act and are on the side opposed to the envoy's, as Gandalf argues against Gríma at Edoras. With no such rival there, it's set against the faction's **resistance**, from 1 to 10 in scenario data.
   - A win moves the faction's disposition towards the envoy's side by the scenario's envoy shift. Two envoys of one side there both contest, and either can win.
   - A neutral envoy argues for no side and makes no contest. A subdued envoy, or one on a route or at another place, makes none. A faction with no leader, or a fixed one, can't be reached by envoys.
-  - Envoys contest in the scenario's order of characters, and each contest draws from the keyed random source at (envoy, faction, day).
+  - Envoys contest in the scenario's order of characters, and each contest draws from the keyed random source at (envoy, tick, faction).
   - Contests aren't chronicle entries. A change of side they bring is.
 - **Events**: something a neutral cares about is helped or harmed. What they care about is tagged in data: forests, their land, their people, an oath. Isengard felling Fangorn pushes the Ents towards good. Orcs raiding Beorn's land does the same for Beorn.
   - So far a faction **cares** about places, listed in scenario data (`cares`), and only harm counts. Helping, and caring about characters or oaths, come later.
@@ -205,7 +205,7 @@ Neutrals are in play, and either side can win them over. That's a major source o
   - A faction's harm from all its places is added up into one move a day. Fixed factions never move.
   - Harm isn't a chronicle entry: what shows is the change of side it leads to.
 - Swaying acts on a faction as a whole: win over Théoden, and Rohan rides. Characters without a faction are swayed individually.
-- Allies can drift back to neutral when their disposition falls inside ±30, as the Dunlendings might once Saruman abandons them.
+- Allies can fall back to neutral when their disposition comes inside ±30, as the Dunlendings might once Saruman abandons them.
 
 ### The sway phase
 

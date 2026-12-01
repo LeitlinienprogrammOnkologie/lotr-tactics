@@ -32,6 +32,25 @@ public class LeaderPullTests
     }
 
     [Fact]
+    public void AnActiveLeaderOfAFactionThatStartedNeutralHoldsItOnTheSideItJoined()
+    {
+        // The woodfolk are roused from +40 to +70 on the first day, joining the good side, and from that evening their
+        // elder pulls them further onto it by 5 a day.
+        var scenario = Load(WithSway(Led(Json(woodfolk: 40), Woodfolk), "\"leaderPull\": 5"), Anchor("rousing", Shift(Woodfolk, 30)));
+
+        var run = Run.Start(scenario, seed: 1);
+        run.SimulateTick();
+        Assert.Equal((75, Side.Good), (run.DispositionOf(Woodfolk), run.SideOfFaction(Woodfolk)));
+        while (!run.IsOver)
+        {
+            run.SimulateTick();
+        }
+
+        Assert.Equal((100, Side.Good), (run.DispositionOf(Woodfolk), run.SideOfFaction(Woodfolk)));
+        Assert.Equal([new SideChange(0, Woodfolk, Side.Neutral, Side.Good)], run.SideChanges);
+    }
+
+    [Fact]
     public void ACorruptedLeaderDragsTheirFactionTowardTheSideTheySwitchedToUntilItChangesSide()
     {
         // The warden's will fails on the first day, and he drags the West down by 20 a day from +80: to +20 on the
@@ -49,15 +68,17 @@ public class LeaderPullTests
     }
 
     /// <summary>
-    /// Leaders who pull nowhere, each with what happens to them on the first day, and the disposition their faction
-    /// keeps: a captured leader, one who has given up, a leader of a neutral faction, a faction with no leader, and a
-    /// fixed faction, even under a corrupted leader. An active leader of the West would take it to +100.
+    /// Leaders who pull nowhere, each with what happens to them or their faction on the first day, and the disposition
+    /// their faction keeps: a captured leader, one who has given up, a leader of a faction that started neutral and is
+    /// neutral still, even once it has been swayed, a faction with no leader, and a fixed faction, even under a corrupted
+    /// leader. An active leader of the West would take it to +100.
     /// </summary>
     public static TheoryData<string, string, bool, bool, string?, int> PullingNowhere => new()
     {
         { "a captured leader", West, true, false, Capture("warden"), 80 },
         { "a leader who gave up", West, true, false, ChangeState("warden", "gaveUp"), 80 },
         { "a neutral leader", Woodfolk, true, false, null, 40 },
+        { "a leader of a faction that started neutral and was swayed but is neutral still", Woodfolk, true, false, Shift(Woodfolk, 15), 55 },
         { "no leader", West, false, false, null, 80 },
         { "a fixed faction", West, true, true, ChangeState("warden", "corrupted"), 80 },
     };

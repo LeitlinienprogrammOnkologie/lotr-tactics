@@ -139,6 +139,25 @@ public class DominationTests
     }
 
     [Fact]
+    public void TheEntryForADominationEndingCanNameThePlaceWhereTheFreedCharacterStands()
+    {
+        // Freed once by the counsellor leaving, and once by an anchor, the king both times at Ashford.
+        string json = Replace(Json(), "is freed from the hold of {dominator}.", "is freed from the hold of {dominator} at {place}.");
+        var byLeaving = Run.Start(Load(WithGoal(json, "counsellor", "coldwell")), seed: 1);
+        var byAnchor = Run.Start(Load(json, On("25 September 3018", "healing", ChangeState("king", "active"))), seed: 1);
+
+        byLeaving.SimulateTick();
+        byAnchor.SimulateTicks(3);
+
+        Assert.Equal(
+            "23 September 3018: The king is freed from the hold of The counsellor at Ashford.",
+            Assert.Single(byLeaving.Chronicle.Entries, e => e.Kind == "dominationEnds").Text);
+        Assert.Equal(
+            "25 September 3018: The king is freed from the hold of The counsellor at Ashford.",
+            Assert.Single(byAnchor.Chronicle.Entries, e => e.Kind == "dominationEnds").Text);
+    }
+
+    [Fact]
     public void AnAnchorCanStillKillThemWhichEndsTheirDominationWithoutFreeingThem()
     {
         var run = Run.Complete(Load(Json(), On("25 September 3018", "murder", ChangeState("king", "killed", byCompanyOf: "counsellor"))), seed: 1);

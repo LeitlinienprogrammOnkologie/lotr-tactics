@@ -61,4 +61,24 @@ public class DominatedLeaderTests
 
         Assert.Equal(80, run.DispositionOf(Realm));
     }
+
+    [Fact]
+    public void AFactionPulledToNeutralAndThenToEvilUnderADominatedLeaderComesBackToGoodOnceTheLeaderIsFreed()
+    {
+        // Down by 40 a day from +80 under the counsellor: neutral at 0 on the second day and evil at -80 on the fourth.
+        // He is moved away on the fifth day, and the freed king pulls the realm back toward the side it started on,
+        // the good side, from that evening: neutral at 0 on the sixth day and good at +80 on the last.
+        var run = Run.Complete(Load(Led(Json(), Realm, "king", pull: 40), On("27 September 3018", "flight", Move("counsellor", "coldwell"))), seed: 1);
+
+        Assert.Equal("king", run.LeaderOf(Realm));
+        Assert.Equal((80, Side.Good), (run.DispositionOf(Realm), run.SideOfFaction(Realm)));
+        Assert.Equal(
+            [
+                new SideChange(1, Realm, Side.Good, Side.Neutral),
+                new SideChange(3, Realm, Side.Neutral, Side.Evil),
+                new SideChange(5, Realm, Side.Evil, Side.Neutral),
+                new SideChange(7, Realm, Side.Neutral, Side.Good),
+            ],
+            run.SideChanges);
+    }
 }

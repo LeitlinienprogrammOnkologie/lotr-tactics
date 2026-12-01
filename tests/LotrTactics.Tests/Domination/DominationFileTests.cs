@@ -40,6 +40,19 @@ public class DominationFileTests
     }
 
     [Fact]
+    public void ANeutralCanDominateANeutralSinceNeutralIsNoSide()
+    {
+        // The horde made neutral, and its counsellor moved to Dunmere to hold the warden of the neutral woods.
+        string json = Replace(Json(""), "\"members\": [\"counsellor\"], \"disposition\": -80", "\"members\": [\"counsellor\"], \"disposition\": 0");
+        json = Replace(json, "\"members\": [\"counsellor\"], \"at\": \"ashford\"", "\"members\": [\"counsellor\"], \"at\": \"dunmere\"");
+        json = Replace(json, "{ \"id\": \"warden\", \"name\": \"The warden\"", "{ \"id\": \"warden\", \"name\": \"The warden\", \"dominatedBy\": \"counsellor\"");
+
+        var run = Run.Start(Load(json), seed: 1);
+
+        Assert.Equal((CharacterState.Subdued, "counsellor"), (run.StateOf("warden"), run.DominatorOf("warden")));
+    }
+
+    [Fact]
     public void AScenarioWithNoOneDominatedNeedsNoTemplateForADominationEnding()
     {
         var scenario = Load(Replace(Json(""), DominationEndsTemplate + ",", ""));

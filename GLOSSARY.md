@@ -91,7 +91,7 @@ The members of a faction who take over its leadership, in order, once the leader
 _Avoid_: Heirs, chain of command, succession order
 
 **Pull**:
-The daily move a faction's leader gives its disposition, at the end of each day, toward the side they're in play for: their own while they're active, the side they switched to once corrupted, and their dominator's while dominated. A captured leader, a leader who has given up, a neutral leader and a faction with no leader pull nowhere, and a fixed faction never moves. The rate is scenario data.
+The daily move a faction's leader gives its disposition, at the end of each day, toward the side they're in play for: while they're active, the side the faction started on, or for a faction that started neutral, the side it's on now; the side they switched to once corrupted; and their dominator's while dominated. So a faction swayed off its side comes back once its leader is free, and a faction that was won is held on the side it joined. A captured leader, a leader who has given up, the active leader of a faction that started neutral and is neutral still, and a faction with no leader pull nowhere, and a fixed faction never moves. The rate is scenario data.
 _Avoid_: Drag, drift, leader effect, influence
 
 **Side**:

@@ -24,7 +24,10 @@ public sealed partial class Run
         }
     }
 
-    /// <summary>Writes a dominated character going free, known to their faction and their dominator's.</summary>
+    /// <summary>
+    /// Writes a dominated character going free, with the place where they stood, known to their faction and their
+    /// dominator's.
+    /// </summary>
     private void Write(Freeing freeing)
     {
         string character = freeing.Change.Character;
@@ -32,6 +35,7 @@ public sealed partial class Run
             Scenario.Templates.DominationEnds!,
             Scenario.InFactionOrder(new[] { _states.FactionOf(character), _states.FactionOf(freeing.Dominator) }.OfType<string>()),
             (ChronicleSlots.Character, Scenario.Character(character).Name),
-            (ChronicleSlots.Dominator, Scenario.Character(freeing.Dominator).Name));
+            (ChronicleSlots.Dominator, Scenario.Character(freeing.Dominator).Name),
+            (ChronicleSlots.Place, Scenario.Map.Place(freeing.Place).Name));
     }
 }
