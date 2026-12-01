@@ -66,14 +66,32 @@ namespace LotrTactics.Core.Scenarios;
 /// </summary>
 public static partial class ScenarioFile
 {
+    private static readonly ScenarioJson Context = new(DataFile.NewOptions());
+
     /// <exception cref="ScenarioException">The file, or a file it references, is missing or invalid.</exception>
     public static Scenario Load(string path)
     {
         ArgumentNullException.ThrowIfNull(path);
 
-        var data = DataFile.Read<ScenarioData>(path, "scenario");
-        var calendar = CalendarFile.Load(DataFile.Resolve(path, data.Calendar));
-        var map = data.Map is { } mapPath ? MapFile.Load(DataFile.Resolve(path, mapPath)) : Map.Empty;
+        return Parse(path, DataFile.ReadFile);
+    }
+
+    /// <summary>
+    /// Reads the scenario file <paramref name="name"/>, and the calendar and map it references, through
+    /// <paramref name="read"/>, which gives the text of the file at a path, or null if there is no such file. It is asked
+    /// for <paramref name="name"/> first, then for each reference as a full path resolved against the directory of
+    /// <paramref name="name"/>, as <see cref="Load"/> resolves them.
+    /// </summary>
+    /// <exception cref="ScenarioException">The file, or a file it references, is missing or invalid.</exception>
+    public static Scenario Parse(string name, Func<string, string?> read)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        ArgumentNullException.ThrowIfNull(read);
+
+        var data = DataFile.Parse(name, DataFile.Found(read(name), name, "scenario"), "scenario", Context.ScenarioData);
+        string calendarPath = DataFile.Resolve(name, data.Calendar);
+        var calendar = CalendarFile.Parse(calendarPath, DataFile.Found(read(calendarPath), calendarPath, "calendar"));
+        var map = data.Map is { } mapFile ? ReadMap(DataFile.Resolve(name, mapFile), read) : Map.Empty;
         try
         {
             var characters = Characters(data.Characters ?? [], map, [.. (data.Factions ?? []).Select(f => f.Id)]);
@@ -130,9 +148,12 @@ public static partial class ScenarioFile
         }
         catch (FormatException e)
         {
-            throw new ScenarioException($"The scenario file '{path}' is not valid: {e.Message}", e);
+            throw new ScenarioException($"The scenario file '{name}' is not valid: {e.Message}", e);
         }
     }
+
+    private static Map ReadMap(string path, Func<string, string?> read) =>
+        MapFile.Parse(path, DataFile.Found(read(path), path, "map"));
 
     private static ScenarioTemplates Templates(TemplatesData data, bool hasCompanies, bool hasFactions)
     {
@@ -496,4 +517,11 @@ public static partial class ScenarioFile
     private sealed record DateEndConditionData(string Id, string Date, string Template) : EndConditionData(Id, Template);
 
     private sealed record ReachesEndConditionData(string Id, string Character, string Place, string Template) : EndConditionData(Id, Template);
+
+    /// <summary>
+    /// The source-generated metadata for reading a scenario file, used with <see cref="DataFile.NewOptions"/>. It reaches
+    /// every record the scenario data holds, the kinds of each polymorphic record included, from <see cref="ScenarioData"/>.
+    /// </summary>
+    [JsonSerializable(typeof(ScenarioData))]
+    private sealed partial class ScenarioJson : JsonSerializerContext;
 }

@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using LotrTactics.Core.Maps;
 
 namespace LotrTactics.Core.Scenarios;
@@ -14,14 +15,27 @@ namespace LotrTactics.Core.Scenarios;
 /// Routes are travelled in either direction. Travel days may be fractions and must be more than 0. Terrain is any
 /// name the map chooses, and danger is a number from 0 up.
 /// </summary>
-public static class MapFile
+public static partial class MapFile
 {
+    private static readonly MapJson Context = new(DataFile.NewOptions());
+
     /// <exception cref="ScenarioException">The file is missing or does not describe a valid map.</exception>
     public static Map Load(string path)
     {
         ArgumentNullException.ThrowIfNull(path);
 
-        var data = DataFile.Read<MapData>(path, "map");
+        return Parse(path, DataFile.Found(DataFile.ReadFile(path), path, "map"));
+    }
+
+    /// <summary>Reads a map from <paramref name="json"/>, the text of the map file <paramref name="name"/>.</summary>
+    /// <param name="name">The file's name, for error messages.</param>
+    /// <exception cref="ScenarioException">The text does not describe a valid map.</exception>
+    public static Map Parse(string name, string json)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        ArgumentNullException.ThrowIfNull(json);
+
+        var data = DataFile.Parse(name, json, "map", Context.MapData);
         try
         {
             var places = data.Places.Select(p => new Place(p.Id, p.Name)).ToList();
@@ -30,7 +44,7 @@ public static class MapFile
         }
         catch (ArgumentException e)
         {
-            throw new ScenarioException($"The map file '{path}' is not valid: {e.Message}", e);
+            throw new ScenarioException($"The map file '{name}' is not valid: {e.Message}", e);
         }
     }
 
@@ -44,4 +58,8 @@ public static class MapFile
     private sealed record PlaceData(string Id, string Name);
 
     private sealed record RouteData(string Id, IReadOnlyList<string> Between, decimal TravelDays, string Terrain, double Danger);
+
+    /// <summary>The source-generated metadata for reading a map file, used with <see cref="DataFile.NewOptions"/>.</summary>
+    [JsonSerializable(typeof(MapData))]
+    private sealed partial class MapJson : JsonSerializerContext;
 }
