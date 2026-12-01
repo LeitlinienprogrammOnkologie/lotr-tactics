@@ -23,8 +23,8 @@ namespace LotrTactics.Core.Scenarios;
 public static partial class ScenarioFile
 {
     /// <summary>
-    /// Checks that no capture goal, of a character, an army, an army an anchor adds, or a character whose goals an anchor
-    /// rewrites, names a place the striver's own side owns when the run starts, unless the owner's side and the striver's
+    /// Checks that no capture goal, of a character, an army, an army an anchor adds, or a character or army whose goals an
+    /// anchor rewrites, names a place the striver's own side owns when the run starts, unless the owner's side and the striver's
     /// can change against each other (<see cref="SidesCanChange"/>, with <paramref name="movedBy"/> where the scenario
     /// first says something that can move a disposition, or null).
     /// </summary>
@@ -54,6 +54,10 @@ public static partial class ScenarioFile
                     case RewriteGoals rewrite:
                         var rewritten = characters.First(c => string.Equals(c.Id, rewrite.Character, StringComparison.Ordinal));
                         Check(rewrite.Goals, where, FactionOf(rewritten.Id), StartingSideOf(rewritten), "character");
+                        break;
+                    case RewriteArmyGoals rewrite:
+                        string faction = Scenario.Fielded(armies, anchors).First(a => string.Equals(a.Id, rewrite.Army, StringComparison.Ordinal)).Faction;
+                        Check(rewrite.Goals, where, faction, SideOf(faction), "army");
                         break;
                 }
             }

@@ -163,6 +163,7 @@ public static partial class ScenarioFile
             AddArmyData add => AddArmyOf(add, where, characters, map, factions),
             RemoveArmyData remove => new RemoveArmy(remove.Army),
             AdjustArmyData adjust => AdjustArmyOf(adjust, where),
+            RewriteArmyGoalsData rewrite => RewriteArmyGoalsOf(rewrite, where, characters, map),
             ShiftDispositionData shift => ShiftDispositionOf(shift, where, factions),
             _ => throw new FormatException($"{where} has a kind this version cannot read."),
         };
@@ -213,6 +214,7 @@ public static partial class ScenarioFile
     [JsonDerivedType(typeof(AddArmyData), "addArmy")]
     [JsonDerivedType(typeof(RemoveArmyData), "removeArmy")]
     [JsonDerivedType(typeof(AdjustArmyData), "adjustArmy")]
+    [JsonDerivedType(typeof(RewriteArmyGoalsData), "rewriteArmyGoals")]
     [JsonDerivedType(typeof(ShiftDispositionData), "shiftDisposition")]
     private abstract record EffectData;
 

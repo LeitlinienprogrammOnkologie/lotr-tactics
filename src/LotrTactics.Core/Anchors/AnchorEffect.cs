@@ -173,3 +173,10 @@ public sealed record RemoveArmy(string Army) : ArmyEffect(Army);
 /// run: not added yet, or gone already.
 /// </summary>
 public sealed record AdjustArmy(string Army, int StrengthBy, double MoraleBy) : ArmyEffect(Army);
+
+/// <summary>
+/// The army <paramref name="Army"/>'s goals become <paramref name="Goals"/> (design §7), in place of all it had, as an
+/// order sends an army out or calls it home: from the next day it marches by them, wherever it stands. Skipped if it is
+/// not in the run: not added yet, or gone already.
+/// </summary>
+public sealed record RewriteArmyGoals(string Army, IReadOnlyList<Goal> Goals) : ArmyEffect(Army);

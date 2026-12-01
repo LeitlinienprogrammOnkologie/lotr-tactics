@@ -42,7 +42,7 @@ A pure re-enactment would be a cutscene. A pure simulation would lose most runs 
   - transfer or destroy an **item**
   - rewrite **goals**
   - shift a faction's **disposition** by an amount either way, which a fixed faction's skips
-  - add or remove an **army**, or adjust its strength or morale
+  - add or remove an **army**, adjust its strength or morale, or rewrite its goals, as an order sends it out
   - adjust a **pool**
   - **plant a belief**, true or false
 - An effect that can no longer apply when its anchor fires, such as harming a character who's already dead or a hand-over the holder refuses, is skipped, and the chronicle notes it. The anchor's other effects still apply.
