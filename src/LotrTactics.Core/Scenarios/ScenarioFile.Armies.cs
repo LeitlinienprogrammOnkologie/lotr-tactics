@@ -47,26 +47,32 @@ public static partial class ScenarioFile
                 throw new FormatException(problem);
             }
 
-            armies.Add(new Army(
-                army.Id,
-                army.Name,
-                FactionIn(factions, army.Faction, $"{where}.faction"),
-                army.Strength >= 0 ? army.Strength : throw new FormatException($"{where}.strength must be 0 or more, but is {army.Strength}."),
-                Morale(army.Morale, $"{where}.morale"),
-                new AtPlace(PlaceOn(map, army.At, $"{where}.at")),
-                [.. (army.Goals ?? []).Select((goal, g) => ToArmyGoal(goal, $"{where}.goals[{g}]", army.Id, characters, map))])
-            {
-                MarchPace = army.MarchPace switch
-                {
-                    null => 1,
-                    > 0 => army.MarchPace.Value,
-                    _ => throw new FormatException($"{where}.marchPace must be more than 0, but is {army.MarchPace}."),
-                },
-            });
+            armies.Add(ArmyOf(army, where, factions, characters, map));
         }
 
         return armies;
     }
+
+    /// <summary>The army <paramref name="data"/> defines, at <paramref name="where"/>, with every field but its id checked.</summary>
+    /// <param name="factions">The ids of every faction in the scenario.</param>
+    /// <param name="characters">The ids of every character in the scenario.</param>
+    private static Army ArmyOf(ArmyData data, string where, IReadOnlyList<string> factions, List<string> characters, Map map) =>
+        new(
+            data.Id,
+            data.Name,
+            FactionIn(factions, data.Faction, $"{where}.faction"),
+            data.Strength >= 0 ? data.Strength : throw new FormatException($"{where}.strength must be 0 or more, but is {data.Strength}."),
+            Morale(data.Morale, $"{where}.morale"),
+            new AtPlace(PlaceOn(map, data.At, $"{where}.at")),
+            [.. (data.Goals ?? []).Select((goal, g) => ToArmyGoal(goal, $"{where}.goals[{g}]", data.Id, characters, map))])
+        {
+            MarchPace = data.MarchPace switch
+            {
+                null => 1,
+                > 0 => data.MarchPace.Value,
+                _ => throw new FormatException($"{where}.marchPace must be more than 0, but is {data.MarchPace}."),
+            },
+        };
 
     private static double Morale(double? morale, string where) =>
         morale switch

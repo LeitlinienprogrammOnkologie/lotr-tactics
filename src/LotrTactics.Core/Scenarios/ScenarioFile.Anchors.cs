@@ -26,7 +26,7 @@ namespace LotrTactics.Core.Scenarios;
 ///     { "kind": "moveCharacter", "character": "character-id", "place": "place-id" },
 ///     { "kind": "joinCompany", "character": "character-id", "companyOf": "character-id" },
 ///     { "kind": "leaveCompany", "character": "character-id" },
-///     ...                                            // and the effects in ScenarioFile.AnchorEffects.cs
+///     ...                                            // and the effects in ScenarioFile.AnchorEffects.cs and ScenarioFile.ArmyEffects.cs
 ///   ],
 ///   "template": "{date}: ..."
 /// }
@@ -139,6 +139,9 @@ public static partial class ScenarioFile
             AdjustPoolData adjust => AdjustPoolOf(adjust, where, characters),
             RewriteGoalsData rewrite => RewriteGoalsOf(rewrite, where, characters, map, items),
             PlantBeliefData plant => PlantBeliefOf(plant, where, characters, map, items, factions),
+            AddArmyData add => AddArmyOf(add, where, characters, map, factions),
+            RemoveArmyData remove => new RemoveArmy(remove.Army),
+            AdjustArmyData adjust => AdjustArmyOf(adjust, where),
             _ => throw new FormatException($"{where} has a kind this version cannot read."),
         };
 
@@ -175,6 +178,9 @@ public static partial class ScenarioFile
     [JsonDerivedType(typeof(AdjustPoolData), "adjustPool")]
     [JsonDerivedType(typeof(RewriteGoalsData), "rewriteGoals")]
     [JsonDerivedType(typeof(PlantBeliefData), "plantBelief")]
+    [JsonDerivedType(typeof(AddArmyData), "addArmy")]
+    [JsonDerivedType(typeof(RemoveArmyData), "removeArmy")]
+    [JsonDerivedType(typeof(AdjustArmyData), "adjustArmy")]
     private abstract record EffectData;
 
     private sealed record MoveCharacterData(string Character, string Place) : EffectData;

@@ -89,7 +89,9 @@ public static partial class ScenarioFile
             List<string> factionIds = [.. factions.Select(f => f.Id)];
             var places = Places(data.Places ?? [], factionIds, map);
             var armies = Armies(data.Armies ?? [], factionIds, [.. characters.Select(c => c.Id)], companies.Select(c => c.Id), map);
-            templates = WithArmyTemplates(templates, data.Templates, armies.Count > 0);
+            CheckArmyEffects(anchors, armies, companies.Select(c => c.Id));
+            templates = WithArmyTemplates(templates, data.Templates, armies.Count > 0 || AddsArmies(anchors));
+            templates = WithArmyEffectTemplates(templates, data.Templates, anchors);
             var scenario = new Scenario(
                 data.Name,
                 calendar,
@@ -408,6 +410,8 @@ public static partial class ScenarioFile
         string? GaveUp = null,
         string? Restored = null,
         string? EffectSkipped = null,
+        string? ArmyAppears = null,
+        string? ArmyRemoved = null,
         string? ArmyDeparture = null,
         string? ArmyArrival = null);
 
