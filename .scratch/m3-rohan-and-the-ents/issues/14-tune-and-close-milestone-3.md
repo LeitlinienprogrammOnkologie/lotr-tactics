@@ -92,3 +92,31 @@ The user took these with the recommendations on 1 December 2026, and can revise 
   - One envoy shift for every faction ties the Entmoot to Gríma's power over Rohan. A per-faction or per-envoy shift would untie them, a question for the full default scenario.
   - As in milestone 2, battles never break the host, so help without the Huorns always runs to the date cap. That is where most undecided weeks, and most of Rohan's losses, come from: Théoden 12.2%, Gamling 27.8%.
   - The user's review of the anchor list (ticket 11's last box) is still theirs to do, now against the tuned values.
+
+**Code review (agent):** the two-axis review's findings, fixed on `m3/review-fixes`.
+
+- **Behaviour**, each built test-first through the run:
+  - **A freed leader brings back a faction swayed off its side** (spec "Faction leaders"). An active leader now pulls toward the side their faction *started on* (`Faction.StartingSide`); for a faction that started neutral, toward the side it's on now (`FactionLeaders.ActiveLeaderPullsToward`). Corrupted, dominated and captured leaders are unchanged. Tests: `DominatedLeaderTests.AFactionPulledToNeutralAndThenToEvilUnderADominatedLeaderComesBackToGoodOnceTheLeaderIsFreed`, `LeaderPullTests.AnActiveLeaderOfAFactionThatStartedNeutralHoldsItOnTheSideItJoined`, and a `PullingNowhere` row for a faction that started neutral, was swayed and is neutral still. Design §5, the glossary's **Pull** and ticket 04's note say so.
+  - **Rohan and the Ents doesn't move.** Its golden runs, `golden-runs.json` and every share are unchanged: 49.2 / 27.8 / 23.0 on seeds 1–1,000 and 51.1 / 23.3 / 25.6 on 1,001–2,000, with Fangorn good in 77.0% and 77.4% and Rohan in 98.0% and 98.1%. Rohan never comes inside +30 before Théoden is healed, so his pull is the same under either rule, and Treebeard's Fangorn started neutral.
+  - **A neutral may dominate a neutral**, since neutral is no side: `DominationFileTests.ANeutralCanDominateANeutralSinceNeutralIsNoSide`.
+  - **`dominationEnds` may name `{place}`**, where the freed character stands, recorded when they go free (`Freeing.Place`): `DominationTests.TheEntryForADominationEndingCanNameThePlaceWhereTheFreedCharacterStands`.
+  - **The Fate checks run on both seed ranges.** On 1,001–2,000 the Ents' march −50 takes the canonical end from 51.1% to 24.7%, and the healing −50 takes the falls from 23.3% to 61.3%.
+- **Standards:**
+  - Design §5 and §8 and the tests no longer call the pull a drag or a drift, and the side-change tests' anchors are "swaying", not "drifting". No other _Avoid_ word of milestone 3's terms is used in `src/`, `tests/`, `web/src` or `docs/` in its avoided sense; "the heir" is a test character's name, and "locked" is Fate's placement state.
+  - ADR-0002's second amendment says a leader on a route reveals where they are making for. `DecisionContext` names the first amendment (owners, and its part on sides) and the second (a leader's whereabouts), and design §7 says the whereabouts are open to the faction's envoys.
+  - The core's doc comments say a leader is killed or "leaves for good", not Middle-earth (ADR-0005).
+  - Design §8 keys the envoy draw (envoy, tick, faction), as the code does.
+  - `Run.cs` has master's LF endings again; its diff against master is 46 insertions and 17 deletions.
+- **Smells:**
+  - `Side.Signed(points)` (in `Dispositions`) replaces the side-to-sign switches in `Harm` and `Run.Sway`.
+  - `ScenarioFile.StartingSideOf(character, factions)` serves the domination, army leader, capture goal and has-sides checks.
+  - `WhatMovesADisposition` is worked out once, and `WithSideTemplates` takes it.
+  - `WithDominationTemplate` and `WithSuccessionTemplate` call `NeededTemplate`, so their errors now name the field like the others: "templates.dominationEnds is needed, because of characters[0].dominatedBy." and "... because of factions[0].leader."
+  - Renames: `Faction.Side` is `Faction.StartingSide`, `Faction.Succession` is `Faction.LineOfSuccession` (the JSON field stays `succession`), and `Battles.Round`'s `factionSides` is `sides` (its local dictionary is now `armiesOn`).
+  - `TestScenario.Load` takes anchors, and `TestScenario` has `Replace` and `On`. The sway, domination, succession, side-change, leader and effect scenarios load through it in one line each, and their own copies are gone. `SideChangeScenario`'s pass-throughs (`Anchor`, `Shift`, `Army`, `Led`, `Place`, `BattleSection`) are cut, and its tests call `SwayScenario`, `ArmyScenario` and `LeaderScenario` directly.
+  - `web/src/watch/factions.ts` notes that its ±100, ±60 and ±30 mirror `Dispositions.Highest`, `JoinsSideAt` and `FallsBackInside`. The snapshot is unchanged.
+  - The `(CharacterStates, FactionDispositions)` pair travelled only through `ArmyLeaders`, since `Battles` and `Captures` take only the sides. `CharacterStates.SideOf(army)` reads the army's side from the sides it already holds, so `ArmyLeaders` takes the states alone.
+  - The glossary defines **Harm** and **Sway phase**, each with an _Avoid_ list.
+- **The spec** has a "Decided during implementation" section, one line each with a pointer.
+- **Declined:** nothing.
+- **Checks:** `dotnet build` is clean, and `dotnet test` passes 1,577 of 1,577 with the ME-GIS layers present (7 new). In `web/`, `npm run typecheck` is clean, `npm test` passes 32, `npm run golden` matches all 6, and `npm run smoke` passes. Milestones 1 and 2's goldens, target shares and speed checks are unchanged.
