@@ -1,6 +1,7 @@
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Runs;
 using LotrTactics.Core.Scenarios;
+using LotrTactics.Tests.Scenarios;
 using static LotrTactics.Tests.Domination.DominationScenario;
 
 namespace LotrTactics.Tests.Domination;
@@ -30,9 +31,9 @@ public class DominationFileTests
     public void ANeutralCharacterCanBeDominatedAndANeutralCanDominate()
     {
         // The warden of the neutral woods, held by the counsellor; then the king, held by the warden.
-        string json = Replace(Json(""), "\"members\": [\"counsellor\"], \"at\": \"ashford\"", "\"members\": [\"counsellor\"], \"at\": \"dunmere\"");
-        var held = Load(Replace(json, "{ \"id\": \"warden\", \"name\": \"The warden\"", "{ \"id\": \"warden\", \"name\": \"The warden\", \"dominatedBy\": \"counsellor\""));
-        var holding = Load(Replace(Json(""), "\"members\": [\"warden\"], \"at\": \"dunmere\"", "\"members\": [\"warden\"], \"at\": \"ashford\"").Replace(
+        string json = TestScenario.Replace(Json(""), "\"members\": [\"counsellor\"], \"at\": \"ashford\"", "\"members\": [\"counsellor\"], \"at\": \"dunmere\"");
+        var held = Load(TestScenario.Replace(json, "{ \"id\": \"warden\", \"name\": \"The warden\"", "{ \"id\": \"warden\", \"name\": \"The warden\", \"dominatedBy\": \"counsellor\""));
+        var holding = Load(TestScenario.Replace(Json(""), "\"members\": [\"warden\"], \"at\": \"dunmere\"", "\"members\": [\"warden\"], \"at\": \"ashford\"").Replace(
             "{ \"id\": \"king\", \"name\": \"The king\"", "{ \"id\": \"king\", \"name\": \"The king\", \"dominatedBy\": \"warden\"", StringComparison.Ordinal));
 
         Assert.Equal("counsellor", Run.Start(held, seed: 1).DominatorOf("warden"));
@@ -43,9 +44,9 @@ public class DominationFileTests
     public void ANeutralCanDominateANeutralSinceNeutralIsNoSide()
     {
         // The horde made neutral, and its counsellor moved to Dunmere to hold the warden of the neutral woods.
-        string json = Replace(Json(""), "\"members\": [\"counsellor\"], \"disposition\": -80", "\"members\": [\"counsellor\"], \"disposition\": 0");
-        json = Replace(json, "\"members\": [\"counsellor\"], \"at\": \"ashford\"", "\"members\": [\"counsellor\"], \"at\": \"dunmere\"");
-        json = Replace(json, "{ \"id\": \"warden\", \"name\": \"The warden\"", "{ \"id\": \"warden\", \"name\": \"The warden\", \"dominatedBy\": \"counsellor\"");
+        string json = TestScenario.Replace(Json(""), "\"members\": [\"counsellor\"], \"disposition\": -80", "\"members\": [\"counsellor\"], \"disposition\": 0");
+        json = TestScenario.Replace(json, "\"members\": [\"counsellor\"], \"at\": \"ashford\"", "\"members\": [\"counsellor\"], \"at\": \"dunmere\"");
+        json = TestScenario.Replace(json, "{ \"id\": \"warden\", \"name\": \"The warden\"", "{ \"id\": \"warden\", \"name\": \"The warden\", \"dominatedBy\": \"counsellor\"");
 
         var run = Run.Start(Load(json), seed: 1);
 
@@ -55,7 +56,7 @@ public class DominationFileTests
     [Fact]
     public void AScenarioWithNoOneDominatedNeedsNoTemplateForADominationEnding()
     {
-        var scenario = Load(Replace(Json(""), DominationEndsTemplate + ",", ""));
+        var scenario = Load(TestScenario.Replace(Json(""), DominationEndsTemplate + ",", ""));
 
         Assert.Null(scenario.Templates.DominationEnds);
         Assert.All(scenario.Characters, c => Assert.Null(c.DominatedBy));

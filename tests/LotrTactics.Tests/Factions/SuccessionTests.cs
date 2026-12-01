@@ -1,5 +1,6 @@
 using LotrTactics.Core.Chronicles;
 using LotrTactics.Core.Runs;
+using LotrTactics.Tests.Scenarios;
 using static LotrTactics.Tests.Factions.SuccessionScenario;
 
 namespace LotrTactics.Tests.Factions;
@@ -16,7 +17,7 @@ public class SuccessionTests
     [Fact]
     public void AKilledLeaderIsSucceededByTheNextInLineWithAnEntryKnownToEveryFaction()
     {
-        var run = Run.Start(Load(Json(), On("25 September 3018", "regicide", Kill("king"))), seed: 1);
+        var run = Run.Start(Load(Json(), TestScenario.On("25 September 3018", "regicide", Kill("king"))), seed: 1);
         run.SimulateTick();
         run.SimulateTick();
         Assert.Equal("king", run.LeaderOf(Realm));
@@ -37,7 +38,7 @@ public class SuccessionTests
     [Fact]
     public void ALeaderWhoLeavesMiddleEarthIsSucceeded()
     {
-        var run = Run.Complete(Load(Json(), On("25 September 3018", "sailing", Leave("king"))), seed: 1);
+        var run = Run.Complete(Load(Json(), TestScenario.On("25 September 3018", "sailing", Leave("king"))), seed: 1);
 
         Assert.Equal("heir", run.LeaderOf(Realm));
         Assert.Equal([new Succession(2, Realm, "king", "heir")], run.Successions);
@@ -49,7 +50,7 @@ public class SuccessionTests
     {
         // The heir sails first, then the king is killed: the nephew takes over.
         var run = Run.Complete(
-            Load(Json(), On("24 September 3018", "sailing", Leave("heir")), On("26 September 3018", "regicide", Kill("king"))),
+            Load(Json(), TestScenario.On("24 September 3018", "sailing", Leave("heir")), TestScenario.On("26 September 3018", "regicide", Kill("king"))),
             seed: 1);
 
         Assert.Equal("nephew", run.LeaderOf(Realm));
@@ -59,7 +60,7 @@ public class SuccessionTests
     [Fact]
     public void ALeaderAndTheNextInLineKilledOnTheSameDayAreSucceededOnceByTheOneAfter()
     {
-        var run = Run.Complete(Load(Json(), On("25 September 3018", "massacre", Kill("king"), Kill("heir"))), seed: 1);
+        var run = Run.Complete(Load(Json(), TestScenario.On("25 September 3018", "massacre", Kill("king"), Kill("heir"))), seed: 1);
 
         Assert.Equal("nephew", run.LeaderOf(Realm));
         Assert.Equal([new Succession(2, Realm, "king", "nephew")], run.Successions);
@@ -70,7 +71,7 @@ public class SuccessionTests
     public void ASuccessorWhoFallsInTurnIsSucceededByTheNextInLine()
     {
         var run = Run.Complete(
-            Load(Json(), On("24 September 3018", "regicide", Kill("king")), On("26 September 3018", "second blow", Kill("heir"))),
+            Load(Json(), TestScenario.On("24 September 3018", "regicide", Kill("king")), TestScenario.On("26 September 3018", "second blow", Kill("heir"))),
             seed: 1);
 
         Assert.Equal("nephew", run.LeaderOf(Realm));
@@ -83,7 +84,7 @@ public class SuccessionTests
     [Fact]
     public void ACharacterInLineWhoFallsBeforeTheLeaderDoesIsNoSuccession()
     {
-        var run = Run.Complete(Load(Json(), On("24 September 3018", "ambush", Kill("heir"))), seed: 1);
+        var run = Run.Complete(Load(Json(), TestScenario.On("24 September 3018", "ambush", Kill("heir"))), seed: 1);
 
         Assert.Equal("king", run.LeaderOf(Realm));
         Assert.Empty(run.Successions);
@@ -95,7 +96,7 @@ public class SuccessionTests
     [InlineData("""{ "kind": "changeState", "character": "king", "state": "gaveUp" }""", "given up in despair")]
     public void ALeaderWhoIsCapturedCorruptedOrHasGivenUpInDespairStaysTheLeader(string effect, string because)
     {
-        var run = Run.Complete(Load(Json(), On("24 September 3018", "fall", effect)), seed: 1);
+        var run = Run.Complete(Load(Json(), TestScenario.On("24 September 3018", "fall", effect)), seed: 1);
 
         Assert.True(run.LeaderOf(Realm) == "king", $"The king, {because}, should still lead the realm.");
         Assert.Empty(run.Successions);
@@ -105,7 +106,7 @@ public class SuccessionTests
     [Fact]
     public void AFactionWhoseLineRunsOutHasNoLeaderAndNoSuccessionEntry()
     {
-        var run = Run.Complete(Load(Json(), On("24 September 3018", "fall of the warden", Kill("warden"))), seed: 1);
+        var run = Run.Complete(Load(Json(), TestScenario.On("24 September 3018", "fall of the warden", Kill("warden"))), seed: 1);
 
         Assert.Null(run.LeaderOf(Woods));
         Assert.Empty(run.Successions);
@@ -116,7 +117,7 @@ public class SuccessionTests
     public void AFactionWhoseLastInLineFallsHasNoLeaderFromThenOn()
     {
         var run = Run.Start(
-            Load(Json(), On("24 September 3018", "massacre", Kill("king"), Kill("heir")), On("26 September 3018", "last blow", Leave("nephew"))),
+            Load(Json(), TestScenario.On("24 September 3018", "massacre", Kill("king"), Kill("heir")), TestScenario.On("26 September 3018", "last blow", Leave("nephew"))),
             seed: 1);
         for (int day = 0; day < 4; day++)
         {

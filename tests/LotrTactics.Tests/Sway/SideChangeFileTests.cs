@@ -1,5 +1,6 @@
 using LotrTactics.Core.Runs;
 using LotrTactics.Core.Scenarios;
+using LotrTactics.Tests.Armies;
 using LotrTactics.Tests.Runs;
 using static LotrTactics.Tests.Sway.SideChangeScenario;
 using Person = LotrTactics.Tests.Armies.LeaderScenario.Person;
@@ -48,14 +49,14 @@ public class SideChangeFileTests
     public void ACaptureGoalOnAPlaceAnotherFactionOfTheArmysSideOwnsAtTheStartLoadsOnceItsSideCanChange()
     {
         string json = Json(
-            armies: [Capturing(Army("riders", "west", "ashford", goes: "brookend"))],
-            places: [Place("brookend", owner: "hillfolk")],
+            armies: [Capturing(ArmyScenario.Army("riders", "west", "ashford", goes: "brookend"))],
+            places: [ArmyScenario.Place("brookend", owner: "hillfolk")],
             hillfolk: 80);
 
         var e = Assert.Throws<ScenarioException>(() => Load(json));
         Assert.Contains("armies[0].goals[0].place names 'brookend', which the army's own side owns already", e.Message, StringComparison.Ordinal);
 
-        var scenario = Load(json, Anchor("swaying", Shift("hillfolk", -60), day: 25));
+        var scenario = Load(json, SwayScenario.Anchor("swaying", SwayScenario.Shift("hillfolk", -60), day: 25));
         Assert.Equal("riders", Assert.Single(scenario.Armies).Id);
     }
 
@@ -63,8 +64,8 @@ public class SideChangeFileTests
     public void ACaptureGoalOnAPlaceTheArmysOwnFactionOwnsFailsToLoadEvenIfItsSideCanChange()
     {
         var e = Assert.Throws<ScenarioException>(() => Load(
-            Json(armies: [Capturing(Army("riders", "west", "ashford", goes: "brookend"))], places: [Place("brookend", owner: "west")]),
-            Anchor("swaying", Shift("west", -60), day: 25)));
+            Json(armies: [Capturing(ArmyScenario.Army("riders", "west", "ashford", goes: "brookend"))], places: [ArmyScenario.Place("brookend", owner: "west")]),
+            SwayScenario.Anchor("swaying", SwayScenario.Shift("west", -60), day: 25)));
 
         Assert.Contains("armies[0].goals[0].place names 'brookend', which the army's own side owns already", e.Message, StringComparison.Ordinal);
     }
@@ -74,7 +75,7 @@ public class SideChangeFileTests
     {
         // The captain, of the neutral hillfolk, is to lead the west's guard when an anchor adds it on the second day. The
         // hillfolk join the good side on the first.
-        string muster = Anchor("muster", $$"""{ "kind": "addArmy", "army": {{Led(Army("guard", "west", "ashford"), "captain")}} }""", day: 24);
+        string muster = SwayScenario.Anchor("muster", $$"""{ "kind": "addArmy", "army": {{LeaderScenario.Led(ArmyScenario.Army("guard", "west", "ashford"), "captain")}} }""", day: 24);
         string json = Json(people: [new Person("captain", "hillfolk", "ashford")]);
 
         var e = Assert.Throws<ScenarioException>(() => Load(json, muster));
@@ -83,7 +84,7 @@ public class SideChangeFileTests
             e.Message,
             StringComparison.Ordinal);
 
-        var run = Run.Start(Load(json, Anchor("rousing", Shift("hillfolk", +60), day: 23), muster), seed: 1);
+        var run = Run.Start(Load(json, SwayScenario.Anchor("rousing", SwayScenario.Shift("hillfolk", +60), day: 23), muster), seed: 1);
         run.SimulateTicks(2);
 
         Assert.Equal("captain", run.Armies.Single().Leader);

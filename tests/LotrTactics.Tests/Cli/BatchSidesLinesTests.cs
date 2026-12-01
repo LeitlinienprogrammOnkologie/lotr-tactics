@@ -23,8 +23,8 @@ public sealed class BatchSidesLinesTests : IDisposable
         // Every run, the woods are roused onto the good side, and the king is killed and succeeded by the heir.
         string path = Write(
             RealmsLine,
-            On("24 September 3018", "regicide", Kill("king")),
-            On("25 September 3018", "rousing", SwayScenario.Shift(Woods, +24)));
+            TestScenario.On("24 September 3018", "regicide", Kill("king")),
+            TestScenario.On("25 September 3018", "rousing", SwayScenario.Shift(Woods, +24)));
 
         var (exit, output, error) = Invoke("batch", path, "--runs", "3", "--first-seed", "7");
 

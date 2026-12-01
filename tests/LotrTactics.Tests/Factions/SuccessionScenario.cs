@@ -80,8 +80,7 @@ internal static class SuccessionScenario
         """;
 
     /// <summary>Loads <paramref name="json"/> with <paramref name="anchors"/> beside <see cref="TestScenario.TravelMap"/>.</summary>
-    public static Scenario Load(string json, params string[] anchors) =>
-        TestScenario.Load(anchors.Length == 0 ? json : TestScenario.WithAnchors(json, anchors), TestScenario.TravelMap);
+    public static Scenario Load(string json, params string[] anchors) => TestScenario.Load(json, TestScenario.TravelMap, anchors);
 
     /// <summary>An anchor effect that kills <paramref name="character"/> at the hands of the villain's company.</summary>
     public static string Kill(string character) =>
@@ -90,8 +89,4 @@ internal static class SuccessionScenario
     /// <summary>An anchor effect that makes <paramref name="character"/> leave Middle-earth: give up for good.</summary>
     public static string Leave(string character) =>
         $$"""{ "kind": "changeState", "character": "{{character}}", "state": "gaveUp", "forGood": true }""";
-
-    /// <summary>An anchor that rolls on <paramref name="date"/> and always fires, applying <paramref name="effects"/>.</summary>
-    public static string On(string date, string id, params string[] effects) =>
-        Runs.EffectScenario.Anchor(id, string.Join(", ", effects), $$"""{ "kind": "dateWindow", "from": "{{date}}" }""");
 }

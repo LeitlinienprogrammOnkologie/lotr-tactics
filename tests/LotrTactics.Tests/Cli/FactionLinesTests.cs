@@ -27,8 +27,8 @@ public sealed class FactionLinesTests : IDisposable
         // and from then on the warden, on it with them, pulls them 5 further each day, to 94 by the deadline.
         string path = Write(
             "",
-            On("24 September 3018", "unrest", SwayScenario.Shift(Realm, -50)),
-            On("25 September 3018", "rousing", SwayScenario.Shift(Woods, +24)));
+            TestScenario.On("24 September 3018", "unrest", SwayScenario.Shift(Realm, -50)),
+            TestScenario.On("25 September 3018", "rousing", SwayScenario.Shift(Woods, +24)));
 
         var (exit, output, error) = Invoke("run", path);
 
@@ -63,8 +63,8 @@ public sealed class FactionLinesTests : IDisposable
         // The leaderless realm falls back to neutral at 29, then rejoins the good side at 100.
         string path = Write(
             "",
-            On("24 September 3018", "despair", SwayScenario.Shift(Realm, -71)),
-            On("26 September 3018", "hope", SwayScenario.Shift(Realm, +71)));
+            TestScenario.On("24 September 3018", "despair", SwayScenario.Shift(Realm, -71)),
+            TestScenario.On("26 September 3018", "hope", SwayScenario.Shift(Realm, +71)));
 
         var (_, output, _) = Invoke("run", path);
 
@@ -77,8 +77,8 @@ public sealed class FactionLinesTests : IDisposable
         // The king is succeeded by the heir; the warden has no one after him.
         string path = Write(
             RealmsLine,
-            On("24 September 3018", "regicide", Kill("king")),
-            On("25 September 3018", "felling", Kill("warden")));
+            TestScenario.On("24 September 3018", "regicide", Kill("king")),
+            TestScenario.On("25 September 3018", "felling", Kill("warden")));
 
         var (_, output, _) = Invoke("run", path);
 
@@ -94,7 +94,7 @@ public sealed class FactionLinesTests : IDisposable
     [Fact]
     public void AFactionsViewClosesOnlyWithItsOwnLine()
     {
-        string path = Write(RealmsLine, On("25 September 3018", "rousing", SwayScenario.Shift(Woods, +24)));
+        string path = Write(RealmsLine, TestScenario.On("25 September 3018", "rousing", SwayScenario.Shift(Woods, +24)));
 
         var (_, output, _) = Invoke("run", path, "--faction", Woods);
 
@@ -106,7 +106,7 @@ public sealed class FactionLinesTests : IDisposable
     [Fact]
     public void AFactionsViewWithoutALineOfItsOwnGetsNoClosingLines()
     {
-        string path = Write("", On("25 September 3018", "rousing", SwayScenario.Shift(Woods, +24)));
+        string path = Write("", TestScenario.On("25 September 3018", "rousing", SwayScenario.Shift(Woods, +24)));
 
         var (_, output, _) = Invoke("run", path, "--faction", Realm);
 
@@ -122,7 +122,7 @@ public sealed class FactionLinesTests : IDisposable
                 "\"templates\": {",
                 "\"templates\": {\n    " + SwayScenario.SideTemplates + "\n    \"effectSkipped\": \"{date}: {anchor} passes {subject} by.\",",
                 StringComparison.Ordinal),
-            On("23 September 3018", "stirring", SwayScenario.Shift("hillfolk", +20)));
+            TestScenario.On("23 September 3018", "stirring", SwayScenario.Shift("hillfolk", +20)));
         File.WriteAllText(Path.Combine(_directory.FullName, "map.json"), TestScenario.TravelMap);
         string path = Path.Combine(_directory.FullName, "armies.json");
         File.WriteAllText(path, json);

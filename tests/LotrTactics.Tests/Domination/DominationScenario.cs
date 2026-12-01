@@ -94,21 +94,14 @@ internal static class DominationScenario
         """;
 
     /// <summary>Loads <paramref name="json"/> with <paramref name="anchors"/> beside <see cref="TestScenario.TravelMap"/>.</summary>
-    public static Scenario Load(string json, params string[] anchors) =>
-        TestScenario.Load(anchors.Length == 0 ? json : TestScenario.WithAnchors(json, anchors), TestScenario.TravelMap);
-
-    /// <summary><paramref name="json"/> with <paramref name="what"/> replaced by <paramref name="with"/>, which must be there.</summary>
-    public static string Replace(string json, string what, string with) =>
-        json.Contains(what, StringComparison.Ordinal)
-            ? json.Replace(what, with, StringComparison.Ordinal)
-            : throw new ArgumentException($"The scenario has no {what} to replace.", nameof(json));
+    public static Scenario Load(string json, params string[] anchors) => TestScenario.Load(json, TestScenario.TravelMap, anchors);
 
     /// <summary>
     /// <paramref name="json"/> in which <paramref name="character"/>, whose entry the scenario writes with nothing after
     /// their name, strives to reach <paramref name="place"/>.
     /// </summary>
     public static string WithGoal(string json, string character, string place) =>
-        Replace(
+        TestScenario.Replace(
             json,
             $"{{ \"id\": \"{character}\", \"name\": \"The {character}\"",
             $"{{ \"id\": \"{character}\", \"name\": \"The {character}\", \"goals\": [ {{ \"kind\": \"reachPlace\", \"place\": \"{place}\", \"weight\": 1 }} ]");
@@ -119,13 +112,9 @@ internal static class DominationScenario
     /// </summary>
     public static string Led(string json, string faction, string leader, int pull)
     {
-        json = Replace(json, $"{{ \"id\": \"{faction}\",", $"{{ \"id\": \"{faction}\", \"leader\": \"{leader}\",");
-        return Replace(json, "\"start\": \"23 September 3018\",", $"\"start\": \"23 September 3018\",\n  \"sway\": {{ \"leaderPull\": {pull} }},");
+        json = TestScenario.Replace(json, $"{{ \"id\": \"{faction}\",", $"{{ \"id\": \"{faction}\", \"leader\": \"{leader}\",");
+        return TestScenario.Replace(json, "\"start\": \"23 September 3018\",", $"\"start\": \"23 September 3018\",\n  \"sway\": {{ \"leaderPull\": {pull} }},");
     }
-
-    /// <summary>An anchor that rolls on <paramref name="date"/> and always fires, applying <paramref name="effects"/>.</summary>
-    public static string On(string date, string id, params string[] effects) =>
-        EffectScenario.Anchor(id, string.Join(", ", effects), $$"""{ "kind": "dateWindow", "from": "{{date}}" }""");
 
     /// <summary>An anchor effect that changes <paramref name="character"/>'s state to <paramref name="state"/>.</summary>
     public static string ChangeState(string character, string state, string? byCompanyOf = null) =>

@@ -1,6 +1,7 @@
 using LotrTactics.Core.Factions;
 using LotrTactics.Core.Maps;
 using LotrTactics.Core.Runs;
+using LotrTactics.Tests.Armies;
 using LotrTactics.Tests.Runs;
 using static LotrTactics.Tests.Sway.SideChangeScenario;
 using Person = LotrTactics.Tests.Armies.LeaderScenario.Person;
@@ -22,9 +23,9 @@ public class SideChangeArmyTests
         var run = Run.Start(
             Load(
                 Json(
-                    armies: [Army("guard", "west", "brookend", morale: 100), Army("raiders", "east", "brookend", morale: 100)],
-                    battles: BattleSection(casualtyRate: 0.1, noise: 0, moraleLoss: 0)),
-                Anchor("parley", Shift("east", +71), day: 24)),
+                    armies: [ArmyScenario.Army("guard", "west", "brookend", morale: 100), ArmyScenario.Army("raiders", "east", "brookend", morale: 100)],
+                    battles: ArmyScenario.BattleSection(casualtyRate: 0.1, noise: 0, moraleLoss: 0)),
+                SwayScenario.Anchor("parley", SwayScenario.Shift("east", +71), day: 24)),
             seed: 1);
 
         run.SimulateTicks(3);
@@ -49,10 +50,10 @@ public class SideChangeArmyTests
         var run = Run.Start(
             Load(
                 Json(
-                    armies: [Army("herders", "hillfolk", "brookend", morale: 100), Army("raiders", "east", "brookend", morale: 100)],
-                    battles: BattleSection(casualtyRate: 0.1, noise: 0, moraleLoss: 0)),
-                Anchor("rising", Shift("hillfolk", +60), day: 24),
-                Anchor("calming", Shift("hillfolk", -31), day: 26)),
+                    armies: [ArmyScenario.Army("herders", "hillfolk", "brookend", morale: 100), ArmyScenario.Army("raiders", "east", "brookend", morale: 100)],
+                    battles: ArmyScenario.BattleSection(casualtyRate: 0.1, noise: 0, moraleLoss: 0)),
+                SwayScenario.Anchor("rising", SwayScenario.Shift("hillfolk", +60), day: 24),
+                SwayScenario.Anchor("calming", SwayScenario.Shift("hillfolk", -31), day: 26)),
             seed: 1);
 
         run.SimulateTicks(2);
@@ -84,8 +85,8 @@ public class SideChangeArmyTests
     {
         var run = Run.Start(
             Load(
-                Json(armies: [Army("herders", "hillfolk", "brookend")], places: [Place("brookend", owner: "east")]),
-                Anchor("rising", Shift("hillfolk", +60), day: 24)),
+                Json(armies: [ArmyScenario.Army("herders", "hillfolk", "brookend")], places: [ArmyScenario.Place("brookend", owner: "east")]),
+                SwayScenario.Anchor("rising", SwayScenario.Shift("hillfolk", +60), day: 24)),
             seed: 1);
 
         run.SimulateTicks(2);
@@ -105,8 +106,8 @@ public class SideChangeArmyTests
     {
         var run = Run.Start(
             Load(
-                Json(armies: [Army("raiders", "east", "brookend")], places: [Place("brookend", owner: "hillfolk")]),
-                Anchor("rising", Shift("hillfolk", +60), day: 24)),
+                Json(armies: [ArmyScenario.Army("raiders", "east", "brookend")], places: [ArmyScenario.Place("brookend", owner: "hillfolk")]),
+                SwayScenario.Anchor("rising", SwayScenario.Shift("hillfolk", +60), day: 24)),
             seed: 1);
 
         run.SimulateTick();
@@ -125,8 +126,8 @@ public class SideChangeArmyTests
         // same side by then, so they hold it rather than take it.
         var run = Run.Complete(
             Load(
-                Json(armies: [Capturing(Army("riders", "west", "ashford", goes: "coldwell"))], places: [Place("coldwell", owner: "east")]),
-                Anchor("turning", Shift(faction, by), day: 23)),
+                Json(armies: [Capturing(ArmyScenario.Army("riders", "west", "ashford", goes: "coldwell"))], places: [ArmyScenario.Place("coldwell", owner: "east")]),
+                SwayScenario.Anchor("turning", SwayScenario.Shift(faction, by), day: 23)),
             seed: 1);
 
         Assert.Equal(run.SideOfFaction("west"), run.SideOfFaction("east"));
@@ -143,11 +144,11 @@ public class SideChangeArmyTests
         var run = Run.Start(
             Load(
                 Json(
-                    armies: [Led(Army("guard", "west", "ashford", morale: 70), "captain")],
+                    armies: [LeaderScenario.Led(ArmyScenario.Army("guard", "west", "ashford", morale: 70), "captain")],
                     people: [new Person("captain", "hillfolk", "ashford")],
                     battles: """{ "leaderlessMoraleLoss": 25 }""",
                     hillfolk: 80),
-                Anchor("parting", Shift("hillfolk", -51), day: 24)),
+                SwayScenario.Anchor("parting", SwayScenario.Shift("hillfolk", -51), day: 24)),
             seed: 1);
 
         run.SimulateTick();
@@ -169,8 +170,8 @@ public class SideChangeArmyTests
     {
         var run = Run.Start(
             Load(
-                Json(armies: [Led(Army("guard", "west", "ashford"), "marshal")], people: [new Person("marshal", "west", "ashford")]),
-                Anchor("turning", Shift("west", -160), day: 23)),
+                Json(armies: [LeaderScenario.Led(ArmyScenario.Army("guard", "west", "ashford"), "marshal")], people: [new Person("marshal", "west", "ashford")]),
+                SwayScenario.Anchor("turning", SwayScenario.Shift("west", -160), day: 23)),
             seed: 1);
 
         run.SimulateTicks(2);

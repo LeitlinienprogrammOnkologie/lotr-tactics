@@ -2,6 +2,7 @@ using LotrTactics.Core.Anchors;
 using LotrTactics.Core.Factions;
 using LotrTactics.Core.Runs;
 using LotrTactics.Tests.Runs;
+using LotrTactics.Tests.Scenarios;
 using static LotrTactics.Tests.Sway.SwayScenario;
 
 namespace LotrTactics.Tests.Sway;
@@ -127,8 +128,8 @@ public class LeaderPullTests
         // takes over at the end of that day, and pulls it back up the same evening.
         var scenario = Factions.SuccessionScenario.Load(
             WithSway(Factions.SuccessionScenario.Json(), "\"leaderPull\": 10"),
-            Factions.SuccessionScenario.On("23 September 3018", "fall", ChangeState("king", "corrupted")),
-            Factions.SuccessionScenario.On("25 September 3018", "regicide", Factions.SuccessionScenario.Kill("king")));
+            TestScenario.On("23 September 3018", "fall", ChangeState("king", "corrupted")),
+            TestScenario.On("25 September 3018", "regicide", Factions.SuccessionScenario.Kill("king")));
         var run = Run.Start(scenario, seed: 1);
 
         run.SimulateTicks(2);

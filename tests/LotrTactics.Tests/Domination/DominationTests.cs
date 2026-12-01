@@ -3,6 +3,7 @@ using LotrTactics.Core.Factions;
 using LotrTactics.Core.Maps;
 using LotrTactics.Core.Runs;
 using LotrTactics.Tests.Runs;
+using LotrTactics.Tests.Scenarios;
 using static LotrTactics.Tests.Domination.DominationScenario;
 
 namespace LotrTactics.Tests.Domination;
@@ -25,14 +26,14 @@ public class DominationTests
         string json = WithGoal(Json(), "king", "coldwell");
         if (counsellorInTheCourt)
         {
-            json = Replace(json, "\"members\": [\"king\", \"guard\"], \"at\"", "\"members\": [\"king\", \"guard\", \"counsellor\"], \"at\"");
-            json = Replace(json, "{ \"id\": \"counsel\", \"name\": \"The counsel\", \"members\": [\"counsellor\"], \"at\": \"ashford\" },", "");
+            json = TestScenario.Replace(json, "\"members\": [\"king\", \"guard\"], \"at\"", "\"members\": [\"king\", \"guard\", \"counsellor\"], \"at\"");
+            json = TestScenario.Replace(json, "{ \"id\": \"counsel\", \"name\": \"The counsel\", \"members\": [\"counsellor\"], \"at\": \"ashford\" },", "");
         }
 
-        json = Replace(json, "\"start\": \"23 September 3018\",", "\"start\": \"23 September 3018\",\n  \"contests\": { \"steepness\": 5 },");
-        json = Replace(json, "{ \"id\": \"king\", \"name\": \"The king\"", "{ \"id\": \"king\", \"name\": \"The king\", \"ratings\": { \"stealth\": 10 }");
-        json = Replace(json, "{ \"id\": \"guard\", \"name\": \"The guard\"", "{ \"id\": \"guard\", \"name\": \"The guard\", \"ratings\": { \"perception\": 1 }");
-        json = Replace(json, "{ \"id\": \"counsellor\", \"name\": \"The counsellor\"", "{ \"id\": \"counsellor\", \"name\": \"The counsellor\", \"ratings\": { \"perception\": 1 }");
+        json = TestScenario.Replace(json, "\"start\": \"23 September 3018\",", "\"start\": \"23 September 3018\",\n  \"contests\": { \"steepness\": 5 },");
+        json = TestScenario.Replace(json, "{ \"id\": \"king\", \"name\": \"The king\"", "{ \"id\": \"king\", \"name\": \"The king\", \"ratings\": { \"stealth\": 10 }");
+        json = TestScenario.Replace(json, "{ \"id\": \"guard\", \"name\": \"The guard\"", "{ \"id\": \"guard\", \"name\": \"The guard\", \"ratings\": { \"perception\": 1 }");
+        json = TestScenario.Replace(json, "{ \"id\": \"counsellor\", \"name\": \"The counsellor\"", "{ \"id\": \"counsellor\", \"name\": \"The counsellor\", \"ratings\": { \"perception\": 1 }");
 
         foreach (ulong seed in Enumerable.Range(1, 20).Select(s => (ulong)s))
         {
@@ -51,7 +52,7 @@ public class DominationTests
         // The guard is killed on the first day, which leaves the dominated king the good side's only character, until the
         // counsellor is moved away on the third.
         var run = Run.Start(
-            Load(Json(), On("23 September 3018", "murder", ChangeState("guard", "killed", byCompanyOf: "counsellor")), On("25 September 3018", "flight", Move("counsellor", "coldwell"))),
+            Load(Json(), TestScenario.On("23 September 3018", "murder", ChangeState("guard", "killed", byCompanyOf: "counsellor")), TestScenario.On("25 September 3018", "flight", Move("counsellor", "coldwell"))),
             seed: 1);
 
         run.SimulateTicks(2);
@@ -106,7 +107,7 @@ public class DominationTests
     [MemberData(nameof(TheDominatorGone))]
     public void TheyGoFreeAtTheEndOfTheDayTheirDominatorIsMovedAwayKilledOrTaken(string because, string effect)
     {
-        var run = Run.Start(Load(Json(), On("25 September 3018", "blow", effect)), seed: 1);
+        var run = Run.Start(Load(Json(), TestScenario.On("25 September 3018", "blow", effect)), seed: 1);
 
         run.SimulateTicks(2);
         Assert.Equal("counsellor", run.DominatorOf("king"));
@@ -124,7 +125,7 @@ public class DominationTests
     public void AnAnchorThatMakesThemActiveFreesThemWhereTheyStand()
     {
         // The counsellor stays at Ashford, so only the anchor frees the king.
-        var run = Run.Start(Load(Json(), On("25 September 3018", "healing", ChangeState("king", "active"))), seed: 1);
+        var run = Run.Start(Load(Json(), TestScenario.On("25 September 3018", "healing", ChangeState("king", "active"))), seed: 1);
 
         run.SimulateTicks(3);
 
@@ -142,9 +143,9 @@ public class DominationTests
     public void TheEntryForADominationEndingCanNameThePlaceWhereTheFreedCharacterStands()
     {
         // Freed once by the counsellor leaving, and once by an anchor, the king both times at Ashford.
-        string json = Replace(Json(), "is freed from the hold of {dominator}.", "is freed from the hold of {dominator} at {place}.");
+        string json = TestScenario.Replace(Json(), "is freed from the hold of {dominator}.", "is freed from the hold of {dominator} at {place}.");
         var byLeaving = Run.Start(Load(WithGoal(json, "counsellor", "coldwell")), seed: 1);
-        var byAnchor = Run.Start(Load(json, On("25 September 3018", "healing", ChangeState("king", "active"))), seed: 1);
+        var byAnchor = Run.Start(Load(json, TestScenario.On("25 September 3018", "healing", ChangeState("king", "active"))), seed: 1);
 
         byLeaving.SimulateTick();
         byAnchor.SimulateTicks(3);
@@ -160,7 +161,7 @@ public class DominationTests
     [Fact]
     public void AnAnchorCanStillKillThemWhichEndsTheirDominationWithoutFreeingThem()
     {
-        var run = Run.Complete(Load(Json(), On("25 September 3018", "murder", ChangeState("king", "killed", byCompanyOf: "counsellor"))), seed: 1);
+        var run = Run.Complete(Load(Json(), TestScenario.On("25 September 3018", "murder", ChangeState("king", "killed", byCompanyOf: "counsellor"))), seed: 1);
 
         Assert.Equal((CharacterState.Killed, null), (run.StateOf("king"), run.DominatorOf("king")));
         Assert.DoesNotContain(run.Chronicle.Entries, e => e.Kind == "dominationEnds");
