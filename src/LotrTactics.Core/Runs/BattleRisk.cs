@@ -30,7 +30,10 @@ internal sealed record Peril(string Place, string Character, CharacterState Outc
 /// share of the effective strength at the place (strength scaled by morale), so the danger itself in an even battle and
 /// twice it against an enemy with nothing to face it. Winning, they come through. Losing, the scaled danger is set
 /// against their prowess in a second contest: if it wins, they are taken alive by the enemy, otherwise killed. So, as in
-/// an encounter, an outmatched character is mostly taken and an even contest is the deadliest.
+/// an encounter, an outmatched character is mostly taken and an even contest is the deadliest. The walls of a fortified
+/// place shelter its garrison's characters as they shelter its armies: for characters of the side that owns the place, in
+/// a battle there, the danger is divided by 1 plus <see cref="BattleRules.FortificationsFactor"/> times the place's
+/// fortifications. Besiegers, and a company overrun with no army of its side there, get no such shelter.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -94,7 +97,8 @@ internal static class BattleRisk
                         continue;
                     }
 
-                    double danger = scenario.Battles.BattleDanger * 2 * EnemyShare(Battles.EffectiveStrength(enemies), Battles.EffectiveStrength(own));
+                    double danger = scenario.Battles.BattleDanger * 2 * EnemyShare(Battles.EffectiveStrength(enemies), Battles.EffectiveStrength(own))
+                        / (own.Count > 0 ? Battles.ProtectionOf(place.Id, side, context.Owners, scenario) : 1);
                     var taker = enemies.FirstOrDefault(a => ArmyLeaders.IsLed(a, states, scenario)) ?? enemies[0];
                     string captor = ArmyLeaders.IsLed(taker, states, scenario) ? companies.CompanyOf(taker.Leader!)!.Id : taker.Id;
                     foreach (string character in atRisk)

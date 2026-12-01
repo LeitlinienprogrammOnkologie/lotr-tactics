@@ -174,7 +174,7 @@ Neutrals are in play, and either side can win them over. That's a major source o
   - When morale breaks, the army retreats along a route or routs.
   - A **siege** is a battle at a fortified place that lasts several days.
   - A place is **captured** at the end of a day when no army of its owner's side is there and an army of the other side is: it passes to that army's faction. A place no one owns goes to the first army of either side to stand there alone. A place a neutral owns is taken by no one.
-  - Characters present add their leadership. Each active character at a battle whose side has an army there makes a daily risk contest of their prowess against the battle danger, scaled by the enemy's share of the strength there. Losing, a second contest decides whether they're taken (held by the enemy army's leader, travelling with them, or by the army itself where it stands) or killed, as in an encounter. There are no wounds yet. A character in a battle that day takes part in no encounter.
+  - Characters present add their leadership. Each active character at a battle whose side has an army there makes a daily risk contest of their prowess against the battle danger, scaled by the enemy's share of the strength there. The walls shelter the garrison's characters as they shelter its armies: for characters of the owner's side the danger is divided by the same factor as the garrison's casualties. Losing, a second contest decides whether they're taken (held by the enemy army's leader, travelling with them, or by the army itself where it stands) or killed, as in an encounter. There are no wounds yet. A character in a battle that day takes part in no encounter.
   - A company of a side with no army at a place where a hostile army stands is **overrun**: unless it slips away, its weakest stealth against the army's perception, its characters face the same risk at twice the danger. Captives an army holds without a leader escape against its perception while it stands where they were taken, and walk free once it's gone.
   - Supply and attrition are deferred.
 
@@ -254,6 +254,7 @@ The project follows the layout of the sibling `new-tellus` repo ([ADR-0004](adr/
 - **Mechanics**: armies, owned and fortified places, battles and sieges, retreats and routs, captures, characters at risk in battle, and anchors that add, remove and adjust armies.
 - **Anchors**: the second battle of the Fords of Isen, Gandalf leaving the king to seek Erkenbrand, the Huorns gathering at the mouth of the Deeping-coomb, Gandalf and Erkenbrand coming at dawn, the Huorns swallowing the broken host, and the Hornburg stormed in the night, which has no canonical basis. The Huorns are the army of a fourth faction, Fangorn, with no characters. See [m2-anchors.md](m2-anchors.md).
 - **End conditions**: the Hornburg falls to Isengard, Isengard's armies are broken (the Hornburg holds), or the date reaches 7 March 3019. The universal ending rule still applies.
+- **Tuning**: with no fate placements the Hornburg holds in about two runs in three, falls in about one in four, and is left undecided in under one in ten. See [m2-tuning.md](m2-tuning.md).
 - **Not included**: swaying, faction leaders, the Ring and the viewer.
 
 ### Later
@@ -288,14 +289,14 @@ Every number below is a starting value. Batch runs will settle them.
 | Army caution (how much an army weighs believed stronger hostile armies against its goals) | 0.1: a host ten times as strong where an action leads costs it 0.9, in scenario data (`battles.armyCaution`) |
 | Leadership bonus in battle | 0.05: a side strikes 1 + 0.05 × its best leadership present as hard, in scenario data (`battles.leadershipBonus`) |
 | Morale lost when an army's leader is killed, subdued or gives up | 20, in scenario data (`battles.leaderlessMoraleLoss`) |
-| Battle danger (rating points against a character's prowess at a battle each day, times twice the enemy's share of the effective strength there) | 2, in scenario data (`battles.battleDanger`) |
+| Battle danger (rating points against a character's prowess at a battle each day, times twice the enemy's share of the effective strength there, divided for the garrison's characters as its casualties are) | 2, in scenario data (`battles.battleDanger`); 1 in Helm's Deep, where at 2 Gandalf and Aragorn fell in too many runs |
 | Battle casualty rate | 0.1 of the enemy's strength scaled by morale, per round, in scenario data (`battles.casualtyRate`) |
 | Battle casualty noise | 0.2, each army's losses scaled by 1 + 0.2 × a normal draw (`battles.noise`) |
 | Morale lost for losing strength | 100 for the whole strength, in proportion for less (`battles.moraleLoss`) |
-| Fortifications factor (a garrison's losses are divided by 1 plus this times the place's fortifications) | 0.5 per point of fortifications, in scenario data (`battles.fortificationsFactor`) |
+| Fortifications factor (a garrison's losses, and the danger to its characters, are divided by 1 plus this times the place's fortifications) | 0.5 per point of fortifications, in scenario data (`battles.fortificationsFactor`) |
 | Break threshold (morale below which an army retreats after a round) | 30, in scenario data (`battles.breakThreshold`) |
 | Rout threshold (morale below which a broken army routs even with somewhere to go) | 10, in scenario data (`battles.routThreshold`) |
-| Anchor base probabilities, goal weights, drain rates | Set during milestone 1 |
+| Anchor base probabilities, goal weights, drain rates | Set during milestone 1 ([m1-tuning.md](m1-tuning.md)); Helm's Deep's anchors and battle values in milestone 2 ([m2-tuning.md](m2-tuning.md)) |
 
 ## 17. Deliberately deferred
 

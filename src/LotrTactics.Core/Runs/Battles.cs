@@ -256,6 +256,13 @@ internal sealed class Battles
         side.Sum(a => a.Strength * a.Morale / Army.HighestMorale);
 
     /// <summary>
+    /// What <paramref name="place"/>'s fortifications divide <paramref name="side"/>'s harm by: 1 plus the fortifications
+    /// factor times the fortifications if <paramref name="side"/> garrisons it, and 1 otherwise.
+    /// </summary>
+    internal static double ProtectionOf(string place, Side side, PlaceOwners owners, Scenario scenario) =>
+        GarrisonSideOf(place, owners, scenario) == side ? 1 + (scenario.Battles.FortificationsFactor * scenario.FortificationsOf(place)) : 1;
+
+    /// <summary>
     /// The side whose armies garrison <paramref name="place"/>: its owner's, or null if no one owns it. A neutral owner's
     /// side fights no one, so its fortifications protect no one.
     /// </summary>
