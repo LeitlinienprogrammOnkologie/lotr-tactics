@@ -19,6 +19,7 @@ public sealed partial class Run
     {
         foreach (var happened in _battles.OneTick(_armies, _owners, Scenario, _random, Tick))
         {
+            NoteBroken(happened);
             Write(happened);
         }
     }

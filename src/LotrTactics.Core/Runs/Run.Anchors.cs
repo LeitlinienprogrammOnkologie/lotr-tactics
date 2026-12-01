@@ -47,6 +47,7 @@ public sealed partial class Run
                     Write(failed.Failure);
                     break;
                 case ArmyAdded added:
+                    _fielded.Add(added.Army.Faction);
                     Write(
                         Scenario.Templates.ArmyAppears!,
                         knownTo,

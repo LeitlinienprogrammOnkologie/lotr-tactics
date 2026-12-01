@@ -53,7 +53,9 @@ public class ArmySightingTests
 
         Assert.Empty(run.BeliefsOf("west").Armies);
         Assert.Empty(run.BeliefsOf("hillfolk").Armies);
-        Assert.Equal(["23 September 3018: the run starts."], run.Chronicle.Entries.Select(e => e.Text).Where(t => !t.Contains("march", StringComparison.Ordinal)));
+        Assert.Equal(
+            ["23 September 3018: the run starts."],
+            run.Chronicle.Entries.Select(e => e.Text).Where(t => !t.Contains("march", StringComparison.Ordinal) && !t.Contains(" take ", StringComparison.Ordinal)));
     }
 
     [Fact]

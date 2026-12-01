@@ -66,6 +66,10 @@ _Avoid_: Edge, path, road, link
 The faction a place belongs to. Armies of the other side can take it from them.
 _Avoid_: Controller, holder (which belongs to items)
 
+**Capture**:
+A place passing to another faction at the end of a day, because an army of that faction's side stands there and none of its owner's side does.
+_Avoid_: Conquest, seizure, takeover
+
 **Fortifications**:
 How strongly a place is built for defence: 0 for an open place, more for walls and keeps. They make the place's defenders harder to hurt.
 _Avoid_: Defences, walls, fort level

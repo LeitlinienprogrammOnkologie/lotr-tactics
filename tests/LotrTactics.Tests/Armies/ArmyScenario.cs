@@ -41,6 +41,7 @@ internal static class ArmyScenario
             "armyDestroyed": "{date}: {army} are destroyed at {place}.",
             "armyRetreats": "{date}: {army} fall back from {from} to {to}.",
             "armyRouts": "{date}: {army} break and scatter at {place}.",
+            "placeCaptured": "{date}: {army} take {place} for {faction}.",
             "armySightingAtPlace": "{date}: {searcher} sight {army}, {strength} strong, at {place}.",
             "armySightingOnRoute": "{date}: {searcher} sight {army}, {strength} strong, between {from} and {to}.",
             "encounterAtPlace": "{date}: {searcher} fall upon {company} at {place}.",

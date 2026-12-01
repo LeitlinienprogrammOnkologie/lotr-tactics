@@ -21,7 +21,8 @@ namespace LotrTactics.Core.Runs;
 /// faction. A company's movements, and its member reaching a place, are known to its members' factions and to any
 /// faction that sighted it that day. An army's movements are known to its own faction. A battle beginning and ending,
 /// and an army destroyed, retreating or routing in it, are known to the factions that have had an army at the place while it lasted
-/// (<see cref="FightBattles"/>). A sighting, of a company or an army and by a company or an army, is known to the
+/// (<see cref="FightBattles"/>). A place changing owner is known to its old and new owners. A sighting, of a company
+/// or an army and by a company or an army, is known to the
 /// factions that made it. An anchor firing, and what its effects bring about, is known to the factions of the
 /// characters it names, those it plants a belief in and those of the armies it acts on, or to every faction if it
 /// names none (<see cref="Write(AnchorFiring)"/>). Encounters, changes of state and escapes are known as
@@ -50,6 +51,7 @@ public sealed partial class Run
         Date = scenario.Start;
         _companies = [.. scenario.Companies];
         _armies = [.. scenario.Armies];
+        _fielded.UnionWith(scenario.Armies.Select(a => a.Faction));
         _beliefs = [.. scenario.Factions.Select(StartingBeliefs)];
         _random = new KeyedRandom(seed);
         Fate = new FateAccount(scenario.Fate, fate);
@@ -160,7 +162,8 @@ public sealed partial class Run
     /// they stand at the end of the day, then fighting a round of battle wherever armies of opposite sides stand at the
     /// same place, then settling the encounters those detections bring and the escapes of subdued
     /// characters, then the attempts of those in the grip of an item's lure to take it from a companion, then the day's
-    /// item effects and the wills they spend, then rolling every anchor that is due, then checking the end conditions,
+    /// item effects and the wills they spend, then rolling every anchor that is due, then giving each place where only
+    /// the other side's armies stand to their faction (<see cref="Captures"/>), then checking the end conditions,
     /// then the ending rule (design §10). If one of them ends the run, it ends on this tick with that ending's closing
     /// entry. Otherwise the run moves on to the next day.
     /// </summary>
@@ -250,6 +253,8 @@ public sealed partial class Run
             Write(firing);
         }
 
+        SettleCaptures();
+
         foreach (var condition in Scenario.EndConditions)
         {
             if (Holds(condition, movements))
@@ -286,6 +291,8 @@ public sealed partial class Run
             DateEndCondition date => Date >= date.Date,
             ReachesEndCondition reaches => HasReached(reaches.Character, reaches.Place, movements),
             HeldByEndCondition heldBy => IsHeldBy(heldBy),
+            OwnedByEndCondition ownedBy => IsOwnedBy(ownedBy),
+            ArmiesBrokenEndCondition broken => AreBroken(broken),
             _ => throw new NotSupportedException($"End condition '{condition.Id}' is a {condition.GetType().Name}, which runs cannot check yet."),
         };
 
@@ -359,6 +366,12 @@ public sealed partial class Run
                 break;
             case HeldByEndCondition heldBy:
                 WriteEnd(heldBy);
+                break;
+            case OwnedByEndCondition ownedBy:
+                WriteEnd(ownedBy);
+                break;
+            case ArmiesBrokenEndCondition broken:
+                WriteEnd(broken);
                 break;
             default:
                 Write(condition.Template, EveryFaction);
