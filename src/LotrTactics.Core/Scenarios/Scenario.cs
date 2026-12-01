@@ -63,13 +63,19 @@ public sealed record Scenario(
     public IReadOnlyList<Army> Armies { get; init; } = [];
 
     /// <summary>
+    /// Every army the scenario can field in a run: <see cref="Armies"/>, then those anchors add
+    /// (<see cref="Anchors.AddArmy"/>), in anchor order.
+    /// </summary>
+    internal IEnumerable<Army> FieldedArmies =>
+        Armies.Concat(Anchors.SelectMany(a => a.Effects.OfType<AddArmy>().Select(add => add.Army)));
+
+    /// <summary>
     /// The army with id <paramref name="id"/> as the scenario fields it: one of <see cref="Armies"/>, or one an anchor
     /// adds (<see cref="Anchors.AddArmy"/>). Army ids are unique among both.
     /// </summary>
     /// <exception cref="KeyNotFoundException">Neither the scenario nor any anchor fields an army with this id.</exception>
     internal Army FieldedArmy(string id) =>
-        Armies.Concat(Anchors.SelectMany(a => a.Effects.OfType<AddArmy>().Select(add => add.Army)))
-            .FirstOrDefault(a => string.Equals(a.Id, id, StringComparison.Ordinal))
+        FieldedArmies.FirstOrDefault(a => string.Equals(a.Id, id, StringComparison.Ordinal))
         ?? throw new KeyNotFoundException($"The scenario fields no army '{id}'.");
 
     /// <exception cref="KeyNotFoundException">The scenario has no character with this id.</exception>

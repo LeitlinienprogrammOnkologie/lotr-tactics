@@ -39,7 +39,9 @@ public static partial class Program
                   first seed, 1 by default. Print how often each anchor rolled and fired, and how many
                   runs ended each way: on each end condition, or by the ending rule, with a side
                   winning, a draw or undecided. Fate makes the placements and withdrawals in every
-                  run, as for run. The same seeds and placements always give the same report.
+                  run, as for run. With armies, also print how many runs saw each place
+                  change owner, and each army retreat, rout or be destroyed. The same seeds and
+                  placements always give the same report.
           help    Print this usage. Also -h and --help, or no command at all.
 
         """;
