@@ -31,9 +31,10 @@ A strategy simulation of the War of the Ring that mostly plays itself. Each **ru
 
 A pure re-enactment would be a cutscene. A pure simulation would lose most runs to Sauron, because the canonical victory is a long shot by design. Anchors sit in between ([ADR-0001](adr/0001-canon-as-conditional-anchors.md)).
 
-- An **anchor** is a canonical event with **preconditions** on the run's state (who is where, a date window, which anchors have already fired) and a **base probability**.
+- An **anchor** is a canonical event with **preconditions** on the run's state (who is where, a date window, which anchors have already fired, a battle being fought at a place, who owns a place, where an army stands) and a **base probability**.
 - It rolls only when its preconditions hold. If the Fellowship took the Gap of Rohan, "Gandalf falls in Khazad-dûm" never rolls.
 - It rolls once, on the first day its preconditions hold. Whether it fires or not, it never rolls again.
+- Preconditions on the war are checked at the end of the day, after the day's battles and before its captures. An anchor on a battle rolls on a day a round is fought there, even one that ends the battle. An anchor on a place's owner sees a capture the day after it. An army that has routed or been destroyed is at no place.
 - Anchors chain: preconditions can name other anchors that have fired.
 - When an anchor fires, it applies effects from a fixed set:
   - change a character's **state**
