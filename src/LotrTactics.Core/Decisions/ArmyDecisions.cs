@@ -38,7 +38,7 @@ namespace LotrTactics.Core.Decisions;
 /// side owns, by 1 plus the scenario's fortifications factor times its fortifications, since there the army would be
 /// harder to hurt. An action is scored down by the army caution (<see cref="BattleRules.ArmyCaution"/>) times the danger
 /// of where it leads: the place itself for staying, the route's far end for setting out. So an outnumbered army tends to
-/// fall back on a fortified place its side owns, and one that has not seen the enemy marches on. Who owns a place is
+/// make for a fortified place its side owns, and one that has not seen the enemy marches on. Who owns a place is
 /// open to see, like the map.
 /// </para>
 /// <para>Ties go to the action considered first: staying, then the routes in the map's order. An army with no goals stays.</para>

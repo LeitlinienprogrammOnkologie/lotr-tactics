@@ -70,7 +70,7 @@ public class ArmyEndConditionTests
     [Fact]
     public void AFactionIsNotBrokenWhileAnyOfItsArmiesRemainsEvenOneThatRetreated()
     {
-        // The raiders break and fall back towards Coldwell, and the reserve stand at Dunmere.
+        // The raiders break and retreat towards Coldwell, and the reserve stand at Dunmere.
         var withReserve = Run.Start(
             Load(Json(
                 armies:
@@ -137,7 +137,7 @@ public class ArmyEndConditionTests
     [Fact]
     public void ASideWithArmiesButNoActiveCharacterStillFalls()
     {
-        // The rider takes the hopelessly outfought walker at Ashford nearly always (EndingRuleTests), while a host of the
+        // The rider takes the hopelessly outfought walker at Ashford nearly always (EndingRuleTests), while an army of the
         // travellers, far stronger than anything the hunters field, stands at Dunmere throughout.
         string json = EndingScenario.Json(
             walker: new Stats(Prowess: 1, Stealth: 1, Perception: 1),

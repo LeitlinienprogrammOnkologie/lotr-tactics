@@ -40,7 +40,7 @@ public class ArmyLeaderTests
     public void TheLeadersCompanyRetreatsWithTheArmyOnTheDayItBreaks()
     {
         // The riders, at 50 morale, lose about 300 of their 1000 to the far stronger raiders at Brookend, and so about 30
-        // morale, breaking below the default threshold of 30 without routing: they fall back along a route to a place
+        // morale, breaking below the default threshold of 30 without routing: they retreat along a route to a place
         // without enemies, and the king with them.
         var run = Run.Start(
             Load(JsonWithPeople(

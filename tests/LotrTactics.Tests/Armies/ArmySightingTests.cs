@@ -7,7 +7,7 @@ namespace LotrTactics.Tests.Armies;
 
 /// <summary>
 /// Factions see armies through detection, at the scenario's reach (spec, "Beliefs about armies"; design §9, ADR-0002):
-/// a company or an army searches the hostile armies in sight, with the scenario's army detection bonus, so a host within
+/// a company or an army searches the hostile armies in sight, with the scenario's army detection bonus, so an army within
 /// reach is in practice always seen, and an army searches the hostile companies in sight through the usual contest
 /// against their weakest stealth. The sighting faction remembers each army's last-known place, its strength as seen and
 /// when it saw it. The scenarios are on <see cref="Scenarios.TestScenario.TravelMap"/>.

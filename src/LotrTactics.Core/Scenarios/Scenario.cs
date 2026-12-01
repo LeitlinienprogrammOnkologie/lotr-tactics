@@ -289,7 +289,7 @@ public sealed record ScenarioTemplates(
 
     /// <summary>
     /// An army whose morale broke in a battle leaving it along a route (design §9). Slots: <c>{date}</c>, <c>{army}</c>,
-    /// <c>{from}</c> for the battle's place and <c>{to}</c> for the place it falls back to. Required when the scenario has
+    /// <c>{from}</c> for the battle's place and <c>{to}</c> for the place it retreats to. Required when the scenario has
     /// armies.
     /// </summary>
     public ChronicleTemplate? ArmyRetreats { get; init; }

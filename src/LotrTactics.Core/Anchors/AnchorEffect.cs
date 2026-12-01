@@ -141,7 +141,7 @@ public sealed record AddArmy(Army Army) : AnchorEffect
 }
 
 /// <summary>
-/// The army <paramref name="Army"/> leaves the run, wherever it is, as a host lost to the war. Skipped if it is not in
+/// The army <paramref name="Army"/> leaves the run, wherever it is, as an army lost to the war. Skipped if it is not in
 /// the run: not added yet, or gone already.
 /// </summary>
 public sealed record RemoveArmy(string Army) : AnchorEffect
@@ -152,7 +152,7 @@ public sealed record RemoveArmy(string Army) : AnchorEffect
 /// <summary>
 /// The army <paramref name="Army"/>'s strength moves by <paramref name="StrengthBy"/> troops, staying 0 or more, and its
 /// morale by <paramref name="MoraleBy"/>, staying from <see cref="Armies.Army.LowestMorale"/> to
-/// <see cref="Armies.Army.HighestMorale"/> (design §5), as an event heartens or shakes a host. Skipped if it is not in the
+/// <see cref="Armies.Army.HighestMorale"/> (design §5), as an event heartens or shakes an army. Skipped if it is not in the
 /// run: not added yet, or gone already.
 /// </summary>
 public sealed record AdjustArmy(string Army, int StrengthBy, double MoraleBy) : AnchorEffect

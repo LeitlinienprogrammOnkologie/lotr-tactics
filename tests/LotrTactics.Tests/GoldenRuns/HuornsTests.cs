@@ -9,7 +9,7 @@ namespace LotrTactics.Tests.GoldenRuns;
 
 /// <summary>
 /// The Huorns of Fangorn: in the night after the siege of the Hornburg begins, a wood that was not there before stands
-/// at the mouth of the Deeping-coomb, by Helm's Dike, and once help has come at dawn, the broken host flees into it and
+/// at the mouth of the Deeping-coomb, by Helm's Dike, and once help has come at dawn, the broken army flees into it and
 /// is never seen again.
 /// </summary>
 public class HuornsTests
@@ -62,7 +62,7 @@ public class HuornsTests
     [Fact]
     public void WithoutASiegeOfTheHornburgTheHuornsNeverGather()
     {
-        // Isengard's host keeps to its own walls, so the Hornburg is never besieged.
+        // Isengard's army keeps to its own walls, so the Hornburg is never besieged.
         var stayingHome = HelmsDeep.Scenario with
         {
             Armies = [.. HelmsDeep.Scenario.Armies.Select(a => a.Faction == HelmsDeep.Isengard
@@ -151,7 +151,7 @@ public class HuornsTests
     [Fact]
     public void FatePlacementsOnTheHuornsMoveHowOftenTheHornburgHolds()
     {
-        // User story 3: raising or lowering the Huorns makes it more or less likely that the host is caught.
+        // User story 3: raising or lowering the Huorns makes it more or less likely that Isengard's army is caught.
         double Held(params (string Anchor, bool Fires)[] settled) =>
             Enumerable.Range(1, 200).Count(seed => HelmsDeep.Play((ulong)seed, settled).EndedBy == "hornburg-holds") / 200.0;
 

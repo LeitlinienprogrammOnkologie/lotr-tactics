@@ -4,8 +4,8 @@ using LotrTactics.Core.Decisions;
 namespace LotrTactics.Tests.GoldenRuns;
 
 /// <summary>
-/// An event with no canonical basis (design §3): in the first night of the siege, Isengard's host storms the Hornburg's
-/// gate and walls, and the defenders are driven back in disorder, so the keep is lost before help can come at dawn.
+/// An event with no canonical basis (design §3): in the first night of the siege, Isengard's army storms the Hornburg's
+/// gate and walls, and the garrison is driven back in disorder, so the keep is lost before help can come at dawn.
 /// </summary>
 public class HornburgStormedTests
 {
@@ -42,7 +42,7 @@ public class HornburgStormedTests
     }
 
     [Fact]
-    public void WhereItFiresTheDefendersLoseHeartTheHornburgFallsOn4MarchAndNoHelpComesAtDawn()
+    public void WhereItFiresTheGarrisonLosesHeartTheHornburgFallsOn4MarchAndNoHelpComesAtDawn()
     {
         for (ulong seed = 1; seed <= 20; seed++)
         {
