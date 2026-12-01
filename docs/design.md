@@ -210,7 +210,7 @@ The war plays out until one side has fallen ([ADR-0003](adr/0003-run-until-one-s
 The project follows the layout of the sibling `new-tellus` repo ([ADR-0004](adr/0004-deterministic-headless-core.md)):
 
 - **Core**: a .NET 10 class library with no user interface. All state in a run is a pure function of (scenario, seed, fate placements, engine version).
-- **CLI**: single runs that print the chronicle, plus **batch** runs across many seeds that report how often each anchor fired. Both take the same fate placements. Batch runs are how anchor probabilities, goal weights and the fate budget get tuned.
+- **CLI**: single runs that print the chronicle, plus **batch** runs across many seeds that report how often each anchor fired, how runs ended and, with armies, how often each place changed owner and each army was broken. Both take the same fate placements. Batch runs are how anchor probabilities, goal weights and the fate budget get tuned.
 - **Tests**: xUnit.
 - **Viewer**: still open. It's either Godot 4.7 in C#, or a web app that plays back runs the CLI writes as JSON. Either way it only reads the core's state and event stream, and the core never references it.
 - **Data**: the map and scenarios are JSON files.

@@ -5,7 +5,8 @@ namespace LotrTactics.Core.Batches;
 
 /// <summary>
 /// Batch runs (design §12): one scenario played once for every seed in a range, and tallied into a
-/// <see cref="BatchReport"/>. This is how anchor probabilities, goal weights and the fate budget get tuned.
+/// <see cref="BatchReport"/>. This is how anchor probabilities, goal weights, battle values and the fate budget get
+/// tuned.
 /// </summary>
 public static class Batch
 {
@@ -30,6 +31,9 @@ public static class Batch
         var rolled = new int[scenario.Anchors.Count];
         var fired = new int[scenario.Anchors.Count];
         var endings = scenario.EndConditions.Select(c => new Ending(c.Id)).ToList();
+        var brokenArmies = scenario.FieldedArmies.Select(a => new Tally(a.Id, a.Name)).ToList();
+        // Only armies take places, so a scenario that fields none has no captures to tally, and reports as it always did.
+        var captures = brokenArmies.Count > 0 ? scenario.Map.Places.Select(p => new Tally(p.Id, p.Name)).ToList() : [];
         foreach (ulong seed in seeds.InOrder())
         {
             var run = play(seed);
@@ -59,13 +63,33 @@ public static class Batch
 
             ending.Runs++;
             ending.FirstSeed ??= seed;
+
+            foreach (var place in captures)
+            {
+                if (run.Captures.Any(c => string.Equals(c.Place, place.Id, StringComparison.Ordinal)))
+                {
+                    place.Saw(seed);
+                }
+            }
+
+            foreach (var army in brokenArmies)
+            {
+                if (run.BrokenArmies.Any(b => string.Equals(b.Army, army.Id, StringComparison.Ordinal)))
+                {
+                    army.Saw(seed);
+                }
+            }
         }
 
         return new BatchReport(
             scenario.Name,
             seeds,
             [.. scenario.Anchors.Select((a, i) => new AnchorTally(a.Id, a.Name, rolled[i], fired[i]))],
-            [.. endings.Select(e => new EndingTally(e.Id, e.Runs, e.FirstSeed))]);
+            [.. endings.Select(e => new EndingTally(e.Id, e.Runs, e.FirstSeed))])
+        {
+            Captures = [.. captures.Select(t => new PlaceCaptureTally(t.Id, t.Name, t.Runs, t.FirstSeed))],
+            BrokenArmies = [.. brokenArmies.Select(t => new BrokenArmyTally(t.Id, t.Name, t.Runs, t.FirstSeed))],
+        };
     }
 
     private static int IndexOf(Scenario scenario, string anchor)
@@ -88,5 +112,24 @@ public static class Batch
         public int Runs { get; set; }
 
         public ulong? FirstSeed { get; set; }
+    }
+
+    /// <summary>The runs, so far, that saw something happen to one place or army.</summary>
+    private sealed class Tally(string id, string name)
+    {
+        public string Id { get; } = id;
+
+        public string Name { get; } = name;
+
+        public int Runs { get; private set; }
+
+        public ulong? FirstSeed { get; private set; }
+
+        /// <summary>Counts the run of <paramref name="seed"/>, played after every run counted so far.</summary>
+        public void Saw(ulong seed)
+        {
+            Runs++;
+            FirstSeed ??= seed;
+        }
     }
 }
