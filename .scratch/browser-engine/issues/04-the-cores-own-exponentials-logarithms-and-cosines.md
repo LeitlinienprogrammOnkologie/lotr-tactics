@@ -4,9 +4,21 @@
 
 **Blocked by:** none
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] The core has its own `Exp`, `Log` and `Cos`, written in plain `double` arithmetic with no calls into `Math` other than exactly rounded operations. Each is within 1 ulp of `Math`'s over the ranges the core uses, checked by tests on a dense grid of inputs and on the edges (0, 1, the smallest positive double, large arguments).
-- [ ] `ContestCurve` and `KeyedRandom` use them.
-- [ ] `BannedSymbols.txt` bans `Math.Exp`, `Math.Log`, `Math.Log2`, `Math.Log10`, `Math.Pow`, `Math.Sin`, `Math.Cos`, `Math.Tan`, the inverse and hyperbolic functions, and their `MathF` versions, with a message pointing to the core's own functions. The banned-call probe calls them and still fails to build.
-- [ ] The golden runs and the target shares are unchanged, and the speed check passes. **If a golden run moves, stop and set this issue to `needs-info`:** re-pinning a golden run is the maintainer's call.
+- [x] The core has its own `Exp`, `Log` and `Cos`, written in plain `double` arithmetic with no calls into `Math` other than exactly rounded operations. Each is within 1 ulp of `Math`'s over the ranges the core uses, checked by tests on a dense grid of inputs and on the edges (0, 1, the smallest positive double, large arguments).
+- [x] `ContestCurve` and `KeyedRandom` use them.
+- [x] `BannedSymbols.txt` bans `Math.Exp`, `Math.Log`, `Math.Log2`, `Math.Log10`, `Math.Pow`, `Math.Sin`, `Math.Cos`, `Math.Tan`, the inverse and hyperbolic functions, and their `MathF` versions, with a message pointing to the core's own functions. The banned-call probe calls them and still fails to build.
+- [x] The golden runs and the target shares are unchanged, and the speed check passes. **If a golden run moves, stop and set this issue to `needs-info`:** re-pinning a golden run is the maintainer's call.
+
+## Comments
+
+**Done (agent):**
+
+- API: `LotrTactics.Core.Numerics.Maths` with `Exp`, `Log` and `Cos` (public, static, `double` in and out). Each works in double-double precision (`DoubleDouble`, internal: Dekker and Knuth's exact sums and products, built only from IEEE 754 `+ − × ÷`) and rounds once at the end. `Exp` reduces by ln 2/64 and a table of 2^(j/64); `Log` by the exponent and a table of 92 points from √½ to √2; `Cos` by π/2 in four doubles below 2^20 and, from 2^20 up, exactly in integers (Payne and Hanek, 2/π to 1,600 bits). The only calls into `Math` are `Round`, `Abs` and `ScaleB`, which are exact. `ContestCurve.Chance` and `KeyedRandom.Normal` and `Exponential` use them; `Math.Sqrt` stays.
+- Constants: ln 2, π/2 and 2/π are not typed in. `ExactConstants` (internal) works them out once in `BigInteger` arithmetic (Σ 1/(k·2^k), and Machin's formula) and cuts them into doubles, so no constant can be mistyped.
+- Accuracy: exactly rounded on all of 450,000 random inputs checked against mpmath at 300 bits (exp on −60..60 and on its whole range, log on (0, 1) and over all doubles, cos on [0, 2π), ±10^6 and over all doubles). Windows' `Math` is not exactly rounded: on the same inputs it is 1 ulp off on 0.5% of `exp`s, 0.13% of `log`s on (0, 1) and 3.2% of `cos`s on [0, 2π). So the core's results are not bit-identical to `Math`'s, but within 1 ulp everywhere, and where they differ the core's is the right one. The one known exception: `Exp` results below 2^−1022 are rounded twice and can be 1 ulp off; no run comes near one.
+- Golden runs, target shares and the speed check are unchanged: a 1-ulp difference flips a draw only if the draw falls exactly between the two values, and none did. Speed: each call takes about 0.3 µs against the runtime's 0.02 µs, which does not show in the speed check (Helm's Deep's 1,000 runs 4.4 s, Road to Rivendell's 14.8 s, as before).
+- Ban: `BannedSymbols.txt` bans every overload of `Exp`, `Log` (both), `Log2`, `Log10`, `Pow`, `Sin`, `Cos`, `Tan`, `SinCos`, `Asin`, `Acos`, `Atan`, `Atan2`, `Sinh`, `Cosh`, `Tanh`, `Asinh`, `Acosh` and `Atanh` on `Math` and `MathF`, plus `Cbrt`, `ReciprocalEstimate` and `ReciprocalSqrtEstimate` (not exactly rounded either, and the estimates are hardware-dependent), with a message pointing to `Maths`. The probe calls all 46 and fails to build on exactly those lines. The CLI and `tools/LotrTactics.MapImport` called none of them, so they need no suppression; the only suppression is in `Numerics/MathsTests`, where `Math` is the oracle.
+- Open: the generic-maths statics on `double` and `float` (`double.Exp`, `double.Sin`, `double.Pow` and the like) and `Vector128.Exp`/`Log`/`Sin`/`Cos` reach the same library but aren't banned. Nothing calls them; banning them would take another hundred or so lines in the list and the probe.
+- Seams under test: `Maths.Exp`, `Maths.Log` and `Maths.Cos` (`Numerics/MathsTests`: within 1 ulp of `Math` on dense grids over the ranges the core uses and over all binades, on the edges, and bit for bit on exactly rounded values from mpmath where Windows' `Math` is off), the banned-call probe (`Build/BannedCallTests`), and the golden runs, target shares and speed check unchanged. The whole suite passes: 1143, 4 skipped for missing map layers; 1166 after merging tickets 01 and 02, which call none of the banned functions.
