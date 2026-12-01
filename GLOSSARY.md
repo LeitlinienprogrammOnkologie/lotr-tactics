@@ -114,9 +114,17 @@ _Avoid_: Locked, frozen, unswayable, immovable
 The places a faction cares about, such as its land or its forests, listed in scenario data. A side it isn't on harming one of them, by an army standing, fighting or capturing there, sways the faction away from that side.
 _Avoid_: Interests, homeland, territory, holdings
 
+**Harm**:
+What an army of a side does to a place a faction cares about by standing there at the end of a day, fighting a battle there or capturing it. Each side that harms one of the faction's places moves its disposition away from that side, once per place each day, by the scenario's harm shift. Only a side the faction isn't on harms it, and neutral armies harm no one.
+_Avoid_: Damage, ravaging, despoiling, threat
+
 **Sway**:
 To move a faction's disposition towards a side, either through an envoy winning persuasion contests with it or through events. A fixed disposition can't be swayed.
 _Avoid_: Recruit, convince, convert
+
+**Sway phase**:
+The part of the end of each day in which dispositions move by what the day brought, in a fixed order: harm first, then the envoys' persuasion contests, then each leader's pull. It comes after the day's battles, anchors, captures and successions and before the end conditions, and a change of side it brings takes effect from the next day. An anchor's shift is the one move outside it.
+_Avoid_: Diplomacy phase, sway step, disposition update
 
 **Envoy**:
 A character striving to sway a faction: they make for wherever its leader is, and each day they stand there, argue for their side in a persuasion contest. A faction with no leader can't be reached by envoys, and a neutral envoy argues for no side.

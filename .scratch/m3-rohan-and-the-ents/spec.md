@@ -286,3 +286,23 @@ These come from the user's acceptance of the recommendations. The user can still
   - The battle rules break a large host slowly, so the canonical end leans on the Huorn anchors as in Helm's Deep.
   - The Ents must be strong enough to take a fortified Isengard in a day or two, so their strength is a tuning value, not a headcount.
 - The code review at the end should check the spec against ADR-0002 (decisions on beliefs; sides open to see), ADR-0003 (neutrals swayable; the ending rule), ADR-0004 (determinism) and ADR-0005 (no Middle-earth in the engine).
+
+## Decided during implementation
+
+Where building the milestone settled something this spec left open, or chose differently from it. Each points to where it's recorded.
+
+- **Changes of side** have three templates, `joinsGood`, `joinsEvil` and `fallsBackToNeutral`, not one with a `{side}` slot, so each wording stays the scenario's own (ticket 01). Side changes and successions have no `{place}` slot, since neither happens at a place; a domination ending may name the freed character's place (code review).
+- **`rewriteArmyGoals`** is a new anchor effect, so an order can send a holding army out to march, as Saruman's host is (ticket 11).
+- **Envoys and rivals** are those who act, corrupted characters included, for the side they switched to (ticket 06).
+- **Envoys see where a leader truly is**, or where a leader on a route is making for: ADR-0002's second amendment (ticket 06).
+- **Harm** comes only from a side the faction isn't on, and neutral armies harm no one, so a faction's own armies in its land harm nothing (ticket 07, design §8).
+- **One sway phase** at the end of the day, after the successions and before the end conditions, in the order harm, envoys, pull (tickets 04, 06 and 07, design §8).
+- **An active leader** pulls toward the side their faction started on, so a faction swayed off it comes back once its leader is free; a faction that started neutral is pulled toward the side it's on now (code review, design §5).
+- **A dominator holds** only while they act at the dominated character's place, so a dominator who is subdued or has given up frees them (ticket 05, design §5).
+- **Merry and Pippin** follow the Ents to Isengard a day later, rather than riding in Treebeard's company into the battle (ticket 11, [m3-anchors.md](../../docs/m3-anchors.md)).
+- **Saruman stays** in Isengard, active, when it's broken, rather than being taken by the Ents (ticket 11, m3-anchors.md).
+- **The breaking of Isengard** removes the tree-fellers too, since the Ents pass them on the march without a battle (ticket 11, m3-anchors.md).
+- **Gandalf seeks Erkenbrand** only once he has healed Théoden, since there's no ride west without the healing (ticket 11, m3-anchors.md).
+- **The éoreds' goal** has a weight of 4, not Helm's Deep's 1, or their caution keeps them at Edoras (ticket 11, m3-anchors.md).
+- **The tuned sway values** are a leader's pull of 2, an envoy shift of 15, a harm shift of 2, and Fangorn at +42 with resistance 9. The Entmoot decides by 2 March in under half the runs, fewer than the further note hoped, since that can't be had with Fangorn good in 65–85% when sway only adds up (ticket 14, [m3-tuning.md](../../docs/m3-tuning.md)).
+- **The map import tool** gained `crossCountry` for a place added along a way off the roads, and `uncalibrated` for a dated journey that sets and checks nothing, as Gríma's flight (ticket 09).
