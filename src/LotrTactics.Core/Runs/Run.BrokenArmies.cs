@@ -74,16 +74,16 @@ public sealed partial class Run
         _fielded.Exists(a => string.Equals(a.Faction, condition.Faction, StringComparison.Ordinal)) && !_armies.Exists(a => string.Equals(a.Faction, condition.Faction, StringComparison.Ordinal));
 
     /// <summary>Whether the place <paramref name="condition"/> names is owned by its faction, or by a faction on its side.</summary>
-    private bool IsOwnedBy(OwnedByEndCondition condition) => _owners.IsOwnedBy(condition.Place, condition.Faction, condition.Side);
+    private bool IsOwnedBy(OwnedByEndCondition condition) => _owners.Pass(condition.Owner);
 
     /// <summary>Writes the closing entry of a run that ended with a place owned by a faction or side. Every faction knows it.</summary>
     private void WriteEnd(OwnedByEndCondition condition)
     {
-        string owner = _owners.Of(condition.Place)!;
+        string owner = _owners.Of(condition.Owner.Place)!;
         Write(
             condition.Template,
             EveryFaction,
-            (ChronicleSlots.Place, Scenario.Map.Place(condition.Place).Name),
+            (ChronicleSlots.Place, Scenario.Map.Place(condition.Owner.Place).Name),
             (ChronicleSlots.Faction, Scenario.Faction(owner).Name));
     }
 

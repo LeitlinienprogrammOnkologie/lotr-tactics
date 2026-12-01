@@ -126,7 +126,7 @@ public class HelmsDeepCastTests
             c =>
             {
                 var falls = Assert.IsType<OwnedByEndCondition>(c);
-                Assert.Equal(("hornburg-falls", "hornburg", HelmsDeep.Isengard), (falls.Id, falls.Place, falls.Faction));
+                Assert.Equal(("hornburg-falls", "hornburg", HelmsDeep.Isengard), (falls.Id, falls.Owner.Place, falls.Owner.Faction));
             },
             c =>
             {

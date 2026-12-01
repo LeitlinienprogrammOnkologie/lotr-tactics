@@ -1,4 +1,3 @@
-using LotrTactics.Core.Armies;
 using LotrTactics.Core.Maps;
 
 namespace LotrTactics.Core.Scenarios;

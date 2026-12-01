@@ -29,8 +29,8 @@ public class ArmyAnchorPreconditionFileTests
         Assert.Equal(
             [
                 new BattleAt("brookend"),
-                new PlaceOwned("brookend", "west", null),
-                new PlaceOwned("coldwell", null, Side.Evil),
+                new PlaceOwned(new OwnerTest("brookend", "west", null)),
+                new PlaceOwned(new OwnerTest("coldwell", null, Side.Evil)),
                 new ArmyAt("raiders", "coldwell"),
             ],
             anchor.Preconditions);

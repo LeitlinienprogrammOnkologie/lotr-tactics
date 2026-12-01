@@ -106,9 +106,7 @@ public static partial class ScenarioFile
 
     private static PlaceOwned PlaceOwnedOf(PlaceOwnedData data, string where, Map map, List<Faction> factions)
     {
-        string place = PlaceOn(map, data.Place, $"{where}.place");
-        var (faction, side) = FactionOrSide(data.Faction, data.Side, where, factions);
-        return new PlaceOwned(place, faction, side);
+        return new PlaceOwned(OwnerTestOf(data.Place, data.Faction, data.Side, where, map, factions));
     }
 
     private static DateWindow DateWindowOn(Calendar calendar, DateWindowData data, string where)

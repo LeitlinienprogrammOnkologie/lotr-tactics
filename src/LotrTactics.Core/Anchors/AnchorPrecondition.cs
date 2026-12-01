@@ -34,13 +34,10 @@ public sealed record AnchorNotFired(string Anchor) : AnchorPrecondition;
 public sealed record BattleAt(string Place) : AnchorPrecondition;
 
 /// <summary>
-/// <paramref name="Place"/> is owned by <paramref name="Faction"/>, or by a faction on <paramref name="Side"/>; exactly
-/// one of the two is given. A place no one owns is owned by no side. Captures are settled after the anchors roll, so an
-/// anchor waiting on a place's capture rolls the day after it.
+/// The owner of <paramref name="Owner"/>'s place passes it. Captures are settled after the anchors roll, so an anchor
+/// waiting on a place's capture rolls the day after it.
 /// </summary>
-/// <param name="Faction">The id of the faction that must own the place, or null if <paramref name="Side"/> says instead.</param>
-/// <param name="Side">The side whose factions own the place, or null if <paramref name="Faction"/> says instead.</param>
-public sealed record PlaceOwned(string Place, string? Faction, Side? Side) : AnchorPrecondition;
+public sealed record PlaceOwned(OwnerTest Owner) : AnchorPrecondition;
 
 /// <summary>
 /// The army <paramref name="Army"/> stands at <paramref name="Place"/>: it is in the run, not on a route. An army that

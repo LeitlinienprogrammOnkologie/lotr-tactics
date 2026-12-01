@@ -1,6 +1,5 @@
 using LotrTactics.Core.Armies;
 using LotrTactics.Core.Factions;
-using LotrTactics.Core.Maps;
 using LotrTactics.Core.Scenarios;
 
 namespace LotrTactics.Core.Runs;

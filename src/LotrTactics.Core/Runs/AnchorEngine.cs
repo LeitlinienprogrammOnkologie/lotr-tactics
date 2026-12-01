@@ -346,7 +346,7 @@ internal sealed class AnchorEngine
             AnchorFired fired => HasFired(fired.Anchor),
             AnchorNotFired notFired => !HasFired(notFired.Anchor),
             BattleAt battle => context.Battles.IsFoughtAt(battle.Place, context.Tick),
-            PlaceOwned owned => context.Owners.IsOwnedBy(owned.Place, owned.Faction, owned.Side),
+            PlaceOwned owned => context.Owners.Pass(owned.Owner),
             ArmyAt army => context.Armies.At(army.Place).Any(a => string.Equals(a.Id, army.Army, StringComparison.Ordinal)),
             _ => throw new NotSupportedException($"A {precondition.GetType().Name} cannot be checked yet."),
         };

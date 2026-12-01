@@ -4,14 +4,14 @@ using LotrTactics.Core.Runs;
 
 namespace LotrTactics.Core.Decisions;
 
-/// <summary>Something a company at a place can do with its day.</summary>
-public abstract record CompanyAction;
+/// <summary>Something a company or an army at a place can do with its day: stay there, or set out along a route.</summary>
+public abstract record PlaceAction;
 
 /// <summary>Stay at the place.</summary>
-public sealed record Stay : CompanyAction;
+public sealed record Stay : PlaceAction;
 
 /// <summary>Set out along <paramref name="Route"/>.</summary>
-public sealed record TakeRoute(string Route) : CompanyAction;
+public sealed record TakeRoute(string Route) : PlaceAction;
 
 /// <summary>
 /// The utility AI (design §7, ADR-0002), for a company at a place. Each possible action is scored against the weighted
@@ -33,10 +33,10 @@ public sealed record TakeRoute(string Route) : CompanyAction;
 /// </remarks>
 internal static class CompanyDecisions
 {
-    public static CompanyAction Choose(Company company, string place, DecisionContext context)
+    public static PlaceAction Choose(Company company, string place, DecisionContext context)
     {
         var map = context.Scenario.Map;
-        var actions = new List<CompanyAction> { new Stay() };
+        var actions = new List<PlaceAction> { new Stay() };
         actions.AddRange(map.RoutesFrom(place).Select(r => new TakeRoute(r.Id)));
 
         var scores = new double[actions.Count];
@@ -70,7 +70,7 @@ internal static class CompanyDecisions
     /// <paramref name="member"/>'s <paramref name="goal"/>: from 0 to 1.
     /// </summary>
     /// <param name="routeCost">What each route costs <paramref name="member"/>, in travel days.</param>
-    private static Func<CompanyAction, double> Scorer(
+    private static Func<PlaceAction, double> Scorer(
         Goal goal, string member, Company company, string place, Func<Route, decimal> routeCost, DecisionContext context)
     {
         string? destination = goal switch
@@ -107,7 +107,7 @@ internal static class CompanyDecisions
     /// from the destination loses <paramref name="lost"/> days: a whole day unless the caller says otherwise.
     /// </summary>
     internal static decimal? DaysToGoalAfter(
-        CompanyAction action,
+        PlaceAction action,
         string place,
         IReadOnlyDictionary<string, decimal> daysToGoal,
         Func<Route, decimal> routeCost,

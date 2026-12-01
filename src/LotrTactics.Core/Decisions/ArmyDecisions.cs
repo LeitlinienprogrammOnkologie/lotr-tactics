@@ -45,10 +45,10 @@ namespace LotrTactics.Core.Decisions;
 /// </remarks>
 internal static class ArmyDecisions
 {
-    public static CompanyAction Choose(Army army, string place, DecisionContext context)
+    public static PlaceAction Choose(Army army, string place, DecisionContext context)
     {
         var map = context.Scenario.Map;
-        var actions = new List<CompanyAction> { new Stay() };
+        var actions = new List<PlaceAction> { new Stay() };
         actions.AddRange(map.RoutesFrom(place).Select(r => new TakeRoute(r.Id)));
 
         decimal RouteCost(Route route) => route.TravelDays * army.MarchPace;
@@ -91,7 +91,7 @@ internal static class ArmyDecisions
     }
 
     /// <summary>The place <paramref name="action"/>, taken at <paramref name="place"/>, leads to.</summary>
-    private static string LeadsTo(CompanyAction action, string place, Map map) =>
+    private static string LeadsTo(PlaceAction action, string place, Map map) =>
         action switch
         {
             Stay => place,

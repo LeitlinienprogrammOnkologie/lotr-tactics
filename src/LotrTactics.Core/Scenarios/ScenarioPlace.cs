@@ -1,4 +1,4 @@
-namespace LotrTactics.Core.Armies;
+namespace LotrTactics.Core.Scenarios;
 
 /// <summary>
 /// What a scenario says about one place on its map beyond what the shared map does (design §5, §13): the faction that
