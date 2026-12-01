@@ -543,4 +543,4 @@ public sealed partial class Run
         string date = Scenario.Calendar.Format(Date);
         Chronicle.Add(new ChronicleEntry(Tick, date, template.Render([(ChronicleSlots.Date, date), .. values])) { KnownTo = knownTo, Kind = template.Kind });
     }
-}
+}
