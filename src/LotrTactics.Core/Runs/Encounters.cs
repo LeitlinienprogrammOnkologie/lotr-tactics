@@ -57,7 +57,8 @@ internal sealed record Encounter(
 /// <para>
 /// A character takes part in at most one encounter a day: once the characters of two companies who act have met in
 /// one, any other encounter that would involve one of them that day does not happen, so a company that spotted more
-/// than one enemy falls upon the first of them in the order of the sightings. The contests draw from the streams
+/// than one enemy falls upon the first of them in the order of the sightings. A character who made a risk contest at a
+/// battle or in an overrun that day (<see cref="BattleRisk"/>) counts as having met in one already. The contests draw from the streams
 /// "encounter", "encounter capture" and "encounter slip" at (the character's id, the tick, the enemy company's id), so
 /// no draw depends on the order of companies in a scenario.
 /// </para>
@@ -76,7 +77,11 @@ internal static class Encounters
     /// companies, where they stand at the end of the tick, and who holds each item, as the winners take what those they
     /// overcame carried; holders weigh the cost of wearing an item against their wills.
     /// </summary>
-    public static List<Encounter> OneTick(IReadOnlyList<Sighting> sightings, TickContext context)
+    /// <param name="inBattle">
+    /// The characters who made a risk contest at a battle or in an overrun today (<see cref="BattleRisk"/>), who, as if
+    /// they had met in an encounter already, take part in none.
+    /// </param>
+    public static List<Encounter> OneTick(IReadOnlyList<Sighting> sightings, TickContext context, IReadOnlySet<string> inBattle)
     {
         var (scenario, states, items, companies) = (context.Scenario, context.States, context.Items, context.Companies);
         // Each detection once, in the order of its first sighting, and each pair of companies once, in the order of its
@@ -100,7 +105,7 @@ internal static class Encounters
 
         var decisions = context.Decisions;
         var encounters = new List<Encounter>();
-        var engaged = new HashSet<string>(StringComparer.Ordinal);
+        var engaged = new HashSet<string>(inBattle, StringComparer.Ordinal);
         foreach (var (first, second) in pairs)
         {
             if (companies.WithId(first) is not { } a || companies.WithId(second) is not { } b || !AreEnemies(a, b, states)

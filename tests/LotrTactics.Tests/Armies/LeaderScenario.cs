@@ -59,12 +59,12 @@ internal static class LeaderScenario
 
     /// <summary>
     /// A character in <paramref name="Faction"/>, named after their id ("king" is "The king"), travelling in the company
-    /// <paramref name="Company"/> (their own id if null) at <paramref name="At"/>, with the given leadership and prowess
-    /// and every other rating 5, except perception, which is their prowess. A <paramref name="Goes"/> of null gives them
+    /// <paramref name="Company"/> (their own id if null) at <paramref name="At"/>, with the given leadership, prowess and
+    /// stealth and every other rating 5, except perception, which is their prowess. A <paramref name="Goes"/> of null gives them
     /// no goals; otherwise they strive to reach that place. With <paramref name="Hunts"/>, they hunt that character.
     /// </summary>
     public sealed record Person(
-        string Id, string Faction, string At, int Leadership = 5, int Prowess = 5, string? Company = null, string? Goes = null, string? Hunts = null)
+        string Id, string Faction, string At, int Leadership = 5, int Prowess = 5, string? Company = null, string? Goes = null, string? Hunts = null, int Stealth = 5)
     {
         public string CompanyId => Company ?? Id;
 
@@ -73,7 +73,7 @@ internal static class LeaderScenario
             {
               "id": "{{Id}}", "name": "The {{Id}}",
               "goals": [{{Goals}}],
-              "ratings": { "leadership": {{Leadership}}, "prowess": {{Prowess}}, "perception": {{Prowess}} }
+              "ratings": { "leadership": {{Leadership}}, "prowess": {{Prowess}}, "perception": {{Prowess}}, "stealth": {{Stealth}} }
             }
             """;
 

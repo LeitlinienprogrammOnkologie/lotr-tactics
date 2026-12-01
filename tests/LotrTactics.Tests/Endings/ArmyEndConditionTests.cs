@@ -174,6 +174,8 @@ public class ArmyEndConditionTests
                     "armyDestroyed": "{date}: {army} are destroyed at {place}.",
                     "armyRetreats": "{date}: {army} fall back from {from} to {to}.",
                     "armyRouts": "{date}: {army} break and scatter at {place}.",
+                    "killedInBattle": "{date}: {character} falls fighting {army} at {place}.",
+                    "takenInBattle": "{date}: {character} is taken by {army} at {place}.",
                     "armySightingAtPlace": "{date}: {searcher} sight {army} at {place}.",
                     "armySightingOnRoute": "{date}: {searcher} sight {army} between {from} and {to}.",
                     "placeCaptured": "{date}: {army} take {place} for {faction}.",
