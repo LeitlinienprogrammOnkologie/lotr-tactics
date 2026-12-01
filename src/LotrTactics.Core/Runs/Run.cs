@@ -223,7 +223,8 @@ public sealed partial class Run
     /// army whose leader no longer leads it, at a cost in morale, then giving each place where only the other side's
     /// armies stand to their faction (<see cref="Captures"/>), then handing the leadership of every faction whose leader
     /// was killed or left Middle-earth that day to the next in its line of succession (<see cref="Successions"/>), once
-    /// every change of state the day brings is settled, then checking the end conditions,
+    /// every change of state the day brings is settled, then settling the day's sway, which moves dispositions: the
+    /// envoys' persuasion contests (<see cref="SettleSway"/>), then checking the end conditions,
     /// then the ending rule (design §10). If one of them ends the run, it ends on this tick with that ending's closing
     /// entry. Otherwise the run moves on to the next day.
     /// </summary>
@@ -324,6 +325,7 @@ public sealed partial class Run
         SettleLeaderless();
         SettleCaptures();
         SettleSuccessions();
+        SettleSway();
 
         foreach (var condition in Scenario.EndConditions)
         {
@@ -417,7 +419,7 @@ public sealed partial class Run
     private List<string> EveryFaction => [.. Scenario.Factions.Select(f => f.Id)];
 
     /// <summary>What the parts of the current tick work on: the run as it stands now.</summary>
-    private TickContext Now => new(Scenario, Tick, Date, _random, _companies, _states, _items, _pools, _goals, _beliefs, _armies, _owners, _battles, _dispositions);
+    private TickContext Now => new(Scenario, Tick, Date, _random, _companies, _states, _items, _pools, _goals, _beliefs, _armies, _owners, _battles, _dispositions, _leaders);
 
     /// <summary>
     /// Writes the closing entry. Reaching a place is known to those who know where the character's company is this

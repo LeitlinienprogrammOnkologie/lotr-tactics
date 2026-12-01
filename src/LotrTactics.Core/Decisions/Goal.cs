@@ -58,6 +58,13 @@ public sealed record HuntGoal(string Character, int StaleAfter, double SearchWid
 public sealed record HuntItemGoal(string Item, int StaleAfter, double SearchWidening, double Weight) : Goal(Weight);
 
 /// <summary>
+/// To sway <paramref name="Faction"/> (design §7, §8): to make for wherever its leader is, as a goal to reach that place
+/// would, and there to argue with them each day for the striver's side. The striver is the faction's envoy. A faction with
+/// no leader can't be reached, and the goal leads nowhere; a fixed one can't be the goal of an envoy at all.
+/// </summary>
+public sealed record SwayFactionGoal(string Faction, double Weight) : Goal(Weight);
+
+/// <summary>
 /// To get hold of <paramref name="Item"/> (design §7). It comes from the item's lure (<see cref="Items.Lure"/>), which
 /// gives it to those near the item, weighted by the pull they feel, for as long as they feel it. A companion of the holder
 /// acts on it by trying to take the item. Anyone else is drawn towards where their faction believes the holder is, and

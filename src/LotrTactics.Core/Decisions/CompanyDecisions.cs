@@ -25,6 +25,9 @@ public sealed record TakeRoute(string Route) : PlaceAction;
 /// reached scores 0. A goal to reach, hold, capture or protect a place has that place as its destination, so a company
 /// makes for it and stays once there; a hunt goal's comes from <see cref="Hunting"/>;
 /// the pull of an item's lure leads where the member's faction believes the item's holder is.
+/// A goal to sway a faction leads where the faction's leader is at the start of the day, or the place they are making for
+/// if they are on a route (<see cref="DecisionContext.WhereLeaderIs"/>), so an envoy follows a leader who moves. It leads
+/// nowhere for a faction with no leader, or for an envoy who travels with the leader already.
 /// A goal with no destination, such as a hunt for an item the hunter's own faction holds, scores every action 0.
 /// Ties go to the action considered first: staying, then the routes in the map's order.
 /// Each member weighs routes in their own way (<see cref="RouteCosts"/>): with no caution or route preferences, a
@@ -79,6 +82,7 @@ internal static class CompanyDecisions
             HuntGoal hunt => Hunting.Destination(hunt, context.BeliefsOf(member)?.WhereIs(hunt.Character), company.Id, place, context),
             HuntItemGoal hunt => Hunting.Destination(hunt, member, company.Id, place, context),
             AcquireItemGoal acquire => Pursuit(acquire, member, company, context),
+            SwayFactionGoal sway => context.WhereLeaderIs(sway.Faction) is { } leader && !company.Has(leader.Leader) ? leader.Place : null,
             _ => throw new NotSupportedException($"A {goal.GetType().Name} cannot be scored yet."),
         };
         if (destination is null)

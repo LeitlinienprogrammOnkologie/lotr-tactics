@@ -71,7 +71,7 @@ A graph of named **places** (about 80–150 in the full map) joined by **routes*
   - Reaching **±60** joins that side.
   - Coming back inside **±30** (below +30 from the good side, above −30 from the evil side) returns to **neutral**. The gap between the two thresholds stops flip-flopping.
 - Dispositions move during a run, so the gap is real. A run keeps each faction's disposition and side, starting from the scenario's: a faction starts on the side its disposition gives at ±60, and neutral otherwise. As its disposition moves, kept between −100 and +100, its side follows the thresholds, so a faction at +45 is good if it has been at +60 since it was last inside ±30, and neutral if it hasn't. A move that takes a faction from one side straight past the other's threshold joins that side, and one that passes inside ±30 on the way but stops short of it leaves the faction neutral.
-  - So far an anchor's effect is the one thing that moves a disposition (§4).
+  - So far an anchor's effect (§4) and an envoy's won persuasion contest (§8) are what move a disposition.
   - A change of side is a chronicle entry known to every faction, since sides are open to see.
 - Some dispositions are **fixed** in data, such as Mordor's and the Nazgûl's. Nothing in a run moves a fixed disposition: an anchor's shift on one is skipped and noted. Fixed is a plain flag for now: a disposition fixed only while a named leader leads, as Isengard's is while Saruman leads it, waits for a later milestone.
 - Characters inherit their faction's side. Characters without a faction (Beorn, Bombadil, Radagast, Gollum) carry their own disposition.
@@ -158,13 +158,19 @@ Each faction acts on its own **beliefs**, not the true state of the world ([ADR-
   - capture a place
   - sway a faction
 - Scenario data gives each character and faction a weighted goal list. Anchors can rewrite goals.
+- A goal to sway a faction makes its **envoy** go wherever the faction's leader is, scored like a goal to reach that place: the place the leader stands at the start of the day, or the place they're making for if they're on a route, so the envoy follows a leader who moves. Where a faction's leader is, is open to see, like who owns a place: another exception to deciding on beliefs that [ADR-0002](adr/0002-utility-ai-on-faction-beliefs.md)'s amendments record. A faction with no leader can't be reached, so the goal leads nowhere. It leads nowhere either for an envoy who travels with the leader already, who goes wherever their company goes. A fixed faction can't be the goal of an envoy at all: the scenario fails to load.
 - **Armies** have weighted goals too: reach, hold, capture or protect a place. They decide where to march the same way, scoring each way against their goals and their faction's beliefs. Hostile armies the faction believes outnumber an army count as danger at and near where they're believed to be, in proportion to their strength advantage and less at a fortified place the army's side owns. So an outnumbered army tends to make for fortifications, and one that hasn't seen the enemy marches on. Staying counts the time lost, a day or less where the army's quickest route is shorter, so an army with goals close together settles at one of them rather than swinging between them. Who owns a place is open to see, like the map: an exception to deciding on beliefs that [ADR-0002](adr/0002-utility-ai-on-faction-beliefs.md) records. Factions at a battle learn that an army routed or destroyed there is gone, and stop fearing it.
 
 ## 8. Swaying neutrals
 
 Neutrals are in play, and either side can win them over. That's a major source of different outcomes.
 
-- **Envoys**: a character travels to a neutral and wins a persuasion **contest**. Examples are Gandalf at Edoras and Saruman's agents in Dunland.
+- **Envoys**: a character travels to a faction's leader (§7) and wins persuasion **contests**. Examples are Gandalf at Edoras and Saruman's agents in Dunland.
+  - At the end of each day, an envoy who acts and is on a side, standing at the place where the leader of a faction they strive to sway stands, makes one persuasion contest for that faction. It's set against the best persuasion among the characters there who act and are on the side opposed to the envoy's, as Gandalf argues against Gríma at Edoras. With no such rival there, it's set against the faction's **resistance**, from 1 to 10 in scenario data.
+  - A win moves the faction's disposition towards the envoy's side by the scenario's envoy shift. Two envoys of one side there both contest, and either can win.
+  - A neutral envoy argues for no side and makes no contest. A subdued envoy, or one on a route or at another place, makes none. A faction with no leader, or a fixed one, can't be reached by envoys.
+  - Every contest of a day is settled on the run as it stands when the envoys' turn comes, in the scenario's order of characters, and each draws from the keyed random source at (envoy, faction, day). So a win, and a change of side it brings, takes effect for the other envoys from the next day.
+  - Contests aren't chronicle entries. A change of side they bring is.
 - **Events**: something a neutral cares about is helped or harmed. What they care about is tagged in data: forests, their land, their people, an oath. Isengard felling Fangorn pushes the Ents towards good. Orcs raiding Beorn's land does the same for Beorn.
 - Swaying acts on a faction as a whole: win over Théoden, and Rohan rides. Characters without a faction are swayed individually.
 - Allies can drift back to neutral when their disposition falls inside ±30, as the Dunlendings might once Saruman abandons them.
@@ -302,6 +308,8 @@ Every number below is a starting value. Batch runs will settle them.
 | Fortifications factor (a garrison's losses, and the danger to its characters, are divided by 1 plus this times the place's fortifications) | 0.5 per point of fortifications, in scenario data (`battles.fortificationsFactor`) |
 | Break threshold (morale below which an army retreats after a round) | 30, in scenario data (`battles.breakThreshold`) |
 | Rout threshold (morale below which a broken army routs even with somewhere to go) | 10, in scenario data (`battles.routThreshold`) |
+| Envoy shift (how far an envoy's won persuasion contest moves the faction's disposition) | 5, in scenario data (`sway.envoyShift`) |
+| Resistance (what an envoy's persuasion is set against with no rival there) | 5, the same as an unrated rating, unless a faction sets its own from 1 to 10 in scenario data (`factions[].resistance`) |
 | Anchor base probabilities, goal weights, drain rates | Set during milestone 1 ([m1-tuning.md](m1-tuning.md)); Helm's Deep's anchors and battle values in milestone 2 ([m2-tuning.md](m2-tuning.md)) |
 
 ## 17. Deliberately deferred

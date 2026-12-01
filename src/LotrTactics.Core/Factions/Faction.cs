@@ -37,4 +37,10 @@ public sealed record Faction(string Id, string Name, IReadOnlyList<string> Membe
     /// succession after <see cref="Leader"/>. Empty for a faction with no one after its leader, or with no leader.
     /// </summary>
     public IReadOnlyList<string> Succession { get; init; } = [];
+
+    /// <summary>
+    /// How hard the faction is to sway (design §8): the rating an envoy's persuasion contests against at its leader's
+    /// place when no one of the side opposed to the envoy is there to argue back. From 1 to 10, like a rating.
+    /// </summary>
+    public int Resistance { get; init; } = Characters.Ratings.Unrated;
 }

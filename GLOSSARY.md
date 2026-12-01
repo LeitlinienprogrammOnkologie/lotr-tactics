@@ -107,12 +107,16 @@ Said of a faction's disposition that nothing in a run can move, as marked in sce
 _Avoid_: Locked, frozen, unswayable, immovable
 
 **Sway**:
-To move a disposition, either through an envoy or through events.
+To move a faction's disposition towards a side, either through an envoy winning persuasion contests with it or through events. A fixed disposition can't be swayed.
 _Avoid_: Recruit, convince, convert
 
 **Envoy**:
-A character who travels to a faction or neutral character to sway them.
+A character striving to sway a faction: they make for wherever its leader is, and each day they stand there, argue for their side in a persuasion contest. A faction with no leader can't be reached by envoys, and a neutral envoy argues for no side.
 _Avoid_: Diplomat, ambassador, emissary
+
+**Resistance**:
+How hard a faction is to sway, from 1 to 10 like a rating: what an envoy's persuasion is set against at the leader's place when no one of the side opposed to the envoy is there to argue back.
+_Avoid_: Stubbornness, defiance, will (which is a character's pool)
 
 ### Characters and their condition
 
