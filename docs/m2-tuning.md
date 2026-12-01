@@ -17,23 +17,25 @@ The same day the user approved ticket 15's six anchors, with the base probabilit
 
 ## Where it ended up
 
-No fate placements:
+No fate placements, after the code review's fixes (see [below](#after-the-code-review)):
 
 | Ending | Seeds 1–1,000 | Seeds 1,001–2,000 | Seeds 1–5,000 |
 | --- | --- | --- | --- |
-| The Hornburg holds | 65.3% | 67.3% | 65.4% |
-| The Hornburg falls | 25.8% | 26.2% | 27.1% |
-| Time runs out | 8.9% | 6.5% | 7.5% |
+| The Hornburg holds | 65.0% | 67.1% | 65.2% |
+| The Hornburg falls | 26.2% | 26.5% | 27.3% |
+| Time runs out | 8.8% | 6.4% | 7.4% |
+
+At the close of ticket 16, before the review, they were 65.3% / 25.8% / 8.9%, 67.3% / 26.2% / 6.5% and 65.4% / 27.1% / 7.5%.
 
 No run ends by the ending rule: Rohan and the Free Peoples never lose all their characters in five days, and Saruman never leaves Isengard.
 
 | Anchor (seeds 1–1,000) | Probability | Rolled | Fired | Fired when rolled |
 | --- | --- | --- | --- | --- |
 | The second battle of the Fords of Isen | 95% | 87.9% | 82.6% | 94.0% |
-| Gandalf leaves the king to seek Erkenbrand | 95% | 82.6% | 78.3% | 94.8% |
+| Gandalf leaves the king to seek Erkenbrand | 95% | 82.2% | 77.9% | 94.8% |
 | The Huorns gather at the mouth of the Deeping-coomb | 95% | 100.0% | 94.0% | 94.0% |
-| Gandalf and Erkenbrand come at dawn | 95% | 76.6% | 74.2% | 96.9% |
-| The Huorns swallow the broken host | 95% | 69.7% | 65.3% | 93.7% |
+| Gandalf and Erkenbrand come at dawn | 95% | 76.2% | 73.8% | 96.9% |
+| The Huorns swallow the broken host | 95% | 69.3% | 65.0% | 93.8% |
 | The Hornburg is stormed in the night | 2% | 100.0% | 2.0% | 2.0% |
 
 1,000 runs take about 2.5 s through the `batch` command, in a Release build and in the test suite's Debug build alike, against a limit of a minute.
@@ -43,8 +45,8 @@ No run ends by the ending rule: Rohan and the Free Peoples never lose all their 
 The anchors decide the ending, as the spec asked (milestone 1's notes found its losses decided by the riders' search, which no anchor settled; here Fate has the deciding levers):
 
 - **The Hornburg holds** only when all five canonical anchors fire and the storming doesn't. It holds on 4 March, the books' date, in every such run.
-- **The Hornburg falls** in every run where help doesn't come at dawn, between 4 March (after the storming) and 7 March. Over seeds 1 to 1,000: in 121 runs the Fords anchor never rolls (the Westfold riders fall back instead of routing and take Erkenbrand with them, or Erkenbrand falls at the Fords), in 53 it rolls and misses, in 43 Gandalf doesn't ride off, in 24 help is rolled for and missed, and in the other 17 the Hornburg is stormed in the night, so help never comes (the storming fired in 20 runs in all; the other 3 were already without help).
-- **Time runs out** when help comes but the host is not swallowed, because the Huorns never came (45 runs) or the swallowing missed (44 runs). The battle rules never break a host of 10,000 against the Hornburg's 3,000, so the reinforced defenders hold the siege until the date cap.
+- **The Hornburg falls** in every run where help doesn't come at dawn, between 4 March (after the storming) and 7 March. Over seeds 1 to 1,000: in 121 runs the Fords anchor never rolls (the Westfold riders retreat instead of routing and take Erkenbrand with them, or Erkenbrand falls at the Fords), in 53 it rolls and misses, in 47 Gandalf doesn't ride off, in 24 help is rolled for and missed, and in the other 17 the Hornburg is stormed in the night, so help never comes (the storming fired in 20 runs in all; the other 3 were already without help).
+- **Time runs out** when help comes but the host is not swallowed, because the Huorns never came (45 runs) or the swallowing missed (43 runs). The battle rules never break a host of 10,000 against the Hornburg's 3,000, so the reinforced defenders hold the siege until the date cap.
 
 ## What changed, and why
 
@@ -86,7 +88,7 @@ The first two anchors stay at 95%, and the storming at 2%.
 
 ## What was tried and left alone
 
-Each was measured on both seed ranges, one at a time, from the scenario after the engine change, with the three anchors at 95% unless the row says otherwise.
+Each was measured on both seed ranges, one at a time, from the scenario after the engine change, with the three anchors at 95% unless the row says otherwise. These measurements predate the code review's fixes, which moved the shares by less than half a point.
 
 | Tried | Holds / falls / time (1–1,000) | Holds / falls / time (1,001–2,000) | Why it was left |
 | --- | --- | --- | --- |
@@ -111,16 +113,16 @@ With the scenario's own budget of 12 points, over seeds 1–1,000:
 
 | Placement | Cost | Holds | Falls | Undecided |
 | --- | --- | --- | --- | --- |
-| None | 0 | 65.3% | 25.8% | 8.9% |
-| The Huorns +10 (certain) | 1 | 69.5% | 25.8% | 4.7% |
-| The Huorns −50 | 5 | 30.7% | 25.8% | 43.5% |
-| The Huorns −100 (never) | 10 | 0.0% | 25.8% | 74.2% |
-| Help at dawn +10 (certain) | 1 | 67.4% | 23.4% | 9.2% |
+| None | 0 | 65.0% | 26.2% | 8.8% |
+| The Huorns +10 (certain) | 1 | 69.2% | 26.2% | 4.6% |
+| The Huorns −50 | 5 | 30.4% | 26.2% | 43.4% |
+| The Huorns −100 (never) | 10 | 0.0% | 26.2% | 73.8% |
+| Help at dawn +10 (certain) | 1 | 67.1% | 23.8% | 9.1% |
 | Help at dawn −50 | 5 | 30.4% | 65.0% | 4.6% |
 | Help at dawn −100 (never) | 10 | 0.0% | 100.0% | 0.0% |
-| The swallowing −50 | 5 | 29.3% | 25.8% | 44.9% |
-| The storming +50 | 5 | 30.6% | 64.4% | 5.0% |
-| The Fords −50 | 5 | 30.2% | 65.6% | 4.2% |
+| The swallowing −50 | 5 | 29.1% | 26.2% | 44.7% |
+| The storming +50 | 5 | 30.4% | 64.6% | 5.0% |
+| The Fords −50 | 5 | 30.0% | 65.8% | 4.2% |
 
 `HelmsDeepTargetTests` checks that lowering the dawn arrival by 50 raises the share in which the Hornburg falls by at least 20 points, and that lowering the Huorns by 50 lowers the share in which it holds by at least 20 points. Keeping the Huorns away never makes the Hornburg fall: help still comes, and the siege runs on to the date cap.
 
@@ -130,8 +132,17 @@ With the scenario's own budget of 12 points, over seeds 1–1,000:
 - `DawnAtTheHornburgTests.FatePlacementsOnTheDawnMoveHowOftenTheHornburgFalls` now asks that making help certain lowers the falls over seeds 1 to 200 by at least 1 point rather than 3: with help already at 95%, certainty spares the keep in only a few runs more (26% to 24%).
 - Milestone 1's golden runs, target shares and speed check are unchanged.
 
+## After the code review
+
+The two-axis code review of milestone 2 led to these fixes (ticket 16's comments list them all). Those that touch the scenario or its outcomes:
+
+- **The riders' march pace.** The spec has riders march faster than infantry, with a march pace below 1, but Théoden's éoreds marched at 1.5. The Westfold recipe timed Edoras to the Hornburg as the end of the journey from Fangorn, from the end of 2 March, so the leg took a day, while in the scenario the riders set out at the start of 2 March. The recipe now dates the ride from Edoras as a journey of its own, after Isengard's army's march so that the army keeps its own dates: Edoras to the Hornburg takes 2.0 days (edoras-westfold 1.7, westfold-helms-dike 0.2, helms-dike-hornburg 0.1), and westfold-fords-of-isen became 0.7 so that the army's march still takes a day to the Fords and two to the Hornburg. The éoreds march at 0.75 and still reach the Hornburg after a day and a half, on 3 March.
+- **An army with two goals close together settles** instead of swinging between them, and **a company with the leaders of two armies marches with the newer army**, so that Gandalf stays with his footmen in the rare runs (about 0.4%) where Erkenbrand's riders survive. Every army here has one goal, and an army with one goal decides as before.
+- **A battle an anchor empties ends that day.** When the Huorns swallow the host, the siege of the Hornburg now ends with its length and losses, and the batch counts the Uruk-hai and the Dunlendings broken, by removal, in every run where the Hornburg holds.
+
+The endings moved by less than half a point on every range (the table above), well inside the targets, so no scenario value was retuned. The golden run for seed 1 gains the siege's ending and the closing lines of the armies that left the run, and the golden run with placements the closing lines of the routed armies; nothing else in them changed.
+
 ## Gaps that remain
 
 - The host is never broken by battle: 10,000 against 3,000 loses too small a share of its strength in a round to lose much morale. So the Hornburg holds only through the swallowing anchor, and help without the Huorns always runs to the date cap. A rule that costs morale for being outnumbered or caught between two armies would let the battle itself decide more, but the spec's battle rules have none, and nothing in this slice needs one yet.
-- Two place goals close together still make an army oscillate within a day (ticket 14). Every army in the scenario has one goal, so it never comes up here.
 - Belief age is still ignored in army decisions (ticket 09). Nothing in the endings pointed to it: the host marches on the Hornburg, the defenders hold their places, and the run is over within five days, so sightings never grow old enough to matter. No age cut-off was added.
