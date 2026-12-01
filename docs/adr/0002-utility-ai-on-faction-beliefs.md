@@ -24,6 +24,16 @@ The exception reaches allies too. A capture is a chronicle entry known only to t
 
 If a later scenario needs owners to be secret or rumoured, owners should become beliefs, learned through sightings and the capture entry, and this amendment should be withdrawn.
 
+### Sides are open to see too (December 2026)
+
+Milestone 3 lets a faction's disposition move during a run, and its side with it. Armies deciding where to march, and everything else that depends on side, read the side each faction is on now, as armies read owners, not a belief about it. That is kept on the same grounds:
+
+- Sides are open to see. A people taking up arms for one side, or laying them down, happens in plain sight and is talked of across the country, as a place's banner is.
+- A side changes rarely, and only when a disposition crosses a threshold. A change of side is a chronicle entry known to every faction.
+- Knowing which side a faction is on says nothing about where its armies or characters are. An army still weighs hostile armies only through its faction's sightings of them, and a faction that changes side keeps the beliefs it had.
+
+If a later scenario needs a faction's change of side to be secret, as a betrayal kept hidden until the battle, sides should become beliefs learned through the chronicle entry, and this part of the amendment should be withdrawn.
+
 ## Amendment (December 2026): where a faction's leader is, is open to its envoys
 
 Milestone 3's envoys make for wherever the leader of the faction they would sway is, as it stands at the start of the day, not where their own faction believes the leader is. That is a second deliberate exception, kept for these reasons:

@@ -16,7 +16,7 @@ public sealed partial class Run
     /// </summary>
     private void SettleCaptures()
     {
-        foreach (var capture in Runs.Captures.OneTick(_armies, _owners, Scenario, Tick))
+        foreach (var capture in Runs.Captures.OneTick(_armies, _owners, _dispositions, Scenario, Tick))
         {
             _captures.Add(capture);
             List<string> owners = capture.From is { } from ? [from, capture.To] : [capture.To];

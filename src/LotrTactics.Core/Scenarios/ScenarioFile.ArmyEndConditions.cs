@@ -24,7 +24,7 @@ public static partial class ScenarioFile
     {
         var test = OwnerTestOf(data.Place, data.Faction, data.Side, where, map, factions);
         string? owner = places.FirstOrDefault(p => string.Equals(p.Place, test.Place, StringComparison.Ordinal))?.Owner;
-        if (test.IsMetBy(owner, factions))
+        if (test.IsMetBy(owner, f => factions.First(x => string.Equals(x.Id, f, StringComparison.Ordinal)).Side))
         {
             throw new FormatException($"{where}.place names '{test.Place}', which '{owner}' owns when a run starts, so every run would end on its first day.");
         }

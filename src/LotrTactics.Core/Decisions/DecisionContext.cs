@@ -1,4 +1,5 @@
 using LotrTactics.Core.Beliefs;
+using LotrTactics.Core.Factions;
 using LotrTactics.Core.Randomness;
 using LotrTactics.Core.Scenarios;
 
@@ -37,6 +38,13 @@ internal sealed record DecisionContext(Scenario Scenario, int Tick, KeyedRandom 
     /// </summary>
     public Func<string, string?> OwnerOf { get; init; } = place =>
         Scenario.Places.FirstOrDefault(p => string.Equals(p.Place, place, StringComparison.Ordinal))?.Owner;
+
+    /// <summary>
+    /// The side a faction is on, as at the start of the tick. Sides are open to see, like owners, another exception to
+    /// deciding on beliefs that ADR-0002's amendment records. The side each faction starts on, unless the run says
+    /// otherwise, as after a faction's disposition has moved.
+    /// </summary>
+    public Func<string, Side> SideOf { get; init; } = faction => Scenario.Faction(faction).Side;
 
     /// <summary>
     /// Who leads a faction and where they are, as at the start of the tick (<see cref="LeaderWhereabouts"/>), or null if
