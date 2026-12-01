@@ -1,4 +1,5 @@
 using System.Globalization;
+using LotrTactics.Core.Characters;
 using LotrTactics.Core.Chronicles;
 using LotrTactics.Core.Factions;
 
@@ -11,18 +12,84 @@ public sealed partial class Run
 
     /// <summary>
     /// Fights the day's rounds wherever armies of opposite sides stand at a place (<see cref="Runs.Battles"/>), breaking
-    /// armies whose morale falls too low, and writes what came of them. Each entry is known to the factions that have had
-    /// an army at the place during the battle. A battle that begins at a fortified place is a siege, and its first entry
-    /// says so.
+    /// armies whose morale falls too low, puts the characters at those battles, and those overrun, at risk
+    /// (<see cref="BattleRisk"/>), and writes what came of them. Each entry is known to the factions that have had an army
+    /// or an active character at the place during the battle; a character falling in an overrun, to the factions with an
+    /// army or an active character at the place. A battle that begins at a fortified place is a siege, and its first
+    /// entry says so. At each place, the characters who fell come after the battle beginning, and the items taken from
+    /// them each after the character, known as they are. The risks are settled against the day as it stood before the
+    /// rounds, and applied after them.
     /// </summary>
-    private void FightBattles()
+    /// <returns>The characters who made a risk contest today, whatever came of it.</returns>
+    private HashSet<string> FightBattles()
     {
-        foreach (var happened in _battles.OneTick(_armies, _owners, Scenario, _random, Tick, BestLeadership))
+        var perils = BattleRisk.OneTick(Now);
+        var knowers = perils.Select(p => p.Place).Distinct(StringComparer.Ordinal)
+            .ToDictionary(place => place, place => Scenario.InFactionOrder([.. ArmyFactionsAt(place), .. CharacterFactionsAt(place)]), StringComparer.Ordinal);
+        var events = _battles.OneTick(_armies, _owners, Scenario, _random, Tick, BestLeadership, CharacterFactionsAt);
+        foreach (var place in Scenario.Map.Places)
         {
-            NoteBroken(happened);
-            Write(happened);
+            bool AtPlace(BattleEvent e) => string.Equals(e.Battle.Place, place.Id, StringComparison.Ordinal);
+            foreach (var began in events.Where(e => AtPlace(e) && e is BattleBegan))
+            {
+                Write(began);
+            }
+
+            foreach (var peril in perils.Where(p => string.Equals(p.Place, place.Id, StringComparison.Ordinal)))
+            {
+                Apply(peril, knowers[place.Id]);
+            }
+
+            foreach (var happened in events.Where(e => AtPlace(e) && e is not BattleBegan))
+            {
+                NoteBroken(happened);
+                Write(happened);
+            }
+        }
+
+        return [.. perils.Select(p => p.Character)];
+    }
+
+    /// <summary>
+    /// Brings about what <paramref name="peril"/> settled, and writes it, with the items taken from the character,
+    /// known to <paramref name="knownTo"/>. One taken goes to their captor; if the captor's company is gone by now, the
+    /// enemy's army holds them where it stands.
+    /// </summary>
+    private void Apply(Peril peril, List<string> knownTo)
+    {
+        if (peril.Outcome == CharacterState.Active)
+        {
+            return;
+        }
+
+        string by = _companies.WithId(peril.Captor) is not null ? peril.Captor : peril.Enemy.Id;
+        if (_states.Change(peril.Character, peril.Outcome, Tick, _companies, by) is not { } change)
+        {
+            return;
+        }
+
+        Write(
+            change.To == CharacterState.Killed ? Scenario.Templates.KilledInBattle! : Scenario.Templates.TakenInBattle!,
+            knownTo,
+            (ChronicleSlots.Character, Scenario.Character(change.Character).Name),
+            (ChronicleSlots.Army, peril.Enemy.Name),
+            (ChronicleSlots.Place, Scenario.Map.Place(peril.Place).Name));
+        foreach (var transfer in _items.TakeFrom(change, peril.Companions, _companies, _states, Tick))
+        {
+            Write(transfer, knownTo);
         }
     }
+
+    /// <summary>The factions of the armies at <paramref name="place"/>.</summary>
+    private IEnumerable<string> ArmyFactionsAt(string place) =>
+        _armies.Where(a => a.Position is Maps.AtPlace at && string.Equals(at.Place, place, StringComparison.Ordinal)).Select(a => a.Faction);
+
+    /// <summary>The factions of the characters who act at <paramref name="place"/>.</summary>
+    private IEnumerable<string> CharacterFactionsAt(string place) =>
+        Scenario.Characters
+            .Where(c => Whereabouts.IsAt(c.Id, place, _companies, _states.Acts))
+            .Select(c => _states.FactionOf(c.Id))
+            .OfType<string>();
 
     /// <summary>
     /// The best leadership among the characters who act for <paramref name="side"/> at <paramref name="place"/>, army
