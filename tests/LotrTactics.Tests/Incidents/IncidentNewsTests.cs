@@ -114,6 +114,30 @@ public class IncidentNewsTests
         Assert.Null(tooFar.BeliefsOf("west").WhereIsArmy("raiders"));
     }
 
+    [Fact]
+    public void AnArmysLearnTellsItsFactionWhereTheNearestHostileCompanyIs()
+    {
+        // The host of the West at Ashford; the scouts of the East at Coldwell, two and a half days away.
+        string json = ArmyScenario.Json(armies: [ArmyScenario.Army("host", "west", "ashford")], scouts: new ArmyScenario.Scouts("east", "coldwell"));
+
+        var run = Met(json, "ashford", LightEffects.Learn(2.5));
+
+        Assert.Equal([new Core.Incidents.IncidentMet("spy", 0, "host")], run.Incidents);
+        Assert.Equal(new AtPlace("coldwell"), run.BeliefsOf("west").WhereIs("scout")?.Position);
+        Assert.Equal(["west"], Assert.Single(run.Chronicle.Entries, IsIncident).KnownTo);
+    }
+
+    [Fact]
+    public void AnArmyGivesNothingAwayAndNothingIsNoted()
+    {
+        string json = ArmyScenario.Json(armies: [ArmyScenario.Army("host", "west", "ashford"), ArmyScenario.Army("horde", "east", "coldwell")]);
+
+        var run = Met(json, "ashford", LightEffects.GiveAway);
+
+        Assert.Null(run.BeliefsOf("east").WhereIsArmy("host"));
+        Assert.Equal(["west"], Assert.Single(run.Chronicle.Entries, IsIncident).KnownTo);
+    }
+
     private static bool IsIncident(Core.Chronicles.ChronicleEntry entry) => string.Equals(entry.Kind, "incident", StringComparison.Ordinal);
 
     /// <summary>

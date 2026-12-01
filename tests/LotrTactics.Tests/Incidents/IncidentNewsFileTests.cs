@@ -24,6 +24,10 @@ public class IncidentNewsFileTests
     [InlineData("\"days\": 0.5", "\"days\": 1.5", "places.ashford[0].effects[0].days must be from 0 to 1, but is 1.5.")]
     [InlineData("\"days\": 0.5", "\"days\": -0.5", "places.ashford[0].effects[0].days must be from 0 to 1, but is -0.5.")]
     [InlineData("\"reach\": 2.5", "\"reach\": -1", "places.ashford[0].effects[2].reach must be 0 or more, but is -1.")]
+    [InlineData(
+        "\"name\": \"the rumour\",",
+        "\"name\": \"the rumour\", \"subject\": \"army\",",
+        "places.ashford[0].subject must be \"company\" for its effects[1], which acts only on a company, but is 'army'.")]
     public void AWrongEffectIsRejectedWithWhereItIs(string valid, string invalid, string expected)
     {
         string file = File.Replace(valid, invalid, StringComparison.Ordinal);

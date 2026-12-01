@@ -1,5 +1,7 @@
+using LotrTactics.Core.Incidents;
 using LotrTactics.Core.Maps;
 using LotrTactics.Core.Runs;
+using LotrTactics.Tests.Armies;
 using LotrTactics.Tests.Runs;
 using LotrTactics.Tests.Scenarios;
 
@@ -49,6 +51,27 @@ public class IncidentDelayTests
         Assert.Equal(Along(thirdDay), Walkers(run).Position);
     }
 
+    [Theory]
+    [InlineData(0.5, 0.5, 1.5)]
+    [InlineData(1, 0, 1)]
+    public void ADelayedArmyMarchesLessTheNextDayAndThenMarchesAsBefore(double days, double secondDay, double thirdDay)
+    {
+        // The host of the West marches from Ashford for Coldwell, as the walkers do.
+        var scenario = TestScenario.Load(
+            ArmyIncidentScenario.WithIncidents(ArmyScenario.Json(armies: [ArmyScenario.Army("host", "west", "ashford", goes: "coldwell")])),
+            Map,
+            ("incidents.json", IncidentScenario.File(("brookend", IncidentScenario.Incident("mud", LightEffects.Delay(days))))));
+        var run = Run.Start(scenario, seed: 1);
+
+        run.SimulateTick();
+        Assert.Equal([new IncidentMet("mud", 0, "host")], run.Incidents);
+
+        run.SimulateTick();
+        Assert.Equal(Along(secondDay), Host(run).Position);
+        run.SimulateTick();
+        Assert.Equal(Along(thirdDay), Host(run).Position);
+    }
+
     [Fact]
     public void AnIncidentWithoutADelayCostsNoTravel()
     {
@@ -69,6 +92,8 @@ public class IncidentDelayTests
     /// <summary>Where the walkers stand <paramref name="days"/> travel days out of Brookend towards Coldwell.</summary>
     private static Position Along(double days) =>
         days == 0 ? new AtPlace("brookend") : new OnRoute("brookend-coldwell", "brookend", "coldwell", (decimal)days);
+
+    private static Core.Armies.Army Host(Run run) => run.Armies.Single(a => a.Id == "host");
 
     private static Core.Characters.Company Walkers(Run run) => run.Companies.Single(c => c.Id == "walkers");
 }
