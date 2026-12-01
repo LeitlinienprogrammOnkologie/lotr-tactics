@@ -1,0 +1,205 @@
+using LotrTactics.Core.Anchors;
+using LotrTactics.Core.Characters;
+using LotrTactics.Core.Chronicles;
+using LotrTactics.Core.Placements;
+using LotrTactics.Core.Runs;
+using LotrTactics.Core.Snapshots;
+using LotrTactics.Tests.GoldenRuns;
+
+namespace LotrTactics.Tests.Snapshots;
+
+/// <summary>
+/// A run's state as plain data for the viewer (ADR-0004, amendment of December 2026; design §11): the tokens on the map,
+/// the anchor panel and the time controls' tick and date. The run is the milestone-2 golden run with placements at seed 1
+/// after its first day (<see cref="HelmsDeepFateGoldenRunTests"/>), on 3 March 3019: the Westfold riders are routed at the
+/// Fords of Isen, which Isengard has taken, Erkenbrand has drawn aside into the Westfold, and the éoreds are on the road
+/// to the Westfold.
+/// </summary>
+public class RunSnapshotTests
+{
+    /// <summary>The inputs of the golden run with placements (<see cref="HelmsDeepFateGoldenRunTests.FateArgs"/>).</summary>
+    internal static readonly FateInput[] Fate =
+    [
+        new Placement("hornburg-stormed", +30, Tick: 0),
+        new Withdrawal("hornburg-stormed", Tick: 1),
+        new Placement("huorns-gather", -50, Tick: 1),
+        new Placement("dawn-at-the-hornburg", +10, Tick: 3),
+    ];
+
+    /// <summary>The golden run with placements, after its first day.</summary>
+    internal static Run AfterTheFirstDay()
+    {
+        var run = Run.Start(HelmsDeep.Scenario, seed: 1, Fate);
+        run.SimulateTick();
+        return run;
+    }
+
+    private static string NameOf(string anchor) => HelmsDeep.Scenario.Anchors.Single(a => a.Id == anchor).Name;
+
+    [Fact]
+    public void ASnapshotHoldsTheTickTheDateAndNoEndingWhileTheRunGoesOn()
+    {
+        var snapshot = AfterTheFirstDay().Snapshot();
+
+        Assert.Equal((1, "3 March 3019", (string?)null), (snapshot.Tick, snapshot.Date, snapshot.EndedBy));
+    }
+
+    [Fact]
+    public void ASnapshotHoldsEveryArmyInTheRunWithItsFactionStrengthMoraleLeaderAndWhereItStands()
+    {
+        var run = AfterTheFirstDay();
+
+        var armies = run.Snapshot().Armies;
+
+        // The Westfold riders were routed on the first day, so they are no longer in the run.
+        Assert.Equal(["uruk-hai", "dunlendings", "eoreds", "hornburg-garrison"], armies.Select(a => a.Id));
+        var eoreds = armies[2];
+        Assert.Equal(
+            ("Théoden's éoreds", "rohan", 1000, 90.0, (string?)"theoden"),
+            (eoreds.Name, eoreds.Faction, eoreds.Strength, eoreds.Morale, eoreds.Leader));
+        // The road from Edoras to the Westfold is 1.7 travel days, which riders with a march pace of 0.75 take in 1.275.
+        Assert.Equal(new OnRouteSnapshot("edoras-westfold", "edoras", "westfold", DaysTravelled: 1, RouteDays: 1.275m), eoreds.Position);
+        var urukHai = armies[0];
+        Assert.Equal(("isengard", (string?)null), (urukHai.Faction, urukHai.Leader));
+        Assert.Equal(new AtPlaceSnapshot("fords-of-isen"), urukHai.Position);
+        Assert.Equal(run.Armies.Select(a => (a.Strength, a.Morale)), armies.Select(a => (a.Strength, a.Morale)));
+    }
+
+    [Fact]
+    public void ASnapshotHoldsEveryCompanyWithItsMembersAndWhereItStandsInItsOwnTravelDays()
+    {
+        var companies = AfterTheFirstDay().Snapshot().Companies;
+
+        Assert.Equivalent(
+            new CompanySnapshot[]
+            {
+                new(
+                    "kings-company",
+                    "Théoden's company",
+                    ["theoden", "eomer", "aragorn", "legolas", "gimli", "hama", "gandalf"],
+                    // Marching with the éoreds: one day of the army's 1.275 is 1 / 0.75 of the road's own 1.7 travel days.
+                    new OnRouteSnapshot("edoras-westfold", "edoras", "westfold", DaysTravelled: 1 / 0.75m, RouteDays: 1.7m)),
+                new("gamlings-company", "Gamling", ["gamling"], new AtPlaceSnapshot("hornburg")),
+                new("erkenbrands-company", "Erkenbrand", ["erkenbrand"], new AtPlaceSnapshot("westfold")),
+                new("sarumans-company", "Saruman", ["saruman"], new AtPlaceSnapshot("isengard")),
+            },
+            companies,
+            strict: true);
+    }
+
+    [Fact]
+    public void ASnapshotHoldsTheOwnerOfEveryPlaceOnTheMap()
+    {
+        var places = AfterTheFirstDay().Snapshot().Places;
+
+        Assert.Equal(HelmsDeep.Scenario.Map.Places.Select(p => p.Id), places.Select(p => p.Id));
+        Assert.Equal("isengard", Assert.Single(places, p => p.Id == "fords-of-isen").Owner);
+        Assert.Equal("rohan", Assert.Single(places, p => p.Id == "hornburg").Owner);
+        Assert.Null(Assert.Single(places, p => p.Id == "edge-of-fangorn").Owner);
+    }
+
+    [Fact]
+    public void ASnapshotHoldsEveryCharactersStateAndPools()
+    {
+        // On the first evening Théoden is killed and Éomer loses 40 of his 85 hope.
+        var scenario = HelmsDeep.Scenario with
+        {
+            Anchors =
+            [
+                new Anchor(
+                    "theoden-falls",
+                    "Théoden falls",
+                    Probability: 1,
+                    [new DateWindow(From: null, To: null)],
+                    [new ChangeState("theoden", CharacterState.Killed), new AdjustPool("eomer", Pool.Hope, -40)],
+                    ChronicleTemplate.Parse("{date}: Théoden falls.", "date")),
+            ],
+        };
+        var run = Run.Start(scenario, seed: 1);
+        run.SimulateTick();
+
+        var characters = run.Snapshot().Characters;
+
+        Assert.Equal(scenario.Characters.Select(c => (c.Id, c.Name)), characters.Select(c => (c.Id, c.Name)));
+        Assert.Equal(CharacterState.Killed, Assert.Single(characters, c => c.Id == "theoden").State);
+        var eomer = Assert.Single(characters, c => c.Id == "eomer");
+        Assert.Equal(CharacterState.Active, eomer.State);
+        Assert.InRange(eomer.Hope, 0, 45);
+        Assert.Equal(
+            scenario.Characters.Select(c => (run.StateOf(c.Id), run.PoolsOf(c.Id).Will, run.PoolsOf(c.Id).Hope)),
+            characters.Select(c => (c.State, c.Will, c.Hope)));
+    }
+
+    [Fact]
+    public void TheAnchorPanelHoldsEveryAnchorWithWhetherItRolledAndFiredTheProbabilityItWouldRollAtNowAndThePlacementsOnIt()
+    {
+        var anchors = AfterTheFirstDay().Snapshot().Anchors;
+
+        Assert.Equivalent(
+            new AnchorSnapshot[]
+            {
+                // Rolled and fired on the first day, at its own probability.
+                new("second-battle-of-the-fords", "The second battle of the Fords of Isen", RolledOn: 0, Fired: true, Probability: 0.95, []),
+                new("gandalf-seeks-erkenbrand", "Gandalf leaves the king to seek Erkenbrand", RolledOn: null, Fired: false, Probability: 0.95, []),
+                // 50 points down, placed this morning, stand on it.
+                new(
+                    "huorns-gather",
+                    NameOf("huorns-gather"),
+                    RolledOn: null,
+                    Fired: false,
+                    Probability: 0.45,
+                    [new PlacementSnapshot(Shift: -50, Tick: 1, Cost: 5, PlacementState.Standing, SettledOn: null)]),
+                // Fate's 10 points come on the fourth day, so they do not count yet.
+                new(
+                    "dawn-at-the-hornburg",
+                    NameOf("dawn-at-the-hornburg"),
+                    RolledOn: null,
+                    Fired: false,
+                    Probability: 0.95,
+                    [new PlacementSnapshot(Shift: +10, Tick: 3, Cost: 1, PlacementState.Pending, SettledOn: null)]),
+                new("huorns-swallow-the-host", "The Huorns swallow the broken host", RolledOn: null, Fired: false, Probability: 0.95, []),
+                // Fate's 30 points were taken back this morning, so it would roll at its own 2%.
+                new(
+                    "hornburg-stormed",
+                    NameOf("hornburg-stormed"),
+                    RolledOn: null,
+                    Fired: false,
+                    Probability: 0.02,
+                    [new PlacementSnapshot(Shift: +30, Tick: 0, Cost: 3, PlacementState.Refunded, SettledOn: 1)]),
+            },
+            anchors,
+            strict: true);
+    }
+
+    [Fact]
+    public void AnAnchorThatHasRolledShowsTheProbabilityItRolledAtAndThePlacementsSpentOnIt()
+    {
+        var run = Run.Complete(HelmsDeep.Scenario, seed: 1, Fate);
+
+        var huorns = Assert.Single(run.Snapshot().Anchors, a => a.Id == "huorns-gather");
+
+        // The Huorns rolled at 45% on the second day and did not come (HelmsDeepFateGoldenRunTests).
+        Assert.Equal((1, false, 0.45), (huorns.RolledOn, huorns.Fired, huorns.Probability));
+        Assert.Equal([new PlacementSnapshot(Shift: -50, Tick: 1, Cost: 5, PlacementState.Spent, SettledOn: 1)], huorns.Placements);
+    }
+
+    [Fact]
+    public void ASnapshotHoldsFatesAccount()
+    {
+        var fate = AfterTheFirstDay().Snapshot().Fate;
+
+        // A budget of 12; 3 refunded; 5 standing on the Huorns, so 7 free.
+        Assert.Equal(new FateSnapshot(Budget: 12, Free: 7, Spent: 0, Refunded: 3, Locked: 0), fate);
+    }
+
+    [Fact]
+    public void ASnapshotOfARunThatIsOverHoldsItsEnding()
+    {
+        var run = Run.Complete(HelmsDeep.Scenario, seed: 1, Fate);
+
+        var snapshot = run.Snapshot();
+
+        Assert.Equal((run.Tick, run.EndedBy), (snapshot.Tick, snapshot.EndedBy));
+        Assert.NotNull(snapshot.EndedBy);
+    }
+}
