@@ -97,6 +97,8 @@ public class ArmyFileTests
     [Theory]
     [InlineData("armyDeparture")]
     [InlineData("armyArrival")]
+    [InlineData("armySightingAtPlace")]
+    [InlineData("armySightingOnRoute")]
     public void AScenarioWithArmiesNeedsTheirTemplates(string template)
     {
         string json = Json(armies: [Army("riders", "west", "ashford")]);
@@ -106,6 +108,23 @@ public class ArmyFileTests
         var e = Assert.Throws<ScenarioException>(() => Load(json.Remove(start, end - start + 1)));
 
         Assert.Contains($"templates.{template} is needed, because the scenario has armies", e.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheArmyDetectionBonusMustNotBeNegative()
+    {
+        var e = Assert.Throws<ScenarioException>(() => Load(Json(battles: """{ "armyDetectionBonus": -1 }""")));
+
+        Assert.Contains("scenario.json", e.Message, StringComparison.Ordinal);
+        Assert.Contains("battles.armyDetectionBonus must be 0 or more, but is -1.", e.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AScenarioWithoutTheArmyDetectionBonusHasOneOf20()
+    {
+        Assert.Equal(20, Load(Json()).Battles.ArmyDetectionBonus);
+        Assert.Equal(20, Load(Json(battles: "{ }")).Battles.ArmyDetectionBonus);
+        Assert.Equal(7.5, Load(Json(battles: """{ "armyDetectionBonus": 7.5 }""")).Battles.ArmyDetectionBonus);
     }
 
     [Fact]

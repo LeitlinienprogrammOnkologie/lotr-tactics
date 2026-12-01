@@ -270,6 +270,7 @@ Every number below is a starting value. Batch runs will settle them.
 | Ratings / pools | 1–10 / 0–100 |
 | Contest curve steepness | 0.5, in scenario data (`contests.steepness`) |
 | Detection reach along the routes from a place | 1 travel day in milestone 1, in scenario data (`detection.reach`) |
+| Army detection bonus (rating points added to detecting an army; armies search and hide at rating 5) | 20, in scenario data (`battles.armyDetectionBonus`) |
 | Anchor base probabilities, goal weights, drain rates | Set during milestone 1 |
 
 ## 17. Deliberately deferred

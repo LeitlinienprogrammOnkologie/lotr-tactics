@@ -24,7 +24,9 @@ namespace LotrTactics.Core.Scenarios;
 /// <code>
 /// "templates": {
 ///   "armyDeparture": "{date}: {army} ... {from} ... {to}.",   // an army marching off along a route
-///   "armyArrival": "{date}: {army} ... {place}."              // an army arriving at a place
+///   "armyArrival": "{date}: {army} ... {place}.",             // an army arriving at a place
+///   "armySightingAtPlace": "{date}: {searcher} ... {army} ... {strength} ... {place}.",        // a hostile army sighted at a place
+///   "armySightingOnRoute": "{date}: {searcher} ... {army} ... {strength} ... {from} ... {to}." // a hostile army sighted on a route
 /// }
 /// </code>
 /// </summary>
@@ -88,6 +90,12 @@ public static partial class ScenarioFile
             ArmyDeparture = ArmyTemplate(
                 "armyDeparture", data.ArmyDeparture, hasArmies, ChronicleSlots.Date, ChronicleSlots.Army, ChronicleSlots.From, ChronicleSlots.To),
             ArmyArrival = ArmyTemplate("armyArrival", data.ArmyArrival, hasArmies, ChronicleSlots.Date, ChronicleSlots.Army, ChronicleSlots.Place),
+            ArmySightingAtPlace = ArmyTemplate(
+                "armySightingAtPlace", data.ArmySightingAtPlace, hasArmies,
+                ChronicleSlots.Date, ChronicleSlots.Searcher, ChronicleSlots.Army, ChronicleSlots.Strength, ChronicleSlots.Place),
+            ArmySightingOnRoute = ArmyTemplate(
+                "armySightingOnRoute", data.ArmySightingOnRoute, hasArmies,
+                ChronicleSlots.Date, ChronicleSlots.Searcher, ChronicleSlots.Army, ChronicleSlots.Strength, ChronicleSlots.From, ChronicleSlots.To),
         };
 
     /// <summary>The template <paramref name="key"/>, which a scenario with armies needs.</summary>
