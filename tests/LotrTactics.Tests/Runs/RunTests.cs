@@ -11,7 +11,7 @@ public class RunTests
     {
         var run = Run.Start(TestScenario.Load(TestScenario.Json(start: "29 September 3018", end: "2 October 3018")), seed: 1);
 
-        Assert.Equal(new ChronicleEntry(0, "29 September 3018", "29 September 3018: the run starts."), Assert.Single(run.Chronicle.Entries));
+        Assert.Equal(new ChronicleEntry(0, "29 September 3018", "29 September 3018: the run starts.") { Kind = "start" }, Assert.Single(run.Chronicle.Entries));
         Assert.Equal(0, run.Tick);
         Assert.False(run.IsOver);
     }
@@ -26,8 +26,8 @@ public class RunTests
         Assert.Equal(3, run.Tick);
         Assert.Equal(
             [
-                new ChronicleEntry(0, "29 September 3018", "29 September 3018: the run starts."),
-                new ChronicleEntry(3, "2 October 3018", "2 October 3018: the deadline passes."),
+                new ChronicleEntry(0, "29 September 3018", "29 September 3018: the run starts.") { Kind = "start" },
+                new ChronicleEntry(3, "2 October 3018", "2 October 3018: the deadline passes.") { Kind = "ending" },
             ],
             run.Chronicle.Entries);
     }

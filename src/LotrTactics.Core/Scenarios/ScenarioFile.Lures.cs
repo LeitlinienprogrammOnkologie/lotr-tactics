@@ -32,7 +32,7 @@ public static partial class ScenarioFile
         {
             LureAttempt = data.LureAttempt is { } text
                 ? At("templates.lureAttempt", () => ChronicleTemplate.Parse(
-                    text, ChronicleSlots.Date, ChronicleSlots.Character, ChronicleSlots.Item, ChronicleSlots.Holder))
+                    text, ChronicleSlots.Date, ChronicleSlots.Character, ChronicleSlots.Item, ChronicleSlots.Holder).As("lureAttempt"))
                 : lures is not null ? throw new FormatException($"templates.lureAttempt is needed, because an item has a lure effect: {lures}.")
                 : null,
         };

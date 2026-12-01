@@ -62,12 +62,28 @@ _Avoid_: Node, location, region, tile, hex
 A way between two places, with its travel time, terrain and danger.
 _Avoid_: Edge, path, road, link
 
+**Owner**:
+The faction a place belongs to. Armies of the other side can take it from them.
+_Avoid_: Controller, holder (which belongs to items)
+
+**Capture**:
+A place passing to another faction at the end of a day, because an army of that faction's side stands there and none of its owner's side does.
+_Avoid_: Conquest, seizure, takeover
+
+**Fortifications**:
+How strongly a place is built for defence: 0 for an open place, more for walls and keeps. They make the place's defenders harder to hurt.
+_Avoid_: Defences, walls, fort level
+
+**Garrison**:
+The armies of a place's owner's side that are at the place. It isn't kept apart from them.
+_Avoid_: Guard, defenders, holding force
+
 **Faction**:
 A people or power with its own leader and disposition, such as Gondor, Mordor or the Ents.
 _Avoid_: Nation, kingdom, team, player
 
 **Leader**:
-The character whose state drives a faction's disposition and conduct.
+The character whose state drives a faction's disposition and conduct. Not an army leader.
 _Avoid_: Ruler, commander, king
 
 **Side**:
@@ -183,7 +199,7 @@ Something a character or faction strives for, such as carrying an item to a plac
 _Avoid_: Objective, mission, order, quest
 
 **Caution**:
-How much a character weighs danger against their goals when choosing a way: a route's own danger, and the hunters their faction believes are near it, both counted in travel days.
+How much a character weighs danger against their goals when choosing a way: a route's own danger, and the hunters their faction believes are near it, both counted in travel days. An army's caution weighs the hostile armies its faction believes outnumber it.
 _Avoid_: Fear, risk aversion
 
 **Route preference**:
@@ -202,6 +218,22 @@ _Avoid_: Skirmish, combat, ambush, fight
 A body of nameless troops with strength and morale. Armies never count towards the ending.
 _Avoid_: Unit, host, troops, force
 
+**Strength**:
+The whole number of troops in an army.
+_Avoid_: Size, troop count, power, health
+
+**Morale**:
+An army's will to fight, from 0 to 100. When it breaks, the army retreats or routs.
+_Avoid_: Hope (which belongs to characters), spirit, cohesion
+
+**Army leader**:
+The character who leads an army. Their company marches with the army, and losing them costs the army morale. Not a faction's leader.
+_Avoid_: Commander, general, captain
+
+**March pace**:
+How many days an army takes for each travel day of a route: below 1 for riders, above 1 for slow troops.
+_Avoid_: Speed, movement rate
+
 **Battle**:
 Hostile armies fighting at one place, one round per day, until one side breaks.
 _Avoid_: Combat, engagement, fight
@@ -213,6 +245,18 @@ _Avoid_: Turn, phase
 **Siege**:
 A battle at a fortified place that lasts several days.
 _Avoid_: Assault (one round of a siege)
+
+**Overrun**:
+A hostile army falling on a company whose side has no army at the place, putting its characters at risk unless it slips away.
+_Avoid_: Ambush, massacre, sweep
+
+**Retreat**:
+An army whose morale broke in a battle leaving it along a route to an adjacent place with no hostile army, preferring one its side owns.
+_Avoid_: Withdrawal, fall back, flee
+
+**Rout**:
+An army whose morale broke with nowhere to retreat to, or fell below the rout threshold, leaving the run for good.
+_Avoid_: Flight, scatter, disband
 
 ### Endings
 

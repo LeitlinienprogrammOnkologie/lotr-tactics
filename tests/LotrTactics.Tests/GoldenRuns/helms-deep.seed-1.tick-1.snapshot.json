@@ -1,0 +1,427 @@
+{
+  "tick": 1,
+  "date": "3 March 3019",
+  "endedBy": null,
+  "companies": [
+    {
+      "id": "kings-company",
+      "name": "Théoden's company",
+      "members": [
+        "theoden",
+        "eomer",
+        "aragorn",
+        "legolas",
+        "gimli",
+        "hama",
+        "gandalf"
+      ],
+      "position": {
+        "kind": "onRoute",
+        "route": "edoras-westfold",
+        "from": "edoras",
+        "to": "westfold",
+        "daysTravelled": 1.3333333333333333333333333333,
+        "routeDays": 1.7
+      }
+    },
+    {
+      "id": "gamlings-company",
+      "name": "Gamling",
+      "members": [
+        "gamling"
+      ],
+      "position": {
+        "kind": "atPlace",
+        "place": "hornburg"
+      }
+    },
+    {
+      "id": "erkenbrands-company",
+      "name": "Erkenbrand",
+      "members": [
+        "erkenbrand"
+      ],
+      "position": {
+        "kind": "atPlace",
+        "place": "westfold"
+      }
+    },
+    {
+      "id": "sarumans-company",
+      "name": "Saruman",
+      "members": [
+        "saruman"
+      ],
+      "position": {
+        "kind": "atPlace",
+        "place": "isengard"
+      }
+    }
+  ],
+  "armies": [
+    {
+      "id": "uruk-hai",
+      "name": "Saruman's Uruk-hai",
+      "faction": "isengard",
+      "strength": 6921,
+      "morale": 88.87142857142857,
+      "leader": null,
+      "position": {
+        "kind": "atPlace",
+        "place": "fords-of-isen"
+      }
+    },
+    {
+      "id": "dunlendings",
+      "name": "Saruman's Dunlendings",
+      "faction": "isengard",
+      "strength": 2967,
+      "morale": 73.9,
+      "leader": null,
+      "position": {
+        "kind": "atPlace",
+        "place": "fords-of-isen"
+      }
+    },
+    {
+      "id": "eoreds",
+      "name": "Théoden's éoreds",
+      "faction": "rohan",
+      "strength": 1000,
+      "morale": 90,
+      "leader": "theoden",
+      "position": {
+        "kind": "onRoute",
+        "route": "edoras-westfold",
+        "from": "edoras",
+        "to": "westfold",
+        "daysTravelled": 1,
+        "routeDays": 1.275
+      }
+    },
+    {
+      "id": "hornburg-garrison",
+      "name": "The Hornburg's garrison",
+      "faction": "rohan",
+      "strength": 1000,
+      "morale": 75,
+      "leader": "gamling",
+      "position": {
+        "kind": "atPlace",
+        "place": "hornburg"
+      }
+    }
+  ],
+  "places": [
+    {
+      "id": "edge-of-fangorn",
+      "owner": null,
+      "fortifications": 0
+    },
+    {
+      "id": "edoras",
+      "owner": "rohan",
+      "fortifications": 1
+    },
+    {
+      "id": "westfold",
+      "owner": "rohan",
+      "fortifications": 0
+    },
+    {
+      "id": "helms-dike",
+      "owner": "rohan",
+      "fortifications": 1
+    },
+    {
+      "id": "hornburg",
+      "owner": "rohan",
+      "fortifications": 4
+    },
+    {
+      "id": "helms-deep",
+      "owner": "rohan",
+      "fortifications": 2
+    },
+    {
+      "id": "fords-of-isen",
+      "owner": "isengard",
+      "fortifications": 0
+    },
+    {
+      "id": "nan-curunir",
+      "owner": "isengard",
+      "fortifications": 0
+    },
+    {
+      "id": "isengard",
+      "owner": "isengard",
+      "fortifications": 5
+    }
+  ],
+  "factions": [
+    {
+      "id": "rohan",
+      "name": "Rohan",
+      "side": "good"
+    },
+    {
+      "id": "free-peoples",
+      "name": "The Free Peoples",
+      "side": "good"
+    },
+    {
+      "id": "isengard",
+      "name": "Isengard",
+      "side": "evil"
+    },
+    {
+      "id": "fangorn",
+      "name": "Fangorn",
+      "side": "good"
+    }
+  ],
+  "characters": [
+    {
+      "id": "theoden",
+      "name": "Théoden",
+      "faction": "rohan",
+      "state": "active",
+      "will": 80,
+      "hope": 75,
+      "ratings": {
+        "prowess": 6,
+        "stealth": 3,
+        "perception": 6,
+        "leadership": 8,
+        "persuasion": 7
+      },
+      "items": []
+    },
+    {
+      "id": "eomer",
+      "name": "Éomer",
+      "faction": "rohan",
+      "state": "active",
+      "will": 85,
+      "hope": 85,
+      "ratings": {
+        "prowess": 8,
+        "stealth": 4,
+        "perception": 7,
+        "leadership": 7,
+        "persuasion": 5
+      },
+      "items": []
+    },
+    {
+      "id": "aragorn",
+      "name": "Aragorn",
+      "faction": "free-peoples",
+      "state": "active",
+      "will": 95,
+      "hope": 90,
+      "ratings": {
+        "prowess": 9,
+        "stealth": 8,
+        "perception": 8,
+        "leadership": 9,
+        "persuasion": 7
+      },
+      "items": []
+    },
+    {
+      "id": "legolas",
+      "name": "Legolas",
+      "faction": "free-peoples",
+      "state": "active",
+      "will": 95,
+      "hope": 95,
+      "ratings": {
+        "prowess": 8,
+        "stealth": 8,
+        "perception": 10,
+        "leadership": 5,
+        "persuasion": 5
+      },
+      "items": []
+    },
+    {
+      "id": "gimli",
+      "name": "Gimli",
+      "faction": "free-peoples",
+      "state": "active",
+      "will": 90,
+      "hope": 90,
+      "ratings": {
+        "prowess": 8,
+        "stealth": 4,
+        "perception": 6,
+        "leadership": 5,
+        "persuasion": 4
+      },
+      "items": []
+    },
+    {
+      "id": "gamling",
+      "name": "Gamling",
+      "faction": "rohan",
+      "state": "active",
+      "will": 80,
+      "hope": 70,
+      "ratings": {
+        "prowess": 5,
+        "stealth": 4,
+        "perception": 6,
+        "leadership": 6,
+        "persuasion": 4
+      },
+      "items": []
+    },
+    {
+      "id": "hama",
+      "name": "Háma",
+      "faction": "rohan",
+      "state": "active",
+      "will": 85,
+      "hope": 80,
+      "ratings": {
+        "prowess": 6,
+        "stealth": 4,
+        "perception": 6,
+        "leadership": 5,
+        "persuasion": 4
+      },
+      "items": []
+    },
+    {
+      "id": "erkenbrand",
+      "name": "Erkenbrand",
+      "faction": "rohan",
+      "state": "active",
+      "will": 85,
+      "hope": 70,
+      "ratings": {
+        "prowess": 7,
+        "stealth": 5,
+        "perception": 6,
+        "leadership": 8,
+        "persuasion": 6
+      },
+      "items": []
+    },
+    {
+      "id": "gandalf",
+      "name": "Gandalf",
+      "faction": "free-peoples",
+      "state": "active",
+      "will": 100,
+      "hope": 100,
+      "ratings": {
+        "prowess": 10,
+        "stealth": 7,
+        "perception": 10,
+        "leadership": 10,
+        "persuasion": 10
+      },
+      "items": []
+    },
+    {
+      "id": "saruman",
+      "name": "Saruman",
+      "faction": "isengard",
+      "state": "active",
+      "will": 90,
+      "hope": 90,
+      "ratings": {
+        "prowess": 6,
+        "stealth": 6,
+        "perception": 9,
+        "leadership": 9,
+        "persuasion": 10
+      },
+      "items": []
+    }
+  ],
+  "anchors": [
+    {
+      "id": "second-battle-of-the-fords",
+      "name": "The second battle of the Fords of Isen",
+      "rolledOn": 0,
+      "fired": true,
+      "probability": 0.95,
+      "placements": []
+    },
+    {
+      "id": "gandalf-seeks-erkenbrand",
+      "name": "Gandalf leaves the king to seek Erkenbrand",
+      "rolledOn": null,
+      "fired": false,
+      "probability": 0.95,
+      "placements": []
+    },
+    {
+      "id": "huorns-gather",
+      "name": "The Huorns gather at the mouth of the Deeping-coomb",
+      "rolledOn": null,
+      "fired": false,
+      "probability": 0.45,
+      "placements": [
+        {
+          "shift": -50,
+          "tick": 1,
+          "cost": 5,
+          "state": "standing",
+          "settledOn": null
+        }
+      ]
+    },
+    {
+      "id": "dawn-at-the-hornburg",
+      "name": "Gandalf and Erkenbrand come at dawn",
+      "rolledOn": null,
+      "fired": false,
+      "probability": 0.95,
+      "placements": [
+        {
+          "shift": 10,
+          "tick": 3,
+          "cost": 1,
+          "state": "pending",
+          "settledOn": null
+        }
+      ]
+    },
+    {
+      "id": "huorns-swallow-the-host",
+      "name": "The Huorns swallow the broken host",
+      "rolledOn": null,
+      "fired": false,
+      "probability": 0.95,
+      "placements": []
+    },
+    {
+      "id": "hornburg-stormed",
+      "name": "The Hornburg is stormed in the night",
+      "rolledOn": null,
+      "fired": false,
+      "probability": 0.02,
+      "placements": [
+        {
+          "shift": 30,
+          "tick": 0,
+          "cost": 3,
+          "state": "refunded",
+          "settledOn": 1
+        }
+      ]
+    }
+  ],
+  "fate": {
+    "budget": 12,
+    "free": 7,
+    "spent": 0,
+    "refunded": 3,
+    "locked": 0
+  }
+}

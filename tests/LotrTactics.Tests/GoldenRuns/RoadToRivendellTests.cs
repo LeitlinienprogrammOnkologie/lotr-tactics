@@ -12,18 +12,17 @@ namespace LotrTactics.Tests.GoldenRuns;
 /// <summary>
 /// The milestone-1 scenario, data/scenarios/road-to-rivendell.json, and its golden run (design §15).
 /// When a change to the engine or the scenario changes the chronicle on purpose, regenerate the golden file
-/// with <c>lotr-tactics run data/scenarios/road-to-rivendell.json --seed 1</c> and review the difference.
+/// with <c>lotr-tactics run data/scenarios/road-to-rivendell.json --seed 1</c> (the run's
+/// <see cref="GoldenRun.CliArguments"/>, from golden-runs.json) and review the difference.
 /// </summary>
 public class RoadToRivendellTests
 {
-    public const ulong GoldenSeed = 1;
-
     public static string ScenarioPath { get; } = RepoPaths.At("data", "scenarios", "road-to-rivendell.json");
 
-    public static string GoldenPath { get; } = RepoPaths.At("tests", "LotrTactics.Tests", "GoldenRuns", "road-to-rivendell.seed-1.txt");
+    private static GoldenRun Golden { get; } = GoldenRun.Named("road-to-rivendell.seed-1.txt");
 
-    /// <summary>The golden chronicle, with line endings as the engine writes them whatever git did on checkout.</summary>
-    public static string GoldenChronicle => File.ReadAllText(GoldenPath).ReplaceLineEndings("\n");
+    /// <summary>The golden chronicle, with line endings as the core writes them whatever git did on checkout.</summary>
+    public static string GoldenChronicle => Golden.Output;
 
     [Fact]
     public void TheScenarioRunsOnTheShireCalendarFrom23SeptemberTo30October3018()
@@ -80,7 +79,7 @@ public class RoadToRivendellTests
     [Fact]
     public void TheGoldenRunPinsTheChronicle()
     {
-        var run = Run.Complete(ScenarioFile.Load(ScenarioPath), GoldenSeed);
+        var run = Run.Complete(ScenarioFile.Load(Golden.ScenarioPath), Golden.Seed);
 
         Assert.Equal(GoldenChronicle, run.Chronicle.ToText());
     }
@@ -88,8 +87,8 @@ public class RoadToRivendellTests
     [Fact]
     public void TwoRunsWithTheSameScenarioAndSeedGiveByteIdenticalChronicles()
     {
-        byte[] first = Encoding.UTF8.GetBytes(Run.Complete(ScenarioFile.Load(ScenarioPath), GoldenSeed).Chronicle.ToText());
-        byte[] second = Encoding.UTF8.GetBytes(Run.Complete(ScenarioFile.Load(ScenarioPath), GoldenSeed).Chronicle.ToText());
+        byte[] first = Encoding.UTF8.GetBytes(Run.Complete(ScenarioFile.Load(Golden.ScenarioPath), Golden.Seed).Chronicle.ToText());
+        byte[] second = Encoding.UTF8.GetBytes(Run.Complete(ScenarioFile.Load(Golden.ScenarioPath), Golden.Seed).Chronicle.ToText());
 
         Assert.Equal(first, second);
     }

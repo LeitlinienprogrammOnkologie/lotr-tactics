@@ -1,0 +1,30 @@
+# 03: A run's state as plain data
+
+**What to build:** A viewer can read what a run looks like now, and the chronicle entries since it last looked, as plain records that serialise to JSON ([ADR-0004](../../../docs/adr/0004-deterministic-headless-core.md)). The records hold what design §11 says the viewer shows: tokens on the map, the chronicle, the anchor panel and the time controls' tick and date. They use ids for places and routes; the viewer reads map positions from `data/gis/positions/` itself.
+
+**Blocked by:** 02
+
+**Status:** done
+
+- [x] A snapshot of a run holds its tick, date and ending (or none yet); each company, with its members and where it stands (at a place, or on a route and how far along); each army, with its faction, strength, morale, leader and where it stands; each place's owner; and each character's state and pools.
+- [x] The snapshot holds the anchor panel: for each anchor, whether it has rolled and fired, the probability it would roll at now with Fate's placements, and the placements on it. It also holds Fate's account: budget, free, spent, refunded, locked.
+- [x] The viewer can ask for the chronicle entries after a given one, either the true chronicle or one faction's view (only the entries that faction knows about), as the CLI's `--faction` does.
+- [x] Snapshots and entries serialise to JSON and back through a source-generated context (see 02), with nothing lost. A golden JSON file pins the snapshot of one slice scenario on one seed and tick.
+- [x] Taking a snapshot doesn't change the run: a run snapshotted every tick gives the same chronicle as one never snapshotted.
+- [x] The records are plain data: no references to `Run` or its internals, and no behaviour beyond what a record has.
+
+## Comments
+
+**Done (agent):**
+
+- API: `Run.Snapshot()` (new partial `Runs/Run.Snapshots.cs`) gives a `RunSnapshot(Tick, Date, EndedBy, Companies, Armies, Places, Characters, Anchors, Fate)`; the records live in `Snapshots/RunSnapshot.cs`. `Date` is the calendar's text, as in the chronicle. A company is `CompanySnapshot(Id, Name, Members, Position)`, an army `ArmySnapshot(Id, Name, Faction, Strength, Morale, Leader, Position)`, a place `PlaceSnapshot(Id, Owner)` for every place on the map, a character `CharacterSnapshot(Id, Name, State, Will, Hope)`. `Position` is `AtPlaceSnapshot(Place)` or `OnRouteSnapshot(Route, From, To, DaysTravelled, RouteDays)`, where `RouteDays` is what the route takes that company or army (travel days, times the march pace for an army), so the viewer can place a token without the map's data. The anchor panel is `AnchorSnapshot(Id, Name, RolledOn, Fired, Probability, Placements)` for every anchor in the scenario's order, each placement a `PlacementSnapshot(Shift, Tick, Cost, State, SettledOn)` whatever became of it, and Fate's account a `FateSnapshot(Budget, Free, Spent, Refunded, Locked)`.
+- Chronicle: `Chronicle.After(int seen)` and `Chronicle.After(int seen, string faction)` give a `ChroniclePage(Entries, Seen)` of the entries after the first `seen` of the true chronicle, all of them or those the faction knows of. `Seen` is always the true chronicle's count, so the viewer passes it to the next call whichever view it reads. A `seen` below 0 or past the end throws `ArgumentOutOfRangeException`. Entries are the existing `ChronicleEntry`, with `KnownTo`.
+- JSON: `RunJson.Write(RunSnapshot)`, `RunJson.Write(ChroniclePage)`, `RunJson.ReadSnapshot(json)` and `RunJson.ReadChroniclePage(json)`, through a private source-generated context made with `DataFile.NewOptions()` (so reading is as strict as a data file) plus camelCase string converters for `CharacterState` and `PlacementState` (`"active"`, `"gaveUp"`, `"standing"`), matching the data files. Positions carry `"kind": "atPlace" | "onRoute"`. Written compact; non-ASCII is escaped by the default encoder, which JavaScript reads as is.
+- Decisions: for an anchor that has rolled, `Probability` is the probability it rolled at (its placements are spent, so "now" would fall back to its own); before that it is `FateAccount.ProbabilityOf`, so a pending placement does not count yet. Armies that left the run are not in the snapshot (the CLI's army report covers them). Names are included next to ids for companies, armies, characters and anchors, as companies formed during a run get names the scenario does not hold. The only change to existing types is `Chronicle.After` and `ChroniclePage`; `Run` gains one new partial file and `FateAccount` is untouched.
+- Seams under test (`tests/LotrTactics.Tests/Snapshots/`): `Run.Snapshot()` on the milestone-2 golden run with placements after its first day (armies, companies on a route in their own days, owners, anchor panel, Fate's account), plus a killed character and a drained pool, and a finished run (`RunSnapshotTests`); `Chronicle.After` paged tick by tick against the true chronicle and each Helm's Deep faction's view (`ChroniclePageTests`); `RunJson` round trips of every tick's snapshot of both slice scenarios and of their whole chronicles (`Assert.Equivalent`, strict), the enum and kind names, a strict read, and the golden file `GoldenRuns/helms-deep.seed-1.tick-1.snapshot.json`, compared as JSON so it stays indented for review (`RunJsonTests`); every reachable viewer type is a record with no members beyond a record's own and nothing reaches `Run`, and runs snapshotted, written and paged every tick give the same chronicle, rolls, placements and ending as runs never looked at, over seeds 1 to 10 on both slice scenarios (`PlainDataTests`).
+- The whole suite passes: 1109, 4 skipped for missing map layers; after merging tickets 01 and 04, 1205, 4 skipped, with the golden snapshot unchanged.
+
+**Code review (agent):**
+
+- "Snapshot" means only the viewer's `RunSnapshot`: ADR-0004's amendment now says rewinding waits for "checkpoints", not "snapshots", until the full default scenario needs them.
+- `Run.Snapshot` takes an anchor's placements from `FateAccount.PlacementsOn` instead of filtering `Fate.Placements` itself, and looks up a character's will and hope pool once. The golden snapshot is unchanged.

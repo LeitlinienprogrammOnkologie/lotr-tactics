@@ -1,0 +1,26 @@
+{
+  "name": "The Westfold, imported from ME-GIS",
+  "places": [
+    { "id": "edge-of-fangorn", "name": "Edge of Fangorn", "description": "The eaves of Fangorn Forest at the southern end of the Misty Mountains, old and dark and full of watchful trees. The Ents who herd them have roused against Isengard, and the Huorns stir with them." },
+    { "id": "edoras", "name": "Edoras", "description": "The royal town of Rohan on a green hill below the White Mountains, crowned by Meduseld, the golden hall of its kings. Th\u00E9oden has ridden out from it to war, freed at last from Saruman\u0027s counsel." },
+    { "id": "westfold", "name": "Westfold", "description": "The fertile vale west of Edoras between the White Mountains and the Isen, a country of farms whose people have fled before Isengard\u0027s host. Its lord is Erkenbrand." },
+    { "id": "helms-dike", "name": "Helm\u0027s Dike", "description": "An old earthwork and ditch across the mouth of the Deeping-coomb, some way below the Hornburg. It is the outer line of the defence, too long to hold against a great host." },
+    { "id": "hornburg", "name": "Hornburg", "description": "A fortress on a rock at the mouth of Helm\u0027s Deep, its tower and walls raised by the men of Gondor long ago. The Deeping Wall runs from it across the gorge to the cliffs." },
+    { "id": "helms-deep", "name": "Helm\u0027s Deep", "description": "A narrow gorge winding back into the White Mountains behind the Hornburg, ending in the Glittering Caves. The people of the Westfold shelter in its caves, and the defenders fall back into it if the walls are lost." },
+    { "id": "fords-of-isen", "name": "Fords of Isen", "description": "The crossing of the River Isen, by an island in midstream, where the road from Isengard enters Rohan. Th\u00E9odred fell here in the first battle; now the Riders of the Westfold hold it as best they can." },
+    { "id": "nan-curunir", "name": "Nan Curun\u00EDr", "description": "The Wizard\u0027s Vale in the last southern spur of the Misty Mountains, once green and fair, now full of pits, forges and smoke. Saruman\u0027s armies march down it to the war." },
+    { "id": "isengard", "name": "Isengard", "description": "Saruman\u0027s fortress: a great ring of stone around the black tower of Orthanc, at the head of Nan Curun\u00EDr. Its forges and pits have bred his armies of Orcs and Uruk-hai." }
+  ],
+  "routes": [
+    { "id": "edge-of-fangorn-edoras", "between": ["edge-of-fangorn", "edoras"], "travelDays": 2.0, "terrain": "plains", "danger": 2 },
+    { "id": "edoras-westfold", "between": ["edoras", "westfold"], "travelDays": 1.7, "terrain": "road", "danger": 1 },
+    { "id": "westfold-helms-dike", "between": ["westfold", "helms-dike"], "travelDays": 0.2, "terrain": "road", "danger": 1 },
+    { "id": "helms-dike-hornburg", "between": ["helms-dike", "hornburg"], "travelDays": 0.1, "terrain": "road", "danger": 1 },
+    { "id": "helms-dike-helms-deep", "between": ["helms-dike", "helms-deep"], "travelDays": 0.2, "terrain": "road", "danger": 1 },
+    { "id": "hornburg-helms-deep", "between": ["hornburg", "helms-deep"], "travelDays": 0.1, "terrain": "road", "danger": 0 },
+    { "id": "westfold-fords-of-isen", "between": ["westfold", "fords-of-isen"], "travelDays": 0.7, "terrain": "road", "danger": 2 },
+    { "id": "fords-of-isen-nan-curunir", "between": ["fords-of-isen", "nan-curunir"], "travelDays": 0.8, "terrain": "road", "danger": 3 },
+    { "id": "nan-curunir-isengard", "between": ["nan-curunir", "isengard"], "travelDays": 0.2, "terrain": "road", "danger": 3 },
+    { "id": "isengard-edge-of-fangorn", "between": ["isengard", "edge-of-fangorn"], "travelDays": 1.5, "terrain": "plains", "danger": 3 }
+  ]
+}

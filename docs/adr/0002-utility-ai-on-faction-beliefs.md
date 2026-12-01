@@ -11,3 +11,15 @@ Every decision-maker scores its possible actions against weighted goals, using w
 ## Consequences
 
 Hope also responds to beliefs, so false beliefs (a palantír showing carefully chosen truths, a Ring-bearer thought dead) are a real weapon. Every system that reveals information has to go through beliefs, not peek at the true state.
+
+## Amendment (December 2026): who owns a place is open to see
+
+Milestone 2's armies decide on their faction's beliefs about hostile armies, but they read the true owner of every place, as at the start of the day, not a belief about it. That is a deliberate exception to "every system that reveals information goes through beliefs". The code review of milestone 2 found it, and it is kept for these reasons:
+
+- Owners are open to see, like the map. A place's banner, its gates shut or open, and whose people live there are known across the country, as the map's places and routes are common knowledge.
+- Owners change rarely and in plain sight: only by a capture, at the end of a day, when one side's armies stand there and none of the other side's do.
+- Telling an army which places its side owns says nothing about where the enemy's armies or characters are, which is the information the plot depends on (Sauron learning where the Ring is only in flashes). An army still weighs hostile armies only through its faction's sightings of them.
+
+The exception reaches allies too. A capture is a chronicle entry known only to the place's old and new owners, so an allied faction of the same side is not told of it, yet its armies read the new owner like everyone else's. That is accepted on the same grounds: the chronicle records who learns of the event as news, while an owner, once changed, is there for anyone to see.
+
+If a later scenario needs owners to be secret or rumoured, owners should become beliefs, learned through sightings and the capture entry, and this amendment should be withdrawn.

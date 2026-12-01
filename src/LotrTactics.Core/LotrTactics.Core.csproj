@@ -4,6 +4,15 @@
     <RootNamespace>LotrTactics.Core</RootNamespace>
     <AssemblyName>LotrTactics.Core</AssemblyName>
   </PropertyGroup>
+  <!--
+    The core runs in the browser, trimmed for WebAssembly, where reflection-based System.Text.Json breaks (ADR-0004).
+    Data is read through source-generated contexts only: reflection is off by default, and the trim analyser makes any
+    call that needs reflection, such as JsonSerializer.Deserialize<T>(json, options), a build error.
+  -->
+  <PropertyGroup>
+    <JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
+    <IsTrimmable>true</IsTrimmable>
+  </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="LotrTactics.Tests" />
   </ItemGroup>

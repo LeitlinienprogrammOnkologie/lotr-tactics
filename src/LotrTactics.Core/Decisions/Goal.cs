@@ -6,8 +6,35 @@ namespace LotrTactics.Core.Decisions;
 /// </summary>
 public abstract record Goal(double Weight);
 
+/// <summary>
+/// A goal tied to one place, <paramref name="Place"/>, which draws whoever strives for it there and keeps them there
+/// once they arrive (design §7).
+/// </summary>
+public abstract record PlaceGoal(string Place, double Weight) : Goal(Weight);
+
 /// <summary>To be at <paramref name="Place"/>.</summary>
-public sealed record ReachPlaceGoal(string Place, double Weight) : Goal(Weight);
+public sealed record ReachPlaceGoal(string Place, double Weight) : PlaceGoal(Place, Weight);
+
+/// <summary>
+/// To keep <paramref name="Place"/>: to stay there, or go back to it. For now it scores actions exactly as a
+/// <see cref="ReachPlaceGoal"/> does; it is the design's word for a goal that keeps its striver where it is, and an army
+/// at the place stands against whoever comes only because staying there scores best and battles are fought where armies
+/// stand.
+/// </summary>
+public sealed record HoldPlaceGoal(string Place, double Weight) : PlaceGoal(Place, Weight);
+
+/// <summary>
+/// To take <paramref name="Place"/> from the other side: to march on it and, once it is won, to stay there. It scores
+/// actions as a <see cref="ReachPlaceGoal"/> does; the place is taken by the capture rule, not by the goal. A place the
+/// striver's own side owns when the run starts can't be the goal of a capture.
+/// </summary>
+public sealed record CapturePlaceGoal(string Place, double Weight) : PlaceGoal(Place, Weight);
+
+/// <summary>
+/// To guard <paramref name="Place"/>: to make for it and stay there. For now it scores actions exactly as a
+/// <see cref="ReachPlaceGoal"/> does; it is the design's word for a goal to defend a place.
+/// </summary>
+public sealed record ProtectPlaceGoal(string Place, double Weight) : PlaceGoal(Place, Weight);
 
 /// <summary>
 /// To find the character <paramref name="Character"/>, going only by what the hunter's faction believes about where

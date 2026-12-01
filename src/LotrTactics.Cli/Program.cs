@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using LotrTactics.Core.Placements;
 using LotrTactics.Core.Scenarios;
 using ScenarioRun = LotrTactics.Core.Runs.Run;
@@ -30,19 +31,36 @@ public static partial class Program
                   As Fate, --place shifts an anchor's probability by a signed number of percentage
                   points, such as some-anchor:-30@2, from the tick given (0, the start, if left out),
                   and --withdraw takes back the placements on an anchor on a tick, refunding them if
-                  it has not rolled yet. A run with placements ends with an account of Fate's points.
+                  it has not rolled yet. A run with armies ends with each army's strength, morale and
+                  place, or, for an army gone from the run, how it stood then and how, where and when it
+                  left (only the faction's own armies in its view), and a run with placements with an
+                  account of Fate's points.
           batch <scenario.json> [--runs <n>] [--first-seed <n>]
               [--place <anchor>:<shift>[@<tick>]]... [--withdraw <anchor>@<tick>]...
                   Run the scenario once for each of n seeds in a row, 1000 by default, starting from the
                   first seed, 1 by default. Print how often each anchor rolled and fired, and how many
                   runs ended each way: on each end condition, or by the ending rule, with a side
                   winning, a draw or undecided. Fate makes the placements and withdrawals in every
-                  run, as for run. The same seeds and placements always give the same report.
+                  run, as for run. With armies, also print how many runs saw each place
+                  change owner, and each army broken: retreat, rout or be destroyed in battle, or be
+                  removed by an anchor, which is also counted apart. The same seeds and placements
+                  always give the same report.
           help    Print this usage. Also -h and --help, or no command at all.
 
         """;
 
-    public static int Main(string[] args) => Run(args, Console.Out, Console.Error);
+    /// <summary>
+    /// Runs the command line. Output redirected into a file or a pipe is written as UTF-8 without a byte order mark,
+    /// whatever the console's code page, so names such as Théoden in a scenario's data reach the file unchanged.
+    /// </summary>
+    public static int Main(string[] args)
+    {
+        using var output = Console.IsOutputRedirected ? Utf8(Console.OpenStandardOutput()) : null;
+        using var error = Console.IsErrorRedirected ? Utf8(Console.OpenStandardError()) : null;
+        return Run(args, output ?? Console.Out, error ?? Console.Error);
+
+        static StreamWriter Utf8(Stream stream) => new(stream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false)) { AutoFlush = true };
+    }
 
     /// <summary>Runs the command in <paramref name="args"/>, writing to the given streams, and returns the exit code.</summary>
     public static int Run(IReadOnlyList<string> args, TextWriter output, TextWriter error)
@@ -115,6 +133,7 @@ public static partial class Program
         }
 
         output.Write(faction is null ? run.Chronicle.ToText() : run.Chronicle.ToText(faction));
+        ArmyReport.Write(run, faction, output);
         if (fate.Count > 0)
         {
             output.Write("\n");

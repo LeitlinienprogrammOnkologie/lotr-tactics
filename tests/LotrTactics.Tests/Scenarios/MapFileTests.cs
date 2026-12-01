@@ -29,6 +29,20 @@ public class MapFileTests
     }
 
     [Fact]
+    public void APlaceMayHaveADescriptionForTheViewerToShow()
+    {
+        string map = TestScenario.TravelMap.Replace(
+            "{ \"id\": \"dunmere\", \"name\": \"Dunmere\" }",
+            "{ \"id\": \"dunmere\", \"name\": \"Dunmere\", \"description\": \"A village by a still lake.\" }",
+            StringComparison.Ordinal);
+
+        var places = TestScenario.Load(TestScenario.TravelJson(walkerGoes: null), map).Map.Places;
+
+        Assert.Equal("A village by a still lake.", places.Single(p => p.Id == "dunmere").Description);
+        Assert.Null(places.Single(p => p.Id == "ashford").Description);
+    }
+
+    [Fact]
     public void AMissingMapFileIsNamed()
     {
         string json = TestScenario.TravelJson(walkerGoes: null).Replace("\"map.json\"", "\"no-such-map.json\"", StringComparison.Ordinal);

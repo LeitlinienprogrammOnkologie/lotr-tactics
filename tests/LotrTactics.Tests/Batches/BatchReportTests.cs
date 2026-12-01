@@ -40,8 +40,53 @@ public class BatchReportTests
             report.ToText());
     }
 
+    [Fact]
+    public void AReportOfAScenarioWithArmiesListsThePlacesCapturedAndTheArmiesBrokenAfterTheEndings()
+    {
+        var report = new BatchReport(
+            "Test scenario",
+            new SeedRange(First: 1, Count: 1000),
+            [],
+            [new EndingTally("fallen", Runs: 412, FirstSeed: 3), new EndingTally("deadline", Runs: 588, FirstSeed: 1)])
+        {
+            Captures =
+            [
+                new PlaceCaptureTally("gate", "The Gate", Runs: 412, FirstSeed: 3),
+                new PlaceCaptureTally("ford", "The Ford", Runs: 1000, FirstSeed: 1),
+                new PlaceCaptureTally("hill", "The Hill", Runs: 0, FirstSeed: null),
+            ],
+            BrokenArmies =
+            [
+                new BrokenArmyTally("garrison", "The garrison", Runs: 412, FirstSeed: 3),
+                new BrokenArmyTally("host", "The host", Runs: 75, FirstSeed: 18) { Removed = 60 },
+            ],
+        };
+
+        Assert.Equal(
+            """
+            Test scenario: 1000 runs, seeds 1 to 1000
+
+            Anchor   Rolled   Fired   Name
+
+            Ending     Runs          First seed
+            fallen     412 (41.2%)   3
+            deadline   588 (58.8%)   1
+
+            Place   Captured        First seed   Name
+            gate    412 (41.2%)     3            The Gate
+            ford    1000 (100.0%)   1            The Ford
+            hill    0 (0.0%)                     The Hill
+
+            Army       Broken        Removed     First seed   Name
+            garrison   412 (41.2%)   0 (0.0%)    3            The garrison
+            host       75 (7.5%)     60 (6.0%)   18           The host
+
+            """.ReplaceLineEndings("\n"),
+            report.ToText());
+    }
+
     [Theory]
-    [InlineData(1UL, 1000, "Test scenario: 1000 runs, seeds 1 to 1000")]
+    [InlineData(1UL, 1000,"Test scenario: 1000 runs, seeds 1 to 1000")]
     [InlineData(5001UL, 3, "Test scenario: 3 runs, seeds 5001 to 5003")]
     [InlineData(5UL, 1, "Test scenario: 1 run, seed 5")]
     public void TheReportOpensWithTheScenarioAndTheSeeds(ulong first, int count, string opening)

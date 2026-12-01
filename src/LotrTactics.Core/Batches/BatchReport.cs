@@ -20,8 +20,22 @@ public sealed record BatchReport(
     private const string ColumnGap = "   ";
 
     /// <summary>
+    /// Every place on the scenario's map, in map order, with the number of runs in which it changed owner at least once.
+    /// Empty when the scenario fields no army, neither from the start nor by an anchor.
+    /// </summary>
+    public IReadOnlyList<PlaceCaptureTally> Captures { get; init; } = [];
+
+    /// <summary>
+    /// Every army the scenario fields, in scenario order and then those anchors add, in anchor order, with the number of
+    /// runs in which it was broken at least once: it retreated, routed or was destroyed in a battle, or an anchor removed
+    /// it. Removal is also counted apart.
+    /// </summary>
+    public IReadOnlyList<BrokenArmyTally> BrokenArmies { get; init; } = [];
+
+    /// <summary>
     /// The report as text: a line naming the scenario and the seeds, then a table of the anchors and a table of the
-    /// endings, each count followed by its share of the batch's runs. Every line ends in "\n" on every platform.
+    /// endings, and, for a scenario with armies, a table of the places captured and a table of the armies broken. Each
+    /// count is followed by its share of the batch's runs. Every line ends in "\n" on every platform.
     /// </summary>
     public string ToText()
     {
@@ -38,9 +52,30 @@ public sealed record BatchReport(
         AppendTable(
             text,
             ["Ending", "Runs", "First seed"],
-            Endings.Select(e => new[] { e.Ending, Share(e.Runs), e.FirstSeed?.ToString(CultureInfo.InvariantCulture) ?? "" }));
+            Endings.Select(e => new[] { e.Ending, Share(e.Runs), Seed(e.FirstSeed) }));
+        if (Captures.Count > 0)
+        {
+            text.Append('\n');
+            AppendTable(
+                text,
+                ["Place", "Captured", "First seed", "Name"],
+                Captures.Select(c => new[] { c.Place, Share(c.Runs), Seed(c.FirstSeed), c.Name }));
+        }
+
+        if (BrokenArmies.Count > 0)
+        {
+            text.Append('\n');
+            AppendTable(
+                text,
+                ["Army", "Broken", "Removed", "First seed", "Name"],
+                BrokenArmies.Select(b => new[] { b.Army, Share(b.Runs), Share(b.Removed), Seed(b.FirstSeed), b.Name }));
+        }
+
         return text.ToString();
     }
+
+    /// <summary>A first seed, or nothing if no run had one.</summary>
+    private static string Seed(ulong? seed) => seed?.ToString(CultureInfo.InvariantCulture) ?? "";
 
     /// <summary>A number of runs and its share of the batch, such as "853 (85.3%)".</summary>
     private string Share(int runs) =>
@@ -63,6 +98,25 @@ public sealed record BatchReport(
 /// <param name="Anchor">The anchor's id.</param>
 /// <param name="Name">The anchor's name.</param>
 public sealed record AnchorTally(string Anchor, string Name, int Rolled, int Fired);
+
+/// <summary>In how many runs of a batch a place changed owner, once or more (design §9).</summary>
+/// <param name="Place">The place's id.</param>
+/// <param name="Name">The place's name.</param>
+/// <param name="FirstSeed">The lowest seed in the batch whose run saw the place change owner, to replay it; null if none did.</param>
+public sealed record PlaceCaptureTally(string Place, string Name, int Runs, ulong? FirstSeed);
+
+/// <summary>
+/// In how many runs of a batch an army was broken, once or more: it retreated, routed or was destroyed in a battle
+/// (design §9), or an anchor removed it (design §4).
+/// </summary>
+/// <param name="Army">The army's id.</param>
+/// <param name="Name">The army's name.</param>
+/// <param name="FirstSeed">The lowest seed in the batch whose run saw the army broken, to replay it; null if none did.</param>
+public sealed record BrokenArmyTally(string Army, string Name, int Runs, ulong? FirstSeed)
+{
+    /// <summary>Of <see cref="Runs"/>, those in which an anchor removed the army, kept apart from those it was broken in battle.</summary>
+    public int Removed { get; init; }
+}
 
 /// <summary>How many runs of a batch ended one way.</summary>
 /// <param name="Ending">

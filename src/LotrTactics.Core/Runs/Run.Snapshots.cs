@@ -1,0 +1,65 @@
+using LotrTactics.Core.Anchors;
+using LotrTactics.Core.Characters;
+using LotrTactics.Core.Maps;
+using LotrTactics.Core.Snapshots;
+
+namespace LotrTactics.Core.Runs;
+
+/// <summary>The run's state as plain data, for a viewer (design §11, ADR-0004).</summary>
+public sealed partial class Run
+{
+    /// <summary>What the run looks like now, as plain data. Taking it changes nothing in the run.</summary>
+    public RunSnapshot Snapshot() =>
+        new(
+            Tick,
+            Scenario.Calendar.Format(Date),
+            EndedBy,
+            [.. _companies.Select(c => new CompanySnapshot(c.Id, c.Name, [.. c.Members], SnapshotOf(c.Position, marchPace: 1)))],
+            [.. _armies.Select(a => new ArmySnapshot(a.Id, a.Name, a.Faction, a.Strength, a.Morale, a.Leader, SnapshotOf(a.Position, a.MarchPace)))],
+            [.. Scenario.Map.Places.Select(p => new PlaceSnapshot(p.Id, _owners.Of(p.Id), Scenario.FortificationsOf(p.Id)))],
+            [.. Scenario.Factions.Select(f => new FactionSnapshot(f.Id, f.Name, f.Side))],
+            [.. Scenario.Characters.Select(SnapshotOf)],
+            [.. Scenario.Anchors.Select(SnapshotOf)],
+            new FateSnapshot(Fate.Budget, Fate.Free, Fate.Spent, Fate.Refunded, Fate.Locked));
+
+    /// <param name="marchPace">How many days the company or army takes for each travel day of a route: 1 for a company.</param>
+    private PositionSnapshot SnapshotOf(Position position, decimal marchPace) =>
+        position switch
+        {
+            AtPlace at => new AtPlaceSnapshot(at.Place),
+            OnRoute on => new OnRouteSnapshot(on.Route, on.From, on.To, on.DaysTravelled, Scenario.Map.Route(on.Route).TravelDays * marchPace),
+            _ => throw new NotSupportedException($"A {position.GetType().Name} has no snapshot yet."),
+        };
+
+    /// <summary>The anchor as the anchor panel shows it: once it has rolled, with the probability it rolled at.</summary>
+    private AnchorSnapshot SnapshotOf(Anchor anchor)
+    {
+        var roll = _anchors.Rolls.FirstOrDefault(r => string.Equals(r.Anchor, anchor.Id, StringComparison.Ordinal));
+        return new AnchorSnapshot(
+            anchor.Id,
+            anchor.Name,
+            roll?.Tick,
+            roll?.Fired ?? false,
+            roll?.Probability ?? Fate.ProbabilityOf(anchor),
+            [.. Fate.PlacementsOn(anchor.Id).Select(p => new PlacementSnapshot(p.Placement.Shift, p.Placement.Tick, p.Cost, p.State, p.SettledOn))]);
+    }
+
+    private CharacterSnapshot SnapshotOf(Character character)
+    {
+        var pool = _pools.Of(character.Id);
+        return new CharacterSnapshot(
+            character.Id,
+            character.Name,
+            _states.FactionOf(character.Id),
+            _states.Of(character.Id),
+            pool.Will,
+            pool.Hope,
+            new RatingsSnapshot(
+                character.Ratings.Prowess,
+                character.Ratings.Stealth,
+                character.Ratings.Perception,
+                character.Ratings.Leadership,
+                character.Ratings.Persuasion),
+            [.. _items.HeldBy(character.Id).Select(item => Scenario.Item(item).Name)]);
+    }
+}

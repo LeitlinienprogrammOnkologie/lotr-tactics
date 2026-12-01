@@ -20,13 +20,16 @@ namespace LotrTactics.Core.Scenarios;
 ///     { "kind": "atPlace", "characters": [ "character-id", ... ], "place": "place-id" },
 ///     { "kind": "dateWindow", "from": "28 September 3018", "to": "5 October 3018" },   // inclusive; either may be left out
 ///     { "kind": "fired", "anchor": "anchor-id" },
-///     { "kind": "notFired", "anchor": "anchor-id" }                                      // not rolled yet, or rolled and missed
+///     { "kind": "notFired", "anchor": "anchor-id" },                                     // not rolled yet, or rolled and missed
+///     { "kind": "battleAt", "place": "place-id" },                                       // a battle or siege is fought there that day
+///     { "kind": "placeOwned", "place": "place-id", "faction": "faction-id" },            // or "side": "good", "evil" or "neutral"
+///     { "kind": "armyAt", "army": "army-id", "place": "place-id" }                       // a scenario army or one an anchor adds
 ///   ],
 ///   "effects": [                                     // optional: applied in order when it fires
 ///     { "kind": "moveCharacter", "character": "character-id", "place": "place-id" },
 ///     { "kind": "joinCompany", "character": "character-id", "companyOf": "character-id" },
 ///     { "kind": "leaveCompany", "character": "character-id" },
-///     ...                                            // and the effects in ScenarioFile.AnchorEffects.cs
+///     ...                                            // and the effects in ScenarioFile.AnchorEffects.cs and ScenarioFile.ArmyEffects.cs
 ///   ],
 ///   "template": "{date}: ..."
 /// }
@@ -57,7 +60,7 @@ public static partial class ScenarioFile
             }
 
             var preconditions = (anchor.Preconditions ?? [])
-                .Select((p, n) => Precondition(p, $"{where}.preconditions[{n}]", anchor.Id, ids, calendar, characters, map))
+                .Select((p, n) => Precondition(p, $"{where}.preconditions[{n}]", anchor.Id, ids, calendar, characters, map, factions))
                 .ToList();
             var effects = (anchor.Effects ?? [])
                 .Select((e, n) => Effect(e, $"{where}.effects[{n}]", characters, map, items, factions))
@@ -68,7 +71,7 @@ public static partial class ScenarioFile
                 anchor.Probability,
                 preconditions,
                 effects,
-                At($"{where}.template", () => ChronicleTemplate.Parse(anchor.Template, ChronicleSlots.Date))));
+                At($"{where}.template", () => ChronicleTemplate.Parse(anchor.Template, ChronicleSlots.Date).As("anchor"))));
         }
 
         return anchors;
@@ -77,7 +80,14 @@ public static partial class ScenarioFile
     /// <param name="self">The id of the anchor the precondition belongs to.</param>
     /// <param name="anchors">The ids of all the scenario's anchors.</param>
     private static AnchorPrecondition Precondition(
-        PreconditionData data, string where, string self, HashSet<string> anchors, Calendar calendar, List<Character> characters, Map map) =>
+        PreconditionData data,
+        string where,
+        string self,
+        HashSet<string> anchors,
+        Calendar calendar,
+        List<Character> characters,
+        Map map,
+        List<Faction> factions) =>
         data switch
         {
             AtPlaceData at => new CharactersAtPlace(
@@ -88,8 +98,16 @@ public static partial class ScenarioFile
             DateWindowData window => DateWindowOn(calendar, window, where),
             FiredData fired => new AnchorFired(OtherAnchor(anchors, self, fired.Anchor, $"{where}.anchor")),
             NotFiredData notFired => new AnchorNotFired(OtherAnchor(anchors, self, notFired.Anchor, $"{where}.anchor")),
+            BattleAtData battle => new BattleAt(PlaceOn(map, battle.Place, $"{where}.place")),
+            PlaceOwnedData owned => PlaceOwnedOf(owned, where, map, factions),
+            ArmyAtData army => new ArmyAt(army.Army, PlaceOn(map, army.Place, $"{where}.place")),
             _ => throw new FormatException($"{where} has a kind this version cannot read."),
         };
+
+    private static PlaceOwned PlaceOwnedOf(PlaceOwnedData data, string where, Map map, List<Faction> factions)
+    {
+        return new PlaceOwned(OwnerTestOf(data.Place, data.Faction, data.Side, where, map, factions));
+    }
 
     private static DateWindow DateWindowOn(Calendar calendar, DateWindowData data, string where)
     {
@@ -139,6 +157,9 @@ public static partial class ScenarioFile
             AdjustPoolData adjust => AdjustPoolOf(adjust, where, characters),
             RewriteGoalsData rewrite => RewriteGoalsOf(rewrite, where, characters, map, items),
             PlantBeliefData plant => PlantBeliefOf(plant, where, characters, map, items, factions),
+            AddArmyData add => AddArmyOf(add, where, characters, map, factions),
+            RemoveArmyData remove => new RemoveArmy(remove.Army),
+            AdjustArmyData adjust => AdjustArmyOf(adjust, where),
             _ => throw new FormatException($"{where} has a kind this version cannot read."),
         };
 
@@ -155,6 +176,9 @@ public static partial class ScenarioFile
     [JsonDerivedType(typeof(DateWindowData), "dateWindow")]
     [JsonDerivedType(typeof(FiredData), "fired")]
     [JsonDerivedType(typeof(NotFiredData), "notFired")]
+    [JsonDerivedType(typeof(BattleAtData), "battleAt")]
+    [JsonDerivedType(typeof(PlaceOwnedData), "placeOwned")]
+    [JsonDerivedType(typeof(ArmyAtData), "armyAt")]
     private abstract record PreconditionData;
 
     private sealed record AtPlaceData(IReadOnlyList<string> Characters, string Place) : PreconditionData;
@@ -164,6 +188,12 @@ public static partial class ScenarioFile
     private sealed record FiredData(string Anchor) : PreconditionData;
 
     private sealed record NotFiredData(string Anchor) : PreconditionData;
+
+    private sealed record BattleAtData(string Place) : PreconditionData;
+
+    private sealed record PlaceOwnedData(string Place, string? Faction = null, string? Side = null) : PreconditionData;
+
+    private sealed record ArmyAtData(string Army, string Place) : PreconditionData;
 
     [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
     [JsonDerivedType(typeof(MoveCharacterData), "moveCharacter")]
@@ -175,6 +205,9 @@ public static partial class ScenarioFile
     [JsonDerivedType(typeof(AdjustPoolData), "adjustPool")]
     [JsonDerivedType(typeof(RewriteGoalsData), "rewriteGoals")]
     [JsonDerivedType(typeof(PlantBeliefData), "plantBelief")]
+    [JsonDerivedType(typeof(AddArmyData), "addArmy")]
+    [JsonDerivedType(typeof(RemoveArmyData), "removeArmy")]
+    [JsonDerivedType(typeof(AdjustArmyData), "adjustArmy")]
     private abstract record EffectData;
 
     private sealed record MoveCharacterData(string Character, string Place) : EffectData;

@@ -1,0 +1,9 @@
+node_modules/
+dist/
+# Copied in by `npm run core`: the published core and the data files the page reads.
+public/_framework/
+public/data/
+# Copied in by `npm run core` when the map import has written them: coordinates derived from ME-GIS (design §13).
+public/gis/
+# The generated portraits as they come, large: `npm run portraits` makes the small ones in src/map/portraits/.
+/portraits/

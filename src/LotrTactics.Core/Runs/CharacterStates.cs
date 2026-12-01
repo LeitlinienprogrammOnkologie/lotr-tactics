@@ -21,7 +21,7 @@ internal sealed class CharacterStates
         _scenario = scenario;
         foreach (var character in scenario.Characters)
         {
-            _standings.Add(character.Id, new Standing(CharacterState.Active, ForGood: false, Since: 0, Switched: false));
+            _standings.Add(character.Id, new Standing(CharacterState.Active, ForGood: false, Since: 0, Switched: false, By: null));
         }
     }
 
@@ -67,8 +67,14 @@ internal sealed class CharacterStates
         }
 
         var side = SideOf(character);
-        return _scenario.Factions.FirstOrDefault(f => Dispositions.SideOf(f.Disposition) == side)?.Id;
+        return _scenario.Factions.FirstOrDefault(f => f.Side == side)?.Id;
     }
+
+    /// <summary>
+    /// The id of the company or army that subdued <paramref name="character"/> (<see cref="StateChange.By"/>), or null if
+    /// they are not subdued or no one did.
+    /// </summary>
+    public string? HeldBy(string character) => StandingOf(character) is { State: CharacterState.Subdued } standing ? standing.By : null;
 
     /// <summary>
     /// The state a subdued <paramref name="character"/> goes back to when they get free: corrupted if they were
@@ -82,7 +88,7 @@ internal sealed class CharacterStates
     /// <list type="bullet">
     /// <item>Subdued: out of their company and into <paramref name="by"/>'s, which holds them. With no
     /// <paramref name="by"/>, or if that company is gone (its own characters overcome in the same encounter), into a
-    /// company of one where they stand, held by no one.</item>
+    /// company of one where they stand, held by no one, or by the army <paramref name="by"/> names, if it is one.</item>
     /// <item>Killed: out of every company.</item>
     /// <item>Free again after being subdued (<see cref="Freed"/>): out of the company that held them into a company of one
     /// where it stands.</item>
@@ -92,7 +98,7 @@ internal sealed class CharacterStates
     /// </list>
     /// </summary>
     /// <param name="companies">The run's companies, which the change updates.</param>
-    /// <param name="by">The id of the company on the other side of the change (<see cref="StateChange.By"/>), or null.</param>
+    /// <param name="by">The id of the company or army on the other side of the change (<see cref="StateChange.By"/>), or null.</param>
     /// <param name="forGood">Whether the change can never be undone. Being killed always is.</param>
     /// <returns>The change, or null if it cannot happen, such as for a character who is already killed.</returns>
     /// <exception cref="ArgumentException"><paramref name="forGood"/> is set for a state that cannot be entered for good.</exception>
@@ -131,7 +137,7 @@ internal sealed class CharacterStates
 
         var change = new StateChange(tick, character, from.State, to, by, forGood || StateRules.IsAlwaysForGood(to));
         bool switched = to == CharacterState.Corrupted || (from.Switched && to != CharacterState.Active);
-        _standings[character] = new Standing(to, change.ForGood, tick, switched);
+        _standings[character] = new Standing(to, change.ForGood, tick, switched, by);
         _changes.Add(change);
         return change;
     }
@@ -142,5 +148,6 @@ internal sealed class CharacterStates
             : throw new KeyNotFoundException($"The scenario has no character '{character}'.");
 
     /// <param name="Switched">Whether the character is on the other side from the one they started on.</param>
-    private sealed record Standing(CharacterState State, bool ForGood, int Since, bool Switched);
+    /// <param name="By">The id of the company or army on the other side of the change that put them in their state, or null.</param>
+    private sealed record Standing(CharacterState State, bool ForGood, int Since, bool Switched, string? By);
 }

@@ -44,11 +44,11 @@ public static partial class ScenarioFile
         return templates with
         {
             Corrupted = data.Corrupted is { } corrupted
-                ? At("templates.corrupted", () => ChronicleTemplate.Parse(corrupted, ChronicleSlots.Date, ChronicleSlots.Character))
+                ? At("templates.corrupted", () => ChronicleTemplate.Parse(corrupted, ChronicleSlots.Date, ChronicleSlots.Character).As("corrupted"))
                 : willRunsOut is not null ? throw new FormatException($"templates.corrupted is needed, because a will can run out: {willRunsOut}.")
                 : null,
             Claim = data.Claim is { } claim
-                ? At("templates.claim", () => ChronicleTemplate.Parse(claim, ChronicleSlots.Date, ChronicleSlots.Holder, ChronicleSlots.Item))
+                ? At("templates.claim", () => ChronicleTemplate.Parse(claim, ChronicleSlots.Date, ChronicleSlots.Holder, ChronicleSlots.Item).As("claim"))
                 : claims is not null ? throw new FormatException($"templates.claim is needed, because an item has a claim effect: {claims}.")
                 : null,
         };

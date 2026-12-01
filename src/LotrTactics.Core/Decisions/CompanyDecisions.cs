@@ -4,14 +4,14 @@ using LotrTactics.Core.Runs;
 
 namespace LotrTactics.Core.Decisions;
 
-/// <summary>Something a company at a place can do with its day.</summary>
-public abstract record CompanyAction;
+/// <summary>Something a company or an army at a place can do with its day: stay there, or set out along a route.</summary>
+public abstract record PlaceAction;
 
 /// <summary>Stay at the place.</summary>
-public sealed record Stay : CompanyAction;
+public sealed record Stay : PlaceAction;
 
 /// <summary>Set out along <paramref name="Route"/>.</summary>
-public sealed record TakeRoute(string Route) : CompanyAction;
+public sealed record TakeRoute(string Route) : PlaceAction;
 
 /// <summary>
 /// The utility AI (design §7, ADR-0002), for a company at a place. Each possible action is scored against the weighted
@@ -22,7 +22,8 @@ public sealed record TakeRoute(string Route) : CompanyAction;
 /// Goals that lead somewhere score an action by how close it leaves their destination: 1 / (1 + the travel days to it
 /// after taking the action), times the goal's weight. Taking a route counts its own travel days plus the quickest way
 /// on from its far end. Staying counts the day lost, unless the company is already there. A destination that can't be
-/// reached scores 0. A "reach a place" goal's destination is its place; a hunt goal's comes from <see cref="Hunting"/>;
+/// reached scores 0. A goal to reach, hold, capture or protect a place has that place as its destination, so a company
+/// makes for it and stays once there; a hunt goal's comes from <see cref="Hunting"/>;
 /// the pull of an item's lure leads where the member's faction believes the item's holder is.
 /// A goal with no destination, such as a hunt for an item the hunter's own faction holds, scores every action 0.
 /// Ties go to the action considered first: staying, then the routes in the map's order.
@@ -32,10 +33,10 @@ public sealed record TakeRoute(string Route) : CompanyAction;
 /// </remarks>
 internal static class CompanyDecisions
 {
-    public static CompanyAction Choose(Company company, string place, DecisionContext context)
+    public static PlaceAction Choose(Company company, string place, DecisionContext context)
     {
         var map = context.Scenario.Map;
-        var actions = new List<CompanyAction> { new Stay() };
+        var actions = new List<PlaceAction> { new Stay() };
         actions.AddRange(map.RoutesFrom(place).Select(r => new TakeRoute(r.Id)));
 
         var scores = new double[actions.Count];
@@ -69,12 +70,12 @@ internal static class CompanyDecisions
     /// <paramref name="member"/>'s <paramref name="goal"/>: from 0 to 1.
     /// </summary>
     /// <param name="routeCost">What each route costs <paramref name="member"/>, in travel days.</param>
-    private static Func<CompanyAction, double> Scorer(
+    private static Func<PlaceAction, double> Scorer(
         Goal goal, string member, Company company, string place, Func<Route, decimal> routeCost, DecisionContext context)
     {
         string? destination = goal switch
         {
-            ReachPlaceGoal reach => reach.Place,
+            PlaceGoal toPlace => toPlace.Place,
             HuntGoal hunt => Hunting.Destination(hunt, context.BeliefsOf(member)?.WhereIs(hunt.Character), company.Id, place, context),
             HuntItemGoal hunt => Hunting.Destination(hunt, member, company.Id, place, context),
             AcquireItemGoal acquire => Pursuit(acquire, member, company, context),
@@ -100,13 +101,23 @@ internal static class CompanyDecisions
             ? beliefs.WhereIs(holder.Holder)?.Place
             : null;
 
-    private static decimal? DaysToGoalAfter(
-        CompanyAction action, string place, IReadOnlyDictionary<string, decimal> daysToGoal, Func<Route, decimal> routeCost, Map map)
+    /// <summary>
+    /// How many days from <paramref name="place"/> to a destination are left after <paramref name="action"/>, given
+    /// <paramref name="daysToGoal"/> from each place, or null if the destination can't be reached that way. Staying away
+    /// from the destination loses <paramref name="lost"/> days: a whole day unless the caller says otherwise.
+    /// </summary>
+    internal static decimal? DaysToGoalAfter(
+        PlaceAction action,
+        string place,
+        IReadOnlyDictionary<string, decimal> daysToGoal,
+        Func<Route, decimal> routeCost,
+        Map map,
+        decimal lost = Travel.DaysPerTick)
     {
         switch (action)
         {
             case Stay:
-                return daysToGoal.TryGetValue(place, out decimal fromHere) ? (fromHere == 0 ? 0 : fromHere + Travel.DaysPerTick) : null;
+                return daysToGoal.TryGetValue(place, out decimal fromHere) ? (fromHere == 0 ? 0 : fromHere + lost) : null;
             case TakeRoute take:
                 var route = map.Route(take.Route);
                 return daysToGoal.TryGetValue(route.OtherEnd(place), out decimal fromThere) ? routeCost(route) + fromThere : null;
@@ -115,7 +126,8 @@ internal static class CompanyDecisions
         }
     }
 
-    private static double Closeness(decimal? days) => days is { } d ? 1 / (1 + (double)d) : 0;
+    /// <summary>How well being <paramref name="days"/> from a destination serves a goal: from 0, never, to 1, there.</summary>
+    internal static double Closeness(decimal? days) => days is { } d ? 1 / (1 + (double)d) : 0;
 
     /// <summary>
     /// Whether <paramref name="company"/>, having spotted <paramref name="spotted"/>, wants to fall upon it (design §9):

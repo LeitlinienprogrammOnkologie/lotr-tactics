@@ -31,9 +31,10 @@ A strategy simulation of the War of the Ring that mostly plays itself. Each **ru
 
 A pure re-enactment would be a cutscene. A pure simulation would lose most runs to Sauron, because the canonical victory is a long shot by design. Anchors sit in between ([ADR-0001](adr/0001-canon-as-conditional-anchors.md)).
 
-- An **anchor** is a canonical event with **preconditions** on the run's state (who is where, a date window, which anchors have already fired) and a **base probability**.
+- An **anchor** is a canonical event with **preconditions** on the run's state (who is where, a date window, which anchors have already fired, a battle being fought at a place, who owns a place, where an army stands) and a **base probability**.
 - It rolls only when its preconditions hold. If the Fellowship took the Gap of Rohan, "Gandalf falls in Khazad-dûm" never rolls.
 - It rolls once, on the first day its preconditions hold. Whether it fires or not, it never rolls again.
+- Preconditions on the war are checked at the end of the day, after the day's battles and before its captures. An anchor on a battle rolls on a day a round is fought there, even one that ends the battle. An anchor on a place's owner sees a capture the day after it. An army that has routed or been destroyed is at no place.
 - Anchors chain: preconditions can name other anchors that have fired.
 - When an anchor fires, it applies effects from a fixed set:
   - change a character's **state**
@@ -41,7 +42,7 @@ A pure re-enactment would be a cutscene. A pure simulation would lose most runs 
   - transfer or destroy an **item**
   - rewrite **goals**
   - shift a **disposition**
-  - add or remove an **army**
+  - add or remove an **army**, or adjust its strength or morale
   - adjust a **pool**
   - **plant a belief**, true or false
 - An effect that can no longer apply when its anchor fires, such as harming a character who's already dead or a hand-over the holder refuses, is skipped, and the chronicle notes it. The anchor's other effects still apply.
@@ -58,8 +59,9 @@ A graph of named **places** (about 80–150 in the full map) joined by **routes*
 - **Positions**: each place keeps its GIS coordinates in metres, together with each route's line, in a positions file under the git-ignored `data/gis/positions/` (§13). Places, coastline and rivers therefore line up with no extra alignment. The committed map holds no coordinates.
 - **Topology**: routes follow the road lines, with places snapped to them. Places the layer lacks, such as Crickhollow, the Brandywine Bridge, Bucklebury Ferry, the Last Bridge and the Ford of Bruinen, are added by hand at road and river crossings. Ways off the roads, such as through the Old Forest, run straight from place to place.
 - **Travel times come from the books, not from GIS lengths.** ME-GIS isn't drawn to Tolkien's scale: its Shire is about 50 miles across, where the Prologue says 120, and the Rivers layer cites MERP maps as its origin. Route travel times are calibrated against the dated journeys in Appendix B, for example Bree on 29 September, Weathertop on 6 October and the Ford of Bruinen on 20 October 3018. GIS lengths serve only to split a journey between its routes in proportion.
-  - The import recipe holds the dated journey (`calibration`). Travellers arrive at a dated stop by the end of its date, so they spend that night there, as the hobbits did under Weathertop. Rests on the way, such as the day with Bombadil, are folded into the travel days.
-  - Every route off the dated journey goes at the pace the journey sets for its terrain, so other ways are plausible alternatives.
+  - The import recipe holds the dated journeys (`calibration`), each with its source noted. Travellers arrive at a dated stop by the end of its date, so they spend that night there, as the hobbits did under Weathertop. Rests on the way, such as the day with Bombadil, are folded into the travel days.
+  - A map can have several dated journeys, as the Westfold has Théoden's ride to the Hornburg and Isengard's host marching there by the Fords of Isen. They're calibrated in order: a route an earlier journey has set keeps its days, and a later journey's remaining days go to its other routes. A journey whose routes are all set already only checks that it arrives in time.
+  - Every route off the dated journeys goes at the pace they set for its terrain, so other ways are plausible alternatives.
 
 ### Factions and sides
 
@@ -112,7 +114,7 @@ Individual corruption pulls one character out of their faction's side. Boromir b
 ### Companies, armies, places, items
 
 - A **company** is a group of characters travelling together and moving as one. A member whose own best action differs strongly from the company's leaves it, and the leader's leadership holds the group together. The Fellowship can therefore break up on its own, not only through the Amon Hen anchor.
-- An **army** has strength, morale, a faction and an optional leader. Armies and nameless troops never count towards the ending.
+- An **army** has strength, morale, a faction and an optional leader. Armies and nameless troops never count towards the ending. An army's leader stays in their company, which marches with the army instead of going its own way, so whoever travels with the leader goes too. When the leader is killed, subdued, gives up or switches side, the army loses morale and goes on without a leader. A company can march with only one army: one that comes to hold the leaders of two, which only an anchor can bring about, marches with the army that joined the run last, and the other goes on without a leader.
 - A **place** has an owner, fortifications and a garrison.
 - An **item** has a holder and effects defined in data. The effect types are:
 
@@ -151,6 +153,7 @@ Each faction acts on its own **beliefs**, not the true state of the world ([ADR-
   - capture a place
   - sway a faction
 - Scenario data gives each character and faction a weighted goal list. Anchors can rewrite goals.
+- **Armies** have weighted goals too: reach, hold, capture or protect a place. They decide where to march the same way, scoring each way against their goals and their faction's beliefs. Hostile armies the faction believes outnumber an army count as danger at and near where they're believed to be, in proportion to their strength advantage and less at a fortified place the army's side owns. So an outnumbered army tends to make for fortifications, and one that hasn't seen the enemy marches on. Staying counts the time lost, a day or less where the army's quickest route is shorter, so an army with goals close together settles at one of them rather than swinging between them. Who owns a place is open to see, like the map: an exception to deciding on beliefs that [ADR-0002](adr/0002-utility-ai-on-faction-beliefs.md) records. Factions at a battle learn that an army routed or destroyed there is gone, and stop fearing it.
 
 ## 8. Swaying neutrals
 
@@ -169,8 +172,11 @@ Neutrals are in play, and either side can win them over. That's a major source o
 - **Battles**: hostile armies at the same place fight one **round** per day.
   - Casualties come from strength, modified by fortifications, terrain, leaders and morale, plus seeded noise.
   - When morale breaks, the army retreats along a route or routs.
+  - A battle ends once one side has no army left at the place: through a round, by marching away, or because an anchor removed its last army there, which ends the battle that same day.
   - A **siege** is a battle at a fortified place that lasts several days.
-  - Characters present add their leadership, and each has a chance of being wounded, killed or captured.
+  - A place is **captured** at the end of a day when no army of its owner's side is there and an army of the other side is: it passes to that army's faction. A place no one owns goes to the first army of either side to stand there alone. A place a neutral owns is taken by no one.
+  - Characters present add their leadership. Each active character at a battle whose side has an army there makes a daily risk contest of their prowess against the battle danger, scaled by the enemy's share of the strength there. The walls shelter the garrison's characters as they shelter its armies: for characters of the owner's side the danger is divided by the same factor as the garrison's casualties. Losing, a second contest decides whether they're taken (held by the enemy army's leader, travelling with them, or by the army itself where it stands) or killed, as in an encounter. There are no wounds yet. A character in a battle that day takes part in no encounter.
+  - A company of a side with no army at a place where a hostile army stands is **overrun**: unless it slips away, its weakest stealth against the army's perception, its characters face the same risk at twice the danger. Captives an army holds without a leader escape against its perception while it stands where they were taken, and walk free once it's gone.
   - Supply and attrition are deferred.
 
 ## 10. How a run ends
@@ -186,14 +192,14 @@ The war plays out until one side has fallen ([ADR-0003](adr/0003-run-until-one-s
 - **Stall rule**: if no character changes state for 365 days, counted from the last change or the start, the run ends as **undecided**, with a summary of where things stand.
 - Each tick checks the scenario's end conditions first, then the last stands, then the stall rule. The lengths of the last stand and the stall rule are scenario data.
 - **Turning points, not endings**: the Ring being destroyed (its "bound" effect fires) or reclaimed by its maker changes the war decisively, but the run plays on. After the Ring's destruction comes the mop-up of Saruman, Wormtongue and the rest. In the books Saruman lasts until the Scouring of the Shire.
-- **End conditions** in a scenario add to the ending rule and never replace it. Slice scenarios use them (see milestone 1).
+- **End conditions** in a scenario add to the ending rule and never replace it. Slice scenarios use them (see milestone 1). Besides a date, a character reaching a place and an item held by a side, a scenario can end when a place is owned by a faction or a side, or when all the armies a faction has fielded are gone (routed, destroyed or removed). Armies never count towards the ending rule itself.
 
 ## 11. Chronicle and viewer
 
 - Every notable event produces a **chronicle entry** from a template in data: anchors firing, battles, changes of state, sightings, sides changing. Templates have slots for names, places and dates.
 - Each entry records **which factions know about it**, so the viewer can show the true history or one side's picture of events.
 - No LLM narration for now. A post-run "retell this chronicle as prose" feature using the local Ollama setup is a possible later addition.
-- Whether the viewer is a Godot app or a web app is still open ([ADR-0004](adr/0004-deterministic-headless-core.md)). Either way it has four parts:
+- The viewer is a web app that runs the core in the browser, so Fate can act while a run plays ([ADR-0004](adr/0004-deterministic-headless-core.md), amended December 2026). It has four parts:
   - a 2D stylised map of the place graph, drawn from the GIS coastline and rivers, with tokens moving along routes
   - the chronicle
   - an **anchor panel** showing pending anchors, their current probabilities and where fate has been placed
@@ -206,9 +212,9 @@ The war plays out until one side has fallen ([ADR-0003](adr/0003-run-until-one-s
 The project follows the layout of the sibling `new-tellus` repo ([ADR-0004](adr/0004-deterministic-headless-core.md)):
 
 - **Core**: a .NET 10 class library with no user interface. All state in a run is a pure function of (scenario, seed, fate placements, engine version).
-- **CLI**: single runs that print the chronicle, plus **batch** runs across many seeds that report how often each anchor fired. Both take the same fate placements. Batch runs are how anchor probabilities, goal weights and the fate budget get tuned.
+- **CLI**: single runs that print the chronicle, plus **batch** runs across many seeds that report how often each anchor fired, how runs ended and, with armies, how often each place changed owner and each army was broken (retreated, routed or was destroyed in a battle, or was removed by an anchor, which is also counted apart). A single run ends with how every army it fielded stood, or how, where and when it left the run. Both take the same fate placements. Batch runs are how anchor probabilities, goal weights and the fate budget get tuned.
 - **Tests**: xUnit.
-- **Viewer**: still open. It's either Godot 4.7 in C#, or a web app that plays back runs the CLI writes as JSON. Either way it only reads the core's state and event stream, and the core never references it.
+- **Viewer**: a React app built with Vite, running locally, with the core compiled to WebAssembly in a Web Worker (ADR-0004, amended December 2026). It reads the core's state and event stream and makes Fate's inputs, and the core never references it.
 - **Data**: the map and scenarios are JSON files.
 - **Determinism is enforced at build time**:
   - `BannedSymbols.txt` (RS0030) bans `System.Random`, wall-clock time, `Guid.NewGuid`, `Stopwatch`, hash codes that vary between runs, and parallel loops.
@@ -219,7 +225,7 @@ The project follows the layout of the sibling `new-tellus` repo ([ADR-0004](adr/
 ## 13. Content rules
 
 - I (Claude) draft the map and scenario data from facts in the books: names, Appendix B dates, routes and travel times. You review it, especially the anchor list and its probabilities, because that's where the game's feel lives.
-- Every chronicle template and anchor description is written in our own words. Text from the books is never quoted.
+- Every chronicle template, anchor description and place description is written in our own words. Text from the books is never quoted.
 - **Third-party map material stays out of git, because this repo is public.**
   - The raw ME-GIS layers live in `data/gis/me-gis/`. ME-GIS has no licence; its README asks people to request permission and says personal and educational use is usually approved.
   - Running `tools/fetch-map-data.ps1` after cloning downloads them. The script reads `data/gis/*.manifest.json`, which is committed and pins each source at an exact commit with every file's SHA-256 hash. It skips files that are already correct and fails if anything doesn't match, so every machine runs on identical map data.
@@ -240,9 +246,20 @@ The project follows the layout of the sibling `new-tellus` repo ([ADR-0004](adr/
 - **End conditions**: the Ring-bearer reaches Rivendell, the Ring is lost to the enemy, or the date reaches 30 October 3018. The universal ending rule still applies.
 - **Not included**: armies, battles, swaying and the viewer.
 
+### Milestone 2: Helm's Deep (armies and battles)
+
+- **Dates**: 2 March 3019, when Théoden rides west from Edoras, to 7 March 3019. Appendix B puts the second battle of the Fords of Isen on 2 March and the battle of the Hornburg on the night of 3 to 4 March.
+- **Map**: the Westfold, nine places from Isengard and the Fords of Isen to Edoras, Helm's Dike, the Hornburg and the Deep.
+- **Characters**: Théoden, Éomer, Aragorn, Legolas, Gimli, Gamling, Háma, Erkenbrand, Gandalf and Saruman, in Rohan, the Free Peoples and Isengard.
+- **Armies**: Saruman's Uruk-hai and Dunlendings (10,000 between them) against Théoden's éoreds, the Hornburg's garrison and Erkenbrand's Westfold riders (3,000 between them).
+- **Mechanics**: armies, owned and fortified places, battles and sieges, retreats and routs, captures, characters at risk in battle, and anchors that add, remove and adjust armies.
+- **Anchors**: the second battle of the Fords of Isen, Gandalf leaving the king to seek Erkenbrand, the Huorns gathering at the mouth of the Deeping-coomb, Gandalf and Erkenbrand coming at dawn, the Huorns swallowing the broken host, and the Hornburg stormed in the night, which has no canonical basis. The Huorns are the army of a fourth faction, Fangorn, with no characters. See [m2-anchors.md](m2-anchors.md).
+- **End conditions**: the Hornburg falls to Isengard, Isengard's armies are broken (the Hornburg holds), or the date reaches 7 March 3019. The universal ending rule still applies.
+- **Tuning**: with no fate placements the Hornburg holds in about two runs in three, falls in about one in four, and is left undecided in under one in ten. See [m2-tuning.md](m2-tuning.md).
+- **Not included**: swaying, faction leaders, the Ring and the viewer.
+
 ### Later
 
-- **Milestone 2**: armies and battles.
 - The viewer starts once there's something worth watching, and its technology is chosen then.
 - The full default scenario grows out of the milestones.
 
@@ -269,7 +286,18 @@ Every number below is a starting value. Batch runs will settle them.
 | Ratings / pools | 1–10 / 0–100 |
 | Contest curve steepness | 0.5, in scenario data (`contests.steepness`) |
 | Detection reach along the routes from a place | 1 travel day in milestone 1, in scenario data (`detection.reach`) |
-| Anchor base probabilities, goal weights, drain rates | Set during milestone 1 |
+| Army detection bonus (rating points added to detecting an army; armies search and hide at rating 5) | 20, in scenario data (`battles.armyDetectionBonus`) |
+| Army caution (how much an army weighs believed stronger hostile armies against its goals) | 0.1: a host ten times as strong where an action leads costs it 0.9, in scenario data (`battles.armyCaution`) |
+| Leadership bonus in battle | 0.05: a side strikes 1 + 0.05 × its best leadership present as hard, in scenario data (`battles.leadershipBonus`) |
+| Morale lost when an army's leader is killed, subdued or gives up | 20, in scenario data (`battles.leaderlessMoraleLoss`) |
+| Battle danger (rating points against a character's prowess at a battle each day, times twice the enemy's share of the effective strength there, divided for the garrison's characters as its casualties are) | 2, in scenario data (`battles.battleDanger`); 1 in Helm's Deep, where at 2 Gandalf and Aragorn fell in too many runs |
+| Battle casualty rate | 0.1 of the enemy's strength scaled by morale, per round, in scenario data (`battles.casualtyRate`) |
+| Battle casualty noise | 0.2, each army's losses scaled by 1 + 0.2 × a normal draw (`battles.noise`) |
+| Morale lost for losing strength | 100 for the whole strength, in proportion for less (`battles.moraleLoss`) |
+| Fortifications factor (a garrison's losses, and the danger to its characters, are divided by 1 plus this times the place's fortifications) | 0.5 per point of fortifications, in scenario data (`battles.fortificationsFactor`) |
+| Break threshold (morale below which an army retreats after a round) | 30, in scenario data (`battles.breakThreshold`) |
+| Rout threshold (morale below which a broken army routs even with somewhere to go) | 10, in scenario data (`battles.routThreshold`) |
+| Anchor base probabilities, goal weights, drain rates | Set during milestone 1 ([m1-tuning.md](m1-tuning.md)); Helm's Deep's anchors and battle values in milestone 2 ([m2-tuning.md](m2-tuning.md)) |
 
 ## 17. Deliberately deferred
 
@@ -278,4 +306,4 @@ Every number below is a starting value. Batch runs will settle them.
 - Aftermath and epilogue effects after a turning point
 - LLM narration of the chronicle
 - Scored challenges for the player
-- The viewer's technology (Godot or a web app) and its art style
+- The viewer's art style

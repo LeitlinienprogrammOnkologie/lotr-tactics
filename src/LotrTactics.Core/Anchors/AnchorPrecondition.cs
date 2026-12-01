@@ -1,4 +1,5 @@
 using LotrTactics.Core.Calendars;
+using LotrTactics.Core.Factions;
 
 namespace LotrTactics.Core.Anchors;
 
@@ -25,3 +26,21 @@ public sealed record AnchorFired(string Anchor) : AnchorPrecondition;
 /// The anchor <paramref name="Anchor"/> has not fired so far: it has not rolled yet, or it rolled and did not fire.
 /// </summary>
 public sealed record AnchorNotFired(string Anchor) : AnchorPrecondition;
+
+/// <summary>
+/// A battle is being fought at <paramref name="Place"/> (design §9): one is going on there, or a round was fought there
+/// on this tick, even if that round ended it. A siege is a battle too.
+/// </summary>
+public sealed record BattleAt(string Place) : AnchorPrecondition;
+
+/// <summary>
+/// The owner of <paramref name="Owner"/>'s place passes it. Captures are settled after the anchors roll, so an anchor
+/// waiting on a place's capture rolls the day after it.
+/// </summary>
+public sealed record PlaceOwned(OwnerTest Owner) : AnchorPrecondition;
+
+/// <summary>
+/// The army <paramref name="Army"/> stands at <paramref name="Place"/>: it is in the run, not on a route. An army that
+/// has routed, been destroyed or been removed is nowhere, and one an anchor has yet to add is not there yet.
+/// </summary>
+public sealed record ArmyAt(string Army, string Place) : AnchorPrecondition;

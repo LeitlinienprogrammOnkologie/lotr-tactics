@@ -25,11 +25,16 @@ namespace LotrTactics.Core.Scenarios;
 ///     "sightingOnRoute": "{date}: {searcher} ... {company} ... {from} ... {to}." // required when there are factions
 ///     // and five templates for encounters and changes of state, required when a character is on a side: see ScenarioFile.Sides.cs
 ///     // and the templates anchor effects need: see ScenarioFile.AnchorEffects.cs
+///     // and two templates for armies marching, required when there are armies: see ScenarioFile.Armies.cs
+///     // and five templates for battles, required when there are armies: see ScenarioFile.Battles.cs
+///     // and one for sieges, required when there are armies and a fortified place: see ScenarioFile.Battles.cs
+///     // and one for a place changing owner, required when there are armies: see ScenarioFile.Captures.cs
 ///   },
 ///   "characters": [ {
 ///     "id": "...", "name": "...",
 ///     "goals": [                                        // optional
 ///       { "kind": "reachPlace", "place": "...", "weight": 1 },
+///       { "kind": "holdPlace", "place": "...", "weight": 1 },      // and "capturePlace" and "protectPlace": see ScenarioFile.PlaceGoals.cs
 ///       { "kind": "hunt", "character": "...", "staleAfter": 2, "searchWidening": 1, "weight": 1 }, // see HuntGoal
 ///       { "kind": "hunt", "item": "...", "staleAfter": 2, "searchWidening": 1, "weight": 1 }       // see HuntItemGoal
 ///     ],
@@ -43,13 +48,17 @@ namespace LotrTactics.Core.Scenarios;
 ///   "endConditions": [                                  // optional: the ending rule ends every run in any case
 ///     { "kind": "date", "id": "...", "date": "30 October 3018", "template": "{date}: ..." },
 ///     { "kind": "reaches", "id": "...", "character": "...", "place": "...", "template": "{date}: {character} ... {place}." },
-///     { "kind": "heldBy", ... }                         // see ScenarioFile.Items.cs
+///     { "kind": "heldBy", ... },                        // see ScenarioFile.Items.cs
+///     { "kind": "ownedBy", ... }, { "kind": "armiesBroken", ... }  // see ScenarioFile.ArmyEndConditions.cs
 ///   ],
 ///   "items": [ ... ],                                   // optional, see ScenarioFile.Items.cs
+///   "places": [ ... ],                                  // optional: owners and fortifications, see ScenarioFile.Places.cs
+///   "armies": [ ... ],                                  // optional, see ScenarioFile.Armies.cs
 ///   "anchors": [ ... ],                                 // optional, see ScenarioFile.Anchors.cs
 ///   "fate": { "budget": 12, "costPer10Points": 1 },     // optional, see ScenarioFile.Fate.cs
 ///   "detection": { "reach": 1 },                        // optional, see ScenarioFile.Detection.cs
 ///   "contests": { "steepness": 0.5 },                   // optional, see ScenarioFile.Contests.cs
+///   "battles": { ... },                                 // optional, see ScenarioFile.Battles.cs
 ///   "endingRule": { ... }                               // optional unless its runs can reach it, see ScenarioFile.EndingRule.cs
 /// }
 /// </code>
@@ -57,14 +66,44 @@ namespace LotrTactics.Core.Scenarios;
 /// </summary>
 public static partial class ScenarioFile
 {
+    private static readonly ScenarioJson Context = new(DataFile.NewOptions());
+
     /// <exception cref="ScenarioException">The file, or a file it references, is missing or invalid.</exception>
     public static Scenario Load(string path)
     {
         ArgumentNullException.ThrowIfNull(path);
 
-        var data = DataFile.Read<ScenarioData>(path, "scenario");
-        var calendar = CalendarFile.Load(DataFile.Resolve(path, data.Calendar));
-        var map = data.Map is { } mapPath ? MapFile.Load(DataFile.Resolve(path, mapPath)) : Map.Empty;
+        return Parse(path, DataFile.ReadFile);
+    }
+
+    /// <summary>
+    /// The full path of the file that the scenario file <paramref name="name"/> references as <paramref name="reference"/>,
+    /// such as its calendar or map: the reference resolved against the directory of <paramref name="name"/>. It is the
+    /// path <see cref="Parse"/> asks its reader for, so a reader that has the files ready can be filled in advance.
+    /// </summary>
+    public static string Resolve(string name, string reference)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        ArgumentNullException.ThrowIfNull(reference);
+
+        return DataFile.Resolve(name, reference);
+    }
+
+    /// <summary>
+    /// Reads the scenario file <paramref name="name"/>, and the calendar and map it references, through
+    /// <paramref name="read"/>, which gives the text of the file at a path, or null if there is no such file. It is asked
+    /// for <paramref name="name"/> first, then for the calendar and the map, each at the full path
+    /// <see cref="Resolve"/> gives for its reference.
+    /// </summary>
+    /// <exception cref="ScenarioException">The file, or a file it references, is missing or invalid.</exception>
+    public static Scenario Parse(string name, Func<string, string?> read)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        ArgumentNullException.ThrowIfNull(read);
+
+        var data = DataFile.Parse(name, DataFile.Text(read, name, "scenario"), "scenario", Context.ScenarioData);
+        var calendar = CalendarFile.Read(Resolve(name, data.Calendar), read);
+        var map = data.Map is { } mapFile ? MapFile.Read(Resolve(name, mapFile), read) : Map.Empty;
         try
         {
             var characters = Characters(data.Characters ?? [], map, [.. (data.Factions ?? []).Select(f => f.Id)]);
@@ -83,12 +122,26 @@ public static partial class ScenarioFile
             factions = WithBelievedHolders(factions, data.Factions ?? [], items, characters);
             var anchors = Anchors(data.Anchors ?? [], calendar, characters, map, items, factions);
             templates = WithAnchorTemplates(templates, data.Templates, anchors);
+            List<string> factionIds = [.. factions.Select(f => f.Id)];
+            var places = Places(data.Places ?? [], factionIds, map);
+            var armies = Armies(data.Armies ?? [], factionIds, [.. characters.Select(c => c.Id)], companies.Select(c => c.Id), map);
+            CheckArmyEffects(anchors, armies, companies.Select(c => c.Id));
+            CheckCaptureGoals(characters, armies, anchors, places, factions);
+            CheckArmyPreconditions(anchors, armies);
+            CheckArmyLeaders(anchors, armies, characters, companies, factions);
+            templates = WithArmyTemplates(templates, data.Templates, armies.Count > 0 || AddsArmies(anchors));
+            templates = WithBattleTemplates(templates, data.Templates, armies.Count > 0 || AddsArmies(anchors));
+            templates = WithSiegeTemplate(templates, data.Templates, armies.Count > 0 || AddsArmies(anchors), places);
+            templates = WithBattleRiskTemplates(templates, data.Templates, armies.Count > 0 || AddsArmies(anchors), HasSides(characters, factions));
+            templates = WithArmyEffectTemplates(templates, data.Templates, anchors);
+            templates = WithLeaderTemplate(templates, data.Templates, anchors, armies);
+            templates = WithCaptureTemplate(templates, data.Templates, armies.Count > 0 || AddsArmies(anchors));
             var scenario = new Scenario(
                 data.Name,
                 calendar,
                 At("start", () => calendar.Parse(data.Start)),
                 templates,
-                EndConditions(data.EndConditions ?? [], calendar, characters, map, items),
+                EndConditions(data.EndConditions ?? [], calendar, characters, map, items, new(factions, places, armies, anchors)),
                 map,
                 characters,
                 companies,
@@ -99,12 +152,15 @@ public static partial class ScenarioFile
                 Items = items,
                 DetectionReach = DetectionReach(data.Detection),
                 ContestCurve = ContestCurve(data.Contests),
+                Battles = Battles(data.Battles),
+                Places = places,
+                Armies = armies,
             };
             return scenario with { EndingRule = EndingRule(data.EndingRule, scenario) };
         }
         catch (FormatException e)
         {
-            throw new ScenarioException($"The scenario file '{path}' is not valid: {e.Message}", e);
+            throw new ScenarioException($"The scenario file '{name}' is not valid: {e.Message}", e);
         }
     }
 
@@ -112,7 +168,7 @@ public static partial class ScenarioFile
     {
         const string companies = "companies", factions = "factions";
         return new ScenarioTemplates(
-            At("templates.start", () => ChronicleTemplate.Parse(data.Start, ChronicleSlots.Date)),
+            At("templates.start", () => ChronicleTemplate.Parse(data.Start, ChronicleSlots.Date).As("start")),
             Optional("departure", data.Departure, hasCompanies, companies, ChronicleSlots.Date, ChronicleSlots.Company, ChronicleSlots.From, ChronicleSlots.To),
             Optional("arrival", data.Arrival, hasCompanies, companies, ChronicleSlots.Date, ChronicleSlots.Company, ChronicleSlots.Place),
             Optional(
@@ -123,7 +179,7 @@ public static partial class ScenarioFile
                 ChronicleSlots.Date, ChronicleSlots.Searcher, ChronicleSlots.Company, ChronicleSlots.From, ChronicleSlots.To));
 
         static ChronicleTemplate? Optional(string key, string? text, bool needed, string because, params string[] slots) =>
-            text is not null ? At($"templates.{key}", () => ChronicleTemplate.Parse(text, slots))
+            text is not null ? At($"templates.{key}", () => ChronicleTemplate.Parse(text, slots).As(key))
             : needed ? throw new FormatException($"templates.{key} is needed, because the scenario has {because}.")
             : null;
     }
@@ -220,6 +276,9 @@ public static partial class ScenarioFile
         return data switch
         {
             ReachPlaceGoalData reach => new ReachPlaceGoal(PlaceOn(map, reach.Place, $"{where}.place"), reach.Weight),
+            HoldPlaceGoalData hold => new HoldPlaceGoal(PlaceOn(map, hold.Place, $"{where}.place"), hold.Weight),
+            CapturePlaceGoalData capture => new CapturePlaceGoal(PlaceOn(map, capture.Place, $"{where}.place"), capture.Weight),
+            ProtectPlaceGoalData protect => new ProtectPlaceGoal(PlaceOn(map, protect.Place, $"{where}.place"), protect.Weight),
             HuntGoalData hunt => ToHuntGoal(hunt, where, owner, characters),
             _ => throw new FormatException($"{where} has a kind this version cannot read."),
         };
@@ -305,8 +364,9 @@ public static partial class ScenarioFile
         return companies;
     }
 
+    /// <param name="war">The factions, places, armies and anchors the end conditions on the war refer to.</param>
     private static List<EndCondition> EndConditions(
-        IReadOnlyList<EndConditionData> data, Calendar calendar, List<Character> characters, Map map, List<Item> items)
+        IReadOnlyList<EndConditionData> data, Calendar calendar, List<Character> characters, Map map, List<Item> items, War war)
     {
         var conditions = new List<EndCondition>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
@@ -318,14 +378,16 @@ public static partial class ScenarioFile
                 DateEndConditionData date => new DateEndCondition(
                     date.Id,
                     At($"{where}.date", () => calendar.Parse(date.Date)),
-                    At($"{where}.template", () => ChronicleTemplate.Parse(date.Template, ChronicleSlots.Date))),
+                    At($"{where}.template", () => ChronicleTemplate.Parse(date.Template, ChronicleSlots.Date).As("ending"))),
                 ReachesEndConditionData reaches => new ReachesEndCondition(
                     reaches.Id,
                     CharacterIn(characters, reaches.Character, $"{where}.character"),
                     PlaceOn(map, reaches.Place, $"{where}.place"),
                     At($"{where}.template", () => ChronicleTemplate.Parse(
-                        reaches.Template, ChronicleSlots.Date, ChronicleSlots.Character, ChronicleSlots.Place))),
+                        reaches.Template, ChronicleSlots.Date, ChronicleSlots.Character, ChronicleSlots.Place).As("ending"))),
                 HeldByEndConditionData heldBy => HeldBy(heldBy, where, items),
+                OwnedByEndConditionData ownedBy => OwnedBy(ownedBy, where, war.Factions, map, war.Places),
+                ArmiesBrokenEndConditionData broken => ArmiesBroken(broken, where, war.Factions, war.Armies, war.Anchors),
                 _ => throw new FormatException($"{where} has a kind this version cannot read."),
             };
 
@@ -376,7 +438,10 @@ public static partial class ScenarioFile
         IReadOnlyList<ItemData>? Items = null,
         EndingRuleData? EndingRule = null,
         DetectionData? Detection = null,
-        ContestsData? Contests = null);
+        ContestsData? Contests = null,
+        IReadOnlyList<PlaceData>? Places = null,
+        IReadOnlyList<ArmyData>? Armies = null,
+        BattlesData? Battles = null);
 
     private sealed record TemplatesData(
         string Start,
@@ -396,7 +461,23 @@ public static partial class ScenarioFile
         string? LureAttempt = null,
         string? GaveUp = null,
         string? Restored = null,
-        string? EffectSkipped = null);
+        string? EffectSkipped = null,
+        string? ArmyAppears = null,
+        string? ArmyRemoved = null,
+        string? ArmyDeparture = null,
+        string? ArmyArrival = null,
+        string? ArmyLeaderless = null,
+        string? BattleBegins = null,
+        string? SiegeBegins = null,
+        string? BattleEnds = null,
+        string? ArmyDestroyed = null,
+        string? ArmyRetreats = null,
+        string? ArmyRouts = null,
+        string? KilledInBattle = null,
+        string? TakenInBattle = null,
+        string? ArmySightingAtPlace = null,
+        string? ArmySightingOnRoute = null,
+        string? PlaceCaptured = null);
 
     private sealed record FactionData(
         string Id, string Name, IReadOnlyList<string> Members, int? Disposition = null, FactionBeliefsData? Beliefs = null);
@@ -416,9 +497,18 @@ public static partial class ScenarioFile
     [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
     [JsonDerivedType(typeof(ReachPlaceGoalData), "reachPlace")]
     [JsonDerivedType(typeof(HuntGoalData), "hunt")]
+    [JsonDerivedType(typeof(HoldPlaceGoalData), "holdPlace")]
+    [JsonDerivedType(typeof(CapturePlaceGoalData), "capturePlace")]
+    [JsonDerivedType(typeof(ProtectPlaceGoalData), "protectPlace")]
     private abstract record GoalData(double Weight);
 
     private sealed record ReachPlaceGoalData(string Place, double Weight) : GoalData(Weight);
+
+    private sealed record HoldPlaceGoalData(string Place, double Weight) : GoalData(Weight);
+
+    private sealed record CapturePlaceGoalData(string Place, double Weight) : GoalData(Weight);
+
+    private sealed record ProtectPlaceGoalData(string Place, double Weight) : GoalData(Weight);
 
     private sealed record HuntGoalData(int StaleAfter, double SearchWidening, double Weight, string? Character = null, string? Item = null)
         : GoalData(Weight);
@@ -429,9 +519,18 @@ public static partial class ScenarioFile
     [JsonDerivedType(typeof(DateEndConditionData), "date")]
     [JsonDerivedType(typeof(ReachesEndConditionData), "reaches")]
     [JsonDerivedType(typeof(HeldByEndConditionData), "heldBy")]
+    [JsonDerivedType(typeof(OwnedByEndConditionData), "ownedBy")]
+    [JsonDerivedType(typeof(ArmiesBrokenEndConditionData), "armiesBroken")]
     private abstract record EndConditionData(string Id, string Template);
 
     private sealed record DateEndConditionData(string Id, string Date, string Template) : EndConditionData(Id, Template);
 
     private sealed record ReachesEndConditionData(string Id, string Character, string Place, string Template) : EndConditionData(Id, Template);
+
+    /// <summary>
+    /// The source-generated metadata for reading a scenario file, used with <see cref="DataFile.NewOptions"/>. It reaches
+    /// every record the scenario data holds, the kinds of each polymorphic record included, from <see cref="ScenarioData"/>.
+    /// </summary>
+    [JsonSerializable(typeof(ScenarioData))]
+    private sealed partial class ScenarioJson : JsonSerializerContext;
 }

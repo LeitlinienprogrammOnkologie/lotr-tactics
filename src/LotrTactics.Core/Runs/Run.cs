@@ -1,4 +1,5 @@
 using LotrTactics.Core.Anchors;
+using LotrTactics.Core.Armies;
 using LotrTactics.Core.Calendars;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Chronicles;
@@ -18,10 +19,16 @@ namespace LotrTactics.Core.Runs;
 /// <remarks>
 /// Each chronicle entry records which factions know about it. The start and a date ending are known to every
 /// faction. A company's movements, and its member reaching a place, are known to its members' factions and to any
-/// faction that sighted it that day. A sighting is known to the factions that made it. An anchor firing, and what its
-/// effects bring about, is known to the factions of the characters it names and those it plants a belief in, or to
-/// every faction if it names none (<see cref="Write(AnchorFiring)"/>). Encounters, changes of state and escapes
-/// are known as <see cref="SettleEncountersAndEscapes"/> says, and so is an item the winners of an encounter take. A will
+/// faction that sighted it that day. An army's movements are known to its own faction, and so is the army losing its
+/// leader, which is also known to the leader's faction. A battle beginning and ending, an army destroyed, retreating
+/// or routing in it, and a character killed or taken in it, are known to the factions that have had an army or an active
+/// character at the place while it lasted, and a character falling in an overrun to the factions with an army or an
+/// active character at the place (<see cref="FightBattles"/>). A place changing owner is known to its old and new owners. A
+/// sighting, of a company or an army and by a company or an army, is known to the
+/// factions that made it. An anchor firing, and what its effects bring about, is known to the factions of the
+/// characters it names, those it plants a belief in and those of the armies it acts on, or to every faction if it
+/// names none (<see cref="Write(AnchorFiring)"/>). Encounters, changes of state and escapes are known as
+/// <see cref="SettleEncountersAndEscapes"/> says, and so is an item the winners of an encounter take. A will
 /// failing and a claim are known to the factions of those travelling with the character (<see cref="SettleItemEffects"/>),
 /// and so is an attempt to take an item from a companion and the item changing hands (<see cref="SettleLures"/>).
 /// An item being put on is known to the factions of those travelling with its holder and, through its signal, to the
@@ -31,11 +38,13 @@ namespace LotrTactics.Core.Runs;
 public sealed partial class Run
 {
     private readonly List<Company> _companies;
+    private readonly List<Army> _armies;
     private readonly List<FactionBeliefs> _beliefs;
     private readonly KeyedRandom _random;
     private readonly AnchorEngine _anchors;
     private readonly CharacterStates _states;
     private readonly ItemHolders _items;
+    private readonly PlaceOwners _owners;
 
     private Run(Scenario scenario, ulong seed, IReadOnlyList<FateInput> fate)
     {
@@ -43,11 +52,14 @@ public sealed partial class Run
         Seed = seed;
         Date = scenario.Start;
         _companies = [.. scenario.Companies];
+        _armies = [.. scenario.Armies];
+        _fielded.AddRange(scenario.Armies);
         _beliefs = [.. scenario.Factions.Select(StartingBeliefs)];
         _random = new KeyedRandom(seed);
-        Fate = new FateAccount(scenario.Fate, fate);
+        Fate = new FateAccount(scenario, fate);
         _states = new CharacterStates(scenario);
         _items = new ItemHolders(scenario);
+        _owners = new PlaceOwners(scenario);
         _pools = new CharacterPools(scenario);
         _goals = new CharacterGoals(scenario);
         _anchors = new AnchorEngine(scenario, Fate);
@@ -74,6 +86,9 @@ public sealed partial class Run
     /// </summary>
     public IReadOnlyList<Company> Companies => _companies;
 
+    /// <summary>The armies and where they stand, in the order the scenario lists them.</summary>
+    public IReadOnlyList<Army> Armies => _armies;
+
     /// <summary>What each faction believes, in the order the scenario lists the factions.</summary>
     public IReadOnlyList<FactionBeliefs> Beliefs => _beliefs;
 
@@ -84,12 +99,27 @@ public sealed partial class Run
     public FateAccount Fate { get; }
 
     /// <summary>
+    /// Every input Fate has given this run: those it started with, as given, then those made live (<see cref="Place"/>,
+    /// <see cref="Withdraw"/>), in the order they were made. Starting a run with them replays it exactly (ADR-0004).
+    /// </summary>
+    public IReadOnlyList<FateInput> FateInputs => Fate.Inputs;
+
+    /// <summary>
     /// How the run ended, or null while it is still going: the id of the end condition that ended it, or one of the
     /// ending rule's own (<see cref="EndingRule.Endings"/>): a side winning, a draw, or undecided.
     /// </summary>
     public string? EndedBy { get; private set; }
 
     public bool IsOver => EndedBy is not null;
+
+    /// <summary>The id of the faction that owns <paramref name="place"/> now, or null if no one does (design §5).</summary>
+    /// <exception cref="KeyNotFoundException">The scenario's map has no place with this id.</exception>
+    public string? OwnerOf(string place) => _owners.Of(place);
+
+    /// <summary>How strongly <paramref name="place"/> is built for defence: 0 for an open place (design §5).</summary>
+    /// <exception cref="KeyNotFoundException">The scenario's map has no place with this id.</exception>
+    public int FortificationsOf(string place) =>
+        Scenario.Map.HasPlace(place) ? Scenario.FortificationsOf(place) : throw new KeyNotFoundException($"The map has no place '{place}'.");
 
     /// <summary>What <paramref name="faction"/> believes now.</summary>
     /// <exception cref="KeyNotFoundException">The scenario has no faction with this id.</exception>
@@ -116,6 +146,47 @@ public sealed partial class Run
         return new Run(scenario, seed, fate);
     }
 
+    /// <summary>
+    /// Fate puts points on <paramref name="anchor"/> now, on the current tick, to shift its probability by
+    /// <paramref name="shift"/> percentage points. It takes effect from the start of this tick, before the day is
+    /// simulated, as a placement given to <see cref="Start(Scenario, ulong, IReadOnlyList{FateInput})"/> for this tick
+    /// does. On an anchor that has already rolled it is too late: it has no effect and costs nothing.
+    /// </summary>
+    /// <returns>The placement made, timestamped with the current tick. It joins <see cref="FateInputs"/>.</returns>
+    /// <exception cref="FateException">
+    /// The run cannot take it, and is unchanged: the placement is on none of the scenario's anchors, shifts by 0 or by
+    /// more than 100 percentage points, or costs more than the points free now. Nor can the run take it if starting the
+    /// run with <see cref="FateInputs"/> and it would be rejected, which counts every placement as standing until
+    /// withdrawn: when it takes points a placement given for a later tick needs, or those of placements made too late.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">The run is over.</exception>
+    public Placement Place(string anchor, int shift) => MakeNow(new Placement(anchor, shift, Tick));
+
+    /// <summary>
+    /// Fate takes back every placement standing on <paramref name="anchor"/> now, on the current tick, for a refund. It
+    /// takes effect from the start of this tick, before the day is simulated, as a withdrawal given to
+    /// <see cref="Start(Scenario, ulong, IReadOnlyList{FateInput})"/> for this tick does.
+    /// </summary>
+    /// <returns>The withdrawal made, timestamped with the current tick. It joins <see cref="FateInputs"/>.</returns>
+    /// <exception cref="FateException">
+    /// The run cannot take it, and is unchanged: the anchor is not one of the scenario's, or no placement stands on it,
+    /// because none was made or those made were spent when it rolled.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">The run is over.</exception>
+    public Withdrawal Withdraw(string anchor) => MakeNow(new Withdrawal(anchor, Tick));
+
+    private T MakeNow<T>(T input)
+        where T : FateInput
+    {
+        if (IsOver)
+        {
+            throw new InvalidOperationException($"The run ended on tick {Tick} ({EndedBy}) and Fate can no longer act on it.");
+        }
+
+        Fate.MakeNow(input);
+        return input;
+    }
+
     /// <summary>Plays a run from its start date until it ends.</summary>
     public static Run Complete(Scenario scenario, ulong seed) => Complete(scenario, seed, []);
 
@@ -135,20 +206,29 @@ public sealed partial class Run
     /// <summary>
     /// Simulates the current tick: moving every company in the order they stand at the start of the day, each deciding
     /// on what its factions believed at the start of the day, with the anchors that need its members where it stands
-    /// rolling whenever it stands at a place about to choose its way, then letting companies detect each other where
-    /// they stand at the end of the day, then settling the encounters those detections bring and the escapes of subdued
-    /// characters, then the attempts of those in the grip of an item's lure to take it from a companion, then the day's
-    /// item effects and the wills they spend, then rolling every anchor that is due, then checking the end conditions,
+    /// rolling whenever it stands at a place about to choose its way, then marching every army in the order they stand,
+    /// each deciding on what its faction believed at the start of the day, with the company of each army's leader going
+    /// where its army goes instead of its own way (<see cref="ArmyLeaders"/>), then letting companies detect each other where
+    /// they stand at the end of the day, then fighting a round of battle wherever armies of opposite sides stand at the
+    /// same place, with the characters at those battles, and those overrun by a hostile army, at risk, the companies of
+    /// the leaders of armies that broke and retreated going with them, then settling the encounters those detections
+    /// bring, in which no one at risk in a battle that day takes part, and the escapes of subdued characters, then the attempts of those in the grip of an item's lure to take it from a companion, then the day's
+    /// item effects and the wills they spend, then rolling every anchor that is due, then ending every battle an anchor has
+    /// left without one side's armies, then taking the leader from every
+    /// army whose leader no longer leads it, at a cost in morale, then giving each place where only the other side's
+    /// armies stand to their faction (<see cref="Captures"/>), then checking the end conditions,
     /// then the ending rule (design §10). If one of them ends the run, it ends on this tick with that ending's closing
     /// entry. Otherwise the run moves on to the next day.
     /// </summary>
     /// <remarks>
     /// An anchor that fires while companies travel takes effect at once, so the company at the place decides on with it:
     /// a character who joins it travels on with it, and goals it rewrites decide where it goes. Its entry comes after the
-    /// movement entries before it. A company formed during the day, such as by a character leaving theirs, first travels
-    /// the next day, and one whose members have all joined another company that travelled is gone. Every sighting renews
-    /// its faction's beliefs, but the chronicle only has an entry for one that is news to the faction
-    /// (<see cref="FactionBeliefs.IsNews"/>), and only for the first company to make it that day.
+    /// movement entries before it. The armies' movement entries come after the companies', and the battle entries after
+    /// the sightings. A company formed during the
+    /// day, such as by a character leaving theirs, first travels the next day, and one whose members have all joined
+    /// another company that travelled is gone. Every sighting renews its faction's beliefs, but the chronicle only has an
+    /// entry for one that is news to the faction (<see cref="FactionBeliefs.IsNews"/>), and only for the first company to
+    /// make it that day.
     /// </remarks>
     /// <exception cref="InvalidOperationException">The run is over.</exception>
     public void SimulateTick()
@@ -163,15 +243,26 @@ public sealed partial class Run
         var decisions = Now.Decisions;
         foreach (string id in _companies.Select(c => c.Id).ToList())
         {
-            if (_companies.WithId(id) is { } company && Travel.OneTick(company, decisions, movements, AtPlace) is { } moved)
+            if (_companies.WithId(id) is { } company && !MarchesWithAnArmy(company)
+                && Travel.OneTick(company, decisions, movements, AtPlace) is { } moved)
             {
                 _companies[_companies.IndexWithId(id)] = moved;
             }
         }
 
-        var sightings = Detection.OneTick(_companies, Scenario, _random, Tick, Date, _states);
+        var marches = MarchArmies(decisions);
+        ArmyLeaders.Follow(_companies, _armies, _states, Scenario);
+        var searches = Detection.OneTick(_companies, Scenario, _random, Tick, Date, _states);
+        var (armiesSaw, armySightings) = ArmyDetection.OneTick(_companies, _armies, Scenario, _random, Tick, Date, _states);
+        List<Sighting> sightings = [.. searches, .. armiesSaw];
         var news = sightings.Where(s => BeliefsOf(s.Faction).IsNews(s)).DistinctBy(s => (s.Faction, s.Company)).ToList();
+        var armyNews = armySightings.Where(s => BeliefsOf(s.Faction).IsNews(s)).DistinctBy(s => (s.Faction, s.Army)).ToList();
         foreach (var sighting in sightings)
+        {
+            _beliefs.Teach(sighting.Faction, beliefs => beliefs.Learn(sighting));
+        }
+
+        foreach (var sighting in armySightings)
         {
             _beliefs.Teach(sighting.Faction, beliefs => beliefs.Learn(sighting));
         }
@@ -192,12 +283,24 @@ public sealed partial class Run
             Write(movements[written], KnowersOf(movements[written], sightings));
         }
 
+        foreach (var march in marches)
+        {
+            Write(march);
+        }
+
         foreach (var detection in news.GroupBy(s => (s.Searcher, s.Company)))
         {
             Write(detection.First(), Scenario.InFactionOrder(detection.Select(s => s.Faction)));
         }
 
-        SettleEncountersAndEscapes(sightings);
+        foreach (var detection in armyNews.GroupBy(s => (s.Searcher, s.Army)))
+        {
+            Write(detection.First(), Scenario.InFactionOrder(detection.Select(s => s.Faction)));
+        }
+
+        var inBattle = FightBattles();
+        ArmyLeaders.Follow(_companies, _armies, _states, Scenario);
+        SettleEncountersAndEscapes(searches, inBattle);
         SettleLures();
         SettleItemEffects();
 
@@ -205,6 +308,14 @@ public sealed partial class Run
         {
             Write(firing);
         }
+
+        foreach (var ended in _battles.EndOver(_armies, Scenario))
+        {
+            Write(ended);
+        }
+
+        SettleLeaderless();
+        SettleCaptures();
 
         foreach (var condition in Scenario.EndConditions)
         {
@@ -242,6 +353,8 @@ public sealed partial class Run
             DateEndCondition date => Date >= date.Date,
             ReachesEndCondition reaches => HasReached(reaches.Character, reaches.Place, movements),
             HeldByEndCondition heldBy => IsHeldBy(heldBy),
+            OwnedByEndCondition ownedBy => IsOwnedBy(ownedBy),
+            ArmiesBrokenEndCondition broken => AreBroken(broken),
             _ => throw new NotSupportedException($"End condition '{condition.Id}' is a {condition.GetType().Name}, which runs cannot check yet."),
         };
 
@@ -267,27 +380,34 @@ public sealed partial class Run
 
     /// <summary>
     /// The factions that know <paramref name="anchor"/> fired: those of the characters it names in its preconditions and
-    /// effects, and those it plants a belief in, or every faction if it names none. A belief planted in a faction is not
-    /// known to the factions of the characters it is about.
+    /// effects, those it plants a belief in, and those of the armies its effects act on, or every faction if it names
+    /// none. A belief planted in a faction is not known to the factions of the characters it is about.
     /// </summary>
     private List<string> KnowersOf(Anchor anchor)
     {
         var characters = anchor.Preconditions.OfType<CharactersAtPlace>().SelectMany(at => at.Characters)
             .Concat(anchor.Effects.SelectMany(e => e.Involved))
             .ToList();
-        var plantedIn = anchor.Effects
-            .Select(e => e switch { PlantPositionBelief plant => plant.Faction, PlantHolderBelief plant => plant.Faction, _ => null })
+        var toldFactions = anchor.Effects
+            .Select(e => e switch
+            {
+                PlantPositionBelief plant => plant.Faction,
+                PlantHolderBelief plant => plant.Faction,
+                AddArmy add => add.Army.Faction,
+                ArmyEffect onArmy => Scenario.FieldedArmy(onArmy.Army).Faction,
+                _ => null,
+            })
             .OfType<string>()
             .ToList();
-        return characters.Count == 0 && plantedIn.Count == 0
+        return characters.Count == 0 && toldFactions.Count == 0
             ? EveryFaction
-            : Scenario.InFactionOrder([.. characters.Select(_states.FactionOf).OfType<string>(), .. plantedIn]);
+            : Scenario.InFactionOrder([.. characters.Select(_states.FactionOf).OfType<string>(), .. toldFactions]);
     }
 
     private List<string> EveryFaction => [.. Scenario.Factions.Select(f => f.Id)];
 
     /// <summary>What the parts of the current tick work on: the run as it stands now.</summary>
-    private TickContext Now => new(Scenario, Tick, Date, _random, _companies, _states, _items, _pools, _goals, _beliefs);
+    private TickContext Now => new(Scenario, Tick, Date, _random, _companies, _states, _items, _pools, _goals, _beliefs, _armies, _owners, _battles);
 
     /// <summary>
     /// Writes the closing entry. Reaching a place is known to those who know where the character's company is this
@@ -307,6 +427,12 @@ public sealed partial class Run
                 break;
             case HeldByEndCondition heldBy:
                 WriteEnd(heldBy);
+                break;
+            case OwnedByEndCondition ownedBy:
+                WriteEnd(ownedBy);
+                break;
+            case ArmiesBrokenEndCondition broken:
+                WriteEnd(broken);
                 break;
             default:
                 Write(condition.Template, EveryFaction);
@@ -345,7 +471,7 @@ public sealed partial class Run
             Scenario.Templates.SightingOnRoute!,
             sighting.Position,
             knownTo,
-            _companies.WithId(sighting.Searcher)!.Name,
+            NameOfSearcher(sighting.Searcher),
             _companies.WithId(sighting.Company)!.Name);
 
     /// <summary>
@@ -386,6 +512,6 @@ public sealed partial class Run
     private void Write(ChronicleTemplate template, List<string> knownTo, params ReadOnlySpan<(string Slot, string Value)> values)
     {
         string date = Scenario.Calendar.Format(Date);
-        Chronicle.Add(new ChronicleEntry(Tick, date, template.Render([(ChronicleSlots.Date, date), .. values])) { KnownTo = knownTo });
+        Chronicle.Add(new ChronicleEntry(Tick, date, template.Render([(ChronicleSlots.Date, date), .. values])) { KnownTo = knownTo, Kind = template.Kind });
     }
 }

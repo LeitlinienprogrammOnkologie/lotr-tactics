@@ -9,20 +9,29 @@ public static class ChronicleSlots
     /// <summary>The name of the company the event happened to.</summary>
     public const string Company = "company";
 
+    /// <summary>The name of the army the event happened to.</summary>
+    public const string Army = "army";
+
     /// <summary>The name of the character the event happened to.</summary>
     public const string Character = "character";
 
     /// <summary>The name of the place the event happened at.</summary>
     public const string Place = "place";
 
-    /// <summary>The name of the place a company set out from.</summary>
+    /// <summary>The name of the faction the event is about, such as the one a place passed to.</summary>
+    public const string Faction = "faction";
+
+    /// <summary>The name of the place a company or army set out from.</summary>
     public const string From = "from";
 
-    /// <summary>The name of the place a company set out for.</summary>
+    /// <summary>The name of the place a company or army set out for.</summary>
     public const string To = "to";
 
-    /// <summary>The name of the company that made a sighting.</summary>
+    /// <summary>The name of the company or army that made a sighting.</summary>
     public const string Searcher = "searcher";
+
+    /// <summary>How many troops an army was seen with, as a whole number.</summary>
+    public const string Strength = "strength";
 
     /// <summary>The name of the item the event happened to.</summary>
     public const string Item = "item";
@@ -35,4 +44,13 @@ public static class ChronicleSlots
 
     /// <summary>The name of the character or item the event is about, where it can be either.</summary>
     public const string Subject = "subject";
+
+    /// <summary>How many days the event lasted, such as the rounds of a battle.</summary>
+    public const string Days = "days";
+
+    /// <summary>How many troops the good side's armies lost in a battle.</summary>
+    public const string GoodLosses = "goodLosses";
+
+    /// <summary>How many troops the evil side's armies lost in a battle.</summary>
+    public const string EvilLosses = "evilLosses";
 }

@@ -59,7 +59,7 @@ public static partial class ScenarioFile
             days >= 1 ? days : throw new FormatException($"endingRule.stallDays must be 1 or more, but is {days}.");
 
         static ChronicleTemplate? Template(string key, string? text, bool needed, string because) =>
-            text is not null ? At($"endingRule.templates.{key}", () => ChronicleTemplate.Parse(text, ChronicleSlots.Date))
+            text is not null ? At($"endingRule.templates.{key}", () => ChronicleTemplate.Parse(text, ChronicleSlots.Date).As("ending"))
             : needed ? throw new FormatException($"endingRule.templates.{key} is needed, because {because}.")
             : null;
     }

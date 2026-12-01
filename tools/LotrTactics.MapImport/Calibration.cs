@@ -4,16 +4,16 @@ using LotrTactics.Core.Scenarios;
 namespace LotrTactics.MapImport;
 
 /// <summary>
-/// Gives traced routes their travel days. ME-GIS isn't drawn to Tolkien's scale, so travel days come from a journey
-/// the books date, and lengths in the layers only split that journey between its routes (design §5).
+/// Gives traced routes their travel days. ME-GIS isn't drawn to Tolkien's scale, so travel days come from journeys
+/// the books date, and lengths in the layers only split each journey between its routes (design §5).
 /// </summary>
 internal static class Calibration
 {
     /// <summary>
     /// The travel days of each of <paramref name="routes"/>, in the same order, and the pace of each terrain in km a
-    /// day. Routes on the dated journey get their share of its days. Every other route goes at its terrain's pace: the
-    /// kilometres the dated journey covers on that terrain divided by the days it takes for them, or the recipe's
-    /// kmPerDay for a terrain the journey never crosses.
+    /// day. Routes on a dated journey get their share of its days. Every other route goes at its terrain's pace: the
+    /// kilometres the dated journeys cover on that terrain divided by the days they take for them, or the recipe's
+    /// kmPerDay for a terrain no journey crosses.
     /// </summary>
     /// <param name="resolve">Turns a path in the recipe into a full path.</param>
     public static (IReadOnlyList<decimal> Days, IReadOnlyDictionary<string, double> KmPerDay) TravelDays(
@@ -31,7 +31,7 @@ internal static class Calibration
         {
             if (!kmPerDay.TryAdd(terrain, metres / 1000 / spent))
             {
-                throw new MapImportException($"kmPerDay gives the terrain '{terrain}' a pace, but the calibrated journey already sets it.");
+                throw new MapImportException($"kmPerDay gives the terrain '{terrain}' a pace, but the calibrated journeys already set it.");
             }
         }
 
@@ -39,10 +39,11 @@ internal static class Calibration
     }
 
     /// <summary>
-    /// Travellers set out at the start of the first stop's date and arrive at every later dated stop by the end of its
-    /// date. The days of each leg between two dated stops are split over its routes in proportion to their lengths,
-    /// to a tenth of a day, rounding the running total so that the leg's days add up exactly. Adds the metres and the
-    /// exact days of every route it calibrates to <paramref name="covered"/>, by terrain.
+    /// Calibrates each journey in turn. Travellers set out at the start of the first stop's date and arrive at every
+    /// later dated stop by the end of its date. A route an earlier journey calibrated keeps its days; the rest of each
+    /// leg's days between two dated stops are split over its other routes in proportion to their lengths, to a tenth of
+    /// a day, rounding the running total so that the leg's days add up exactly. Adds the metres and the exact days of
+    /// every route it calibrates to <paramref name="covered"/>, by terrain.
     /// </summary>
     private static void Calibrate(
         RecipeCalibration calibration,
@@ -61,19 +62,37 @@ internal static class Calibration
             throw new MapImportException($"The calibration's calendar cannot be read: {e.Message}", e);
         }
 
-        var stops = calibration.Journey;
+        if (calibration.Journeys.Count == 0)
+        {
+            throw new MapImportException("The calibration needs at least one dated journey.");
+        }
+
+        for (int j = 0; j < calibration.Journeys.Count; j++)
+        {
+            CalibrateJourney($"journeys[{j}]", calibration.Journeys[j].Stops, calendar, routes, days, covered);
+        }
+    }
+
+    private static void CalibrateJourney(
+        string journey,
+        IReadOnlyList<RecipeStop> stops,
+        Calendar calendar,
+        IReadOnlyList<TracedRoute> routes,
+        decimal?[] days,
+        Dictionary<string, (double Metres, double Days)> covered)
+    {
         if (stops.Count == 0 || stops[0].Date is null || stops.Skip(1).All(s => s.Date is null))
         {
-            throw new MapImportException("The calibrated journey needs a date on its first stop and on at least one more.");
+            throw new MapImportException($"The calibrated journey {journey} needs a date on its first stop and on at least one more.");
         }
 
-        var path = Enumerable.Range(0, stops.Count - 1).Select(s => RouteBetween(routes, stops[s].Place, stops[s + 1].Place)).ToList();
+        var path = Enumerable.Range(0, stops.Count - 1).Select(s => RouteBetween(journey, routes, stops[s].Place, stops[s + 1].Place)).ToList();
         if (path.GroupBy(r => r).FirstOrDefault(g => g.Count() > 1) is { } twice)
         {
-            throw new MapImportException($"The calibrated journey takes the route '{routes[twice.Key].Route.Id}' more than once.");
+            throw new MapImportException($"The calibrated journey {journey} takes the route '{routes[twice.Key].Route.Id}' more than once.");
         }
 
-        var setOut = DateOf(stops[0], calendar);
+        var setOut = DateOf(journey, stops[0], calendar);
         int legStart = 0;
         decimal arrivedBy = 0;
         for (int i = 1; i < stops.Count; i++)
@@ -83,28 +102,38 @@ internal static class Calibration
                 continue;
             }
 
-            var date = DateOf(stops[i], calendar);
+            var date = DateOf(journey, stops[i], calendar);
             decimal by = date < setOut ? 0 : DaysFrom(calendar, setOut, date) + 1;
             if (by <= arrivedBy)
             {
                 throw new MapImportException(
-                    $"The calibrated journey reaches '{stops[i].Place}' on {stops[i].Date}, but a dated stop must come later than the one before it, and no earlier than the day the journey sets out.");
+                    $"The calibrated journey {journey} reaches '{stops[i].Place}' on {stops[i].Date}, but a dated stop must come later than the one before it, and no earlier than the day the journey sets out.");
             }
 
             var leg = path.GetRange(legStart, i - legStart);
-            double length = leg.Sum(r => routes[r].Length);
+            var free = leg.Where(r => days[r] is null).ToList();
+            decimal kept = leg.Sum(r => days[r] ?? 0);
+            decimal spare = by - arrivedBy - kept;
+            if (spare < 0 || (spare == 0 && free.Count > 0))
+            {
+                throw new MapImportException(
+                    $"The calibrated journey {journey} reaches '{stops[i].Place}' on {stops[i].Date}, {by - arrivedBy} days after the stop before, but routes earlier journeys calibrated already take {kept} days of that" +
+                    (free.Count > 0 ? $", leaving none for '{routes[free[0]].Route.Id}'." : "."));
+            }
+
+            double length = free.Sum(r => routes[r].Length);
             double along = 0;
             decimal done = 0;
-            foreach (int r in leg)
+            foreach (int r in free)
             {
                 along += routes[r].Length;
-                decimal upTo = Math.Round((decimal)(along / length) * (by - arrivedBy), 1, MidpointRounding.AwayFromZero);
+                decimal upTo = Math.Round((decimal)(along / length) * spare, 1, MidpointRounding.AwayFromZero);
                 days[r] = upTo - done;
                 done = upTo;
 
                 string terrain = routes[r].Route.Terrain;
                 var (metres, spent) = covered.GetValueOrDefault(terrain);
-                covered[terrain] = (metres + routes[r].Length, spent + ((double)(by - arrivedBy) * routes[r].Length / length));
+                covered[terrain] = (metres + routes[r].Length, spent + ((double)spare * routes[r].Length / length));
             }
 
             legStart = i;
@@ -112,7 +141,7 @@ internal static class Calibration
         }
     }
 
-    private static int RouteBetween(IReadOnlyList<TracedRoute> routes, string from, string to)
+    private static int RouteBetween(string journey, IReadOnlyList<TracedRoute> routes, string from, string to)
     {
         for (int i = 0; i < routes.Count; i++)
         {
@@ -123,10 +152,10 @@ internal static class Calibration
             }
         }
 
-        throw new MapImportException($"The calibrated journey goes from '{from}' to '{to}', but no route joins them.");
+        throw new MapImportException($"The calibrated journey {journey} goes from '{from}' to '{to}', but no route joins them.");
     }
 
-    private static CalendarDate DateOf(RecipeStop stop, Calendar calendar)
+    private static CalendarDate DateOf(string journey, RecipeStop stop, Calendar calendar)
     {
         try
         {
@@ -134,7 +163,7 @@ internal static class Calibration
         }
         catch (FormatException e)
         {
-            throw new MapImportException($"The calibrated journey's stop '{stop.Place}' has a date the calendar cannot read: {e.Message}", e);
+            throw new MapImportException($"The calibrated journey {journey} has a stop '{stop.Place}' with a date the calendar cannot read: {e.Message}", e);
         }
     }
 

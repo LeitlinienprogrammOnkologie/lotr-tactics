@@ -6,7 +6,7 @@ using Xunit.Abstractions;
 namespace LotrTactics.Tests.GoldenRuns;
 
 /// <summary>
-/// The batch-speed exit check (design §15): 1,000 runs of the milestone-1 scenario finish in under a minute on the
+/// The batch-speed exit check (design §15): 1,000 runs of a milestone scenario finish in under a minute on the
 /// development machine, so that tuning by batch runs stays practical. It times the batch command as someone tuning
 /// would run it: loading the scenario, playing the runs one after another and writing the report.
 /// </summary>
@@ -17,16 +17,22 @@ public class BatchSpeedTests(ITestOutputHelper output)
     private static readonly TimeSpan Limit = TimeSpan.FromMinutes(1);
 
     [Fact]
-    public void AThousandRunsOfTheScenarioFinishInUnderAMinute()
+    public void AThousandRunsOfTheScenarioFinishInUnderAMinute() => AThousandRunsFinishInUnderAMinute(RoadToRivendellTests.ScenarioPath);
+
+    /// <summary>The same check for milestone 2's scenario, with its armies and battles (spec, user story 29).</summary>
+    [Fact]
+    public void AThousandRunsOfHelmsDeepFinishInUnderAMinute() => AThousandRunsFinishInUnderAMinute(HelmsDeep.ScenarioPath);
+
+    private void AThousandRunsFinishInUnderAMinute(string scenarioPath)
     {
         using var report = new StringWriter();
         using var error = new StringWriter();
         int exit = -1;
 
         var elapsed = WallClockTime(() =>
-            exit = Program.Run(["batch", RoadToRivendellTests.ScenarioPath, "--runs", Runs.ToString(CultureInfo.InvariantCulture)], report, error));
+            exit = Program.Run(["batch", scenarioPath, "--runs", Runs.ToString(CultureInfo.InvariantCulture)], report, error));
 
-        output.WriteLine($"{Runs} runs of {RoadToRivendellTests.ScenarioPath} took {elapsed.TotalSeconds.ToString("0.000", CultureInfo.InvariantCulture)} s.");
+        output.WriteLine($"{Runs} runs of {scenarioPath} took {elapsed.TotalSeconds.ToString("0.000", CultureInfo.InvariantCulture)} s.");
         Assert.Equal(Program.Success, exit);
         Assert.Contains($": {Runs} runs, seeds 1 to {Runs}\n", report.ToString(), StringComparison.Ordinal);
         Assert.True(elapsed < Limit, $"{Runs} runs took {elapsed}, over the limit of {Limit}.");

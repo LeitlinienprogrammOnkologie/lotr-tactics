@@ -1,0 +1,128 @@
+// The records the core writes as JSON, as RunJson writes them (src/LotrTactics.Core/Snapshots).
+
+export interface RunSnapshot {
+  tick: number;
+  date: string;
+  endedBy: string | null;
+  companies: CompanySnapshot[];
+  armies: ArmySnapshot[];
+  places: PlaceSnapshot[];
+  factions: FactionSnapshot[];
+  characters: CharacterSnapshot[];
+  anchors: AnchorSnapshot[];
+  fate: FateSnapshot;
+}
+
+export interface CompanySnapshot {
+  id: string;
+  name: string;
+  members: string[];
+  position: PositionSnapshot;
+}
+
+export interface ArmySnapshot {
+  id: string;
+  name: string;
+  faction: string;
+  strength: number;
+  morale: number;
+  leader: string | null;
+  position: PositionSnapshot;
+}
+
+export type PositionSnapshot =
+  | { kind: 'atPlace'; place: string }
+  | { kind: 'onRoute'; route: string; from: string; to: string; daysTravelled: number; routeDays: number };
+
+export interface PlaceSnapshot {
+  id: string;
+  owner: string | null;
+  /** How strongly the place is built for defence: 0 for an open place. */
+  fortifications: number;
+}
+
+export interface FactionSnapshot {
+  id: string;
+  name: string;
+  side: Side;
+}
+
+export type Side = 'neutral' | 'good' | 'evil';
+
+export interface CharacterSnapshot {
+  id: string;
+  name: string;
+  /** The faction they are in now, or null if they are in none. */
+  faction: string | null;
+  state: 'active' | 'corrupted' | 'subdued' | 'gaveUp' | 'killed';
+  will: number;
+  hope: number;
+  /** Their mostly fixed measures of ability, each from 1 to 10 (design §5). */
+  ratings: RatingsSnapshot;
+  /** The names of the items they hold now. */
+  items: string[];
+}
+
+export interface RatingsSnapshot {
+  prowess: number;
+  stealth: number;
+  perception: number;
+  leadership: number;
+  persuasion: number;
+}
+
+export interface AnchorSnapshot {
+  id: string;
+  name: string;
+  rolledOn: number | null;
+  fired: boolean;
+  probability: number;
+  placements: PlacementSnapshot[];
+}
+
+export interface PlacementSnapshot {
+  shift: number;
+  tick: number;
+  cost: number;
+  state: 'pending' | 'standing' | 'spent' | 'refunded' | 'locked' | 'tooLate' | 'overBudget';
+  settledOn: number | null;
+}
+
+export interface FateSnapshot {
+  budget: number;
+  free: number;
+  spent: number;
+  refunded: number;
+  locked: number;
+}
+
+export interface ChronicleEntry {
+  tick: number;
+  date: string;
+  text: string;
+  knownTo: string[];
+  /** What kind of event it is: its template's key, such as "departure" or "sightingAtPlace", or "anchor" or "ending". */
+  kind: string;
+}
+
+export interface ChroniclePage {
+  entries: ChronicleEntry[];
+  /** How many entries the true chronicle holds now: pass it to the next call. */
+  seen: number;
+}
+
+export interface StepResult {
+  tick: number;
+  endedBy: string | null;
+}
+
+export interface PlacementMade {
+  anchor: string;
+  shift: number;
+  tick: number;
+}
+
+export interface WithdrawalMade {
+  anchor: string;
+  tick: number;
+}

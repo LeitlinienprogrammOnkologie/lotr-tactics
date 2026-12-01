@@ -1,0 +1,113 @@
+# web: the viewer
+
+A Vite + React + TypeScript page that runs the core as WebAssembly in a Web Worker (ADR-0004, amendment of December
+2026). It starts a run of a slice scenario, steps or plays it, and shows it on a map beside its chronicle and its
+anchors, where Fate can place or withdraw while the run plays.
+
+## Watching a run
+
+Quiet days pass at the chosen speed (1× is 1.5 s a day; ½× to 8×). A day with a sighting holds longer, and a turning
+point (an anchor rolling, an encounter, a death, a battle) longer still. Days with a foe close by, or a turning point
+coming, slow down too. Each day worth noticing is laid over the map as a card; an anchor's card shows its chance and
+whether it came to pass. With **Stop at turning points** on, the clock stops the day before an anchor rolls, so Fate
+can shift it from the card, and at turning points it gave no warning of. **Space** plays, pauses or continues, **→**
+steps a day, and **1** to **5** pick the speed.
+
+The chronicle shows each day once. **Key events** folds away departures; **Everything** shows them. The end of a run is
+summed up, with the next seed a click away. Why it is paced this way, and what other games do:
+[research](../.scratch/viewer-map/research-watching-a-run.md).
+
+## The map
+
+The map draws the scenario's places and routes, with each place's owner (its outline's colour), its fortifications (a
+square, bigger the stronger) and any battle there (a red ring). Companies are clusters of circles, one for each
+character, in their faction's colour; armies are banners with their strength and a morale bar. Tokens glide along the
+routes through each day and leave a trail, with a dashed arrow to where they are making for.
+
+The viewer follows one company, the biggest on the good side unless you click another. A panel over the map shows
+where it is making for, its nearest foe in travel days with a meter that fills as the foe closes, and its members' will
+and hope; on the map a red line joins it to that foe while the foe is within four days. With **Follow** on, the camera
+keeps it in view, with its foe when close. Drag to pan or scroll to zoom, which hands the camera back to you, and
+**Fit** shows the whole map again. Hover over anything for what it is.
+
+Every named character has a card: their portrait, faction and state, where they are and with whom, any army they lead
+and items they hold, their will and hope, and their five ratings (prowess, stealth, perception, leadership and
+persuasion, 1 to 10; hover over one for what it is used for). Open it from the **Cast** list under Fate's panel, which
+lists everyone by faction, the fallen too, or by clicking a member of the followed company over the map, or a
+character's circle on the map.
+
+Each character's circle holds their portrait, or until they have one, their initials on their faction's colour. To
+give a character a portrait, save the generated image as `portraits/<character id>.png` (or .jpg or .webp, any size;
+the prompts are in [docs/portrait-prompts.md](../docs/portrait-prompts.md)) and run `npm run portraits`, which
+`npm run dev` and `npm run build` also run. It crops and scales it with ImageMagick 7 to a 512×512 JPEG in
+`src/map/portraits/`, and the map picks that up by itself. The originals stay out of git; the small JPEGs are
+committed.
+
+Every place has a description, written in the map's import recipe (`data/maps/*.import.json`), which the map import
+copies into the map file. Hover over a place for it, or click the place for a card with its description, who holds
+it, who is there and the ways on. When the followed company comes to a place for the first time, including where it
+starts, a card says what the place is.
+
+The committed maps hold no coordinates (design §13), so where places lie comes from the ME-GIS layers on this machine:
+
+```sh
+pwsh tools/fetch-map-data.ps1                    # or powershell -File, from the repo root
+dotnet run --project tools/LotrTactics.MapImport -- data/maps/road-to-rivendell.import.json
+dotnet run --project tools/LotrTactics.MapImport -- data/maps/westfold.import.json
+```
+
+The import writes `data/gis/positions/`: places, route lines and the rivers around the map, all gitignored.
+`npm run core` copies them into `public/gis/` (gitignored too) for the page. Without them the page still works, on a
+schematic map laid out from the routes' travel days.
+
+Needs the .NET SDK (no workloads) and Node 24 or later.
+
+```sh
+cd web
+npm install
+npm run dev        # publishes the core, copies it and the data into public/, and serves the page
+```
+
+`npm run build` makes the same page in `dist/`, and `npx vite preview` serves it. Nothing is deployed.
+
+## Checks
+
+- `npm run golden`: plays the golden runs that `tests/LotrTactics.Tests/GoldenRuns/golden-runs.json` defines, as the
+  .NET golden-run tests do, through the core in WebAssembly under Node, with Fate's inputs made live on their ticks,
+  and compares each chronicle with the golden file's, byte for byte. The CLI's army and Fate reports after the
+  chronicle are not compared: they are the CLI's, not the core's.
+- `npm run smoke`: builds the page and drives it in headless Microsoft Edge or Chrome, whichever is installed
+  (playwright-core, no browser download). It plays a run to its end at 4× without stopping, places while it plays,
+  checks that the map drew the places and tokens, that the hobbits' company moved on it, that a turning point showed
+  as a card and that the end was summed up, and fails on any long task on the page (50 ms or more) or a gap of 100 ms
+  or more between animation frames.
+- `npm test`: the map's geometry, travel along the routes (including the places passed in a day) and the hunt's
+  travel days, the pacing, and the placeholders' initials, with Node's own test runner.
+- `npm run typecheck`.
+
+`dotnet test` doesn't run these, so the .NET suite needs no Node.
+
+## How it fits together
+
+- `src/LotrTactics.Browser` (in the solution) compiles the core to WebAssembly with the interpreter and exports
+  `RunExports` to JavaScript: start, step, place, withdraw, snapshot and chronicle pages, strings and JSON in and out.
+- `npm run core` (`scripts/core.ts`) publishes it in Release and copies `_framework/` into `public/`, with the
+  scenario, map and calendar files from `data/`, and the positions in `data/gis/positions/` if the map import wrote
+  them. Positions derived from ME-GIS stay local (design §13): every copy is gitignored, the raw layers are never
+  copied, and nothing is deployed.
+- `src/core/core.ts` wraps the exports in typed calls; the worker (`src/core/worker.ts`) and the golden check
+  both use it. The page (`src/App.tsx`) only talks to the worker (`src/core/protocol.ts`). When a run starts, the
+  worker sends the page the run's map file, and the page reads the positions for it, if there are any.
+- `src/map/` draws the map: `MapView.tsx` the SVG, `geometry.ts` where things go on it, `travel.ts` the way tokens
+  went and the travel days between them, `mapData.ts` the map file and positions put together, `theme.ts` the
+  factions' colours, `portraits.ts` the characters' portraits (every JPEG in `portraits/`), and `initials.ts` the
+  placeholders' initials.
+- `src/watch/` is the watching: `pacing.ts` how long each day holds and when the clock stops, and the chronicle, Fate's
+  panel, the cards and the status panel.
+- The page keeps the clock: while a run plays it asks the worker for one tick, shows it, holds, and asks for the next,
+  so a placement it sends takes effect on the next tick. The worker posts the snapshot, the new chronicle entries (each
+  with its kind, from the template it was written from) and what the coming days hold.
+- The worker's **lookahead** is a second run of the same scenario and seed, given Fate's inputs on the same ticks and
+  kept two days ahead; when Fate places or withdraws, it is played again from the start. Since a run is a pure function
+  of those (ADR-0004), it tells the page which anchors are about to roll and how much the coming days matter, without
+  telling it whether they fire.

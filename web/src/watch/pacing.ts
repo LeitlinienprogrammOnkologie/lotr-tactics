@@ -1,0 +1,158 @@
+// How a run is paced for watching, as pure functions. Quiet days of travel pass at the chosen speed; a day with a
+// sighting holds longer, a turning point longer still or stops the clock, and days with a foe close at hand slow down.
+// The slowest speeds follow the grand-strategy games (about 2 s a day at their slowest), and the default lets the
+// road to Rivendell play in about a minute rather than eight seconds.
+import type { AnchorSnapshot, ChronicleEntry, RunSnapshot } from '../core/types.ts';
+
+/** How long a quiet day lasts at 1×, in milliseconds. */
+export const DAY_MS = 1500;
+
+export const speeds = [
+  { label: '½×', factor: 0.5 },
+  { label: '1×', factor: 1 },
+  { label: '2×', factor: 2 },
+  { label: '4×', factor: 4 },
+  { label: '8×', factor: 8 },
+] as const;
+
+/** How much an event matters to someone watching: 0 routine, 1 worth noticing, 2 a turning point. */
+export type Severity = 0 | 1 | 2;
+
+/** The feel of an event, which colours it: routine travel, danger, Fate's work, hope, or the end. */
+export type Tone = 'routine' | 'danger' | 'fate' | 'hope' | 'end';
+
+/** Movement: folded away in the chronicle's key events, and never a reason to slow down. */
+const travel = new Set(['departure', 'arrival', 'armyDeparture', 'armyArrival']);
+const noticed = new Set([
+  'sightingAtPlace',
+  'sightingOnRoute',
+  'armySightingAtPlace',
+  'armySightingOnRoute',
+  'armyAppears',
+  'armyRemoved',
+  'armyRetreats',
+  'armyLeaderless',
+  'battleEnds',
+  'lureAttempt',
+  'claim',
+  'worn',
+]);
+const turning = new Set([
+  'anchor',
+  'ending',
+  'encounterAtPlace',
+  'encounterOnRoute',
+  'subdued',
+  'killed',
+  'escape',
+  'itemTaken',
+  'corrupted',
+  'gaveUp',
+  'restored',
+  'battleBegins',
+  'siegeBegins',
+  'armyDestroyed',
+  'armyRouts',
+  'killedInBattle',
+  'takenInBattle',
+  'placeCaptured',
+]);
+const hopeful = new Set(['escape', 'restored']);
+
+/** Whether an entry of `kind` is a company or army moving from place to place. */
+export const isTravel = (kind: string) => travel.has(kind);
+
+export function severityOf(kind: string): Severity {
+  return turning.has(kind) ? 2 : noticed.has(kind) ? 1 : 0;
+}
+
+export function toneOf(kind: string): Tone {
+  if (kind === 'anchor') {
+    return 'fate';
+  }
+
+  if (kind === 'ending') {
+    return 'end';
+  }
+
+  if (hopeful.has(kind)) {
+    return 'hope';
+  }
+
+  return severityOf(kind) > 0 ? 'danger' : 'routine';
+}
+
+/** What a day brought: the anchors that rolled on it, its entries worth showing, and how much it matters. */
+export interface Beat {
+  tick: number;
+  date: string;
+  severity: Severity;
+  rolls: AnchorSnapshot[];
+  entries: ChronicleEntry[];
+}
+
+/**
+ * The day a step simulated, given the snapshot after it. A step lives one day: its entries and rolls carry that day's
+ * tick and date, and then the run moves on to the next day, unless the run ended on it.
+ */
+export const dayOf = (after: RunSnapshot) => (after.endedBy !== null ? after.tick : after.tick - 1);
+
+/**
+ * The beat of the day a step simulated, from the snapshot after it, its entries, and `date`, the date of that day (the
+ * snapshot before's): an anchor rolling is a turning point whether or not it fired.
+ */
+export function beatOf(after: RunSnapshot, entries: readonly ChronicleEntry[], date: string): Beat {
+  const tick = dayOf(after);
+  const rolls = after.anchors.filter((a) => a.rolledOn === tick);
+  const shown = entries.filter((e) => severityOf(e.kind) > 0);
+  const severity = Math.max(rolls.length > 0 ? 2 : 0, after.endedBy !== null ? 2 : 0, ...shown.map((e) => severityOf(e.kind))) as Severity;
+  return { tick, date: entries[0]?.date ?? date, severity, rolls, entries: shown };
+}
+
+/** The entries a card has room for: the strongest first, as many as `room`, and how many more there are. */
+export function strongest(entries: readonly ChronicleEntry[], room: number): { shown: ChronicleEntry[]; more: number } {
+  const ranked = entries
+    .map((entry, i) => ({ entry, i }))
+    .sort((a, b) => severityOf(b.entry.kind) - severityOf(a.entry.kind) || a.i - b.i)
+    .slice(0, room)
+    .sort((a, b) => a.i - b.i)
+    .map((r) => r.entry);
+  return { shown: ranked, more: Math.max(0, entries.length - room) };
+}
+
+/**
+ * Whether the clock should stop for a day, when stopping at turning points: the day before an anchor rolls, so Fate
+ * can still shift it, and a day with a turning point other than an anchor's roll Fate was warned of. The roll itself
+ * only holds the day longer, since there is nothing left to do about it.
+ */
+export function stopsFor(beat: Beat, moment: readonly unknown[], warned: ReadonlySet<string>): boolean {
+  return (
+    moment.length > 0 ||
+    beat.rolls.some((a) => !warned.has(a.id)) ||
+    beat.entries.some((e) => severityOf(e.kind) === 2 && e.kind !== 'anchor')
+  );
+}
+
+/** How close a foe has to be, in travel days, for the clock to slow down. */
+export const CLOSE_DAYS = 2;
+
+/**
+ * How long to hold on a day before the next, at the speed `factor`: a quiet day DAY_MS / factor, one worth noticing
+ * nearly twice that and a turning point three times, so there is time to read it, and a third longer again while a
+ * foe is within CLOSE_DAYS, or the coming days hold a turning point.
+ */
+export function holdMs(severity: Severity, factor: number, foeDays: number | null, aheadSeverity: Severity = 0): number {
+  const base = DAY_MS / factor;
+  const beat = severity === 2 ? 3 : severity === 1 ? 1.8 : 1;
+  const tense = (foeDays !== null && foeDays <= CLOSE_DAYS) || aheadSeverity === 2 ? 1.35 : 1;
+  return Math.round(base * beat * tense);
+}
+
+/** How long tokens take to glide to where a day puts them: the quiet part of the day, so they keep moving between days. */
+export const glideMs = (factor: number) => Math.round(DAY_MS / factor);
+
+/** The text of an entry without the date it starts with: the chronicle shows the date once for the whole day. */
+export function withoutDate(entry: ChronicleEntry): string {
+  const prefix = `${entry.date}: `;
+  return entry.text.startsWith(prefix) ? entry.text.slice(prefix.length) : entry.text;
+}

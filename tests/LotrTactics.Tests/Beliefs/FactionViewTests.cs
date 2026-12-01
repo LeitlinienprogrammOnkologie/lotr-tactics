@@ -22,10 +22,10 @@ public class FactionViewTests
 
         Assert.Equal(
             [
-                new ChronicleEntry(0, "23 September 3018", "23 September 3018: the run starts.") { KnownTo = [Travellers, Watchers] },
-                new ChronicleEntry(0, "23 September 3018", "23 September 3018: The walkers set out from Ashford for Brookend.") { KnownTo = [Travellers] },
-                new ChronicleEntry(1, "24 September 3018", "24 September 3018: The walkers arrive at Brookend.") { KnownTo = [Travellers] },
-                new ChronicleEntry(37, "30 October 3018", "30 October 3018: the deadline passes.") { KnownTo = [Travellers, Watchers] },
+                new ChronicleEntry(0, "23 September 3018", "23 September 3018: the run starts.") { Kind = "start", KnownTo = [Travellers, Watchers] },
+                new ChronicleEntry(0, "23 September 3018", "23 September 3018: The walkers set out from Ashford for Brookend.") { Kind = "departure", KnownTo = [Travellers] },
+                new ChronicleEntry(1, "24 September 3018", "24 September 3018: The walkers arrive at Brookend.") { Kind = "arrival", KnownTo = [Travellers] },
+                new ChronicleEntry(37, "30 October 3018", "30 October 3018: the deadline passes.") { Kind = "ending", KnownTo = [Travellers, Watchers] },
             ],
             run.Chronicle.Entries);
     }

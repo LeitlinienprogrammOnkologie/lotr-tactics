@@ -19,6 +19,21 @@ public sealed class ChronicleTemplate
     /// <summary>The template as written in the data.</summary>
     public string Text { get; }
 
+    /// <summary>
+    /// What kind of event the template describes, which the entries it writes carry (<see cref="ChronicleEntry.Kind"/>):
+    /// its key under <c>templates</c> in the scenario, such as <c>"departure"</c> or <c>"sightingAtPlace"</c>, or
+    /// <c>"anchor"</c> for an anchor's and <c>"ending"</c> for an end condition's or the ending rule's. Empty until
+    /// <see cref="As(string)"/> names it.
+    /// </summary>
+    public string Kind { get; private init; } = "";
+
+    /// <summary>This template, as one that describes events of <paramref name="kind"/>.</summary>
+    public ChronicleTemplate As(string kind)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(kind);
+        return new ChronicleTemplate(Text, _parts) { Kind = kind };
+    }
+
     /// <exception cref="FormatException">The text has an unclosed or empty slot, or a slot that is not available.</exception>
     public static ChronicleTemplate Parse(string text, params IReadOnlyList<string> availableSlots)
     {

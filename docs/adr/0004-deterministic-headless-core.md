@@ -15,3 +15,28 @@ The viewer's technology is open. It was going to be Godot 4.7 in C#, as in `new-
 ## Consequences
 
 Wall-clock time, `System.Random`, hash codes that vary between runs, and parallel loops fail the build. Saves and replays are just a scenario, a seed and the timestamped fate placements. Keeping the viewer open means a run's state and events should be plain data that can be written out as JSON, not something only a .NET viewer could read.
+
+## Amendment (December 2026): the viewer is a web app, and the core also runs in the browser
+
+The viewer is chosen: a React app built with Vite, running locally. Fate acts while a run plays, not only before it starts, so the viewer can't just play back runs the CLI wrote as JSON. The same core runs in the browser instead: compiled to WebAssembly, in a Web Worker, so a long tick never freezes the page. The core stays the one engine, and the CLI and batch tuning keep running it natively.
+
+A run stays a pure function of (scenario, seed, fate inputs, engine version) when Fate acts live. Each input is made on the run's current tick and joins the list of inputs the run started with, and that list replays the run exactly. So saves and replays are still a scenario, a seed and the timestamped inputs.
+
+This takes four changes to the core, none of which gives it a reference to a viewer:
+
+- Fate can make an input on the current tick of a run in progress.
+- A scenario and the files it references can be read from text, not only from paths, since the browser has no file system. JSON reading uses source generation, because trimming for WebAssembly breaks reflection.
+- A run's state and new chronicle entries can be read as plain records that serialise to JSON.
+- Exponentials, logarithms and cosines are computed in the core's own code, not by the runtime's maths library, which may differ in the last bit between native .NET and WebAssembly. Square roots, `decimal` and integer arithmetic already agree everywhere.
+
+### Considered Options
+
+- **Next.js**: rejected. Nothing needs a server, and server rendering gets in the way of loading WebAssembly in a worker. It only pays off for showing runs online, and that would publish map positions derived from ME-GIS, which design §13 keeps local.
+- **The core rewritten in TypeScript**: rejected for the reasons above, and more: Fate's points are `decimal`, which JavaScript lacks, and the browser's SHA-256 is asynchronous only. The CLI's batch tuning would need porting too, or two engines kept in step.
+- **Blazor WebAssembly, with the user interface in C#**: rejected. It runs the same core, but .NET in the browser is effectively single-threaded, so it would still need a worker. React suits the map and panels better.
+- **A local .NET server feeding a page over a socket**: rejected, because the game has to run in the browser alone.
+- **Godot 4.7 in C#**: rejected. The viewer is mostly text and panels, and a browser needs nothing installed.
+
+### Consequences
+
+The golden runs have to give the same chronicle in the browser as natively, so the browser build gets a golden-run check of its own. Batch runs stay in the CLI. Rewinding a run means replaying it from tick 0 with the edited inputs, which takes well under a second for the slice scenarios; checkpoints to rewind from wait until the full default scenario shows they're needed.

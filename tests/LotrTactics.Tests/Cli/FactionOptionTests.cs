@@ -1,4 +1,5 @@
 using LotrTactics.Cli;
+using LotrTactics.Tests.Armies;
 using LotrTactics.Tests.Beliefs;
 using LotrTactics.Tests.Scenarios;
 
@@ -36,6 +37,31 @@ public sealed class FactionOptionTests : IDisposable
         Assert.Equal("23 September 3018: the run starts.\n30 October 3018: the deadline passes.\n", output);
         Assert.Contains("The walkers arrive at Brookend.", truth.Output, StringComparison.Ordinal);
         Assert.Equal(truth.Output, Invoke("run", path, "--faction", WatchScenario.Travellers).Output);
+    }
+
+    [Fact]
+    public void ASightingOfAnArmyShowsOnlyInTheViewOfTheFactionThatMadeIt()
+    {
+        // The raiders march on Brookend, where the guard of the West stands, and the two see each other on the way.
+        File.WriteAllText(Path.Combine(_directory.FullName, "map.json"), TestScenario.TravelMap);
+        string path = Path.Combine(_directory.FullName, "scenario.json");
+        File.WriteAllText(
+            path,
+            ArmyScenario.Json(
+                armies: [ArmyScenario.Army("guard", "west", "brookend"), ArmyScenario.Army("raiders", "east", "ashford", goes: "brookend")],
+                reach: 1));
+        const string guardSaw = "23 September 3018: The guard sight The raiders, 1000 strong, between Ashford and Brookend.\n";
+        const string raidersSaw = "23 September 3018: The raiders sight The guard, 1000 strong, at Brookend.\n";
+
+        string west = Invoke("run", path, "--faction", "west").Output;
+        string east = Invoke("run", path, "--faction", "east").Output;
+        string hillfolk = Invoke("run", path, "--faction", "hillfolk").Output;
+
+        Assert.Contains(guardSaw, west, StringComparison.Ordinal);
+        Assert.DoesNotContain(raidersSaw, west, StringComparison.Ordinal);
+        Assert.Contains(raidersSaw, east, StringComparison.Ordinal);
+        Assert.DoesNotContain(guardSaw, east, StringComparison.Ordinal);
+        Assert.DoesNotContain(" sight ", hillfolk, StringComparison.Ordinal);
     }
 
     [Fact]

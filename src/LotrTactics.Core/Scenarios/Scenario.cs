@@ -1,4 +1,5 @@
 using LotrTactics.Core.Anchors;
+using LotrTactics.Core.Armies;
 using LotrTactics.Core.Calendars;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Chronicles;
@@ -49,6 +50,45 @@ public sealed record Scenario(
     /// <summary>How every contest in a run is settled: the logistic curve and its steepness (design §9, §16).</summary>
     public ContestCurve ContestCurve { get; init; } = ContestCurve.Default;
 
+    /// <summary>The tuning values for armies and battles (design §9, §16).</summary>
+    public BattleRules Battles { get; init; } = BattleRules.Default;
+
+    /// <summary>
+    /// What the scenario says about places on its map beyond the shared map: their owners when a run starts and their
+    /// fortifications (design §5, §13). Each place is listed at most once; one left out has no owner and no fortifications.
+    /// </summary>
+    public IReadOnlyList<ScenarioPlace> Places { get; init; } = [];
+
+    /// <summary>The armies the scenario fields (design §5), where each stands when a run starts.</summary>
+    public IReadOnlyList<Army> Armies { get; init; } = [];
+
+    /// <summary>
+    /// Every army the scenario can field in a run: <see cref="Armies"/>, then those anchors add
+    /// (<see cref="Anchors.AddArmy"/>), in anchor order.
+    /// </summary>
+    internal IEnumerable<Army> FieldedArmies => Fielded(Armies, Anchors);
+
+    /// <summary><paramref name="armies"/>, then those <paramref name="anchors"/> add, in anchor order.</summary>
+    internal static IEnumerable<Army> Fielded(IEnumerable<Army> armies, IEnumerable<Anchor> anchors) =>
+        armies.Concat(anchors.SelectMany(a => a.Effects.OfType<AddArmy>().Select(add => add.Army)));
+
+    /// <summary>
+    /// The army with id <paramref name="id"/> as the scenario fields it: one of <see cref="Armies"/>, or one an anchor
+    /// adds (<see cref="Anchors.AddArmy"/>). Army ids are unique among both.
+    /// </summary>
+    /// <exception cref="KeyNotFoundException">Neither the scenario nor any anchor fields an army with this id.</exception>
+    internal Army FieldedArmy(string id) =>
+        FieldedArmyOrNull(id) ?? throw new KeyNotFoundException($"The scenario fields no army '{id}'.");
+
+    /// <summary>The army with id <paramref name="id"/> as the scenario fields it, as <see cref="FieldedArmy"/>, or null if it fields none.</summary>
+    internal Army? FieldedArmyOrNull(string id) =>
+        FieldedArmies.FirstOrDefault(a => string.Equals(a.Id, id, StringComparison.Ordinal));
+
+    /// <exception cref="KeyNotFoundException">The scenario has no faction with this id.</exception>
+    public Faction Faction(string id) =>
+        Factions.FirstOrDefault(f => string.Equals(f.Id, id, StringComparison.Ordinal))
+        ?? throw new KeyNotFoundException($"The scenario has no faction '{id}'.");
+
     /// <exception cref="KeyNotFoundException">The scenario has no character with this id.</exception>
     public Character Character(string id) =>
         Characters.FirstOrDefault(c => string.Equals(c.Id, id, StringComparison.Ordinal))
@@ -58,6 +98,19 @@ public sealed record Scenario(
     public Item Item(string id) =>
         Items.FirstOrDefault(i => string.Equals(i.Id, id, StringComparison.Ordinal))
         ?? throw new KeyNotFoundException($"The scenario has no item '{id}'.");
+
+    /// <summary>How strongly <paramref name="place"/> is built for defence: 0 for an open place (design §5).</summary>
+    public int FortificationsOf(string place) =>
+        Places.FirstOrDefault(p => string.Equals(p.Place, place, StringComparison.Ordinal))?.Fortifications ?? 0;
+
+    /// <summary>
+    /// What <paramref name="place"/>'s fortifications divide its garrison's harm by: 1 plus the fortifications factor
+    /// (<see cref="BattleRules.FortificationsFactor"/>) times its fortifications, so 1 at an open place.
+    /// </summary>
+    internal double ProtectionAt(string place) => 1 + (Battles.FortificationsFactor * FortificationsOf(place));
+
+    /// <summary>The side <paramref name="army"/> fights for: its faction's.</summary>
+    internal Side SideOf(Army army) => Faction(army.Faction).Side;
 
     /// <summary>The id of the faction <paramref name="character"/> is in, or null if they are factionless.</summary>
     public string? FactionOf(string character) =>
@@ -185,9 +238,115 @@ public sealed record ScenarioTemplates(
     /// <summary>
     /// An anchor's effect skipped because it could no longer apply when the anchor fired (<see cref="Anchors.SkippedEffect"/>).
     /// Slots: <c>{date}</c>, <c>{anchor}</c> for the anchor's name and <c>{subject}</c> for the name of the character or
-    /// item the effect could not apply to. Required when an anchor has effects.
+    /// item the effect could not apply to: a character, an item or an army. Required when an anchor has effects.
     /// </summary>
     public ChronicleTemplate? EffectSkipped { get; init; }
+
+    /// <summary>
+    /// An army an anchor adds (<see cref="Anchors.AddArmy"/>) appearing at its place. Slots: <c>{date}</c>, <c>{army}</c>
+    /// and <c>{place}</c>. Required when an anchor can add an army.
+    /// </summary>
+    public ChronicleTemplate? ArmyAppears { get; init; }
+
+    /// <summary>
+    /// An army an anchor removes (<see cref="Anchors.RemoveArmy"/>) leaving the run. Slots: <c>{date}</c> and
+    /// <c>{army}</c>. Required when an anchor can remove an army.
+    /// </summary>
+    public ChronicleTemplate? ArmyRemoved { get; init; }
+
+    /// <summary>
+    /// An army marching off from a place along a route. Slots: <c>{date}</c>, <c>{army}</c>, <c>{from}</c> and
+    /// <c>{to}</c>. Required when the scenario has armies.
+    /// </summary>
+    public ChronicleTemplate? ArmyDeparture { get; init; }
+
+    /// <summary>
+    /// An army arriving at the place at the end of a route. Slots: <c>{date}</c>, <c>{army}</c> and <c>{place}</c>.
+    /// Required when the scenario has armies.
+    /// </summary>
+    public ChronicleTemplate? ArmyArrival { get; init; }
+
+    /// <summary>
+    /// An army going on without a leader, its leader having been killed, subdued, given up or switched side. Slots:
+    /// <c>{date}</c>, <c>{army}</c> and <c>{character}</c> for the leader. Required when an army, of the scenario's or one
+    /// an anchor adds, has a leader.
+    /// </summary>
+    public ChronicleTemplate? ArmyLeaderless { get; init; }
+
+    /// <summary>
+    /// Armies of the two sides joining battle at a place (design §9). Slots: <c>{date}</c> and <c>{place}</c>. Required
+    /// when the scenario has armies.
+    /// </summary>
+    public ChronicleTemplate? BattleBegins { get; init; }
+
+    /// <summary>
+    /// A battle beginning at a place with fortifications above zero, which makes it a siege (design §9); it takes the
+    /// place of <see cref="BattleBegins"/>. Slots: <c>{date}</c> and <c>{place}</c>. Required when the scenario has
+    /// armies and a fortified place.
+    /// </summary>
+    public ChronicleTemplate? SiegeBegins { get; init; }
+
+    /// <summary>
+    /// A battle ending, once one side has no army left at the place. Slots: <c>{date}</c>, <c>{place}</c>,
+    /// <c>{days}</c> for the rounds fought, and <c>{goodLosses}</c> and <c>{evilLosses}</c> for the troops each side lost
+    /// in it. Required when the scenario has armies.
+    /// </summary>
+    public ChronicleTemplate? BattleEnds { get; init; }
+
+    /// <summary>
+    /// An army brought to zero strength in a battle, and so gone from the run. Slots: <c>{date}</c>, <c>{army}</c> and
+    /// <c>{place}</c>. Required when the scenario has armies.
+    /// </summary>
+    public ChronicleTemplate? ArmyDestroyed { get; init; }
+
+    /// <summary>
+    /// An army whose morale broke in a battle leaving it along a route (design §9). Slots: <c>{date}</c>, <c>{army}</c>,
+    /// <c>{from}</c> for the battle's place and <c>{to}</c> for the place it retreats to. Required when the scenario has
+    /// armies.
+    /// </summary>
+    public ChronicleTemplate? ArmyRetreats { get; init; }
+
+    /// <summary>
+    /// An army whose morale broke in a battle with nowhere to retreat to, or fell below the rout threshold, routing and so
+    /// gone from the run (design §9). Slots: <c>{date}</c>, <c>{army}</c> and <c>{place}</c>. Required when the scenario
+    /// has armies.
+    /// </summary>
+    public ChronicleTemplate? ArmyRouts { get; init; }
+
+    /// <summary>
+    /// A character killed at a battle or in an overrun (design §9). Slots: <c>{date}</c>, <c>{character}</c>,
+    /// <c>{army}</c> for the first of the enemy's armies at the place, and <c>{place}</c>. Required when the scenario has
+    /// armies and characters on sides.
+    /// </summary>
+    public ChronicleTemplate? KilledInBattle { get; init; }
+
+    /// <summary>
+    /// A character taken alive at a battle or in an overrun, and so subdued (design §9). Slots: <c>{date}</c>,
+    /// <c>{character}</c>, <c>{army}</c> for the enemy's army that took them, and <c>{place}</c>. Required when the
+    /// scenario has armies and characters on sides.
+    /// </summary>
+    public ChronicleTemplate? TakenInBattle { get; init; }
+
+    /// <summary>
+    /// A company or army sighting a hostile army at a place. Slots: <c>{date}</c>, <c>{searcher}</c> for the name of the
+    /// company or army that saw it, <c>{army}</c>, <c>{strength}</c> and <c>{place}</c>. Required when the scenario has
+    /// armies.
+    /// </summary>
+    public ChronicleTemplate? ArmySightingAtPlace { get; init; }
+
+    /// <summary>
+    /// A company or army sighting a hostile army on a route. Slots: <c>{date}</c>, <c>{searcher}</c>, <c>{army}</c>,
+    /// <c>{strength}</c>, and <c>{from}</c> and <c>{to}</c> for where the army was coming from and marching for. Required
+    /// when the scenario has armies.
+    /// </summary>
+    public ChronicleTemplate? ArmySightingOnRoute { get; init; }
+
+    /// <summary>
+    /// A place passing to another faction at the end of a tick, because only armies of that faction's side stand there
+    /// (design §5, §9). Slots: <c>{date}</c>, <c>{place}</c>, <c>{faction}</c> for the place's new owner and
+    /// <c>{army}</c> for the army that took it. Required when the scenario has armies.
+    /// </summary>
+    public ChronicleTemplate? PlaceCaptured { get; init; }
 }
 
 /// <summary>
