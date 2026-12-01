@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text;
+using LotrTactics.Core.Numerics;
 
 namespace LotrTactics.Core.Randomness;
 
@@ -62,16 +63,17 @@ public sealed class KeyedRandom
 
     /// <summary>
     /// Standard normal by Box–Muller from words X0 and X1 of one block: √(−2 ln u₁) · cos(2π u₂), with
-    /// u₁, u₂ on the open interval (0, 1). One draw per key, so a draw is never shared between two addresses.
+    /// u₁, u₂ on the open interval (0, 1). The logarithm and cosine are the core's own (<see cref="Maths"/>). One draw
+    /// per key, so a draw is never shared between two addresses.
     /// </summary>
     public double Normal(in DrawKey key)
     {
         var b = Block(key);
         double u1 = ((b.X0 >> 11) + 0.5) * TwoToMinus53;
         double u2 = ((b.X1 >> 11) + 0.5) * TwoToMinus53;
-        return Math.Sqrt(-2.0 * Math.Log(u1)) * Math.Cos(2.0 * Math.PI * u2);
+        return Math.Sqrt(-2.0 * Maths.Log(u1)) * Maths.Cos(2.0 * Math.PI * u2);
     }
 
     /// <summary>Exponential with mean 1: −ln u, u on the open interval (0, 1).</summary>
-    public double Exponential(in DrawKey key) => -Math.Log(UniformOpen(key));
+    public double Exponential(in DrawKey key) => -Maths.Log(UniformOpen(key));
 }

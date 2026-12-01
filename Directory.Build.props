@@ -19,7 +19,8 @@
   </PropertyGroup>
 
   <!--
-    Banned calls (RS0030): anything that would make a run depend on the machine, the clock or the process.
+    Banned calls (RS0030): anything that would make a run depend on the machine, the clock or the process,
+    including the runtime's maths library, which may differ in the last bit between native .NET and WebAssembly.
     tests/banned-call-probe calls every one of them and must fail to build.
   -->
   <ItemGroup>

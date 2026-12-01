@@ -1,3 +1,4 @@
+using LotrTactics.Core.Numerics;
 using LotrTactics.Core.Randomness;
 
 namespace LotrTactics.Core.Contests;
@@ -17,7 +18,7 @@ public sealed record ContestCurve(double Steepness)
     /// <summary>The chance that <paramref name="rating"/> beats <paramref name="opposing"/>, from 0 to 1.</summary>
     /// <param name="modifiers">Rating points added to the difference, such as a bonus for terrain or a worn item.</param>
     public double Chance(int rating, int opposing, double modifiers = 0) =>
-        1 / (1 + Math.Exp(-Steepness * (rating - opposing + modifiers)));
+        1 / (1 + Maths.Exp(-Steepness * (rating - opposing + modifiers)));
 
     /// <summary>
     /// Settles a contest with the draw at <paramref name="key"/>: it succeeds when that draw falls under its

@@ -4,18 +4,28 @@
 
 **Blocked by:** none
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] A run in progress takes a placement or a withdrawal on its current tick, before that tick is simulated. It takes effect from the start of that tick, exactly as an input given to `Run.Start` for that tick does.
-- [ ] The run exposes its fate inputs: those it started with, then those made live, in the order they were made.
-- [ ] **Replay property:** for any run played with live inputs, `Run.Complete(scenario, seed, run's inputs)` gives the same chronicle, the same Fate account (every placement's state, cost and settled-on tick) and the same ending. Tested over many seeds on both slice scenarios, with inputs made at varied ticks.
-- [ ] A live input the run can't take is rejected with `FateException` and leaves the run unchanged: an unknown anchor, a shift of 0 or more than 100, a placement costing more than Fate's free points now, or a withdrawal with no placement standing on its anchor (including one whose placements were already spent). Since the free points are known exactly on the current tick, a live placement is checked against them, not against the worst case `FateAccount.Check` uses for inputs given up front.
-- [ ] A live placement on an anchor that has already rolled is taken, but has no effect and costs nothing (`TooLate`), as design §3 says.
-- [ ] Making an input on a run that's over throws `InvalidOperationException`, as `SimulateTick` does.
-- [ ] The CLI, the golden runs, the target shares and the speed check are unchanged.
+- [x] A run in progress takes a placement or a withdrawal on its current tick, before that tick is simulated. It takes effect from the start of that tick, exactly as an input given to `Run.Start` for that tick does.
+- [x] The run exposes its fate inputs: those it started with, then those made live, in the order they were made.
+- [x] **Replay property:** for any run played with live inputs, `Run.Complete(scenario, seed, run's inputs)` gives the same chronicle, the same Fate account (every placement's state, cost and settled-on tick) and the same ending. Tested over many seeds on both slice scenarios, with inputs made at varied ticks.
+- [x] A live input the run can't take is rejected with `FateException` and leaves the run unchanged: an unknown anchor, a shift of 0 or more than 100, a placement costing more than Fate's free points now, or a withdrawal with no placement standing on its anchor (including one whose placements were already spent). Since the free points are known exactly on the current tick, a live placement is checked against them, not against the worst case `FateAccount.Check` uses for inputs given up front.
+- [x] A live placement on an anchor that has already rolled is taken, but has no effect and costs nothing (`TooLate`), as design §3 says.
+- [x] Making an input on a run that's over throws `InvalidOperationException`, as `SimulateTick` does.
+- [x] The CLI, the golden runs, the target shares and the speed check are unchanged.
 
 ## Notes
 
 - `Run`'s constructor and each tick call `Fate.MakeDue(Tick)`, so a live input on the current tick has to be made at once, not left for the next `MakeDue`.
-- Every input accepted live is also accepted by `FateAccount.Check` when replayed: `Check` counts placements as standing and withdrawals as refunds, which never leaves fewer points free than the run really had. The replay test should confirm this.
+- ~~Every input accepted live is also accepted by `FateAccount.Check` when replayed.~~ Wrong in two cases; see the comment below, which is how it was built.
 - Several inputs on one tick keep the order they were made in. `FateAccount` sorts inputs by tick with a stable sort, so a replay keeps it too.
+
+## Comments
+
+**Done (agent):**
+
+- API: `Run.Place(anchor, shift)` and `Run.Withdraw(anchor)` make an input on the current tick and return it, timestamped with that tick. `Run.FateInputs` lists the inputs the run started with, as given, then those made live, in the order they were made. `FateAccount` now keeps that list and takes the scenario instead of its `FateRules`, so it can check an input on its own. `FateAccount.MakeNow` inserts the input after every one already made and before any given for a later tick, and makes it at once, since `MakeDue` for this tick has already run.
+- Checks, before anything changes: the same per-input checks as `Check` (anchor, shift 1 to 100), then the account as it stands now. A placement has to fit in `Free`, and a withdrawal needs a placement standing, so one whose placements were spent is rejected. A run that's over throws `InvalidOperationException`. The messages are the same as `Run.Start`'s.
+- Decision: the note above is wrong in two cases. `Check` doesn't accept every input that was accepted live, so a live input is also rejected if the run's inputs with it would fail `Check`. Rejecting it this way keeps the replay exact. The first case: a live placement can take points that a placement given for a later tick still needs. Live, that later placement would just become `OverBudget`, but `Run.Start` rejects the list. The second case: a too-late live placement costs nothing in the run, but `Check` counts it as standing, so it uses budget for later inputs. The message names both inputs ("... cannot be taken, because Fate's inputs could not be replayed with it: ..."). Without this the replay property failed on both slice scenarios. Live placements that are too late are still taken, as design §3 says, but they have to fit in the free points like any other.
+- Seams under test: `Run.Place`, `Run.Withdraw` and `Run.FateInputs` on the travel map (`PlacementTests`: too late versus taking effect from the start of the tick, refunds, the order of inputs, each rejection leaving the run unchanged, points free now rather than in the worst case, both replay cases, and a finished run). The replay property is tested through `Run.Complete(scenario, seed, run.FateInputs)` (`LiveFateReplayTests`): 60 seeds on each slice scenario, each run started with two placements, one of them for tick 6. Fate then tries placements and withdrawals on about one tick in four, picked by keyed draws, with rejected ones ignored. The test compares chronicle entries, placement records, account totals, anchor rolls, the ending and the last tick, and asserts that live and too-late inputs did occur.
+- The CLI, golden runs, target shares and speed check are unchanged. Final suite: 1085 passed, 4 skipped (baseline 1066 passed, 4 skipped).
