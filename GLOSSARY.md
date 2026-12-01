@@ -36,6 +36,18 @@ _Avoid_: Lore, the script, the story
 A canonical event that rolls only when its preconditions arise in a run, then fires with a probability.
 _Avoid_: Scripted event, trigger, story beat
 
+**Incident**:
+A small, non-canonical event drawn at random for a company or an army where it stands or travels, such as foul weather, a helpful farmer or a spy at an inn. It only nudges the run, and Fate can't act on it.
+_Avoid_: Random event, encounter (that's a fight between companies), happening, scripted event
+
+**Place incident**:
+An incident that belongs to one place and can happen at most once per run.
+_Avoid_: Local event, place event
+
+**Common incident**:
+An incident that can happen at any place or on any route its filters allow, and can recur after a cooldown.
+_Avoid_: Global event, generic incident
+
 **Fate**:
 The player's role: a power on no side that shifts anchor probabilities by spending fate points.
 _Avoid_: Player intervention, influence, cheat

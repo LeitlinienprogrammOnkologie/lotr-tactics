@@ -32,7 +32,7 @@ namespace LotrTactics.Core.Runs;
 /// failing and a claim are known to the factions of those travelling with the character (<see cref="SettleItemEffects"/>),
 /// and so is an attempt to take an item from a companion and the item changing hands (<see cref="SettleLures"/>).
 /// An item being put on is known to the factions of those travelling with its holder and, through its signal, to the
-/// faction the signal goes to.
+/// faction the signal goes to. An incident is known to the factions of the company that met it (<see cref="MeetIncidents"/>).
 /// A company's factions are those of its members who act. The ending rule's closing entries are known to every faction.
 /// </remarks>
 public sealed partial class Run
