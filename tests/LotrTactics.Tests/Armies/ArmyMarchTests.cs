@@ -28,6 +28,7 @@ public class ArmyMarchTests
                 "23 September 3018: the run starts. [west, east, hillfolk]",
                 "23 September 3018: The raiders march from Ashford for Brookend. [east]",
                 "24 September 3018: The raiders arrive at Brookend. [east]",
+                "24 September 3018: The raiders take Brookend for The East. [east]",
             ],
             run.Chronicle.Entries.Select(e => $"{e.Text} [{string.Join(", ", e.KnownTo)}]"));
     }
@@ -51,6 +52,7 @@ public class ArmyMarchTests
                 "23 September 3018: The raiders arrive at Brookend.",
                 "23 September 3018: The raiders march from Brookend for Coldwell.",
                 "24 September 3018: The raiders arrive at Coldwell.",
+                "24 September 3018: The raiders take Coldwell for The East.",
             ],
             run.Chronicle.Entries.Select(e => e.Text));
     }
@@ -66,7 +68,7 @@ public class ArmyMarchTests
 
         run.SimulateTick();
         Assert.Equal(new AtPlace("brookend"), Raiders(run).Position);
-        Assert.Equal("25 September 3018: The raiders arrive at Brookend.", run.Chronicle.Entries[^1].Text);
+        Assert.Equal("25 September 3018: The raiders arrive at Brookend.", run.Chronicle.Entries[^2].Text);
     }
 
     [Fact]
@@ -77,7 +79,9 @@ public class ArmyMarchTests
         run.SimulateTicks(3);
 
         Assert.Equal(new AtPlace("ashford"), Raiders(run).Position);
-        Assert.Equal(["23 September 3018: the run starts."], run.Chronicle.Entries.Select(e => e.Text));
+        Assert.Equal(
+            ["23 September 3018: the run starts.", "23 September 3018: The raiders take Ashford for The East."],
+            run.Chronicle.Entries.Select(e => e.Text));
     }
 
     [Fact]

@@ -26,4 +26,7 @@ internal sealed class PlaceOwners
         _owners.TryGetValue(place, out string? owner) ? owner
         : _scenario.Map.HasPlace(place) ? null
         : throw new KeyNotFoundException($"The map has no place '{place}'.");
+
+    /// <summary>Gives <paramref name="place"/> to the faction with the id <paramref name="faction"/>: the one way an owner changes, a capture.</summary>
+    public void Change(string place, string faction) => _owners[place] = faction;
 }

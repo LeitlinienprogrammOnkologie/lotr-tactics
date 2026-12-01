@@ -77,8 +77,11 @@ public class ArmyLeaderTests
         var riders = Assert.Single(run.Armies);
         Assert.Equal((null, 45.0), (riders.Leader, riders.Morale));
         Assert.Equal(
-            $"23 September 3018: The riders lose The king and fight on without a leader. [west{alsoKnownTo}]",
-            Known(run.Chronicle.Entries[^1]));
+            [
+                $"23 September 3018: The riders lose The king and fight on without a leader. [west{alsoKnownTo}]",
+                "23 September 3018: The riders take Ashford for The West. [west]",
+            ],
+            run.Chronicle.Entries.TakeLast(2).Select(Known));
 
         // The army stays leaderless, losing no more morale on later days.
         run.SimulateTick();

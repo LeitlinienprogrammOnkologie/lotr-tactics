@@ -171,6 +171,7 @@ Neutrals are in play, and either side can win them over. That's a major source o
   - Casualties come from strength, modified by fortifications, terrain, leaders and morale, plus seeded noise.
   - When morale breaks, the army retreats along a route or routs.
   - A **siege** is a battle at a fortified place that lasts several days.
+  - A place is **captured** at the end of a day when no army of its owner's side is there and an army of the other side is: it passes to that army's faction. A place no one owns goes to the first army of either side to stand there alone. A place a neutral owns is taken by no one.
   - Characters present add their leadership, and each has a chance of being wounded, killed or captured.
   - Supply and attrition are deferred.
 
@@ -187,7 +188,7 @@ The war plays out until one side has fallen ([ADR-0003](adr/0003-run-until-one-s
 - **Stall rule**: if no character changes state for 365 days, counted from the last change or the start, the run ends as **undecided**, with a summary of where things stand.
 - Each tick checks the scenario's end conditions first, then the last stands, then the stall rule. The lengths of the last stand and the stall rule are scenario data.
 - **Turning points, not endings**: the Ring being destroyed (its "bound" effect fires) or reclaimed by its maker changes the war decisively, but the run plays on. After the Ring's destruction comes the mop-up of Saruman, Wormtongue and the rest. In the books Saruman lasts until the Scouring of the Shire.
-- **End conditions** in a scenario add to the ending rule and never replace it. Slice scenarios use them (see milestone 1).
+- **End conditions** in a scenario add to the ending rule and never replace it. Slice scenarios use them (see milestone 1). Besides a date, a character reaching a place and an item held by a side, a scenario can end when a place is owned by a faction or a side, or when all the armies a faction has fielded are gone (routed, destroyed or removed). Armies never count towards the ending rule itself.
 
 ## 11. Chronicle and viewer
 

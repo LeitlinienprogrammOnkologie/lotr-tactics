@@ -39,6 +39,7 @@ public class RetreatAndRoutTests
                 "23 September 3018: battle is joined at Brookend. [west, east]",
                 "23 September 3018: The raiders fall back from Brookend to Ashford. [west, east]",
                 "23 September 3018: the battle at Brookend ends after 1 days; the good side lost 300 and the evil side 500. [west, east]",
+                "23 September 3018: The guard take Brookend for The West. [west]",
             ],
             KnownWithoutSightings(run));
 
@@ -81,6 +82,9 @@ public class RetreatAndRoutTests
                 "23 September 3018: battle is joined at Brookend. [west, east]",
                 "23 September 3018: The raiders break and scatter at Brookend. [west, east]",
                 "23 September 3018: the battle at Brookend ends after 1 days; the good side lost 300 and the evil side 500. [west, east]",
+                "23 September 3018: The watch take Ashford for The West. [west]",
+                "23 September 3018: The guard take Brookend for The West. [west]",
+                "23 September 3018: The pickets take Coldwell for The West. [west]",
             ],
             KnownWithoutSightings(closed));
     }
