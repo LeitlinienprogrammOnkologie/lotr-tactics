@@ -47,9 +47,10 @@ internal sealed record BattleEnded(Battle Battle) : BattleEvent(Battle);
 /// <remarks>
 /// <para>
 /// In a round, each side's effective strength is its armies' strength, each scaled by its morale (out of
-/// <see cref="Army.HighestMorale"/>). Each side loses the other side's effective strength times
-/// <see cref="BattleRules.CasualtyRate"/> in troops, shared among its armies by their strength; each army's share is
-/// scaled by 1 plus <see cref="BattleRules.Noise"/> times a standard normal draw (never below 0), rounded to a whole
+/// <see cref="Army.HighestMorale"/>), times 1 plus <see cref="BattleRules.LeadershipBonus"/> times the best leadership
+/// among the side's active characters at the place, its army leaders among them (0 with none). Each side loses the
+/// other side's effective strength times <see cref="BattleRules.CasualtyRate"/> in troops, shared among its armies by
+/// their strength; each army's share is scaled by 1 plus <see cref="BattleRules.Noise"/> times a standard normal draw (never below 0), rounded to a whole
 /// number, and capped at its strength. The garrison, the armies of the side of the place's owner at the time of the round,
 /// have their share divided by 1 plus <see cref="BattleRules.FortificationsFactor"/> times the place's fortifications
 /// before rounding, so a battle at a fortified place, a siege, lasts longer. Both sides' losses are settled against the armies as they stood before the round.
@@ -87,8 +88,13 @@ internal sealed class Battles
     /// <paramref name="owners"/> tells whose garrison each place's fortifications protect, and where broken armies
     /// would rather go.
     /// </summary>
+    /// <param name="leadership">
+    /// The best leadership among the active characters of a side at a place, its army leaders among them, or 0 if it has
+    /// none there.
+    /// </param>
     /// <returns>What happened, place by place in map order.</returns>
-    public List<BattleEvent> OneTick(List<Army> armies, PlaceOwners owners, Scenario scenario, KeyedRandom random, int tick)
+    public List<BattleEvent> OneTick(
+        List<Army> armies, PlaceOwners owners, Scenario scenario, KeyedRandom random, int tick, Func<string, Side, int> leadership)
     {
         var events = new List<BattleEvent>();
         foreach (var place in scenario.Map.Places)
@@ -112,7 +118,7 @@ internal sealed class Battles
                 events.Add(new BattleBegan(battle with { Factions = FactionsOf(present) }));
             }
 
-            battle = Round(battle, present, armies, GarrisonSideOf(place.Id, owners, scenario), scenario, random, tick, events);
+            battle = Round(battle, present, armies, GarrisonSideOf(place.Id, owners, scenario), scenario, random, tick, events, leadership);
             Break(battle, armies, owners, scenario, events);
             _ongoing[_ongoing.FindIndex(b => string.Equals(b.Place, place.Id, StringComparison.Ordinal))] = battle;
             if (!AreAtBattle(ArmiesAt(place.Id, armies), scenario))
@@ -138,7 +144,8 @@ internal sealed class Battles
         Scenario scenario,
         KeyedRandom random,
         int tick,
-        List<BattleEvent> events)
+        List<BattleEvent> events,
+        Func<string, Side, int> leadership)
     {
         var rules = scenario.Battles;
         double protection = 1 + (rules.FortificationsFactor * scenario.FortificationsOf(battle.Place));
@@ -152,7 +159,9 @@ internal sealed class Battles
         foreach (var side in (Side[])[Side.Good, Side.Evil])
         {
             var own = sides[side];
-            double inflicted = EffectiveStrength(sides[side.Opposite()]) * rules.CasualtyRate / (side == garrison ? protection : 1);
+            var enemy = side.Opposite();
+            double led = 1 + (rules.LeadershipBonus * leadership(battle.Place, enemy));
+            double inflicted = EffectiveStrength(sides[enemy]) * led * rules.CasualtyRate / (side == garrison ? protection : 1);
             int strength = own.Sum(a => a.Strength);
             foreach (var army in own)
             {

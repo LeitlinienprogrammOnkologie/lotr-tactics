@@ -241,6 +241,13 @@ public sealed record ScenarioTemplates(
     public ChronicleTemplate? ArmyArrival { get; init; }
 
     /// <summary>
+    /// An army going on without a leader, its leader having been killed, subdued, given up or switched side. Slots:
+    /// <c>{date}</c>, <c>{army}</c> and <c>{character}</c> for the leader. Required when an army, of the scenario's or one
+    /// an anchor adds, has a leader.
+    /// </summary>
+    public ChronicleTemplate? ArmyLeaderless { get; init; }
+
+    /// <summary>
     /// Armies of the two sides joining battle at a place (design §9). Slots: <c>{date}</c> and <c>{place}</c>. Required
     /// when the scenario has armies.
     /// </summary>

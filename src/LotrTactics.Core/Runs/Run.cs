@@ -19,7 +19,8 @@ namespace LotrTactics.Core.Runs;
 /// <remarks>
 /// Each chronicle entry records which factions know about it. The start and a date ending are known to every
 /// faction. A company's movements, and its member reaching a place, are known to its members' factions and to any
-/// faction that sighted it that day. An army's movements are known to its own faction. A battle beginning and ending,
+/// faction that sighted it that day. An army's movements are known to its own faction, and so is the army losing its
+/// leader, which is also known to the leader's faction. A battle beginning and ending,
 /// and an army destroyed, retreating or routing in it, are known to the factions that have had an army at the place while it lasted
 /// (<see cref="FightBattles"/>). A sighting, of a company or an army and by a company or an army, is known to the
 /// factions that made it. An anchor firing, and what its effects bring about, is known to the factions of the
@@ -156,11 +157,13 @@ public sealed partial class Run
     /// Simulates the current tick: moving every company in the order they stand at the start of the day, each deciding
     /// on what its factions believed at the start of the day, with the anchors that need its members where it stands
     /// rolling whenever it stands at a place about to choose its way, then marching every army in the order they stand,
-    /// each deciding on what its faction believed at the start of the day, then letting companies detect each other where
+    /// each deciding on what its faction believed at the start of the day, with the company of each army's leader going
+    /// where its army goes instead of its own way (<see cref="ArmyLeaders"/>), then letting companies detect each other where
     /// they stand at the end of the day, then fighting a round of battle wherever armies of opposite sides stand at the
-    /// same place, then settling the encounters those detections bring and the escapes of subdued
-    /// characters, then the attempts of those in the grip of an item's lure to take it from a companion, then the day's
-    /// item effects and the wills they spend, then rolling every anchor that is due, then checking the end conditions,
+    /// same place, the companies of the leaders of armies that broke and retreated going with them, then settling the
+    /// encounters those detections bring and the escapes of subdued characters, then the attempts of those in the grip of an item's lure to take it from a companion, then the day's
+    /// item effects and the wills they spend, then rolling every anchor that is due, then taking the leader from every
+    /// army whose leader no longer leads it, at a cost in morale, then checking the end conditions,
     /// then the ending rule (design §10). If one of them ends the run, it ends on this tick with that ending's closing
     /// entry. Otherwise the run moves on to the next day.
     /// </summary>
@@ -187,13 +190,15 @@ public sealed partial class Run
         var decisions = Now.Decisions;
         foreach (string id in _companies.Select(c => c.Id).ToList())
         {
-            if (_companies.WithId(id) is { } company && Travel.OneTick(company, decisions, movements, AtPlace) is { } moved)
+            if (_companies.WithId(id) is { } company && !MarchesWithAnArmy(company)
+                && Travel.OneTick(company, decisions, movements, AtPlace) is { } moved)
             {
                 _companies[_companies.IndexWithId(id)] = moved;
             }
         }
 
         var marches = MarchArmies(decisions);
+        ArmyLeaders.Follow(_companies, _armies, _states, Scenario);
         var searches = Detection.OneTick(_companies, Scenario, _random, Tick, Date, _states);
         var (armiesSaw, armySightings) = ArmyDetection.OneTick(_companies, _armies, Scenario, _random, Tick, Date, _states);
         List<Sighting> sightings = [.. searches, .. armiesSaw];
@@ -241,6 +246,7 @@ public sealed partial class Run
         }
 
         FightBattles();
+        ArmyLeaders.Follow(_companies, _armies, _states, Scenario);
         SettleEncountersAndEscapes(searches);
         SettleLures();
         SettleItemEffects();
@@ -249,6 +255,8 @@ public sealed partial class Run
         {
             Write(firing);
         }
+
+        SettleLeaderless();
 
         foreach (var condition in Scenario.EndConditions)
         {

@@ -17,11 +17,22 @@ public sealed partial class Run
     /// </summary>
     private void FightBattles()
     {
-        foreach (var happened in _battles.OneTick(_armies, _owners, Scenario, _random, Tick))
+        foreach (var happened in _battles.OneTick(_armies, _owners, Scenario, _random, Tick, BestLeadership))
         {
             Write(happened);
         }
     }
+
+    /// <summary>
+    /// The best leadership among the characters who act for <paramref name="side"/> at <paramref name="place"/>, army
+    /// leaders among them, since their companies stand where their armies do; 0 if there are none.
+    /// </summary>
+    private int BestLeadership(string place, Side side) =>
+        Scenario.Characters
+            .Where(c => _states.Acts(c.Id) && _states.SideOf(c.Id) == side && Whereabouts.IsAt(c.Id, place, _companies, _states.Acts))
+            .Select(c => c.Ratings.Leadership)
+            .DefaultIfEmpty(0)
+            .Max();
 
     private void Write(BattleEvent happened)
     {

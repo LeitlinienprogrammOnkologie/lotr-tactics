@@ -17,10 +17,12 @@ namespace LotrTactics.Core.Scenarios;
 ///   "marchPace": 1,                          // optional, more than 0, 1 if left out: days per travel day of a route
 ///   "goals": [                               // optional
 ///     { "kind": "reachPlace", "place": "...", "weight": 1 }
-///   ]
+///   ],
+///   "leader": "character-id"                 // optional: the army leader, on the army's side, whose company starts at "at"
 /// } ]
 /// </code>
-/// Army ids are unique among armies and companies. A scenario with armies needs their templates:
+/// Army ids are unique among armies and companies. A character leads at most one army, whether the scenario fields it or
+/// an anchor adds it, and two armies' leaders never start in the same company. A scenario with armies needs their templates:
 /// <code>
 /// "templates": {
 ///   "armyDeparture": "{date}: {army} ... {from} ... {to}.",   // an army marching off along a route
@@ -74,6 +76,9 @@ public static partial class ScenarioFile
                 > 0 => data.MarchPace.Value,
                 _ => throw new FormatException($"{where}.marchPace must be more than 0, but is {data.MarchPace}."),
             },
+            Leader = data.Leader is not { } leader || characters.Contains(leader, StringComparer.Ordinal)
+                ? data.Leader
+                : throw new FormatException($"{where}.leader names '{leader}', who is not one of the scenario's characters."),
         };
 
     private static double Morale(double? morale, string where) =>
@@ -118,5 +123,6 @@ public static partial class ScenarioFile
         string At,
         double? Morale = null,
         decimal? MarchPace = null,
-        IReadOnlyList<GoalData>? Goals = null);
+        IReadOnlyList<GoalData>? Goals = null,
+        string? Leader = null);
 }
