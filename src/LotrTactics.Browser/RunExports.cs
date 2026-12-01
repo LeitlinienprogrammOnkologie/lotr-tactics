@@ -9,7 +9,7 @@ using LotrTactics.Core.Runs;
 using LotrTactics.Core.Scenarios;
 using LotrTactics.Core.Snapshots;
 
-namespace LotrTactics.Web.Engine;
+namespace LotrTactics.Browser;
 
 /// <summary>
 /// What JavaScript can do with runs (ADR-0004): start one from a scenario's text and a seed, step it, let Fate place and

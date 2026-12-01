@@ -1,15 +1,15 @@
-// The engine's Web Worker (ADR-0004): it loads the WebAssembly engine and runs the run, so however long a tick takes,
+// The core's Web Worker (ADR-0004): it loads the core in WebAssembly and runs the run, so however long a tick takes,
 // the page never waits on one. While a run plays it simulates a tick, posts the update and lets the next tick wait
 // PACE_MS, so the page's requests to place or withdraw come in between ticks and take effect on the next one.
-import { loadEngine, readScenarioFiles, type EngineRun } from './engine.ts';
+import { loadCore, readScenarioFiles, type CoreRun } from './core.ts';
 import type { Request, Response } from './protocol.ts';
 
 const PACE_MS = 300;
 
 const origin = self.location.origin;
-const engine = loadEngine(new URL('/_framework/dotnet.js', origin).href);
+const core = loadCore(new URL('/_framework/dotnet.js', origin).href);
 
-let run: EngineRun | null = null;
+let run: CoreRun | null = null;
 let seen = 0;
 let playing = false;
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -19,7 +19,7 @@ const post = (response: Response) => self.postMessage(response);
 async function read(path: string): Promise<string> {
   const response = await fetch(new URL(path, origin));
   if (!response.ok) {
-    throw new Error(`Could not read ${path}: ${response.status} ${response.statusText}. Did \`npm run engine\` copy the data?`);
+    throw new Error(`Could not read ${path}: ${response.status} ${response.statusText}. Did \`npm run core\` copy the data?`);
   }
 
   return response.text();
@@ -65,7 +65,7 @@ function playTick() {
 }
 
 async function handle(request: Request) {
-  const loaded = await engine;
+  const loaded = await core;
   switch (request.kind) {
     case 'start': {
       stop();
@@ -113,7 +113,7 @@ self.addEventListener('message', (event: MessageEvent<Request>) => {
     .catch((e: unknown) => post({ kind: 'error', message: e instanceof Error ? e.message : String(e) }));
 });
 
-engine.then(
+core.then(
   () => post({ kind: 'ready' }),
-  (e: unknown) => post({ kind: 'error', message: `The engine could not be loaded: ${e instanceof Error ? e.message : String(e)}` }),
+  (e: unknown) => post({ kind: 'error', message: `The core could not be loaded: ${e instanceof Error ? e.message : String(e)}` }),
 );

@@ -1,5 +1,5 @@
-// Publishes the WebAssembly engine (src/LotrTactics.Web.Engine) and copies what the page needs into public/:
-// the engine's _framework folder, and the scenario, map and calendar files from data/. Never data/gis/: the positions
+// Publishes the core for the browser (src/LotrTactics.Browser) and copies what the page needs into public/: its
+// _framework folder, and the scenario, map and calendar files from data/. Never data/gis/: the positions
 // derived from ME-GIS stay local (design §13), and the .import.json files only say how a map was imported.
 import { spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const web = fileURLToPath(new URL('..', import.meta.url));
 const repo = join(web, '..');
-const project = join(repo, 'src', 'LotrTactics.Web.Engine');
+const project = join(repo, 'src', 'LotrTactics.Browser');
 
 const publish = spawnSync('dotnet', ['publish', project, '-c', 'Release', '--nologo', '-v', 'q'], { stdio: 'inherit' });
 if (publish.status !== 0) {
@@ -32,4 +32,4 @@ for (const folder of ['scenarios', 'maps', 'calendars']) {
   }
 }
 
-console.log(`Engine published to ${publicFramework}; scenarios, maps and calendars copied to ${publicData}.`);
+console.log(`Core published to ${publicFramework}; scenarios, maps and calendars copied to ${publicData}.`);

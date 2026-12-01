@@ -1,5 +1,5 @@
-// The WebAssembly engine (src/LotrTactics.Web.Engine) as typed calls. The Web Worker uses it in the browser, and the
-// golden check under Node, so both drive the engine the same way. It never touches the DOM.
+// The core in WebAssembly (src/LotrTactics.Browser) as typed calls. The Web Worker uses it in the browser, and the
+// golden check under Node, so both drive the core the same way. It never touches the DOM.
 import type {
   ChroniclePage,
   PlacementMade,
@@ -22,8 +22,8 @@ interface RunExports {
 /** A scenario file and the files it references, keyed by full path, such as "/data/scenarios/helms-deep.json". */
 export type ScenarioFiles = Record<string, string>;
 
-/** A run in the engine. A call the core rejects throws an Error with the core's message. */
-export class EngineRun {
+/** A run in the core. A call the core rejects throws an Error with the core's message. */
+export class CoreRun {
   private readonly exports: RunExports;
   private readonly id: number;
 
@@ -56,13 +56,13 @@ export class EngineRun {
     return JSON.parse(this.exports.ChronicleAfter(this.id, seen, faction)) as ChroniclePage;
   }
 
-  /** Lets the engine forget the run. */
+  /** Lets the core forget the run. */
   end(): void {
     this.exports.End(this.id);
   }
 }
 
-export class Engine {
+export class Core {
   private readonly exports: RunExports;
 
   constructor(exports: RunExports) {
@@ -70,12 +70,12 @@ export class Engine {
   }
 
   /** Starts a run of the scenario at `scenario`, a key of `files`. The seed is a decimal string, as seeds are 64-bit. */
-  start(scenario: string, files: ScenarioFiles, seed: string): EngineRun {
-    return new EngineRun(this.exports, this.exports.Start(scenario, JSON.stringify(files), seed));
+  start(scenario: string, files: ScenarioFiles, seed: string): CoreRun {
+    return new CoreRun(this.exports, this.exports.Start(scenario, JSON.stringify(files), seed));
   }
 }
 
-/** The part of dotnet.js's API the engine needs. */
+/** The part of dotnet.js's API the core needs. */
 interface DotnetModule {
   dotnet: {
     create(): Promise<{ getAssemblyExports(assembly: string): Promise<unknown> }>;
@@ -83,22 +83,22 @@ interface DotnetModule {
 }
 
 /**
- * Loads the runtime from `dotnetJs`, the URL of the published engine's _framework/dotnet.js (an http URL in the
- * browser, a file URL under Node), and the engine's exports with it.
+ * Loads the runtime from `dotnetJs`, the URL of the published core's _framework/dotnet.js (an http URL in the
+ * browser, a file URL under Node), and the core's exports with it.
  */
-export async function loadEngine(dotnetJs: string): Promise<Engine> {
+export async function loadCore(dotnetJs: string): Promise<Core> {
   const { dotnet } = (await import(/* @vite-ignore */ dotnetJs)) as DotnetModule;
   const runtime = await dotnet.create();
-  const assembly = (await runtime.getAssemblyExports('LotrTactics.Web.Engine.dll')) as {
-    LotrTactics: { Web: { Engine: { RunExports: RunExports } } };
+  const assembly = (await runtime.getAssemblyExports('LotrTactics.Browser.dll')) as {
+    LotrTactics: { Browser: { RunExports: RunExports } };
   };
-  return new Engine(assembly.LotrTactics.Web.Engine.RunExports);
+  return new Core(assembly.LotrTactics.Browser.RunExports);
 }
 
 /**
  * Reads the scenario file at `scenario`, a full path such as "/data/scenarios/helms-deep.json", and the calendar and
  * map it references, through `read`. Each reference is resolved against the scenario's folder, as the core's
- * DataFile.Resolve resolves it, so the engine is asked for the same paths.
+ * DataFile.Resolve resolves it, so the core is asked for the same paths.
  */
 export async function readScenarioFiles(scenario: string, read: (path: string) => Promise<string>): Promise<ScenarioFiles> {
   const text = await read(scenario);

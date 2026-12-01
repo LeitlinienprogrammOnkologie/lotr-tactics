@@ -3,10 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "engine": "node scripts/engine.ts",
-    "dev": "npm run engine && vite",
-    "build": "npm run engine && tsc --noEmit && vite build",
-    "golden": "npm run engine && node scripts/golden.ts",
+    "core": "node scripts/core.ts",
+    "dev": "npm run core && vite",
+    "build": "npm run core && tsc --noEmit && vite build",
+    "golden": "npm run core && node scripts/golden.ts",
     "smoke": "npm run build && node scripts/smoke.ts",
     "typecheck": "tsc --noEmit"
   },

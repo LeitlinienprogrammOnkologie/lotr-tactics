@@ -1,7 +1,7 @@
-// Golden runs in the browser's engine (ADR-0004, amendment of December 2026): plays each golden run through the
-// published WebAssembly engine under Node, one tick at a time, with Fate's inputs made live on their ticks, reads the
+// Golden runs in the browser (ADR-0004, amendment of December 2026): plays each golden run through the core in
+// WebAssembly under Node, one tick at a time, with Fate's inputs made live on their ticks, reads the
 // chronicle a page at a time as the viewer does, and compares it byte for byte with the chronicle in the golden file
-// (tests/LotrTactics.Tests/GoldenRuns). Run `npm run golden`, which publishes the engine first.
+// (tests/LotrTactics.Tests/GoldenRuns). Run `npm run golden`, which publishes the core first.
 //
 // A golden file is what the CLI prints: the chronicle, then, after a blank line, the CLI's own army and Fate reports,
 // which are not part of the chronicle. The check compares everything before that blank line. git may check the golden
@@ -9,7 +9,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { loadEngine, readScenarioFiles } from '../src/engine/engine.ts';
+import { loadCore, readScenarioFiles } from '../src/core/core.ts';
 
 const web = fileURLToPath(new URL('..', import.meta.url));
 const repo = join(web, '..');
@@ -53,14 +53,14 @@ const goldenRuns: GoldenRun[] = [
 ];
 
 const dotnetJs = pathToFileURL(join(web, 'public', '_framework', 'dotnet.js')).href;
-const engine = await loadEngine(dotnetJs);
+const core = await loadCore(dotnetJs);
 const readData = async (path: string) => readFileSync(join(repo, ...path.split('/').filter(Boolean)), 'utf8');
 
 let failed = 0;
 for (const golden of goldenRuns) {
   const started = performance.now();
   const scenario = `/data/scenarios/${golden.scenario}.json`;
-  const run = engine.start(scenario, await readScenarioFiles(scenario, readData), golden.seed);
+  const run = core.start(scenario, await readScenarioFiles(scenario, readData), golden.seed);
   let chronicle = '';
   let seen = 0;
   let tick = 0;
@@ -110,7 +110,7 @@ for (const golden of goldenRuns) {
   const line = differs < 0 ? expectedLines.length : differs;
   console.log(`      first difference on line ${line + 1}:`);
   console.log(`      golden: ${JSON.stringify(expectedLines[line] ?? null)}`);
-  console.log(`      engine: ${JSON.stringify(actualLines[line] ?? null)}`);
+  console.log(`      core:   ${JSON.stringify(actualLines[line] ?? null)}`);
 }
 
 console.log(failed === 0 ? `All ${goldenRuns.length} golden runs match.` : `${failed} of ${goldenRuns.length} golden runs differ.`);

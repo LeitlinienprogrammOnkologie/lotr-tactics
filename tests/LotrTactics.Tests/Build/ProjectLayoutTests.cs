@@ -4,13 +4,13 @@ using LotrTactics.Core.Randomness;
 namespace LotrTactics.Tests.Build;
 
 /// <summary>
-/// The layout rules of ADR-0004: a headless core that knows neither the CLI, nor the browser engine that runs it as
+/// The layout rules of ADR-0004: a headless core that knows neither the CLI, nor the browser project that runs it as
 /// WebAssembly, nor Godot.
 /// </summary>
 public class ProjectLayoutTests
 {
     private const string CoreProject = "src/LotrTactics.Core/LotrTactics.Core.csproj";
-    private const string EngineProject = "src/LotrTactics.Web.Engine/LotrTactics.Web.Engine.csproj";
+    private const string BrowserProject = "src/LotrTactics.Browser/LotrTactics.Browser.csproj";
 
     [Fact]
     public void TheCoreDeclaresNoReferenceToTheCli()
@@ -29,41 +29,41 @@ public class ProjectLayoutTests
     }
 
     [Fact]
-    public void TheCoreDeclaresNoReferenceToTheEngineNorAnythingWebAssemblySpecific()
+    public void TheCoreDeclaresNoReferenceToTheBrowserProjectNorAnythingWebAssemblySpecific()
     {
         var core = XDocument.Load(RepoPaths.At(CoreProject)).Root!;
-        string[] webAssembly = ["Web.Engine", "WebAssembly", "JavaScript", "browser-wasm", "Blazor"];
+        string[] webAssembly = ["LotrTactics.Browser", "WebAssembly", "JavaScript", "browser-wasm", "Blazor"];
 
         Assert.All(webAssembly, w => Assert.DoesNotContain(References(CoreProject), r => r.Contains(w, StringComparison.OrdinalIgnoreCase)));
         Assert.DoesNotContain(core.Descendants(), e => e.Name.LocalName is "RuntimeIdentifier" or "RuntimeIdentifiers");
     }
 
     [Fact]
-    public void TheCoreAssemblyLoadsNeitherTheEngineNorTheJavaScriptInterop()
+    public void TheCoreAssemblyLoadsNeitherTheBrowserProjectNorTheJavaScriptInterop()
     {
         var referenced = typeof(KeyedRandom).Assembly.GetReferencedAssemblies().Select(a => a.Name ?? string.Empty).ToList();
 
-        Assert.DoesNotContain("LotrTactics.Web.Engine", referenced);
+        Assert.DoesNotContain("LotrTactics.Browser", referenced);
         Assert.DoesNotContain(referenced, name => name.Contains("JavaScript", StringComparison.OrdinalIgnoreCase)
             || name.Contains("WebAssembly", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]
-    public void TheEngineIsAWebAssemblyProjectInTheSolutionThatReferencesTheCore()
+    public void TheBrowserProjectIsAWebAssemblyProjectInTheSolutionThatReferencesTheCore()
     {
-        var engine = XDocument.Load(RepoPaths.At(EngineProject)).Root!;
+        var browser = XDocument.Load(RepoPaths.At(BrowserProject)).Root!;
 
-        Assert.Contains(EngineProject, SolutionProjects());
-        Assert.Equal("Microsoft.NET.Sdk.WebAssembly", (string?)engine.Attribute("Sdk"));
-        Assert.Equal("browser-wasm", engine.Descendants().Single(e => e.Name.LocalName == "RuntimeIdentifier").Value);
-        Assert.Contains(References(EngineProject), r => r.EndsWith("LotrTactics.Core.csproj", StringComparison.Ordinal));
+        Assert.Contains(BrowserProject, SolutionProjects());
+        Assert.Equal("Microsoft.NET.Sdk.WebAssembly", (string?)browser.Attribute("Sdk"));
+        Assert.Equal("browser-wasm", browser.Descendants().Single(e => e.Name.LocalName == "RuntimeIdentifier").Value);
+        Assert.Contains(References(BrowserProject), r => r.EndsWith("LotrTactics.Core.csproj", StringComparison.Ordinal));
     }
 
     [Fact]
-    public void NoProjectButTheEngineReferencesIt()
+    public void NoProjectButTheBrowserProjectReferencesIt()
     {
-        Assert.All(SolutionProjects().Where(p => p != EngineProject),
-            p => Assert.DoesNotContain(References(p), r => r.Contains("Web.Engine", StringComparison.OrdinalIgnoreCase)));
+        Assert.All(SolutionProjects().Where(p => p != BrowserProject),
+            p => Assert.DoesNotContain(References(p), r => r.Contains("LotrTactics.Browser", StringComparison.OrdinalIgnoreCase)));
     }
 
     [Fact]
