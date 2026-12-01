@@ -11,6 +11,7 @@ import type {
 /** RunExports as [JSExport] hands it to JavaScript: strings in and out. */
 interface RunExports {
   Start(scenario: string, files: string, seed: string): number;
+  Resolve(scenario: string, reference: string): string;
   Step(run: number, ticks: number): string;
   Place(run: number, anchor: string, shift: number): string;
   Withdraw(run: number, anchor: string): string;
@@ -73,6 +74,25 @@ export class Core {
   start(scenario: string, files: ScenarioFiles, seed: string): CoreRun {
     return new CoreRun(this.exports, this.exports.Start(scenario, JSON.stringify(files), seed));
   }
+
+  /**
+   * Reads the scenario file at `scenario`, a full path such as "/data/scenarios/helms-deep.json", and the calendar and
+   * map it references, through `read`. The core resolves each reference (ScenarioFile.Resolve), so the files are keyed
+   * by the paths `start` will ask for.
+   */
+  async readScenarioFiles(scenario: string, read: (path: string) => Promise<string>): Promise<ScenarioFiles> {
+    const text = await read(scenario);
+    const files: ScenarioFiles = { [scenario]: text };
+    const references = JSON.parse(text) as { calendar?: unknown; map?: unknown };
+    for (const reference of [references.calendar, references.map]) {
+      if (typeof reference === 'string') {
+        const path = this.exports.Resolve(scenario, reference);
+        files[path] = await read(path);
+      }
+    }
+
+    return files;
+  }
 }
 
 /** The part of dotnet.js's API the core needs. */
@@ -93,23 +113,4 @@ export async function loadCore(dotnetJs: string): Promise<Core> {
     LotrTactics: { Browser: { RunExports: RunExports } };
   };
   return new Core(assembly.LotrTactics.Browser.RunExports);
-}
-
-/**
- * Reads the scenario file at `scenario`, a full path such as "/data/scenarios/helms-deep.json", and the calendar and
- * map it references, through `read`. Each reference is resolved against the scenario's folder, as the core's
- * DataFile.Resolve resolves it, so the core is asked for the same paths.
- */
-export async function readScenarioFiles(scenario: string, read: (path: string) => Promise<string>): Promise<ScenarioFiles> {
-  const text = await read(scenario);
-  const files: ScenarioFiles = { [scenario]: text };
-  const references = JSON.parse(text) as { calendar?: unknown; map?: unknown };
-  for (const reference of [references.calendar, references.map]) {
-    if (typeof reference === 'string') {
-      const path = decodeURIComponent(new URL(reference, `file://${scenario}`).pathname);
-      files[path] = await read(path);
-    }
-  }
-
-  return files;
 }

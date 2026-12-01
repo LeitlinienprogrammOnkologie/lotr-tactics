@@ -40,6 +40,14 @@ public static partial class RunExports
     }
 
     /// <summary>
+    /// The full path of the file that the scenario file <paramref name="scenario"/> references as
+    /// <paramref name="reference"/>, such as <c>"../maps/westfold.json"</c>: the key <see cref="Start"/> looks for it under
+    /// in its files (<see cref="ScenarioFile.Resolve"/>).
+    /// </summary>
+    [JSExport]
+    public static string Resolve(string scenario, string reference) => ScenarioFile.Resolve(scenario, reference);
+
+    /// <summary>
     /// Simulates up to <paramref name="ticks"/> ticks of the run, fewer if it ends first, and says where it stands:
     /// <c>{"tick": 3, "endedBy": null}</c>, with the id of its ending once it has one.
     /// </summary>

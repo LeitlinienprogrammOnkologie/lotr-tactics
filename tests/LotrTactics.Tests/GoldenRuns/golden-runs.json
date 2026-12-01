@@ -1,0 +1,36 @@
+[
+  {
+    "file": "road-to-rivendell.seed-1.txt",
+    "scenario": "road-to-rivendell",
+    "seed": "1",
+    "fate": []
+  },
+  {
+    "file": "road-to-rivendell.seed-1.placements.txt",
+    "scenario": "road-to-rivendell",
+    "seed": "1",
+    "fate": [
+      { "place": "strider-joins-at-bree", "shift": 15, "tick": 0 },
+      { "withdraw": "strider-joins-at-bree", "tick": 1 },
+      { "place": "strider-joins-at-bree", "shift": -10, "tick": 3 },
+      { "place": "strider-joins-at-bree", "shift": 20, "tick": 7 }
+    ]
+  },
+  {
+    "file": "helms-deep.seed-1.txt",
+    "scenario": "helms-deep",
+    "seed": "1",
+    "fate": []
+  },
+  {
+    "file": "helms-deep.seed-1.placements.txt",
+    "scenario": "helms-deep",
+    "seed": "1",
+    "fate": [
+      { "place": "hornburg-stormed", "shift": 30, "tick": 0 },
+      { "withdraw": "hornburg-stormed", "tick": 1 },
+      { "place": "huorns-gather", "shift": -50, "tick": 1 },
+      { "place": "dawn-at-the-hornburg", "shift": 10, "tick": 3 }
+    ]
+  }
+]

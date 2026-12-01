@@ -26,3 +26,4 @@
 **Code review (agent):**
 
 - One way to read a referenced file: `DataFile.Text(read, path, what)` gives a file's text or says it could not be found, in place of `DataFile.Found(read(path), path, what)` written out four times. `CalendarFile.Read` and `MapFile.Read` (internal) read a file through a reader; `Load` passes the file system, and `ScenarioFile.Parse` passes its own reader, so it reads the calendar the same way it reads the map. Messages and behaviour are unchanged.
+- `ScenarioFile.Resolve(name, reference)` (public) gives the full path `Parse` asks its reader for, so a reader that fills its files in advance, as the browser's does, needn't work it out itself (`ScenarioTextTests`: the reader is asked for exactly those paths).

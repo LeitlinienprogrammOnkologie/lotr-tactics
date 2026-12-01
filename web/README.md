@@ -16,9 +16,9 @@ npm run dev        # publishes the core, copies it and the data into public/, an
 
 ## Checks
 
-- `npm run golden`: plays the four golden runs (`tests/LotrTactics.Tests/GoldenRuns/*.txt`) through the core in
-  WebAssembly under Node, with Fate's inputs made live on their ticks, and compares each chronicle with the golden file's,
-  byte for byte. The CLI's army and Fate reports after the chronicle are not compared: they are the CLI's, not the core's.
+- `npm run golden`: plays the golden runs that `tests/LotrTactics.Tests/GoldenRuns/golden-runs.json` defines, as the
+  .NET golden-run tests do, through the core in WebAssembly under Node, with Fate's inputs made live on their ticks,
+  and compares each chronicle with the golden file's, byte for byte. The CLI's army and Fate reports after the chronicle are not compared: they are the CLI's, not the core's.
 - `npm run smoke`: builds the page and drives it in headless Microsoft Edge or Chrome, whichever is installed
   (playwright-core, no browser download). It plays a run to its end, places while it plays, and fails on any long task
   on the page or a gap of 200 ms or more between animation frames.

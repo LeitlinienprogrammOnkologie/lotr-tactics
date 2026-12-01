@@ -1,7 +1,7 @@
 // The core's Web Worker (ADR-0004): it loads the core in WebAssembly and runs the run, so however long a tick takes,
 // the page never waits on one. While a run plays it simulates a tick, posts the update and lets the next tick wait
 // PACE_MS, so the page's requests to place or withdraw come in between ticks and take effect on the next one.
-import { loadCore, readScenarioFiles, type CoreRun } from './core.ts';
+import { loadCore, type CoreRun } from './core.ts';
 import type { Request, Response } from './protocol.ts';
 
 const PACE_MS = 300;
@@ -72,7 +72,7 @@ async function handle(request: Request) {
       run?.end();
       run = null;
       const scenario = `/data/scenarios/${request.scenario}.json`;
-      run = loaded.start(scenario, await readScenarioFiles(scenario, read), request.seed);
+      run = loaded.start(scenario, await loaded.readScenarioFiles(scenario, read), request.seed);
       seen = 0;
       update(true);
       break;

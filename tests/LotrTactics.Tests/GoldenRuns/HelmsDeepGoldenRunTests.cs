@@ -2,22 +2,19 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using LotrTactics.Cli;
 using LotrTactics.Core.Runs;
-using LotrTactics.Tests.Build;
 
 namespace LotrTactics.Tests.GoldenRuns;
 
 /// <summary>
 /// The golden run of the milestone-2 scenario, data/scenarios/helms-deep.json (design §15): the chronicle and the closing
 /// army lines the command line prints for seed 1. When a change to the engine or the scenario alters it on purpose,
-/// regenerate the golden file with <c>lotr-tactics run data/scenarios/helms-deep.json --seed 1</c> redirected into it
-/// (the command line writes UTF-8 when redirected), and review the difference.
+/// regenerate the golden file with <c>lotr-tactics run data/scenarios/helms-deep.json --seed 1</c> (the run's
+/// <see cref="GoldenRun.CliArguments"/>, from golden-runs.json) redirected into it (the command line writes UTF-8 when
+/// redirected), and review the difference.
 /// </summary>
 public class HelmsDeepGoldenRunTests
 {
-    public static string GoldenPath { get; } = RepoPaths.At("tests", "LotrTactics.Tests", "GoldenRuns", "helms-deep.seed-1.txt");
-
-    /// <summary>The golden output, with line endings as the command line writes them whatever git did on checkout.</summary>
-    private static string GoldenOutput => File.ReadAllText(GoldenPath).ReplaceLineEndings("\n");
+    private static GoldenRun Golden { get; } = GoldenRun.Named("helms-deep.seed-1.txt");
 
     [Fact]
     public void TheGoldenRunPinsTheChronicleAndHowTheArmiesStoodAtTheEnd()
@@ -25,18 +22,18 @@ public class HelmsDeepGoldenRunTests
         using var output = new StringWriter();
         using var error = new StringWriter();
 
-        int exit = Program.Run(["run", HelmsDeep.ScenarioPath, "--seed", "1"], output, error);
+        int exit = Program.Run(Golden.CliArguments, output, error);
 
         Assert.Equal((Program.Success, ""), (exit, error.ToString()));
-        Assert.Equal(GoldenOutput, output.ToString());
+        Assert.Equal(Golden.Output, output.ToString());
     }
 
     [Fact]
     public void ARunFromCodeGivesTheGoldenChronicle()
     {
-        var run = Run.Complete(HelmsDeep.Scenario, seed: 1);
+        var run = Run.Complete(HelmsDeep.Scenario, Golden.Seed);
 
-        Assert.Equal(GoldenOutput[..(GoldenOutput.IndexOf("\n\n", StringComparison.Ordinal) + 1)], run.Chronicle.ToText());
+        Assert.Equal(Golden.Chronicle, run.Chronicle.ToText());
     }
 
     [Fact]

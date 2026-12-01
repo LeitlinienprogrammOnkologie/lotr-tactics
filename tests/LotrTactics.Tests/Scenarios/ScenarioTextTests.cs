@@ -39,6 +39,24 @@ public class ScenarioTextTests
         Assert.Equal($"Could not find the {what} file '{Path.GetFullPath(missing)}'.", e.Message);
     }
 
+    [Fact]
+    public void TheReaderIsAskedForTheScenarioThenForItsCalendarAndMapAsResolveResolvesThem()
+    {
+        const string name = "scenarios/helms-deep.json";
+        var asked = new List<string>();
+
+        ScenarioFile.Parse(name, path =>
+        {
+            asked.Add(path);
+            return DataText(path);
+        });
+
+        Assert.Equal(
+            [name, ScenarioFile.Resolve(name, "../calendars/shire-reckoning.json"), ScenarioFile.Resolve(name, "../maps/westfold.json")],
+            asked);
+        Assert.Equal(Path.GetFullPath("maps/westfold.json"), ScenarioFile.Resolve(name, "../maps/westfold.json"));
+    }
+
     /// <summary>
     /// The text of a path the scenario file asked for, from <see cref="DataTexts"/> without <paramref name="missing"/>.
     /// References come resolved to full paths, so they are taken back to paths relative to the current directory, which
