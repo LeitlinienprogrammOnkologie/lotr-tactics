@@ -1,4 +1,5 @@
 using LotrTactics.Core.Armies;
+using LotrTactics.Core.Decisions;
 using LotrTactics.Core.Maps;
 using LotrTactics.Core.Runs;
 using LotrTactics.Core.Scenarios;
@@ -9,8 +10,8 @@ using static LotrTactics.Tests.Armies.ArmyScenario;
 namespace LotrTactics.Tests.Armies;
 
 /// <summary>
-/// Anchors can change the armies (design §4, spec "Anchors"): add one at a place, remove one, or adjust one's strength or
-/// morale. An effect on an army that is not in the run is skipped and noted, and the anchor's other effects still apply.
+/// Anchors can change the armies (design §4, spec "Anchors"): add one at a place, remove one, adjust one's strength or
+/// morale, or rewrite its goals. An effect on an army that is not in the run is skipped and noted, and the anchor's other effects still apply.
 /// The scenarios are <see cref="ArmyScenario"/>s whose anchors (<see cref="EffectScenario.Anchor"/>) fire at the end of
 /// the first day.
 /// </summary>
@@ -134,6 +135,113 @@ public class ArmyAnchorEffectTests
                 "23 September 3018: The raiders take Coldwell for The East. [east]",
             ],
             run.Chronicle.Entries.Skip(1).Select(Known));
+    }
+
+    [Fact]
+    public void AnAnchorCanRewriteAnArmysGoalsSoThatFromTheNextDayItMarchesByThem()
+    {
+        // The raiders hold Coldwell until the summons fires at the end of the first day; then they make for Brookend, a
+        // day away, and hold it.
+        var run = Run.Start(
+            LoadWith(
+                [Army("raiders", "east", "coldwell", strength: 500).Replace(
+                    "\"goals\": []", "\"goals\": [ { \"kind\": \"holdPlace\", \"place\": \"coldwell\", \"weight\": 1 } ]", StringComparison.Ordinal)],
+                EffectScenario.Anchor(
+                    "summons",
+                    """{ "kind": "rewriteArmyGoals", "army": "raiders", "goals": [ { "kind": "capturePlace", "place": "brookend", "weight": 2 } ] }""")),
+            seed: 1);
+
+        run.SimulateTick();
+
+        var raiders = Assert.Single(run.Armies);
+        Assert.Equal((Position)new AtPlace("coldwell"), raiders.Position);
+        Assert.Equal([new CapturePlaceGoal("brookend", 2)], raiders.Goals);
+        Assert.Equal(
+            [
+                "23 September 3018: summons fires. [east]",
+                "23 September 3018: The raiders take Coldwell for The East. [east]",
+            ],
+            run.Chronicle.Entries.Skip(1).Select(Known));
+
+        run.SimulateTick();
+        run.SimulateTick();
+
+        Assert.Equal((Position)new AtPlace("brookend"), Assert.Single(run.Armies).Position);
+        Assert.Equal("east", run.OwnerOf("brookend"));
+        Assert.Empty(run.SkippedEffects);
+    }
+
+    [Fact]
+    public void RewritingTheGoalsOfAnArmyThatIsNotInTheRunIsSkippedAndNoted()
+    {
+        var run = Run.Start(
+            LoadWith(
+                [Army("riders", "west", "ashford"), Army("raiders", "east", "coldwell")],
+                EffectScenario.Anchor(
+                    "omen",
+                    """
+                    { "kind": "removeArmy", "army": "raiders" },
+                    { "kind": "rewriteArmyGoals", "army": "raiders", "goals": [ { "kind": "reachPlace", "place": "ashford", "weight": 1 } ] },
+                    { "kind": "rewriteArmyGoals", "army": "riders", "goals": [] }
+                    """)),
+            seed: 1);
+
+        run.SimulateTick();
+
+        Assert.Equal([(0, "omen", "raiders")], run.SkippedEffects.Select(s => (s.Tick, s.Anchor, s.Subject)));
+        Assert.Empty(Assert.Single(run.Armies).Goals);
+        Assert.Equal(
+            [
+                "23 September 3018: omen fires. [west, east]",
+                "23 September 3018: The raiders are gone from the war. [west, east]",
+                "23 September 3018: the omen passes The raiders by. [west, east]",
+                "23 September 3018: The riders take Ashford for The West. [west]",
+            ],
+            run.Chronicle.Entries.Skip(1).Select(Known));
+    }
+
+    [Theory]
+    [InlineData("\"army\": \"raiders\", \"goals\"", "\"army\": \"nobody\", \"goals\"", "anchors[0].effects[0].army", "names 'nobody', which is not one of the scenario's armies")]
+    [InlineData("\"place\": \"brookend\"", "\"place\": \"nowhere\"", "anchors[0].effects[0].goals[0].place", "'nowhere', which is not a place on the map")]
+    [InlineData("\"weight\": 2", "\"weight\": 0", "anchors[0].effects[0].goals[0].weight", "must be more than 0, but is 0")]
+    [InlineData("\"capturePlace\", \"place\": \"brookend\"", "\"capturePlace\", \"place\": \"coldwell\"", "anchors[0].effects[0].goals[0].place", "'coldwell', which the army's own side owns already")]
+    [InlineData("{ \"kind\": \"capturePlace\", \"place\": \"brookend\", \"weight\": 2 }", "{ \"kind\": \"hunt\", \"character\": \"scout\", \"staleAfter\": 2, \"searchWidening\": 1, \"weight\": 2 }", "anchors[0].effects[0].goals[0]", "has a kind an army cannot strive for yet")]
+    [InlineData(", \"goals\": [ { \"kind\": \"capturePlace\", \"place\": \"brookend\", \"weight\": 2 } ]", "", "RewriteArmyGoalsData", "'goals'")]
+    public void BadArmyGoalRewritesFailToLoadNamingTheField(string valid, string invalid, string expectedLocation, string expectedReason)
+    {
+        string json = TestScenario.WithAnchors(
+            WithEffectTemplates(Json(
+                armies: [Army("raiders", "east", "coldwell")],
+                places: [Place("coldwell", "east")],
+                scouts: new Scouts("west", "ashford"))),
+            EffectScenario.Anchor(
+                "summons",
+                """{ "kind": "rewriteArmyGoals", "army": "raiders", "goals": [ { "kind": "capturePlace", "place": "brookend", "weight": 2 } ] }"""));
+        Assert.Contains(valid, json, StringComparison.Ordinal);
+        _ = Load(json);
+
+        var e = Assert.Throws<ScenarioException>(() => Load(json.Replace(valid, invalid, StringComparison.Ordinal)));
+
+        Assert.Contains("scenario.json", e.Message, StringComparison.Ordinal);
+        Assert.Contains(expectedLocation, e.Message, StringComparison.Ordinal);
+        Assert.Contains(expectedReason, e.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AnArmyAnAnchorAddsCanHaveItsGoalsRewrittenByALaterAnchor()
+    {
+        var scenario = LoadWith(
+            [],
+            EffectScenario.Anchor("muster", $$"""{ "kind": "addArmy", "army": {{Army("reserve", "west", "ashford")}} }"""),
+            EffectScenario.Anchor(
+                "orders",
+                """{ "kind": "rewriteArmyGoals", "army": "reserve", "goals": [ { "kind": "protectPlace", "place": "brookend", "weight": 1 } ] }""",
+                preconditions: """{ "kind": "fired", "anchor": "muster" }"""));
+
+        var run = Run.Start(scenario, seed: 1);
+        run.SimulateTick();
+
+        Assert.Equal([new ProtectPlaceGoal("brookend", 1)], Assert.Single(run.Armies).Goals);
     }
 
     [Fact]

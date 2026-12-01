@@ -18,6 +18,9 @@ namespace LotrTactics.Core.Scenarios;
 ///   "army": "army-id",               // as for "removeArmy"
 ///   "strengthBy": -200,              // optional, a whole number other than 0; strength stays 0 or more
 ///   "moraleBy": 10 }                 // optional, a number other than 0; morale stays from 0 to 100; one of the two is needed
+/// { "kind": "rewriteArmyGoals",
+///   "army": "army-id",               // as for "removeArmy"
+///   "goals": [ ... ] }               // in place of all its goals, as an army's "goals" are written; may be empty
 /// </code>
 /// An effect on an army that is not in the run when its anchor fires is skipped, and the chronicle notes it. The
 /// templates the effects need:
@@ -33,6 +36,12 @@ public static partial class ScenarioFile
 {
     private static AddArmy AddArmyOf(AddArmyData data, string where, List<Character> characters, Map map, List<Faction> factions) =>
         new(ArmyOf(data.Army, $"{where}.army", [.. factions.Select(f => f.Id)], [.. characters.Select(c => c.Id)], map));
+
+    private static RewriteArmyGoals RewriteArmyGoalsOf(RewriteArmyGoalsData data, string where, List<Character> characters, Map map)
+    {
+        List<string> ids = [.. characters.Select(c => c.Id)];
+        return new RewriteArmyGoals(data.Army, [.. data.Goals.Select((goal, g) => ToArmyGoal(goal, $"{where}.goals[{g}]", data.Army, ids, map))]);
+    }
 
     private static AdjustArmy AdjustArmyOf(AdjustArmyData data, string where)
     {
@@ -97,4 +106,6 @@ public static partial class ScenarioFile
     private sealed record RemoveArmyData(string Army) : EffectData;
 
     private sealed record AdjustArmyData(string Army, int? StrengthBy = null, double? MoraleBy = null) : EffectData;
+
+    private sealed record RewriteArmyGoalsData(string Army, IReadOnlyList<GoalData> Goals) : EffectData;
 }

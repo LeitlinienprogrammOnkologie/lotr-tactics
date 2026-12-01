@@ -11,9 +11,10 @@
     "sightingOnRoute": "{date}: From {searcher} comes word of {company} on the way from {from} to {to}.",
     "encounterAtPlace": "{date}: At {place}, {searcher} set upon {company}.",
     "encounterOnRoute": "{date}: On the way from {from} to {to}, {searcher} set upon {company}.",
-    "subdued": "{date}: {character} is overpowered and taken captive by {company}.",
+    "subdued": "{date}: {character} is seized and held prisoner by {company}.",
     "killed": "{date}: {character} is slain by {company}.",
-    "escape": "{date}: {character} slips away from {company}.",
+    "escape": "{date}: {character} is out of the hands of {company}, and free again.",
+    "restored": "{date}: {character} takes heart again, and is ready to act.",
     "dominationEnds": "{date}: The hold of {dominator} is broken, and {character} is master of himself again.",
     "succession": "{date}: The lordship of {faction} passes to {character}.",
     "joinsGood": "{date}: {faction} will stand aside no longer, and comes into the war against Isengard.",
@@ -32,7 +33,10 @@
     "killedInBattle": "{date}: {army} cut down {character} in the fighting at {place}.",
     "takenInBattle": "{date}: {army} overpower {character} at {place} and drag the prisoner off alive.",
     "placeCaptured": "{date}: {army} take {place}, and it now belongs to {faction}.",
-    "armyLeaderless": "{date}: {army} have lost {character}, and fight on without a leader."
+    "armyLeaderless": "{date}: {army} have lost {character}, and fight on without a leader.",
+    "armyAppears": "{date}: {army} take the field at {place}.",
+    "armyRemoved": "{date}: {army} are lost to the war, and will fight no more.",
+    "effectSkipped": "{date}: {anchor}, but {subject} can play no part in it."
   },
   "factions": [
     { "id": "rohan", "name": "Rohan", "disposition": 80,
@@ -153,6 +157,234 @@
     { "id": "westfold-riders", "name": "Erkenbrand's Westfold riders", "faction": "rohan",
       "strength": 1000, "morale": 70, "at": "fords-of-isen", "marchPace": 1, "leader": "erkenbrand",
       "goals": [ { "kind": "holdPlace", "place": "fords-of-isen", "weight": 1 } ] }
+  ],
+  "anchors": [
+    {
+      "id": "three-hunters-meet-gandalf",
+      "name": "Aragorn, Legolas and Gimli meet Gandalf in Fangorn",
+      "probability": 0.95,
+      "preconditions": [
+        { "kind": "atPlace", "characters": ["gandalf", "aragorn", "legolas", "gimli"], "place": "edge-of-fangorn" },
+        { "kind": "dateWindow", "from": "1 March 3019" }
+      ],
+      "effects": [
+        { "kind": "joinCompany", "character": "aragorn", "companyOf": "gandalf" },
+        { "kind": "joinCompany", "character": "legolas", "companyOf": "gandalf" },
+        { "kind": "joinCompany", "character": "gimli", "companyOf": "gandalf" },
+        { "kind": "rewriteGoals", "character": "gandalf", "goals": [ { "kind": "swayFaction", "faction": "rohan", "weight": 1 } ] },
+        { "kind": "rewriteGoals", "character": "aragorn", "goals": [ { "kind": "reachPlace", "place": "edoras", "weight": 1 } ] },
+        { "kind": "rewriteGoals", "character": "legolas", "goals": [ { "kind": "reachPlace", "place": "edoras", "weight": 1 } ] },
+        { "kind": "rewriteGoals", "character": "gimli", "goals": [ { "kind": "reachPlace", "place": "edoras", "weight": 1 } ] }
+      ],
+      "template": "{date}: Under the eaves of Fangorn the three hunters meet an old man in white, and know him at last: Gandalf has come back to them. He will not stay to answer their questions, for Rohan must be roused, and they ride with him for Edoras."
+    },
+    {
+      "id": "eomer-arrested",
+      "name": "Éomer is arrested at Gríma's word",
+      "probability": 0.9,
+      "preconditions": [
+        { "kind": "atPlace", "characters": ["eomer", "grima"], "place": "edoras" },
+        { "kind": "notFired", "anchor": "gandalf-heals-theoden" }
+      ],
+      "effects": [
+        { "kind": "changeState", "character": "eomer", "state": "subdued", "byCompanyOf": "grima" }
+      ],
+      "template": "{date}: Éomer comes home to Edoras and owns that he let the strangers he met on the plains go free. Gríma names it defiance of the king, and at his word Éomer is taken and shut away."
+    },
+    {
+      "id": "sarumans-host-marches",
+      "name": "Saruman's host marches from Isengard",
+      "probability": 0.95,
+      "preconditions": [
+        { "kind": "armyAt", "army": "uruk-hai", "place": "isengard" },
+        { "kind": "dateWindow", "from": "1 March 3019" }
+      ],
+      "effects": [
+        { "kind": "rewriteArmyGoals", "army": "uruk-hai", "goals": [ { "kind": "capturePlace", "place": "hornburg", "weight": 1 } ] },
+        { "kind": "rewriteArmyGoals", "army": "dunlendings", "goals": [ { "kind": "capturePlace", "place": "hornburg", "weight": 1 } ] }
+      ],
+      "template": "{date}: The gates of Isengard are thrown open. Saruman sends out his host, Orcs of his breeding and the wild men of Dunland, to sweep the last riders of Rohan from the Westfold and take the Hornburg."
+    },
+    {
+      "id": "gandalf-heals-theoden",
+      "name": "Gandalf heals Théoden at Edoras",
+      "probability": 0.9,
+      "preconditions": [
+        { "kind": "atPlace", "characters": ["gandalf"], "place": "edoras" }
+      ],
+      "effects": [
+        { "kind": "changeState", "character": "theoden", "state": "active" },
+        { "kind": "adjustPool", "character": "theoden", "pool": "will", "by": 30 },
+        { "kind": "adjustPool", "character": "theoden", "pool": "hope", "by": 45 },
+        { "kind": "changeState", "character": "eomer", "state": "active" },
+        { "kind": "joinCompany", "character": "eomer", "companyOf": "theoden" },
+        { "kind": "joinCompany", "character": "gandalf", "companyOf": "theoden" },
+        { "kind": "joinCompany", "character": "aragorn", "companyOf": "theoden" },
+        { "kind": "joinCompany", "character": "legolas", "companyOf": "theoden" },
+        { "kind": "joinCompany", "character": "gimli", "companyOf": "theoden" },
+        { "kind": "rewriteGoals", "character": "theoden", "goals": [ { "kind": "protectPlace", "place": "hornburg", "weight": 1 } ] },
+        { "kind": "rewriteGoals", "character": "eomer", "goals": [ { "kind": "protectPlace", "place": "hornburg", "weight": 1 } ] },
+        { "kind": "rewriteGoals", "character": "hama", "goals": [ { "kind": "protectPlace", "place": "hornburg", "weight": 1 } ] },
+        { "kind": "rewriteGoals", "character": "gandalf", "goals": [ { "kind": "protectPlace", "place": "hornburg", "weight": 1 } ] },
+        { "kind": "rewriteGoals", "character": "aragorn", "goals": [ { "kind": "protectPlace", "place": "hornburg", "weight": 1 } ] },
+        { "kind": "rewriteGoals", "character": "legolas", "goals": [ { "kind": "protectPlace", "place": "hornburg", "weight": 1 } ] },
+        { "kind": "rewriteGoals", "character": "gimli", "goals": [ { "kind": "protectPlace", "place": "hornburg", "weight": 1 } ] },
+        { "kind": "rewriteGoals", "character": "grima", "goals": [ { "kind": "reachPlace", "place": "isengard", "weight": 1 } ] },
+        { "kind": "addArmy", "army": { "id": "eoreds", "name": "Théoden's éoreds", "faction": "rohan",
+            "strength": 1000, "morale": 90, "at": "edoras", "marchPace": 0.75, "leader": "theoden",
+            "goals": [ { "kind": "protectPlace", "place": "hornburg", "weight": 4 } ] } }
+      ],
+      "template": "{date}: Gandalf comes before the king in his hall and will not be turned away. He breaks the hold of Gríma's counsel, and Théoden rises from his chair, no longer bent and grey. The king sets Éomer free and calls his riders to arms, to ride west with Gandalf and his companions and hold the Hornburg. Gríma, bidden to ride with them, slinks away instead towards Isengard."
+    },
+    {
+      "id": "ents-march",
+      "name": "The Ents march on Isengard",
+      "probability": 0.9,
+      "preconditions": [
+        { "kind": "onSide", "faction": "fangorn", "side": "good" },
+        { "kind": "atPlace", "characters": ["treebeard"], "place": "derndingle" },
+        { "kind": "dateWindow", "from": "2 March 3019" }
+      ],
+      "effects": [
+        { "kind": "addArmy", "army": { "id": "ents", "name": "The Ents", "faction": "fangorn",
+            "strength": 3000, "morale": 100, "at": "derndingle", "marchPace": 1, "leader": "treebeard",
+            "goals": [ { "kind": "capturePlace", "place": "isengard", "weight": 1 } ] } },
+        { "kind": "leaveCompany", "character": "treebeard" },
+        { "kind": "leaveCompany", "character": "merry" },
+        { "kind": "joinCompany", "character": "pippin", "companyOf": "merry" }
+      ],
+      "template": "{date}: The Entmoot is over, and the Ents have made up their minds at last. With a great booming cry they stride down from Derndingle behind Treebeard and march on Isengard, too fast and too fierce for hobbits to keep up. Merry and Pippin come on behind them as best they can."
+    },
+    {
+      "id": "second-battle-of-the-fords",
+      "name": "The second battle of the Fords of Isen",
+      "probability": 0.95,
+      "preconditions": [
+        { "kind": "battleAt", "place": "fords-of-isen" },
+        { "kind": "atPlace", "characters": ["erkenbrand"], "place": "fords-of-isen" },
+        { "kind": "dateWindow", "to": "2 March 3019" }
+      ],
+      "effects": [
+        { "kind": "moveCharacter", "character": "erkenbrand", "place": "westfold" },
+        { "kind": "rewriteGoals", "character": "erkenbrand", "goals": [ { "kind": "holdPlace", "place": "westfold", "weight": 1 } ] }
+      ],
+      "template": "{date}: The riders of the Westfold are scattered at the Fords of Isen. Erkenbrand rallies what men he can and turns for the Deep, but the host is already between him and the Hornburg, so he draws aside into the Westfold and waits there."
+    },
+    {
+      "id": "gandalf-seeks-erkenbrand",
+      "name": "Gandalf leaves the king to seek Erkenbrand",
+      "probability": 0.95,
+      "preconditions": [
+        { "kind": "fired", "anchor": "gandalf-heals-theoden" },
+        { "kind": "fired", "anchor": "second-battle-of-the-fords" },
+        { "kind": "atPlace", "characters": ["erkenbrand"], "place": "westfold" },
+        { "kind": "dateWindow", "from": "3 March 3019" }
+      ],
+      "effects": [
+        { "kind": "joinCompany", "character": "gandalf", "companyOf": "erkenbrand" },
+        { "kind": "rewriteGoals", "character": "gandalf", "goals": [ { "kind": "holdPlace", "place": "westfold", "weight": 1 } ] }
+      ],
+      "template": "{date}: Hearing that the Fords are lost, Gandalf bids the king ride for Helm's Deep and not wait for him. He leaves the company and rides away alone across the Westfold, and finds Erkenbrand and the men he has gathered there."
+    },
+    {
+      "id": "ents-break-isengard",
+      "name": "The Ents break Isengard",
+      "probability": 0.95,
+      "preconditions": [
+        { "kind": "fired", "anchor": "sarumans-host-marches" },
+        { "kind": "armyAt", "army": "ents", "place": "isengard" },
+        { "kind": "battleAt", "place": "isengard" }
+      ],
+      "effects": [
+        { "kind": "removeArmy", "army": "isengard-garrison" },
+        { "kind": "removeArmy", "army": "tree-fellers" },
+        { "kind": "rewriteGoals", "character": "treebeard", "goals": [ { "kind": "holdPlace", "place": "isengard", "weight": 1 } ] }
+      ],
+      "template": "{date}: The Ents fall on Isengard in their wrath. They break its walls as roots break stone, and let in the river to drown its pits and forges. The Orcs left to guard it are crushed or flee to their deaths, and those who were felling trees at the forest's eaves were trodden down as the Ents passed. Of all Saruman's strength nothing is left standing in Isengard but the tower of Orthanc, which even the Ents cannot break, and Treebeard sets a watch about it."
+    },
+    {
+      "id": "huorns-gather",
+      "name": "The Huorns gather at the mouth of the Deeping-coomb",
+      "probability": 0.95,
+      "preconditions": [
+        { "kind": "battleAt", "place": "hornburg" },
+        { "kind": "onSide", "faction": "fangorn", "side": "good" }
+      ],
+      "effects": [
+        { "kind": "addArmy", "army": { "id": "huorns", "name": "The Huorns", "faction": "fangorn",
+            "strength": 2000, "morale": 100, "at": "helms-dike", "marchPace": 1,
+            "goals": [ { "kind": "holdPlace", "place": "helms-dike", "weight": 1 } ] } }
+      ],
+      "template": "{date}: In the dark, while the host throws itself against the Hornburg, a great wood moves down out of the north and comes to rest across the mouth of the Deeping-coomb, where no tree stood at nightfall. The Huorns of Fangorn have followed Saruman's host, and they are angry."
+    },
+    {
+      "id": "dawn-at-the-hornburg",
+      "name": "Gandalf and Erkenbrand come at dawn",
+      "probability": 0.95,
+      "preconditions": [
+        { "kind": "fired", "anchor": "gandalf-seeks-erkenbrand" },
+        { "kind": "battleAt", "place": "hornburg" },
+        { "kind": "dateWindow", "from": "4 March 3019" },
+        { "kind": "notFired", "anchor": "hornburg-stormed" }
+      ],
+      "effects": [
+        { "kind": "joinCompany", "character": "erkenbrand", "companyOf": "gandalf" },
+        { "kind": "rewriteGoals", "character": "gandalf", "goals": [ { "kind": "protectPlace", "place": "hornburg", "weight": 1 } ] },
+        { "kind": "rewriteGoals", "character": "erkenbrand", "goals": [ { "kind": "protectPlace", "place": "hornburg", "weight": 1 } ] },
+        { "kind": "addArmy", "army": { "id": "westfold-footmen", "name": "Erkenbrand's footmen", "faction": "rohan",
+            "strength": 1000, "morale": 90, "at": "hornburg", "marchPace": 1, "leader": "gandalf",
+            "goals": [ { "kind": "protectPlace", "place": "hornburg", "weight": 1 } ] } },
+        { "kind": "adjustArmy", "army": "uruk-hai", "moraleBy": -20 },
+        { "kind": "adjustArmy", "army": "dunlendings", "moraleBy": -20 }
+      ],
+      "template": "{date}: At dawn Gandalf, all in white, stands on the ridge above the coomb, and Erkenbrand is beside him with a thousand men of the Westfold on foot. They come down upon the host from behind, and Saruman's soldiers, caught between them and the walls, begin to waver."
+    },
+    {
+      "id": "huorns-swallow-the-host",
+      "name": "The Huorns swallow the broken host",
+      "probability": 0.95,
+      "preconditions": [
+        { "kind": "fired", "anchor": "huorns-gather" },
+        { "kind": "fired", "anchor": "dawn-at-the-hornburg" },
+        { "kind": "battleAt", "place": "hornburg" }
+      ],
+      "effects": [
+        { "kind": "removeArmy", "army": "uruk-hai" },
+        { "kind": "removeArmy", "army": "dunlendings" },
+        { "kind": "rewriteGoals", "character": "theoden", "goals": [ { "kind": "reachPlace", "place": "isengard", "weight": 1 } ] },
+        { "kind": "rewriteGoals", "character": "gandalf", "goals": [ { "kind": "reachPlace", "place": "isengard", "weight": 1 } ] }
+      ],
+      "template": "{date}: The defenders ride out of the Hornburg, and the host breaks between them and the men on the ridge. The Uruk-hai flee down the coomb into the strange wood, and none of them ever come out of it, for the Huorns are waiting there. The Dunlendings, left alone on the field, throw down their weapons and beg for their lives. With Isengard's host gone, the king and Gandalf make ready to ride to Isengard."
+    },
+    {
+      "id": "hornburg-stormed",
+      "name": "The Hornburg is stormed in the night",
+      "probability": 0.02,
+      "preconditions": [
+        { "kind": "battleAt", "place": "hornburg" },
+        { "kind": "dateWindow", "to": "3 March 3019" }
+      ],
+      "effects": [
+        { "kind": "adjustArmy", "army": "hornburg-garrison", "strengthBy": -200, "moraleBy": -50 },
+        { "kind": "adjustArmy", "army": "eoreds", "moraleBy": -40 },
+        { "kind": "adjustArmy", "army": "uruk-hai", "moraleBy": 10 }
+      ],
+      "template": "{date}: Long before dawn the Uruk-hai storm the Hornburg. Fire from Isengard bursts the gate, and they pour in over the broken wall faster than the defenders can close the breach. The Rohirrim are driven back into the inner keep in disorder, and many are lost in the dark."
+    },
+    {
+      "id": "entmoot-turns-away",
+      "name": "The Entmoot turns away from war",
+      "probability": 0.02,
+      "preconditions": [
+        { "kind": "atPlace", "characters": ["treebeard"], "place": "derndingle" },
+        { "kind": "onSide", "faction": "fangorn", "side": "neutral" },
+        { "kind": "dateWindow", "from": "1 March 3019" }
+      ],
+      "effects": [
+        { "kind": "shiftDisposition", "faction": "fangorn", "by": -40 }
+      ],
+      "template": "{date}: The Entmoot drags on and grows cold. Old Ents who have not stirred in an age say that Isengard is no business of theirs, and one by one they wander home to their own woods. Fangorn's anger sinks back into sleep."
+    }
   ],
   "detection": { "reach": 1 },
   "contests": { "steepness": 0.5 },

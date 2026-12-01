@@ -141,8 +141,8 @@ internal sealed class AnchorEngine
     /// <summary>
     /// Applies <paramref name="effect"/> of the anchor firing, or skips it if it can no longer apply, adding what came of it
     /// to the firing's outcomes. Moving a character, joining or leaving a company, adjusting a pool or rewriting goals is
-    /// skipped if a character it names has been killed, and removing or adjusting an army if it is not in the run. A
-    /// planted belief and an adjusted army have no entry but the anchor's own.
+    /// skipped if a character it names has been killed, and removing, adjusting or rewriting the goals of an army if it is
+    /// not in the run. A planted belief, an adjusted army and an army's rewritten goals have no entry but the anchor's own.
     /// </summary>
     private void Apply(AnchorEffect effect, Firing firing)
     {
@@ -220,6 +220,9 @@ internal sealed class AnchorEngine
                     Strength = Math.Max(0, army.Strength + adjust.StrengthBy),
                     Morale = Math.Clamp(army.Morale + adjust.MoraleBy, Army.LowestMorale, Army.HighestMorale),
                 };
+                break;
+            case RewriteArmyGoals rewrite when IndexOfArmy(rewrite.Army, firing) is >= 0 and int r:
+                firing.Armies[r] = firing.Armies[r] with { Goals = rewrite.Goals };
                 break;
             case ArmyEffect onArmy:
                 SkipForArmy(onArmy, onArmy.Army, firing);
