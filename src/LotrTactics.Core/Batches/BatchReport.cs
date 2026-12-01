@@ -33,9 +33,17 @@ public sealed record BatchReport(
     public IReadOnlyList<BrokenArmyTally> BrokenArmies { get; init; } = [];
 
     /// <summary>
+    /// Every faction of the scenario, in scenario order, with the number of runs that ended with it on each side, that
+    /// saw it change side, and that saw its leader succeeded. Empty when no faction has a leader and no run moved a
+    /// faction's disposition.
+    /// </summary>
+    public IReadOnlyList<FactionSideTally> Sides { get; init; } = [];
+
+    /// <summary>
     /// The report as text: a line naming the scenario and the seeds, then a table of the anchors and a table of the
-    /// endings, and, for a scenario with armies, a table of the places captured and a table of the armies broken. Each
-    /// count is followed by its share of the batch's runs. Every line ends in "\n" on every platform.
+    /// endings, and, for a scenario with armies, a table of the places captured and a table of the armies broken. Last,
+    /// for a scenario where a faction has a leader or moves, a table of the sides. Each count is followed by its share of
+    /// the batch's runs. Every line ends in "\n" on every platform.
     /// </summary>
     public string ToText()
     {
@@ -69,6 +77,18 @@ public sealed record BatchReport(
                 text,
                 ["Army", "Broken", "Removed", "First seed", "Name"],
                 BrokenArmies.Select(b => new[] { b.Army, Share(b.Runs), Share(b.Removed), Seed(b.FirstSeed), b.Name }));
+        }
+
+        if (Sides.Count > 0)
+        {
+            text.Append('\n');
+            AppendTable(
+                text,
+                ["Faction", "Good", "Neutral", "Evil", "Changed side", "First seed", "Leader succeeded", "Name"],
+                Sides.Select(s => new[]
+                {
+                    s.Faction, Share(s.Good), Share(s.Neutral), Share(s.Evil), Share(s.ChangedSide), Seed(s.FirstSeed), Share(s.LeaderSucceeded), s.Name,
+                }));
         }
 
         return text.ToString();
@@ -117,6 +137,17 @@ public sealed record BrokenArmyTally(string Army, string Name, int Runs, ulong? 
     /// <summary>Of <see cref="Runs"/>, those in which an anchor removed the army, kept apart from those it was broken in battle.</summary>
     public int Removed { get; init; }
 }
+
+/// <summary>
+/// Where a faction stood at the end of the runs of a batch (design §5): in how many it ended on the good side, neutral
+/// and on the evil side, in how many it changed side, once or more, and in how many its leader was succeeded, once or
+/// more.
+/// </summary>
+/// <param name="Faction">The faction's id.</param>
+/// <param name="Name">The faction's name.</param>
+/// <param name="FirstSeed">The lowest seed in the batch whose run saw the faction change side, to replay it; null if none did.</param>
+public sealed record FactionSideTally(
+    string Faction, string Name, int Good, int Neutral, int Evil, int ChangedSide, ulong? FirstSeed, int LeaderSucceeded);
 
 /// <summary>How many runs of a batch ended one way.</summary>
 /// <param name="Ending">
