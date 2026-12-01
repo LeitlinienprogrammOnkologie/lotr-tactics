@@ -27,7 +27,10 @@
     "killedInBattle": "{date}: {army} cut down {character} in the fighting at {place}.",
     "takenInBattle": "{date}: {army} overpower {character} at {place} and drag the prisoner off alive.",
     "placeCaptured": "{date}: {army} take {place}, and it now belongs to {faction}.",
-    "armyLeaderless": "{date}: {army} have lost {character}, and fight on without a leader."
+    "armyLeaderless": "{date}: {army} have lost {character}, and fight on without a leader.",
+    "armyAppears": "{date}: {army} appear at {place}.",
+    "armyRemoved": "{date}: {army} are gone from the war.",
+    "effectSkipped": "{date}: Part of {anchor} comes to nothing, for {subject} is no longer there to play a part in it."
   },
   "factions": [
     { "id": "rohan", "name": "Rohan", "disposition": 100,
@@ -35,7 +38,9 @@
     { "id": "free-peoples", "name": "The Free Peoples", "disposition": 100,
       "members": ["aragorn", "legolas", "gimli", "gandalf"] },
     { "id": "isengard", "name": "Isengard", "disposition": -100,
-      "members": ["saruman"] }
+      "members": ["saruman"] },
+    { "id": "fangorn", "name": "Fangorn", "disposition": 100,
+      "members": [] }
   ],
   "characters": [
     { "id": "theoden", "name": "Théoden",
@@ -112,6 +117,106 @@
     { "id": "westfold-riders", "name": "Erkenbrand's Westfold riders", "faction": "rohan",
       "strength": 1000, "morale": 70, "at": "fords-of-isen", "marchPace": 1, "leader": "erkenbrand",
       "goals": [ { "kind": "holdPlace", "place": "fords-of-isen", "weight": 1 } ] }
+  ],
+  "anchors": [
+    {
+      "id": "second-battle-of-the-fords",
+      "name": "The second battle of the Fords of Isen",
+      "probability": 0.95,
+      "preconditions": [
+        { "kind": "battleAt", "place": "fords-of-isen" },
+        { "kind": "atPlace", "characters": ["erkenbrand"], "place": "fords-of-isen" },
+        { "kind": "dateWindow", "to": "2 March 3019" }
+      ],
+      "effects": [
+        { "kind": "moveCharacter", "character": "erkenbrand", "place": "westfold" },
+        { "kind": "rewriteGoals", "character": "erkenbrand", "goals": [ { "kind": "holdPlace", "place": "westfold", "weight": 1 } ] }
+      ],
+      "template": "{date}: The riders of the Westfold are scattered at the Fords of Isen. Erkenbrand rallies what men he can and turns for the Deep, but the host is already between him and the Hornburg, so he draws aside into the Westfold and waits there."
+    },
+    {
+      "id": "gandalf-seeks-erkenbrand",
+      "name": "Gandalf leaves the king to seek Erkenbrand",
+      "probability": 0.95,
+      "preconditions": [
+        { "kind": "fired", "anchor": "second-battle-of-the-fords" },
+        { "kind": "atPlace", "characters": ["erkenbrand"], "place": "westfold" },
+        { "kind": "dateWindow", "from": "3 March 3019" }
+      ],
+      "effects": [
+        { "kind": "joinCompany", "character": "gandalf", "companyOf": "erkenbrand" },
+        { "kind": "rewriteGoals", "character": "gandalf", "goals": [ { "kind": "holdPlace", "place": "westfold", "weight": 1 } ] }
+      ],
+      "template": "{date}: Hearing that the Fords are lost, Gandalf bids the king ride for Helm's Deep and not wait for him. He leaves the company and rides away alone across the Westfold, and finds Erkenbrand and the men he has gathered there."
+    },
+    {
+      "id": "huorns-gather",
+      "name": "The Huorns gather at the mouth of the Deeping-coomb",
+      "probability": 0.9,
+      "preconditions": [
+        { "kind": "battleAt", "place": "hornburg" }
+      ],
+      "effects": [
+        { "kind": "addArmy", "army": { "id": "huorns", "name": "The Huorns", "faction": "fangorn",
+            "strength": 2000, "morale": 100, "at": "helms-dike", "marchPace": 1,
+            "goals": [ { "kind": "holdPlace", "place": "helms-dike", "weight": 1 } ] } }
+      ],
+      "template": "{date}: In the dark, while the host throws itself against the Hornburg, a great wood moves down out of the north and comes to rest across the mouth of the Deeping-coomb, where no tree stood at nightfall. The Huorns of Fangorn have followed Saruman's host, and they are angry."
+    },
+    {
+      "id": "dawn-at-the-hornburg",
+      "name": "Gandalf and Erkenbrand come at dawn",
+      "probability": 0.9,
+      "preconditions": [
+        { "kind": "fired", "anchor": "gandalf-seeks-erkenbrand" },
+        { "kind": "battleAt", "place": "hornburg" },
+        { "kind": "dateWindow", "from": "4 March 3019" },
+        { "kind": "notFired", "anchor": "hornburg-stormed" }
+      ],
+      "effects": [
+        { "kind": "joinCompany", "character": "erkenbrand", "companyOf": "gandalf" },
+        { "kind": "rewriteGoals", "character": "gandalf", "goals": [ { "kind": "protectPlace", "place": "hornburg", "weight": 1 } ] },
+        { "kind": "rewriteGoals", "character": "erkenbrand", "goals": [ { "kind": "protectPlace", "place": "hornburg", "weight": 1 } ] },
+        { "kind": "addArmy", "army": { "id": "westfold-footmen", "name": "Erkenbrand's footmen", "faction": "rohan",
+            "strength": 1000, "morale": 90, "at": "hornburg", "marchPace": 1, "leader": "gandalf",
+            "goals": [ { "kind": "protectPlace", "place": "hornburg", "weight": 1 } ] } },
+        { "kind": "adjustArmy", "army": "uruk-hai", "moraleBy": -20 },
+        { "kind": "adjustArmy", "army": "dunlendings", "moraleBy": -20 }
+      ],
+      "template": "{date}: At dawn Gandalf, all in white, stands on the ridge above the coomb, and Erkenbrand is beside him with a thousand men of the Westfold on foot. They come down upon the host from behind, and Saruman's soldiers, caught between them and the walls, begin to waver."
+    },
+    {
+      "id": "huorns-swallow-the-host",
+      "name": "The Huorns swallow the broken host",
+      "probability": 0.9,
+      "preconditions": [
+        { "kind": "fired", "anchor": "huorns-gather" },
+        { "kind": "fired", "anchor": "dawn-at-the-hornburg" },
+        { "kind": "battleAt", "place": "hornburg" }
+      ],
+      "effects": [
+        { "kind": "removeArmy", "army": "uruk-hai" },
+        { "kind": "removeArmy", "army": "dunlendings" },
+        { "kind": "rewriteGoals", "character": "theoden", "goals": [ { "kind": "reachPlace", "place": "isengard", "weight": 1 } ] },
+        { "kind": "rewriteGoals", "character": "gandalf", "goals": [ { "kind": "reachPlace", "place": "isengard", "weight": 1 } ] }
+      ],
+      "template": "{date}: The defenders ride out of the Hornburg, and the host breaks between them and the men on the ridge. The Uruk-hai flee down the coomb into the strange wood, and none of them ever come out of it, for the Huorns are waiting there. The Dunlendings, left alone on the field, throw down their weapons and beg for their lives. With Isengard's host gone, the king and Gandalf make ready to ride to Isengard."
+    },
+    {
+      "id": "hornburg-stormed",
+      "name": "The Hornburg is stormed in the night",
+      "probability": 0.02,
+      "preconditions": [
+        { "kind": "battleAt", "place": "hornburg" },
+        { "kind": "dateWindow", "to": "3 March 3019" }
+      ],
+      "effects": [
+        { "kind": "adjustArmy", "army": "hornburg-garrison", "strengthBy": -200, "moraleBy": -50 },
+        { "kind": "adjustArmy", "army": "eoreds", "moraleBy": -40 },
+        { "kind": "adjustArmy", "army": "uruk-hai", "moraleBy": 10 }
+      ],
+      "template": "{date}: Long before dawn the Uruk-hai storm the Hornburg. Fire from Isengard bursts the gate, and they pour in over the broken wall faster than the defenders can close the breach. The Rohirrim are driven back into the inner keep in disorder, and many are lost in the dark."
+    }
   ],
   "detection": { "reach": 1 },
   "contests": { "steepness": 0.5 },

@@ -21,13 +21,14 @@ public class HelmsDeepCastTests
     private static readonly string[] RohansArmies = ["eoreds", "hornburg-garrison", "westfold-riders"];
 
     [Fact]
-    public void RohanAndTheFreePeoplesStandOnTheGoodSideAndSarumanAloneForIsengardOnTheEvil()
+    public void RohanAndTheFreePeoplesStandOnTheGoodSideSarumanAloneForIsengardOnTheEvilAndFangornHasNoOneButTheHuorns()
     {
         Assert.Equal(
             [
                 (HelmsDeep.Rohan, "Rohan", "theoden eomer gamling hama erkenbrand"),
                 (HelmsDeep.FreePeoples, "The Free Peoples", "aragorn legolas gimli gandalf"),
                 (HelmsDeep.Isengard, "Isengard", "saruman"),
+                (HelmsDeep.Fangorn, "Fangorn", ""),
             ],
             Scenario.Factions.Select(f => (f.Id, f.Name, string.Join(' ', f.Members))));
         Assert.Equal(
