@@ -1,0 +1,65 @@
+2 March 3019: The chronicle opens at Edoras. Théoden is himself again and rides west with his riders, while out of Isengard Saruman's host comes down upon the Westfold.
+2 March 3019: Saruman's Uruk-hai march out of Isengard towards Nan Curunír.
+2 March 3019: Saruman's Uruk-hai come to Nan Curunír.
+2 March 3019: Saruman's Uruk-hai march out of Nan Curunír towards Fords of Isen.
+2 March 3019: Saruman's Uruk-hai come to Fords of Isen.
+2 March 3019: Saruman's Dunlendings march out of Isengard towards Nan Curunír.
+2 March 3019: Saruman's Dunlendings come to Nan Curunír.
+2 March 3019: Saruman's Dunlendings march out of Nan Curunír towards Fords of Isen.
+2 March 3019: Saruman's Dunlendings come to Fords of Isen.
+2 March 3019: Théoden's éoreds march out of Edoras towards Westfold.
+2 March 3019: From Saruman's Uruk-hai comes word of Erkenbrand at Fords of Isen.
+2 March 3019: Saruman's Uruk-hai, some 7000 strong, are seen at Fords of Isen, and word of them goes back from Erkenbrand.
+2 March 3019: Saruman's Dunlendings, some 3000 strong, are seen at Fords of Isen, and word of them goes back from Erkenbrand.
+2 March 3019: Erkenbrand's Westfold riders, some 1000 strong, are seen at Fords of Isen, and word of them goes back from Saruman's Uruk-hai.
+2 March 3019: Battle is joined at Fords of Isen.
+2 March 3019: Erkenbrand's Westfold riders break at Fords of Isen and scatter in flight.
+2 March 3019: The fighting at Fords of Isen is over after 1 day(s). The Rohirrim and their friends have lost 796, and Isengard 112.
+2 March 3019: Saruman's Uruk-hai take Fords of Isen, and it now belongs to Isengard.
+3 March 3019: Erkenbrand set out from Fords of Isen, making for Westfold.
+3 March 3019: Westfold is reached by Erkenbrand.
+3 March 3019: Erkenbrand set out from Westfold, making for Helm's Dike.
+3 March 3019: Helm's Dike is reached by Erkenbrand.
+3 March 3019: Erkenbrand set out from Helm's Dike, making for Hornburg.
+3 March 3019: Hornburg is reached by Erkenbrand.
+3 March 3019: Saruman's Uruk-hai march out of Fords of Isen towards Westfold.
+3 March 3019: Saruman's Uruk-hai come to Westfold.
+3 March 3019: Saruman's Uruk-hai march out of Westfold towards Helm's Dike.
+3 March 3019: Saruman's Uruk-hai come to Helm's Dike.
+3 March 3019: Saruman's Uruk-hai march out of Helm's Dike towards Hornburg.
+3 March 3019: Saruman's Uruk-hai come to Hornburg.
+3 March 3019: Saruman's Dunlendings march out of Fords of Isen towards Westfold.
+3 March 3019: Saruman's Dunlendings come to Westfold.
+3 March 3019: Saruman's Dunlendings march out of Westfold towards Helm's Dike.
+3 March 3019: Saruman's Dunlendings come to Helm's Dike.
+3 March 3019: Saruman's Dunlendings march out of Helm's Dike towards Hornburg.
+3 March 3019: Saruman's Dunlendings come to Hornburg.
+3 March 3019: Théoden's éoreds come to Westfold.
+3 March 3019: Théoden's éoreds march out of Westfold towards Helm's Dike.
+3 March 3019: Théoden's éoreds come to Helm's Dike.
+3 March 3019: Théoden's éoreds march out of Helm's Dike towards Hornburg.
+3 March 3019: Théoden's éoreds come to Hornburg.
+3 March 3019: From Théoden's company comes word of Gamling at Hornburg.
+3 March 3019: From Théoden's company comes word of Erkenbrand at Hornburg.
+3 March 3019: From Saruman's Uruk-hai comes word of Théoden's company at Hornburg.
+3 March 3019: From Saruman's Uruk-hai comes word of Gamling at Hornburg.
+3 March 3019: From Saruman's Uruk-hai comes word of Erkenbrand at Hornburg.
+3 March 3019: Saruman's Uruk-hai, some 6921 strong, are seen at Hornburg, and word of them goes back from Théoden's company.
+3 March 3019: Saruman's Dunlendings, some 2967 strong, are seen at Hornburg, and word of them goes back from Théoden's company.
+3 March 3019: Théoden's éoreds, some 1000 strong, are seen at Hornburg, and word of them goes back from Saruman's Uruk-hai.
+3 March 3019: The Hornburg's garrison, some 1000 strong, are seen at Hornburg, and word of them goes back from Saruman's Uruk-hai.
+3 March 3019: The enemy closes about Hornburg, and the siege begins.
+5 March 3019: The Hornburg's garrison give way and fall back from Hornburg towards Helm's Dike.
+6 March 3019: The Hornburg's garrison come to Helm's Dike.
+6 March 3019: The Hornburg's garrison march out of Helm's Dike towards Hornburg.
+6 March 3019: The Hornburg's garrison come to Hornburg.
+6 March 3019: Saruman's Uruk-hai overpower Gamling at Hornburg and drag the prisoner off alive.
+6 March 3019: Théoden's éoreds give way and fall back from Hornburg towards Helm's Dike.
+6 March 3019: The Hornburg's garrison break at Hornburg and scatter in flight.
+6 March 3019: The fighting at Hornburg is over after 4 day(s). The Rohirrim and their friends have lost 1121, and Isengard 541.
+6 March 3019: Saruman's Uruk-hai take Hornburg, and it now belongs to Isengard.
+6 March 3019: The Hornburg has fallen, and Isengard holds Hornburg. This stretch of the chronicle closes.
+
+Saruman's Uruk-hai (Isengard): strength 6532, morale 83.1, at Hornburg.
+Saruman's Dunlendings (Isengard): strength 2815, morale 68.7, at Hornburg.
+Théoden's éoreds (Rohan): strength 463, morale 20.1, on the way from Hornburg to Helm's Dike.

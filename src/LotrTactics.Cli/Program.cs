@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using LotrTactics.Core.Placements;
 using LotrTactics.Core.Scenarios;
 using ScenarioRun = LotrTactics.Core.Runs.Run;
@@ -46,7 +47,18 @@ public static partial class Program
 
         """;
 
-    public static int Main(string[] args) => Run(args, Console.Out, Console.Error);
+    /// <summary>
+    /// Runs the command line. Output redirected into a file or a pipe is written as UTF-8 without a byte order mark,
+    /// whatever the console's code page, so names such as Théoden in a scenario's data reach the file unchanged.
+    /// </summary>
+    public static int Main(string[] args)
+    {
+        using var output = Console.IsOutputRedirected ? Utf8(Console.OpenStandardOutput()) : null;
+        using var error = Console.IsErrorRedirected ? Utf8(Console.OpenStandardError()) : null;
+        return Run(args, output ?? Console.Out, error ?? Console.Error);
+
+        static StreamWriter Utf8(Stream stream) => new(stream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false)) { AutoFlush = true };
+    }
 
     /// <summary>Runs the command in <paramref name="args"/>, writing to the given streams, and returns the exit code.</summary>
     public static int Run(IReadOnlyList<string> args, TextWriter output, TextWriter error)

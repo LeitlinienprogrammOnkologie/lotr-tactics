@@ -19,6 +19,9 @@ public class EngineContentTests
         "Frogmorton", "Woodhall", "Bucklebury", "Crickhollow", "Brandywine", "Buckland", "Old Forest", "Barrow-downs",
         "Midgewater", "Last Bridge", "Trollshaws", "Baggins", "Elrond", "Witch-king",
         "Frodo", "Sam", "Merry", "Pippin", "Strider", "Aragorn", "Gandalf", "Glorfindel", "Nazgul", "Nazgûl", "Sauron", "Ring",
+        "Rohan", "Isengard", "Edoras", "Westfold", "Helm", "Hornburg", "Deeping", "Isen", "Nan Curunir", "Nan Curunír", "Fangorn",
+        "Huorn", "Huorns", "Uruk", "Dunland", "Dunlending", "Dunlendings", "Eored", "Éored",
+        "Theoden", "Théoden", "Eomer", "Éomer", "Legolas", "Gimli", "Gamling", "Hama", "Háma", "Erkenbrand", "Saruman",
         "Yule", "Lithe", "Overlithe", "Mid-year", "Reckoning", "Third Age",
         "January", "June", "July", "September", "October", "December",
     ];
