@@ -267,6 +267,20 @@ public sealed record ScenarioTemplates(
     public ChronicleTemplate? ArmyDestroyed { get; init; }
 
     /// <summary>
+    /// An army whose morale broke in a battle leaving it along a route (design §9). Slots: <c>{date}</c>, <c>{army}</c>,
+    /// <c>{from}</c> for the battle's place and <c>{to}</c> for the place it falls back to. Required when the scenario has
+    /// armies.
+    /// </summary>
+    public ChronicleTemplate? ArmyRetreats { get; init; }
+
+    /// <summary>
+    /// An army whose morale broke in a battle with nowhere to retreat to, or fell below the rout threshold, routing and so
+    /// gone from the run (design §9). Slots: <c>{date}</c>, <c>{army}</c> and <c>{place}</c>. Required when the scenario
+    /// has armies.
+    /// </summary>
+    public ChronicleTemplate? ArmyRouts { get; init; }
+
+    /// <summary>
     /// A company or army sighting a hostile army at a place. Slots: <c>{date}</c>, <c>{searcher}</c> for the name of the
     /// company or army that saw it, <c>{army}</c>, <c>{strength}</c> and <c>{place}</c>. Required when the scenario has
     /// armies.

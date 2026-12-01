@@ -120,9 +120,12 @@ public class SiegeTests
             System.Globalization.CultureInfo.InvariantCulture);
     }
 
-    /// <summary>A "battles" section with no noise, unless given, and the fortifications factor.</summary>
+    /// <summary>
+    /// A "battles" section with no noise, unless given, and the fortifications factor. Its break and rout thresholds are
+    /// 0, so no army breaks and every battle is fought until one side is destroyed.
+    /// </summary>
     private static string Rules(double casualtyRate = 0.1, double fortificationsFactor = 0.5, double noise = 0) =>
         string.Create(
             System.Globalization.CultureInfo.InvariantCulture,
-            $"{{ \"casualtyRate\": {casualtyRate}, \"noise\": {noise}, \"fortificationsFactor\": {fortificationsFactor} }}");
+            $"{{ \"casualtyRate\": {casualtyRate}, \"noise\": {noise}, \"fortificationsFactor\": {fortificationsFactor}, \"breakThreshold\": 0, \"routThreshold\": 0 }}");
 }

@@ -20,7 +20,7 @@ namespace LotrTactics.Core.Runs;
 /// Each chronicle entry records which factions know about it. The start and a date ending are known to every
 /// faction. A company's movements, and its member reaching a place, are known to its members' factions and to any
 /// faction that sighted it that day. An army's movements are known to its own faction. A battle beginning and ending,
-/// and an army destroyed in it, are known to the factions that have had an army at the place while it lasted
+/// and an army destroyed, retreating or routing in it, are known to the factions that have had an army at the place while it lasted
 /// (<see cref="FightBattles"/>). A sighting, of a company or an army and by a company or an army, is known to the
 /// factions that made it. An anchor firing, and what its effects bring about, is known to the factions of the
 /// characters it names, those it plants a belief in and those of the armies it acts on, or to every faction if it

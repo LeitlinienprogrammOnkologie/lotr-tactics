@@ -10,9 +10,10 @@ public sealed partial class Run
     private readonly Battles _battles = new();
 
     /// <summary>
-    /// Fights the day's rounds wherever armies of opposite sides stand at a place (<see cref="Runs.Battles"/>), and writes
-    /// what came of them. Each entry is known to the factions that have had an army at the place during the battle. A
-    /// battle that begins at a fortified place is a siege, and its first entry says so.
+    /// Fights the day's rounds wherever armies of opposite sides stand at a place (<see cref="Runs.Battles"/>), breaking
+    /// armies whose morale falls too low, and writes what came of them. Each entry is known to the factions that have had
+    /// an army at the place during the battle. A battle that begins at a fortified place is a siege, and its first entry
+    /// says so.
     /// </summary>
     private void FightBattles()
     {
@@ -35,6 +36,17 @@ public sealed partial class Run
                 break;
             case ArmyDestroyed destroyed:
                 Write(templates.ArmyDestroyed!, knownTo, (ChronicleSlots.Army, destroyed.Army.Name), (ChronicleSlots.Place, place));
+                break;
+            case ArmyRetreated retreated:
+                Write(
+                    templates.ArmyRetreats!,
+                    knownTo,
+                    (ChronicleSlots.Army, retreated.Army.Name),
+                    (ChronicleSlots.From, place),
+                    (ChronicleSlots.To, Scenario.Map.Place(retreated.To).Name));
+                break;
+            case ArmyRouted routed:
+                Write(templates.ArmyRouts!, knownTo, (ChronicleSlots.Army, routed.Army.Name), (ChronicleSlots.Place, place));
                 break;
             case BattleEnded ended:
                 Write(
