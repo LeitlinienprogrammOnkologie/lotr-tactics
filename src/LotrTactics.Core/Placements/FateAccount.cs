@@ -43,19 +43,26 @@ public sealed record PlacementRecord(Placement Placement, decimal Cost, Placemen
 /// </summary>
 public sealed class FateAccount
 {
+    private readonly Scenario _scenario;
     private readonly FateRules _rules;
+    private readonly List<FateInput> _given;
     private readonly List<FateInput> _inputs;
     private readonly List<PlacementRecord> _placements;
     private readonly HashSet<string> _rolled = new(StringComparer.Ordinal);
     private int _next;
     private int _nextPlacement;
 
-    internal FateAccount(FateRules rules, IReadOnlyList<FateInput> inputs)
+    internal FateAccount(Scenario scenario, IReadOnlyList<FateInput> inputs)
     {
-        _rules = rules;
+        _scenario = scenario;
+        _rules = scenario.Fate;
+        _given = [.. inputs];
         _inputs = [.. inputs.OrderBy(i => i.Tick)];
-        _placements = [.. _inputs.OfType<Placement>().Select(p => new PlacementRecord(p, rules.CostOf(p.Shift), PlacementState.Pending))];
+        _placements = [.. _inputs.OfType<Placement>().Select(p => new PlacementRecord(p, _rules.CostOf(p.Shift), PlacementState.Pending))];
     }
+
+    /// <summary>Every input Fate has given: those the run started with, as given, then those made live, in the order they were made.</summary>
+    internal IReadOnlyList<FateInput> Inputs => _given;
 
     /// <summary>The fate points the scenario gives Fate for the whole run.</summary>
     public decimal Budget => _rules.Budget;
@@ -86,41 +93,18 @@ public sealed class FateAccount
     {
         foreach (var input in inputs)
         {
-            if (!scenario.Anchors.Any(a => string.Equals(a.Id, input.Anchor, StringComparison.Ordinal)))
-            {
-                throw new FateException($"{Describe(input)}: '{input.Anchor}' is not one of the scenario's anchors.");
-            }
-
-            if (input.Tick < 0)
-            {
-                throw new FateException($"{Describe(input)}: a run's ticks start at 0.");
-            }
-
-            if (input is Placement { Shift: 0 or < -100 or > 100 })
-            {
-                throw new FateException($"{Describe(input)}: a placement shifts an anchor by 1 to 100 percentage points, up or down.");
-            }
+            CheckOnItsOwn(scenario, input);
         }
 
-        var account = new FateAccount(scenario.Fate, inputs);
+        var account = new FateAccount(scenario, inputs);
         while (account._next < account._inputs.Count)
         {
             var input = account._inputs[account._next];
             decimal free = account.Free;
-            if (account.MakeNext())
+            if (!account.MakeNext())
             {
-                continue;
+                throw account.CannotMake(input, free);
             }
-
-            throw input switch
-            {
-                Placement placement when account.Budget == 0 => new FateException(
-                    $"{Describe(placement)} costs {Points(account._rules.CostOf(placement.Shift))} fate points, but the scenario gives Fate no points."),
-                Placement placement => new FateException(
-                    $"{Describe(placement)} costs {Points(account._rules.CostOf(placement.Shift))} fate points, " +
-                    $"but only {Points(free)} of the fate budget of {Points(account.Budget)} are free then."),
-                _ => new FateException($"{Describe(input)} finds no placement standing on it."),
-            };
         }
     }
 
@@ -131,6 +115,51 @@ public sealed class FateAccount
         {
             MakeNext();
         }
+    }
+
+    /// <summary>
+    /// Makes <paramref name="input"/> at once, on its tick, which is the run's current one: after every input made by
+    /// then, and before any given for a later tick. It is checked against the account as it stands now: a placement
+    /// against the points free now, and a withdrawal against the placements standing now. A placement on an anchor that
+    /// has already rolled is too late, and costs nothing.
+    /// </summary>
+    /// <exception cref="FateException">
+    /// The input cannot be made, as for <see cref="Check"/>, or not now: a placement costs more than the points free, or
+    /// a withdrawal finds no placement standing, because none was made or those made are spent. The account is unchanged.
+    /// </exception>
+    internal void MakeNow(FateInput input)
+    {
+        CheckOnItsOwn(_scenario, input);
+        bool canMake = input switch
+        {
+            Placement p => _rules.CostOf(p.Shift) <= Free,
+            _ => Standing(input.Anchor).Count > 0,
+        };
+        if (!canMake)
+        {
+            throw CannotMake(input, Free);
+        }
+
+        // A run started with its inputs replays it, so they must pass the check a start makes, which counts every
+        // placement as standing until withdrawn: a placement given for a later tick keeps its claim on its points, and
+        // one made too late counts as if it stood.
+        try
+        {
+            Check(_scenario, [.. _given, input]);
+        }
+        catch (FateException e)
+        {
+            throw new FateException($"{Describe(input)} cannot be taken, because Fate's inputs could not be replayed with it: {e.Message}", e);
+        }
+
+        _given.Add(input);
+        _inputs.Insert(_next, input);
+        if (input is Placement placement)
+        {
+            _placements.Insert(_nextPlacement, new PlacementRecord(placement, _rules.CostOf(placement.Shift), PlacementState.Pending));
+        }
+
+        MakeNext();
     }
 
     /// <summary>Makes the next input.</summary>
@@ -199,6 +228,40 @@ public sealed class FateAccount
     private List<int> Standing(string anchor) =>
         [.. Enumerable.Range(0, _placements.Count).Where(i =>
             _placements[i].State == PlacementState.Standing && string.Equals(_placements[i].Placement.Anchor, anchor, StringComparison.Ordinal))];
+
+    /// <summary>
+    /// Checks what can be checked of <paramref name="input"/> without the inputs around it: it is on one of the
+    /// scenario's anchors, on a tick from 0, and a placement shifts by 1 to 100 percentage points up or down.
+    /// </summary>
+    private static void CheckOnItsOwn(Scenario scenario, FateInput input)
+    {
+        if (!scenario.Anchors.Any(a => string.Equals(a.Id, input.Anchor, StringComparison.Ordinal)))
+        {
+            throw new FateException($"{Describe(input)}: '{input.Anchor}' is not one of the scenario's anchors.");
+        }
+
+        if (input.Tick < 0)
+        {
+            throw new FateException($"{Describe(input)}: a run's ticks start at 0.");
+        }
+
+        if (input is Placement { Shift: 0 or < -100 or > 100 })
+        {
+            throw new FateException($"{Describe(input)}: a placement shifts an anchor by 1 to 100 percentage points, up or down.");
+        }
+    }
+
+    /// <summary>Why <paramref name="input"/> cannot be made when <paramref name="free"/> points are free.</summary>
+    private FateException CannotMake(FateInput input, decimal free) =>
+        input switch
+        {
+            Placement placement when Budget == 0 => new FateException(
+                $"{Describe(placement)} costs {Points(_rules.CostOf(placement.Shift))} fate points, but the scenario gives Fate no points."),
+            Placement placement => new FateException(
+                $"{Describe(placement)} costs {Points(_rules.CostOf(placement.Shift))} fate points, " +
+                $"but only {Points(free)} of the fate budget of {Points(Budget)} are free then."),
+            _ => new FateException($"{Describe(input)} finds no placement standing on it."),
+        };
 
     private decimal Sum(PlacementState state) => _placements.Where(p => p.State == state).Sum(p => p.Cost);
 
