@@ -11,7 +11,8 @@ namespace LotrTactics.Tests.Sway;
 /// +80) by the warden at Ashford, the east (evil, -80) by the raider at Coldwell, and the woodfolk (neutral, +40 unless the
 /// test says otherwise) by the elder at Dunmere. The test adds envoys and anyone else as <see cref="Member"/>s, each a
 /// company of one. Everyone's persuasion is 5 unless the test says otherwise. Contests are steep (a steepness of 2), so
-/// ratings 5 or more points apart settle a contest all but surely. Runs end on the date end condition "deadline", on 30
+/// ratings 5 or more points apart settle a contest all but surely, and leaders don't pull (a <c>sway.leaderPull</c> of
+/// 0), so only envoys move dispositions. Runs end on the date end condition "deadline", on 30
 /// September 3018, a week after the start on 23 September. The scenario has the templates for a change of side, a
 /// succession and every effect an anchor can have (<see cref="EffectScenario.Templates"/>).
 /// </summary>
@@ -27,7 +28,8 @@ internal static class EnvoyScenario
     /// The scenario, with <paramref name="members"/> added to their factions. The woodfolk start at
     /// <paramref name="woodfolk"/>, with a <c>"resistance"</c> of <paramref name="resistance"/> unless it is null, and
     /// are led by the elder unless <paramref name="woodfolkLed"/> is false. The factions in <paramref name="fixedFactions"/>
-    /// are fixed. <paramref name="sway"/>, unless null, is the body of the scenario's <c>"sway"</c> section.
+    /// are fixed. <paramref name="sway"/>, unless null, is what the scenario's <c>"sway"</c> section holds besides its
+    /// leader's pull of 0.
     /// </summary>
     public static string Json(
         IReadOnlyList<Member> members,
@@ -78,7 +80,7 @@ internal static class EnvoyScenario
                 {{string.Join(",\n    ", everyone.Select(m => m.CompanyJson))}}
               ],
               "contests": { "steepness": 2 },
-              {{(sway is null ? "" : "\"sway\": { " + sway + " },")}}
+              "sway": { "leaderPull": 0{{(string.IsNullOrEmpty(sway) ? "" : ", " + sway)}} },
               "endConditions": [
                 { "kind": "date", "id": "deadline", "date": "30 September 3018", "template": "{date}: the deadline passes." }
               ]

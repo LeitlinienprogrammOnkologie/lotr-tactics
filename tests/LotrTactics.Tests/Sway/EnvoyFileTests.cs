@@ -28,7 +28,7 @@ public class EnvoyFileTests
 
         Assert.Equal([5, 5, 5], scenario.Factions.Select(f => f.Resistance));
         Assert.Equal(5, scenario.Sway.EnvoyShift);
-        Assert.Equal(SwayRules.Default, Load(Json([Herald], sway: "")).Sway);
+        Assert.Equal(5, SwayScenario.Load(SwayScenario.Json()).Sway.EnvoyShift);
     }
 
     [Theory]
@@ -101,7 +101,8 @@ public class EnvoyFileTests
     [Fact]
     public void AnEnvoyToAFactionWithNoLeaderCanMoveNothingSoNeedsNoTemplatesForAChangeOfSide()
     {
-        var scenario = Load(Json([Herald], woodfolkLed: false, sideTemplates: false));
+        // The West and the East are fixed, so their leaders pull nothing either.
+        var scenario = Load(Json([Herald], woodfolkLed: false, fixedFactions: [West, East], sideTemplates: false));
 
         Assert.Null(scenario.Templates.JoinsGood);
     }

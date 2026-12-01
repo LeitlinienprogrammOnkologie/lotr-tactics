@@ -83,12 +83,16 @@ A people or power with its own leader and disposition, such as Gondor, Mordor or
 _Avoid_: Nation, kingdom, team, player
 
 **Leader**:
-The member of a faction whose state drives its disposition and conduct, named in scenario data. They stay the leader while they're alive and in Middle-earth, even captured, dominated, corrupted or given up in despair. Killed or gone, they're succeeded by the next in the faction's line of succession. Not an army leader.
+The member of a faction whose state drives its disposition, through their pull, and its conduct, named in scenario data. They stay the leader while they're alive and in Middle-earth, even captured, dominated, corrupted or given up in despair. Killed or gone, they're succeeded by the next in the faction's line of succession. Not an army leader.
 _Avoid_: Ruler, commander, king, head
 
 **Line of succession**:
 The members of a faction who take over its leadership, in order, once the leader is killed or leaves Middle-earth. Those in line who are killed or gone are skipped, and a faction with no one left in line has no leader.
 _Avoid_: Heirs, chain of command, succession order
+
+**Pull**:
+The daily move a faction's leader gives its disposition, at the end of each day, toward the side they're in play for: their own while they're active, the side they switched to once corrupted, and their dominator's while dominated. A captured leader, a leader who has given up, a neutral leader and a faction with no leader pull nowhere, and a fixed faction never moves. The rate is scenario data.
+_Avoid_: Drag, drift, leader effect, influence
 
 **Side**:
 Good or evil: the two allegiances whose survival decides a run. A faction joins one when its disposition reaches +60 or −60, and stays on it until its disposition comes back inside ±30.
