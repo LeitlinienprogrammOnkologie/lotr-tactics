@@ -19,12 +19,13 @@ namespace LotrTactics.Core.Runs;
 /// <remarks>
 /// Each chronicle entry records which factions know about it. The start and a date ending are known to every
 /// faction. A company's movements, and its member reaching a place, are known to its members' factions and to any
-/// faction that sighted it that day. An army's movements are known to its own faction. A sighting, of a company or an
-/// army and by a company or an army, is known to the factions that made it. An anchor firing, and what its effects
-/// bring about, is known to the factions of the characters it names, those it plants a belief in and those of the
-/// armies it acts on, or to every faction if it names none (<see cref="Write(AnchorFiring)"/>). Encounters, changes of
-/// state and escapes are known as <see cref="SettleEncountersAndEscapes"/> says, and so is an item the winners of an
-/// encounter take. A will
+/// faction that sighted it that day. An army's movements are known to its own faction. A battle beginning and ending,
+/// and an army destroyed in it, are known to the factions that have had an army at the place while it lasted
+/// (<see cref="FightBattles"/>). A sighting, of a company or an army and by a company or an army, is known to the
+/// factions that made it. An anchor firing, and what its effects bring about, is known to the factions of the
+/// characters it names, those it plants a belief in and those of the armies it acts on, or to every faction if it
+/// names none (<see cref="Write(AnchorFiring)"/>). Encounters, changes of state and escapes are known as
+/// <see cref="SettleEncountersAndEscapes"/> says, and so is an item the winners of an encounter take. A will
 /// failing and a claim are known to the factions of those travelling with the character (<see cref="SettleItemEffects"/>),
 /// and so is an attempt to take an item from a companion and the item changing hands (<see cref="SettleLures"/>).
 /// An item being put on is known to the factions of those travelling with its holder and, through its signal, to the
@@ -156,7 +157,8 @@ public sealed partial class Run
     /// on what its factions believed at the start of the day, with the anchors that need its members where it stands
     /// rolling whenever it stands at a place about to choose its way, then marching every army in the order they stand,
     /// each deciding on what its faction believed at the start of the day, then letting companies detect each other where
-    /// they stand at the end of the day, then settling the encounters those detections bring and the escapes of subdued
+    /// they stand at the end of the day, then fighting a round of battle wherever armies of opposite sides stand at the
+    /// same place, then settling the encounters those detections bring and the escapes of subdued
     /// characters, then the attempts of those in the grip of an item's lure to take it from a companion, then the day's
     /// item effects and the wills they spend, then rolling every anchor that is due, then checking the end conditions,
     /// then the ending rule (design §10). If one of them ends the run, it ends on this tick with that ending's closing
@@ -165,7 +167,8 @@ public sealed partial class Run
     /// <remarks>
     /// An anchor that fires while companies travel takes effect at once, so the company at the place decides on with it:
     /// a character who joins it travels on with it, and goals it rewrites decide where it goes. Its entry comes after the
-    /// movement entries before it. The armies' movement entries come after the companies'. A company formed during the
+    /// movement entries before it. The armies' movement entries come after the companies', and the battle entries after
+    /// the sightings. A company formed during the
     /// day, such as by a character leaving theirs, first travels the next day, and one whose members have all joined
     /// another company that travelled is gone. Every sighting renews its faction's beliefs, but the chronicle only has an
     /// entry for one that is news to the faction (<see cref="FactionBeliefs.IsNews"/>), and only for the first company to
@@ -237,6 +240,7 @@ public sealed partial class Run
             Write(detection.First(), Scenario.InFactionOrder(detection.Select(s => s.Faction)));
         }
 
+        FightBattles();
         SettleEncountersAndEscapes(searches);
         SettleLures();
         SettleItemEffects();

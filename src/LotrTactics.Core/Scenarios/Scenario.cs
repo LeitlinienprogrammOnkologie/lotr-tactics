@@ -241,6 +241,25 @@ public sealed record ScenarioTemplates(
     public ChronicleTemplate? ArmyArrival { get; init; }
 
     /// <summary>
+    /// Armies of the two sides joining battle at a place (design §9). Slots: <c>{date}</c> and <c>{place}</c>. Required
+    /// when the scenario has armies.
+    /// </summary>
+    public ChronicleTemplate? BattleBegins { get; init; }
+
+    /// <summary>
+    /// A battle ending, once one side has no army left at the place. Slots: <c>{date}</c>, <c>{place}</c>,
+    /// <c>{days}</c> for the rounds fought, and <c>{goodLosses}</c> and <c>{evilLosses}</c> for the troops each side lost
+    /// in it. Required when the scenario has armies.
+    /// </summary>
+    public ChronicleTemplate? BattleEnds { get; init; }
+
+    /// <summary>
+    /// An army brought to zero strength in a battle, and so gone from the run. Slots: <c>{date}</c>, <c>{army}</c> and
+    /// <c>{place}</c>. Required when the scenario has armies.
+    /// </summary>
+    public ChronicleTemplate? ArmyDestroyed { get; init; }
+
+    /// <summary>
     /// A company or army sighting a hostile army at a place. Slots: <c>{date}</c>, <c>{searcher}</c> for the name of the
     /// company or army that saw it, <c>{army}</c>, <c>{strength}</c> and <c>{place}</c>. Required when the scenario has
     /// armies.

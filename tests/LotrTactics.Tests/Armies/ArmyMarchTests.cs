@@ -98,7 +98,7 @@ public class ArmyMarchTests
                 "23 September 3018: The riders march from Ashford for Brookend.",
                 "23 September 3018: The riders arrive at Brookend.",
             ],
-            run.Chronicle.Entries.Skip(1).Select(e => e.Text));
+            run.Chronicle.Entries.Skip(1).Take(4).Select(e => e.Text));
     }
 
     private static Army Raiders(Run run) => run.Armies.Single(a => a.Id == "raiders");

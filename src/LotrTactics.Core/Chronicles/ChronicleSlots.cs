@@ -41,4 +41,13 @@ public static class ChronicleSlots
 
     /// <summary>The name of the character or item the event is about, where it can be either.</summary>
     public const string Subject = "subject";
+
+    /// <summary>How many days the event lasted, such as the rounds of a battle.</summary>
+    public const string Days = "days";
+
+    /// <summary>How many troops the good side's armies lost in a battle.</summary>
+    public const string GoodLosses = "goodLosses";
+
+    /// <summary>How many troops the evil side's armies lost in a battle.</summary>
+    public const string EvilLosses = "evilLosses";
 }

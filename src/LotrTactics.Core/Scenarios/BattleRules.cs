@@ -14,4 +14,22 @@ public sealed record BattleRules
     /// companies, so with the default of 20 a host within reach is in practice always seen. 0 or more.
     /// </summary>
     public double ArmyDetectionBonus { get; init; } = 20;
+
+    /// <summary>
+    /// The share of the enemy's effective strength (strength scaled by morale) that a side loses in troops each round
+    /// of a battle, before noise. More than 0.
+    /// </summary>
+    public double CasualtyRate { get; init; } = 0.1;
+
+    /// <summary>
+    /// How much a round's casualties vary: each army's losses are scaled by 1 plus this times a standard normal draw,
+    /// and never fall below 0. 0 or more; 0 makes every round exact.
+    /// </summary>
+    public double Noise { get; init; } = 0.2;
+
+    /// <summary>
+    /// The morale an army loses for losing its whole strength in a round: losing a share of its strength costs that
+    /// share of this. 0 or more.
+    /// </summary>
+    public double MoraleLoss { get; init; } = 100;
 }

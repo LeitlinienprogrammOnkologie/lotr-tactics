@@ -19,7 +19,7 @@ internal static class ArmyScenario
     /// <paramref name="ends"/> goes before the date end condition "deadline", so it must end in a comma.
     /// <paramref name="scouts"/>, if given, adds a company of one character (see <see cref="Scouts"/>);
     /// <paramref name="reach"/>, if given, sets the detection reach; and <paramref name="battles"/>, if given, is the
-    /// <c>battles</c> section.
+    /// <c>battles</c> section, braces and all (see <see cref="BattleSection"/>).
     /// </summary>
     public static string Json(
         string[]? armies = null, string[]? places = null, string ends = "", Scouts? scouts = null, decimal? reach = null, string? battles = null) =>
@@ -35,6 +35,9 @@ internal static class ArmyScenario
             "arrival": "{date}: {company} arrive at {place}.",
             "armyDeparture": "{date}: {army} march from {from} for {to}.",
             "armyArrival": "{date}: {army} arrive at {place}.",
+            "battleBegins": "{date}: battle is joined at {place}.",
+            "battleEnds": "{date}: the battle at {place} ends after {days} days; the good side lost {goodLosses} and the evil side {evilLosses}.",
+            "armyDestroyed": "{date}: {army} are destroyed at {place}.",
             "armySightingAtPlace": "{date}: {searcher} sight {army}, {strength} strong, at {place}.",
             "armySightingOnRoute": "{date}: {searcher} sight {army}, {strength} strong, between {from} and {to}.",
             "encounterAtPlace": "{date}: {searcher} fall upon {company} at {place}.",
@@ -84,6 +87,15 @@ internal static class ArmyScenario
         owner is null
             ? $$"""{ "place": "{{place}}", "fortifications": {{fortifications}} }"""
             : $$"""{ "place": "{{place}}", "owner": "{{owner}}", "fortifications": {{fortifications}} }""";
+
+    /// <summary>
+    /// A "battles" section: the casualty rate, the noise on casualties and the morale lost for losing the
+    /// whole strength.
+    /// </summary>
+    public static string BattleSection(double casualtyRate = 0.1, double noise = 0.2, double moraleLoss = 100) =>
+        string.Create(
+            CultureInfo.InvariantCulture,
+            $"{{ \"casualtyRate\": {casualtyRate}, \"noise\": {noise}, \"moraleLoss\": {moraleLoss} }}");
 
     /// <summary>
     /// A company "scouts" (named "The scouts") of one character, the scout, in <paramref name="Faction"/>, at
