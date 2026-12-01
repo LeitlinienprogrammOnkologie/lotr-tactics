@@ -17,7 +17,7 @@
 ## Notes
 
 - `Run`'s constructor and each tick call `Fate.MakeDue(Tick)`, so a live input on the current tick has to be made at once, not left for the next `MakeDue`.
-- Every input accepted live is also accepted by `FateAccount.Check` when replayed: `Check` counts placements as standing and withdrawals as refunds, which never leaves fewer points free than the run really had. The replay test should confirm this.
+- ~~Every input accepted live is also accepted by `FateAccount.Check` when replayed.~~ Wrong in two cases; see the comment below, which is how it was built.
 - Several inputs on one tick keep the order they were made in. `FateAccount` sorts inputs by tick with a stable sort, so a replay keeps it too.
 
 ## Comments
