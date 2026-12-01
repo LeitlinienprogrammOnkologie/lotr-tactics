@@ -245,9 +245,18 @@ The project follows the layout of the sibling `new-tellus` repo ([ADR-0004](adr/
 - **End conditions**: the Ring-bearer reaches Rivendell, the Ring is lost to the enemy, or the date reaches 30 October 3018. The universal ending rule still applies.
 - **Not included**: armies, battles, swaying and the viewer.
 
+### Milestone 2: Helm's Deep (armies and battles)
+
+- **Dates**: 2 March 3019, when Théoden rides west from Edoras, to 7 March 3019. Appendix B puts the second battle of the Fords of Isen on 2 March and the battle of the Hornburg on the night of 3 to 4 March.
+- **Map**: the Westfold, nine places from Isengard and the Fords of Isen to Edoras, Helm's Dike, the Hornburg and the Deep.
+- **Characters**: Théoden, Éomer, Aragorn, Legolas, Gimli, Gamling, Háma, Erkenbrand, Gandalf and Saruman, in Rohan, the Free Peoples and Isengard.
+- **Armies**: Saruman's Uruk-hai and Dunlendings (10,000 between them) against Théoden's éoreds, the Hornburg's garrison and Erkenbrand's Westfold riders (3,000 between them).
+- **Mechanics**: armies, owned and fortified places, battles and sieges, retreats and routs, captures, characters at risk in battle, and anchors that add, remove and adjust armies.
+- **End conditions**: the Hornburg falls to Isengard, Isengard's armies are broken (the Hornburg holds), or the date reaches 7 March 3019. The universal ending rule still applies.
+- **Not included**: swaying, faction leaders, the Ring and the viewer.
+
 ### Later
 
-- **Milestone 2**: armies and battles.
 - The viewer starts once there's something worth watching, and its technology is chosen then.
 - The full default scenario grows out of the milestones.
 
