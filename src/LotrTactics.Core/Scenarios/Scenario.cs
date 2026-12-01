@@ -109,9 +109,6 @@ public sealed record Scenario(
     /// </summary>
     internal double ProtectionAt(string place) => 1 + (Battles.FortificationsFactor * FortificationsOf(place));
 
-    /// <summary>The side <paramref name="army"/> fights for: its faction's.</summary>
-    internal Side SideOf(Army army) => Faction(army.Faction).Side;
-
     /// <summary>The id of the faction <paramref name="character"/> is in, or null if they are factionless.</summary>
     public string? FactionOf(string character) =>
         Factions.FirstOrDefault(f => f.Members.Contains(character, StringComparer.Ordinal))?.Id;
@@ -127,7 +124,8 @@ public sealed record Scenario(
 
     /// <summary>
     /// The side <paramref name="character"/> starts on: their faction's, from its disposition, or for a factionless
-    /// character, their own. What happens to them in a run can change it (a corrupted character switches side).
+    /// character, their own. What happens in a run can change it: their faction's disposition can move, and a corrupted
+    /// character switches side.
     /// </summary>
     /// <exception cref="KeyNotFoundException">The scenario has no character with this id.</exception>
     public Side SideOf(string character)
@@ -230,7 +228,8 @@ public sealed record ScenarioTemplates(
     public ChronicleTemplate? GaveUp { get; init; }
 
     /// <summary>
-    /// A corrupted character redeemed, or one who gave up finding hope again: active again, for the side they started on.
+    /// A corrupted character redeemed, or one who gave up finding hope again: active again, for their faction's side as it is
+    /// then.
     /// Slots: <c>{date}</c> and <c>{character}</c>. Required when an anchor can make a character active.
     /// </summary>
     public ChronicleTemplate? Restored { get; init; }

@@ -1,3 +1,4 @@
+using LotrTactics.Core.Armies;
 using LotrTactics.Core.Factions;
 using LotrTactics.Core.Scenarios;
 
@@ -6,7 +7,9 @@ namespace LotrTactics.Core.Runs;
 /// <summary>
 /// Each faction's disposition and side in a run (design §5): at first, the scenario's, each faction on the side its
 /// disposition gives (<see cref="Dispositions.SideOf"/>). This is the one place a faction's disposition moves
-/// (<see cref="Shift"/>), and the one place its side is read from. A fixed faction's never moves.
+/// (<see cref="Shift"/>), and the one place its side is read from: everything in a run that depends on a faction's side,
+/// its members', its armies' or its places', reads it here as it is now, so a change of side takes effect everywhere at
+/// once (spec "What a change of side does"). A fixed faction's never moves.
 /// </summary>
 internal sealed class FactionDispositions
 {
@@ -31,6 +34,10 @@ internal sealed class FactionDispositions
     /// <summary>The side <paramref name="faction"/> is on now.</summary>
     /// <exception cref="KeyNotFoundException">The scenario has no faction with this id.</exception>
     public Side SideOf(string faction) => Of(faction).Side;
+
+    /// <summary>The side <paramref name="army"/> fights for now: its faction's.</summary>
+    /// <exception cref="KeyNotFoundException">The scenario has no faction with the army's faction's id.</exception>
+    public Side SideOf(Army army) => SideOf(army.Faction);
 
     /// <summary>Whether <paramref name="faction"/>'s disposition is fixed, so that nothing moves it.</summary>
     /// <exception cref="KeyNotFoundException">The scenario has no faction with this id.</exception>

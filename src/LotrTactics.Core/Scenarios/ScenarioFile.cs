@@ -23,7 +23,7 @@ namespace LotrTactics.Core.Scenarios;
 ///     "arrival": "{date}: {company} ... {place}.",            // required when there are companies
 ///     "sightingAtPlace": "{date}: {searcher} ... {company} ... {place}.",        // required when there are factions
 ///     "sightingOnRoute": "{date}: {searcher} ... {company} ... {from} ... {to}." // required when there are factions
-///     // and five templates for encounters and changes of state, required when a character is on a side: see ScenarioFile.Sides.cs
+///     // and five templates for encounters and changes of state, required when a character is on a side or can be put on one: see ScenarioFile.Sides.cs
 ///     // and the templates anchor effects need: see ScenarioFile.AnchorEffects.cs
 ///     // and two templates for armies marching, required when there are armies: see ScenarioFile.Armies.cs
 ///     // and five templates for battles, required when there are armies: see ScenarioFile.Battles.cs
@@ -128,17 +128,21 @@ public static partial class ScenarioFile
             var anchors = Anchors(data.Anchors ?? [], calendar, characters, map, items, factions);
             templates = WithAnchorTemplates(templates, data.Templates, anchors);
             templates = WithSideTemplates(templates, data.Templates, anchors, factions);
+            string? movedBy = WhatMovesADisposition(anchors, factions);
+            string? onSidesBy = WhatPutsCharactersOnASide(characters, factions, movedBy);
+            CheckEncounterTemplates(templates, onSidesBy);
             List<string> factionIds = [.. factions.Select(f => f.Id)];
             var places = Places(data.Places ?? [], factionIds, map);
             var armies = Armies(data.Armies ?? [], factionIds, [.. characters.Select(c => c.Id)], companies.Select(c => c.Id), map);
             CheckArmyEffects(anchors, armies, companies.Select(c => c.Id));
-            CheckCaptureGoals(characters, armies, anchors, places, factions);
+            CheckCaptureGoals(characters, armies, anchors, places, factions, movedBy);
             CheckArmyPreconditions(anchors, armies);
-            CheckArmyLeaders(anchors, armies, characters, companies, factions);
+            CheckArmyLeaders(anchors, armies, characters, companies, factions, movedBy);
             templates = WithArmyTemplates(templates, data.Templates, armies.Count > 0 || AddsArmies(anchors));
             templates = WithBattleTemplates(templates, data.Templates, armies.Count > 0 || AddsArmies(anchors));
             templates = WithSiegeTemplate(templates, data.Templates, armies.Count > 0 || AddsArmies(anchors), places);
-            templates = WithBattleRiskTemplates(templates, data.Templates, armies.Count > 0 || AddsArmies(anchors), HasSides(characters, factions));
+            templates = WithBattleRiskTemplates(
+                templates, data.Templates, armies.Count > 0 || AddsArmies(anchors), HasSides(characters, factions) || onSidesBy is not null);
             templates = WithArmyEffectTemplates(templates, data.Templates, anchors);
             templates = WithLeaderTemplate(templates, data.Templates, anchors, armies);
             templates = WithCaptureTemplate(templates, data.Templates, armies.Count > 0 || AddsArmies(anchors));
@@ -162,7 +166,7 @@ public static partial class ScenarioFile
                 Places = places,
                 Armies = armies,
             };
-            return scenario with { EndingRule = EndingRule(data.EndingRule, scenario) };
+            return scenario with { EndingRule = EndingRule(data.EndingRule, scenario, onSidesBy) };
         }
         catch (FormatException e)
         {

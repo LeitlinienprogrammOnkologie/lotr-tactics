@@ -37,9 +37,9 @@ internal sealed record TickContext(
     FactionDispositions Dispositions)
 {
     /// <summary>
-    /// What a company may go on when it decides now: the scenario, what each faction believes now, and the goals each
-    /// character strives for now: their own (<see cref="CharacterGoals"/>), then those the lures of items give them as
-    /// things stand (<see cref="Lures.Pulls"/>).
+    /// What a company may go on when it decides now: the scenario, what each faction believes now, the side each faction
+    /// is on now, and the goals each character strives for now: their own (<see cref="CharacterGoals"/>), then those the
+    /// lures of items give them as things stand (<see cref="Lures.Pulls"/>).
     /// </summary>
     public DecisionContext Decisions
     {
@@ -50,6 +50,7 @@ internal sealed record TickContext(
             {
                 Acts = States.Acts,
                 FactionOf = States.FactionOf,
+                SideOf = Dispositions.SideOf,
                 GoalsOf = character =>
                     [.. Goals.Of(character), .. pulls.Where(p => string.Equals(p.Character, character, StringComparison.Ordinal)).Select(p => p.Goal)],
             };

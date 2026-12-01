@@ -91,7 +91,7 @@ The members of a faction who take over its leadership, in order, once the leader
 _Avoid_: Heirs, chain of command, succession order
 
 **Side**:
-Good or evil: the two allegiances whose survival decides a run. A faction joins one when its disposition reaches +60 or −60, and stays on it until its disposition comes back inside ±30.
+Good or evil: the two allegiances whose survival decides a run. A faction joins one when its disposition reaches +60 or −60, and stays on it until its disposition comes back inside ±30. Its members, armies and places are on its side as it is now, and sides are open to see.
 _Avoid_: Team, alliance, alignment
 
 **Neutral**:
@@ -149,7 +149,7 @@ In play for their side.
 _Avoid_: Alive, free
 
 **Corrupted**:
-Will broken, so the character has switched to the other side and is in play for it.
+Will broken, so the character has switched to the other side from the one they were on then, and is in play for it, whatever their faction does later.
 _Avoid_: Turned, fallen, evil
 
 **Subdued**:

@@ -25,8 +25,10 @@ public sealed record HoldPlaceGoal(string Place, double Weight) : PlaceGoal(Plac
 
 /// <summary>
 /// To take <paramref name="Place"/> from the other side: to march on it and, once it is won, to stay there. It scores
-/// actions as a <see cref="ReachPlaceGoal"/> does; the place is taken by the capture rule, not by the goal. A place the
-/// striver's own side owns when the run starts can't be the goal of a capture.
+/// actions as a <see cref="ReachPlaceGoal"/> does; the place is taken by the capture rule, not by the goal. So while the
+/// striver's own side owns the place, as when a faction has changed side, the goal counts as holding it. A place the
+/// striver's own side owns when the run starts can't be the goal of a capture, unless their sides can change against each
+/// other.
 /// </summary>
 public sealed record CapturePlaceGoal(string Place, double Weight) : PlaceGoal(Place, Weight);
 

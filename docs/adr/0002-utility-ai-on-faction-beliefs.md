@@ -23,3 +23,13 @@ Milestone 2's armies decide on their faction's beliefs about hostile armies, but
 The exception reaches allies too. A capture is a chronicle entry known only to the place's old and new owners, so an allied faction of the same side is not told of it, yet its armies read the new owner like everyone else's. That is accepted on the same grounds: the chronicle records who learns of the event as news, while an owner, once changed, is there for anyone to see.
 
 If a later scenario needs owners to be secret or rumoured, owners should become beliefs, learned through sightings and the capture entry, and this amendment should be withdrawn.
+
+### Sides are open to see too (December 2026)
+
+Milestone 3 lets a faction's disposition move during a run, and its side with it. Armies deciding where to march, and everything else that depends on side, read the side each faction is on now, as armies read owners, not a belief about it. That is kept on the same grounds:
+
+- Sides are open to see. A people taking up arms for one side, or laying them down, happens in plain sight and is talked of across the country, as a place's banner is.
+- A side changes rarely, and only when a disposition crosses a threshold. A change of side is a chronicle entry known to every faction.
+- Knowing which side a faction is on says nothing about where its armies or characters are. An army still weighs hostile armies only through its faction's sightings of them, and a faction that changes side keeps the beliefs it had.
+
+If a later scenario needs a faction's change of side to be secret, as a betrayal kept hidden until the battle, sides should become beliefs learned through the chronicle entry, and this part of the amendment should be withdrawn.

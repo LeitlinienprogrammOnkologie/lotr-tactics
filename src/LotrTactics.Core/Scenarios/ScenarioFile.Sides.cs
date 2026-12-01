@@ -6,8 +6,9 @@ namespace LotrTactics.Core.Scenarios;
 
 /// <summary>
 /// Sides and what comes of them (design §5, §9). A faction's <c>"disposition"</c>, from -100 to 100, puts its members on
-/// a side; a factionless character carries their own. Once any character is on a side, encounters and changes of state
-/// can happen, so the scenario needs their templates:
+/// a side; a factionless character carries their own. Once any character is on a side, or the scenario can put one on a
+/// side by moving a disposition (ScenarioFile.SideChanges.cs), encounters and changes of state can happen, so the scenario
+/// needs their templates:
 /// <code>
 /// "templates": {
 ///   "encounterAtPlace": "{date}: {searcher} ... {company} ... {place}.",
