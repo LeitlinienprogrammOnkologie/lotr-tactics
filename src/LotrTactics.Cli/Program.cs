@@ -33,8 +33,9 @@ public static partial class Program
                   and --withdraw takes back the placements on an anchor on a tick, refunding them if
                   it has not rolled yet. A run with armies ends with each army's strength, morale and
                   place, or, for an army gone from the run, how it stood then and how, where and when it
-                  left (only the faction's own armies in its view), and a run with placements with an
-                  account of Fate's points.
+                  left (only the faction's own armies in its view). Then each faction with a leader, or
+                  whose disposition moved, has its disposition, side and leader (only the faction's own
+                  line in its view), and a run with placements ends with an account of Fate's points.
           batch <scenario.json> [--runs <n>] [--first-seed <n>]
               [--place <anchor>:<shift>[@<tick>]]... [--withdraw <anchor>@<tick>]...
                   Run the scenario once for each of n seeds in a row, 1000 by default, starting from the
@@ -43,7 +44,9 @@ public static partial class Program
                   winning, a draw or undecided. Fate makes the placements and withdrawals in every
                   run, as for run. With armies, also print how many runs saw each place
                   change owner, and each army broken: retreat, rout or be destroyed in battle, or be
-                  removed by an anchor, which is also counted apart. The same seeds and placements
+                  removed by an anchor, which is also counted apart. With faction leaders, or
+                  dispositions that move, also print how many runs ended with each faction on each
+                  side, saw it change side and saw its leader succeeded. The same seeds and placements
                   always give the same report.
           help    Print this usage. Also -h and --help, or no command at all.
 
@@ -134,6 +137,7 @@ public static partial class Program
 
         output.Write(faction is null ? run.Chronicle.ToText() : run.Chronicle.ToText(faction));
         ArmyReport.Write(run, faction, output);
+        FactionReport.Write(run, faction, output);
         if (fate.Count > 0)
         {
             output.Write("\n");
