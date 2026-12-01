@@ -71,7 +71,7 @@ A graph of named **places** (about 80–150 in the full map) joined by **routes*
   - Reaching **±60** joins that side.
   - Coming back inside **±30** (below +30 from the good side, above −30 from the evil side) returns to **neutral**. The gap between the two thresholds stops flip-flopping.
 - Dispositions move during a run, so the gap is real. A run keeps each faction's disposition and side, starting from the scenario's: a faction starts on the side its disposition gives at ±60, and neutral otherwise. As its disposition moves, kept between −100 and +100, its side follows the thresholds, so a faction at +45 is good if it has been at +60 since it was last inside ±30, and neutral if it hasn't. A move that takes a faction from one side straight past the other's threshold joins that side, and one that passes inside ±30 on the way but stops short of it leaves the faction neutral.
-  - So far an anchor's effect is the one thing that moves a disposition (§4).
+  - An anchor's effect moves a disposition when it fires (§4), and the sway phase at the end of each day moves it by what the day brought, such as harm to the places a faction cares about (§8).
   - A change of side is a chronicle entry known to every faction, since sides are open to see.
 - Some dispositions are **fixed** in data, such as Mordor's and the Nazgûl's. Nothing in a run moves a fixed disposition: an anchor's shift on one is skipped and noted. Fixed is a plain flag for now: a disposition fixed only while a named leader leads, as Isengard's is while Saruman leads it, waits for a later milestone.
 - Characters inherit their faction's side. Characters without a faction (Beorn, Bombadil, Radagast, Gollum) carry their own disposition.
@@ -166,8 +166,27 @@ Neutrals are in play, and either side can win them over. That's a major source o
 
 - **Envoys**: a character travels to a neutral and wins a persuasion **contest**. Examples are Gandalf at Edoras and Saruman's agents in Dunland.
 - **Events**: something a neutral cares about is helped or harmed. What they care about is tagged in data: forests, their land, their people, an oath. Isengard felling Fangorn pushes the Ents towards good. Orcs raiding Beorn's land does the same for Beorn.
+  - So far a faction **cares** about places, listed in scenario data (`cares`), and only harm counts. Helping, and caring about characters or oaths, come later.
+  - At the end of each day, for each place a faction cares about, each side that had an army standing there at the end of the day, fighting a battle there or capturing it that day harms it, once per side per place. Each harm moves the faction away from that side by the **harm shift** (`sway.harmShift`, §16).
+  - Only a side the faction isn't on harms it, and neutral armies harm no one. A neutral faction is harmed by both sides, so a battle at one of its places, where both sides fight, leaves it where it was. A faction on a side is harmed only by the other side, which binds it closer to its own, and its own side's armies in its land, as Rohan's garrisons in the Westfold, harm nothing.
+  - An army that marches off from a place or through it, or is on a route at the end of the day, doesn't harm it. A side whose armies were destroyed or fled in a battle there that day still fought there.
+  - A faction's harm from all its places is added up into one move a day. Fixed factions never move.
+  - Harm isn't a chronicle entry: what shows is the change of side it leads to.
 - Swaying acts on a faction as a whole: win over Théoden, and Rohan rides. Characters without a faction are swayed individually.
 - Allies can drift back to neutral when their disposition falls inside ±30, as the Dunlendings might once Saruman abandons them.
+
+### The sway phase
+
+Everything that moves dispositions day by day does it in one phase at the end of the day: after the day's battles, the anchor roll, the captures and the successions, and before the end conditions and the ending rule. Its steps come in a fixed order:
+
+1. Harm to the places factions care about.
+2. Envoys' persuasion contests.
+3. Leaders' pull (§5).
+
+- Each step visits the factions, or the envoys, in scenario order, and a change of side is a chronicle entry, known to every faction, when it happens.
+- A change of side made in the phase takes effect from the next day. So the pull uses a leader who took over that day, harm sees that day's captures, and anchors' side preconditions see the new side from the next day's roll.
+- Harm reads the day as it stood before the phase, sides included: an army whose faction changes side in the phase harms as its new side only from the next day.
+- An anchor's shift (§4) is the one move outside the phase: it applies when its anchor fires, so a later anchor in the same roll sees it.
 
 ## 9. Conflict
 
@@ -302,6 +321,7 @@ Every number below is a starting value. Batch runs will settle them.
 | Fortifications factor (a garrison's losses, and the danger to its characters, are divided by 1 plus this times the place's fortifications) | 0.5 per point of fortifications, in scenario data (`battles.fortificationsFactor`) |
 | Break threshold (morale below which an army retreats after a round) | 30, in scenario data (`battles.breakThreshold`) |
 | Rout threshold (morale below which a broken army routs even with somewhere to go) | 10, in scenario data (`battles.routThreshold`) |
+| Harm shift (disposition points a faction moves away from a side, each day, for each place it cares about that the side harmed that day) | 5, in scenario data (`sway.harmShift`): an evil army standing in one place that a neutral at 0 cares about takes it to the good side in 12 days |
 | Anchor base probabilities, goal weights, drain rates | Set during milestone 1 ([m1-tuning.md](m1-tuning.md)); Helm's Deep's anchors and battle values in milestone 2 ([m2-tuning.md](m2-tuning.md)) |
 
 ## 17. Deliberately deferred

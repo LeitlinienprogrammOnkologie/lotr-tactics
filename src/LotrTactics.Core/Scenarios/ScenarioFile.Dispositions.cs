@@ -15,7 +15,7 @@ namespace LotrTactics.Core.Scenarios;
 /// </code>
 /// A faction marked <c>"fixed": true</c> never moves: a shift on it is skipped, and the chronicle notes it.
 /// The templates for a faction changing side, needed once the scenario can move a disposition, as an anchor's shift on a
-/// faction that is not fixed can:
+/// faction that is not fixed can, and harm to the places such a faction cares about (ScenarioFile.Cares.cs):
 /// <code>
 /// "templates": {
 ///   "joinsGood": "{date}: {faction} ...",           // its disposition reached +60
@@ -51,12 +51,14 @@ public static partial class ScenarioFile
 
     /// <summary>
     /// Where the scenario first says something that can move a faction's disposition, such as "anchors[2].effects[0]",
-    /// or null if nothing can: an anchor's shift on a faction that is not fixed.
+    /// or null if nothing can: an anchor's shift on a faction that is not fixed, or the places a faction that is not fixed
+    /// cares about.
     /// </summary>
     private static string? WhatMovesADisposition(List<Anchor> anchors, List<Faction> factions) =>
         EffectsOf(anchors)
             .Where(e => e.Effect is ShiftDisposition shift && !factions.Exists(f => string.Equals(f.Id, shift.Faction, StringComparison.Ordinal) && f.Fixed))
             .Select(e => e.Where)
+            .Concat(factions.Select((f, i) => !f.Fixed && f.Cares.Count > 0 ? $"factions[{i}].cares" : null).OfType<string>())
             .FirstOrDefault();
 
     private sealed record ShiftDispositionData(string Faction, int By) : EffectData;

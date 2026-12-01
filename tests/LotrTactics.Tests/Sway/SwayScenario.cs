@@ -1,4 +1,5 @@
 using LotrTactics.Core.Scenarios;
+using LotrTactics.Tests.Armies;
 using LotrTactics.Tests.Runs;
 using LotrTactics.Tests.Scenarios;
 
@@ -11,7 +12,9 @@ namespace LotrTactics.Tests.Sway;
 /// the raider of the east at Coldwell and the elder of the woodfolk at Dunmere. Runs end on the date end condition
 /// "deadline", on 30 September 3018, a week after the start on 23 September. The scenario has the templates for a
 /// change of side (<see cref="SideTemplates"/>) unless the test leaves them out, and every template an anchor's effects
-/// can need (<see cref="EffectScenario.Templates"/>).
+/// can need (<see cref="EffectScenario.Templates"/>). A test can give factions places they care about, and field armies
+/// (<see cref="ArmyScenario.Army"/>) with the templates they need (<see cref="ArmyTemplates"/>): Brookend is the one
+/// place where no character stands, so armies there put no one at risk.
 /// </summary>
 internal static class SwayScenario
 {
@@ -29,11 +32,40 @@ internal static class SwayScenario
             "fallsBackToNeutral": "{date}: {faction} fall back to neutral.",
         """;
 
+    /// <summary>The templates a scenario with armies needs: marching, battles, captures and characters falling in battle.</summary>
+    public const string ArmyTemplates =
+        """
+        "armyDeparture": "{date}: {army} march from {from} for {to}.",
+            "armyArrival": "{date}: {army} arrive at {place}.",
+            "battleBegins": "{date}: battle is joined at {place}.",
+            "battleEnds": "{date}: the battle at {place} ends after {days} days; the good side lost {goodLosses} and the evil side {evilLosses}.",
+            "armyDestroyed": "{date}: {army} are destroyed at {place}.",
+            "armyRetreats": "{date}: {army} fall back from {from} to {to}.",
+            "armyRouts": "{date}: {army} break and scatter at {place}.",
+            "killedInBattle": "{date}: {character} falls fighting {army} at {place}.",
+            "takenInBattle": "{date}: {character} is taken by {army} at {place}.",
+            "placeCaptured": "{date}: {army} take {place} for {faction}.",
+            "armySightingAtPlace": "{date}: {searcher} sight {army}, {strength} strong, at {place}.",
+            "armySightingOnRoute": "{date}: {searcher} sight {army}, {strength} strong, between {from} and {to}.",
+        """;
+
     /// <summary>
     /// The scenario, with the factions' starting dispositions, those in <paramref name="fixedFactions"/> fixed, and the
-    /// templates for a change of side unless <paramref name="sideTemplates"/> is false.
+    /// templates for a change of side unless <paramref name="sideTemplates"/> is false. <paramref name="cares"/> gives
+    /// factions the places they care about, and <paramref name="armies"/> (each an <see cref="ArmyScenario.Army"/>), if
+    /// given, are fielded with <see cref="ArmyTemplates"/>. <paramref name="sway"/> and <paramref name="battles"/>, if
+    /// given, are the <c>sway</c> and <c>battles</c> sections, braces and all.
     /// </summary>
-    public static string Json(int west = 80, int east = -80, int woodfolk = 40, string[]? fixedFactions = null, bool sideTemplates = true) =>
+    public static string Json(
+        int west = 80,
+        int east = -80,
+        int woodfolk = 40,
+        string[]? fixedFactions = null,
+        bool sideTemplates = true,
+        (string Faction, string[] Places)[]? cares = null,
+        string[]? armies = null,
+        string? sway = null,
+        string? battles = null) =>
         $$"""
         {
           "name": "Sway test",
@@ -43,6 +75,7 @@ internal static class SwayScenario
           "templates": {
             "start": "{date}: the run starts.",
             {{(sideTemplates ? SideTemplates : "")}}
+            {{(armies is null ? "" : ArmyTemplates)}}
             {{EffectScenario.Templates}}
             "departure": "{date}: {company} set out from {from} for {to}.",
             "arrival": "{date}: {company} arrive at {place}.",
@@ -55,9 +88,9 @@ internal static class SwayScenario
             "sightingOnRoute": "{date}: {searcher} spot {company} between {from} and {to}."
           },
           "factions": [
-            { "id": "west", "name": "The West", "members": ["warden"], "disposition": {{west}}{{Fixed(West, fixedFactions)}} },
-            { "id": "east", "name": "The East", "members": ["raider"], "disposition": {{east}}{{Fixed(East, fixedFactions)}} },
-            { "id": "woodfolk", "name": "The Woodfolk", "members": ["elder"], "disposition": {{woodfolk}}{{Fixed(Woodfolk, fixedFactions)}} }
+            { "id": "west", "name": "The West", "members": ["warden"], "disposition": {{west}}{{Fixed(West, fixedFactions)}}{{Cares(West, cares)}} },
+            { "id": "east", "name": "The East", "members": ["raider"], "disposition": {{east}}{{Fixed(East, fixedFactions)}}{{Cares(East, cares)}} },
+            { "id": "woodfolk", "name": "The Woodfolk", "members": ["elder"], "disposition": {{woodfolk}}{{Fixed(Woodfolk, fixedFactions)}}{{Cares(Woodfolk, cares)}} }
           ],
           "characters": [
             { "id": "warden", "name": "The warden" },
@@ -69,6 +102,9 @@ internal static class SwayScenario
             { "id": "raiders", "name": "The raiders", "members": ["raider"], "at": "coldwell" },
             { "id": "elders", "name": "The elders", "members": ["elder"], "at": "dunmere" }
           ],
+          {{(armies is null ? "" : $"\"armies\": [ {string.Join(", ", armies)} ],")}}
+          {{(sway is null ? "" : $"\"sway\": {sway},")}}
+          {{(battles is null ? "" : $"\"battles\": {battles},")}}
           "endConditions": [
             { "kind": "date", "id": "deadline", "date": "30 September 3018", "template": "{date}: the deadline passes." }
           ]
@@ -96,4 +132,9 @@ internal static class SwayScenario
 
     private static string Fixed(string faction, string[]? fixedFactions) =>
         fixedFactions is not null && fixedFactions.Contains(faction, StringComparer.Ordinal) ? ", \"fixed\": true" : "";
+
+    private static string Cares(string faction, (string Faction, string[] Places)[]? cares) =>
+        cares?.FirstOrDefault(c => string.Equals(c.Faction, faction, StringComparison.Ordinal)).Places is { } places
+            ? $", \"cares\": [{string.Join(", ", places.Select(p => $"\"{p}\""))}]"
+            : "";
 }
