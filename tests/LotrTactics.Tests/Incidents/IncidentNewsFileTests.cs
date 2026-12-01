@@ -10,14 +10,14 @@ namespace LotrTactics.Tests.Incidents;
 public class IncidentNewsFileTests
 {
     private static string File =>
-        IncidentScenario.File(("ashford", IncidentScenario.Incident("rumour", LightEffects.Delay(0.5))));
+        IncidentScenario.File(("ashford", IncidentScenario.Incident("rumour", $"{LightEffects.Delay(0.5)}, {LightEffects.GiveAway}")));
 
     [Fact]
     public void TheEffectsLoadAsWritten()
     {
         var incident = Assert.Single(IncidentScenario.Load(IncidentScenario.Json(), File).Incidents.Incidents);
 
-        Assert.Equal([new Delay(0.5m)], incident.Effects);
+        Assert.Equal([new Delay(0.5m), new GiveAway()], incident.Effects);
     }
 
     [Theory]

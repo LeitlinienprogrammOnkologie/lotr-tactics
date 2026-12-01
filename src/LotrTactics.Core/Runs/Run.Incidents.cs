@@ -72,6 +72,9 @@ public sealed partial class Run
             case Delay delay:
                 DelayNextDay(meeting.Subject, delay.Days);
                 break;
+            case GiveAway:
+                meeting.KnownTo.AddRange(GiveAwayToTheOtherSide(meeting.Company));
+                break;
             default:
                 throw new NotSupportedException($"An incident cannot apply a {effect.GetType().Name} yet.");
         }
