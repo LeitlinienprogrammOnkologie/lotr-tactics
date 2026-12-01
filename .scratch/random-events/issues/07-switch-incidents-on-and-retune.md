@@ -11,3 +11,7 @@
 - [ ] The golden runs are re-pinned, and the user has read and approved the new chronicles.
 - [ ] 1,000 runs still take under a minute.
 - [ ] Design §16 has the settled `dailyChance` and `cooldown`, and the tuning docs record what was tried.
+
+## Comments
+
+- 2026-12-01: The user asked agents to run through the user gates and leave them for review at the end: draft and re-pin as needed, but leave the "user has reviewed/approved" criteria unchecked. Target shares may not be changed without the user.

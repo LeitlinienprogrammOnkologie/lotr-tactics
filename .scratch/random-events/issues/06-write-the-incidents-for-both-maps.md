@@ -10,3 +10,7 @@
 - [ ] The Westfold's incidents include ones armies can meet, so Helm's Deep gets incidents too.
 - [ ] Every incident loads, and every template fills its slots.
 - [ ] `docs/incidents.md` is written and the user has reviewed it.
+
+## Comments
+
+- 2026-12-01: The user asked agents to run through the user gates and leave them for review at the end: draft and re-pin as needed, but leave the "user has reviewed/approved" criteria unchecked. Target shares may not be changed without the user.

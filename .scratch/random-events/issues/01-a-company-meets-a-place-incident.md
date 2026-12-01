@@ -14,3 +14,7 @@
 - [ ] The run exposes the incidents that have happened (id, tick, subject).
 - [ ] Load errors name the field: an unknown place, a bad pool, a disallowed effect kind, a missing template slot, or a chance outside 0 to 1.
 - [ ] The glossary has **incident** (with the user's confirmation of the term), design §3 and §4.1 cover incidents, and ADR-0007 records that incidents are outside Fate and can't change a state.
+
+## Comments
+
+- 2026-12-01: The user confirmed the term **incident** (with **place incident** and **common incident**) for the glossary.
