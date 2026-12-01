@@ -67,6 +67,7 @@ Between anchors the world would be quiet. **Incidents** are small, non-canonical
   - tell a company or army where the nearest hostile company or army within reach is
   - wear down or hearten an army, never below a strength of 1 or the break threshold
 - No incident kills, subdues, moves a character, changes a goal or disposition, or touches an item, and none can change a character's state. The loader rejects any other effect.
+- An incident for armies alone may wear down or hearten one; an incident a company could meet may not. An effect with no one to act on, such as members' pools when an army meets an incident for either, does nothing, and an army never meets an incident that names one member.
 - An incident's entry is known to the subject's factions, and one that gives a company away also to those it was given away to.
 
 ## 5. World model

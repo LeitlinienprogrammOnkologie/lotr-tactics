@@ -14,9 +14,10 @@ public sealed partial class Run
     public IReadOnlyList<IncidentMet> Incidents => _incidents.Met;
 
     /// <summary>
-    /// Lets every company with a member who acts meet an incident, in the order they stand (<see cref="IncidentDraws"/>).
-    /// A company marching with an army meets none of its own. Each incident applies its effects to the company at once,
-    /// and its entry, written by its own template, is known to the company's factions.
+    /// Lets every company with a member who acts meet an incident, in the order they stand (<see cref="IncidentDraws"/>),
+    /// then every army. A company marching with an army meets none of its own: its army meets them. Each incident applies
+    /// its effects to the company or army at once, and its entry, written by its own template, is known to the company's
+    /// factions or the army's.
     /// </summary>
     private void MeetIncidents()
     {
@@ -29,17 +30,28 @@ public sealed partial class Run
         {
             if (_companies.WithId(id) is { } company && company.Members.Any(_states.Acts) && !MarchesWithAnArmy(company))
             {
-                Meet(company);
+                var subject = new IncidentSubject(company.Id, company.Name, company.Position, KnowersOf(company, []))
+                {
+                    Sides = [.. company.Members.Where(_states.Acts).Select(_states.SideOf).Distinct()],
+                };
+                Meet(subject, company);
             }
+        }
+
+        foreach (var army in _armies.ToList())
+        {
+            var subject = new IncidentSubject(army.Id, army.Name, army.Position, [army.Faction])
+            {
+                Kind = SubjectKind.Army,
+                Sides = [Scenario.SideOf(army)],
+            };
+            Meet(subject, company: null);
         }
     }
 
-    private void Meet(Company company)
+    /// <summary>Lets <paramref name="subject"/>, the company <paramref name="company"/> or an army, meet an incident if it draws one.</summary>
+    private void Meet(IncidentSubject subject, Company? company)
     {
-        var subject = new IncidentSubject(company.Id, company.Name, company.Position, KnowersOf(company, []))
-        {
-            Sides = [.. company.Members.Where(_states.Acts).Select(_states.SideOf).Distinct()],
-        };
         if (_incidents.Draw(subject, _random, Tick) is not { } incident)
         {
             return;
@@ -65,12 +77,19 @@ public sealed partial class Run
     {
         switch (effect)
         {
-            case AdjustCompanyPool adjust:
-                foreach (var character in Whom(adjust.Who, meeting))
+            case AdjustCompanyPool adjust when meeting.Company is { } company:
+                foreach (var character in Whom(adjust.Who, company, meeting))
                 {
                     _pools.Nudge(character.Id, adjust.Pool, adjust.By, AdjustCompanyPool.Floor);
                 }
 
+                break;
+            case AdjustArmyBy adjust when meeting.Subject.Kind == SubjectKind.Army:
+                int army = _armies.FindIndex(a => string.Equals(a.Id, meeting.Subject.Id, StringComparison.Ordinal));
+                _armies[army] = adjust.Applied(_armies[army], Scenario.Battles.BreakThreshold);
+                break;
+            case { ActsOnlyOn: { } kind } when kind != meeting.Subject.Kind:
+                // An effect with no one to act on is silent: an incident is colour, not canon.
                 break;
             default:
                 throw new NotSupportedException($"An incident cannot apply a {effect.GetType().Name} yet.");
@@ -78,9 +97,9 @@ public sealed partial class Run
     }
 
     /// <summary>The members who act that an effect acts on: all of them, or the one drawn for the incident.</summary>
-    private IEnumerable<Character> Whom(IncidentMembers who, IncidentMeeting meeting)
+    private IEnumerable<Character> Whom(IncidentMembers who, Company company, IncidentMeeting meeting)
     {
-        var acting = ActingMembers.Of(meeting.Company, Scenario, _states.Acts).ToList();
+        var acting = ActingMembers.Of(company, Scenario, _states.Acts).ToList();
         if (who == IncidentMembers.All)
         {
             return acting;
@@ -100,10 +119,10 @@ public sealed partial class Run
         };
 
     /// <summary>
-    /// An incident being met: by whom, the company it is, the factions that will know its entry, and the member drawn for
-    /// its effects that act on one, once one is.
+    /// An incident being met: by whom, the company it is (null for an army), the factions that will know its entry, and
+    /// the member drawn for its effects that act on one, once one is.
     /// </summary>
-    private sealed record IncidentMeeting(IncidentSubject Subject, Company Company, List<string> KnownTo)
+    private sealed record IncidentMeeting(IncidentSubject Subject, Company? Company, List<string> KnownTo)
     {
         public Character? Member { get; set; }
     }
