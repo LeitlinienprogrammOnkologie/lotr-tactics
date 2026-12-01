@@ -252,6 +252,7 @@ The project follows the layout of the sibling `new-tellus` repo ([ADR-0004](adr/
 - **Characters**: Théoden, Éomer, Aragorn, Legolas, Gimli, Gamling, Háma, Erkenbrand, Gandalf and Saruman, in Rohan, the Free Peoples and Isengard.
 - **Armies**: Saruman's Uruk-hai and Dunlendings (10,000 between them) against Théoden's éoreds, the Hornburg's garrison and Erkenbrand's Westfold riders (3,000 between them).
 - **Mechanics**: armies, owned and fortified places, battles and sieges, retreats and routs, captures, characters at risk in battle, and anchors that add, remove and adjust armies.
+- **Anchors**: the second battle of the Fords of Isen, Gandalf leaving the king to seek Erkenbrand, the Huorns gathering at the mouth of the Deeping-coomb, Gandalf and Erkenbrand coming at dawn, the Huorns swallowing the broken host, and the Hornburg stormed in the night, which has no canonical basis. The Huorns are the army of a fourth faction, Fangorn, with no characters. See [m2-anchors.md](m2-anchors.md).
 - **End conditions**: the Hornburg falls to Isengard, Isengard's armies are broken (the Hornburg holds), or the date reaches 7 March 3019. The universal ending rule still applies.
 - **Not included**: swaying, faction leaders, the Ring and the viewer.
 
