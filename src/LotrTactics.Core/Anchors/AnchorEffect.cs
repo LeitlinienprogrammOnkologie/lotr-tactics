@@ -23,7 +23,7 @@ public abstract record AnchorEffect
 /// <paramref name="Anchor"/> could no longer apply to <paramref name="Subject"/>, so it was skipped. Plain data
 /// (ADR-0004).
 /// </summary>
-/// <param name="Subject">The id of the character, item or army the effect could not apply to.</param>
+/// <param name="Subject">The id of the character, item, army or faction the effect could not apply to.</param>
 public sealed record SkippedEffect(int Tick, string Anchor, AnchorEffect Effect, string Subject);
 
 /// <summary>
@@ -126,6 +126,16 @@ public sealed record PlantPositionBelief(string Faction, IReadOnlyList<string> C
 /// item that has been destroyed.
 /// </summary>
 public sealed record PlantHolderBelief(string Faction, string Item, string? Holder = null) : AnchorEffect
+{
+    public override IReadOnlyList<string> Involved => [];
+}
+
+/// <summary>
+/// <paramref name="Faction"/>'s disposition moves by <paramref name="By"/>, up for more than 0 and down for less, staying
+/// from -100 to +100, and its side follows (design §5). Skipped for a fixed faction, whose disposition never moves. The
+/// faction comes to know the anchor fired.
+/// </summary>
+public sealed record ShiftDisposition(string Faction, int By) : AnchorEffect
 {
     public override IReadOnlyList<string> Involved => [];
 }

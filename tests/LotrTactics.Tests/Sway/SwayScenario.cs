@@ -1,0 +1,99 @@
+using LotrTactics.Core.Scenarios;
+using LotrTactics.Tests.Runs;
+using LotrTactics.Tests.Scenarios;
+
+namespace LotrTactics.Tests.Sway;
+
+/// <summary>
+/// Builds small scenarios for swaying (design §5, §8) on <see cref="TestScenario.TravelMap"/>, with three factions: the
+/// west (good, +80 unless the test says otherwise), the east (evil, -80) and the woodfolk (neutral, +40). Each has one
+/// member, a company of one with no goals, so nobody moves or meets anybody: the warden of the west waits at Ashford,
+/// the raider of the east at Coldwell and the elder of the woodfolk at Dunmere. Runs end on the date end condition
+/// "deadline", on 30 September 3018, a week after the start on 23 September. The scenario has the templates for a
+/// change of side (<see cref="SideTemplates"/>) unless the test leaves them out, and every template an anchor's effects
+/// can need (<see cref="EffectScenario.Templates"/>).
+/// </summary>
+internal static class SwayScenario
+{
+    public const string West = "west";
+
+    public const string East = "east";
+
+    public const string Woodfolk = "woodfolk";
+
+    /// <summary>The templates for a faction changing side.</summary>
+    public const string SideTemplates =
+        """
+        "joinsGood": "{date}: {faction} join the good side.",
+            "joinsEvil": "{date}: {faction} join the evil side.",
+            "fallsBackToNeutral": "{date}: {faction} fall back to neutral.",
+        """;
+
+    /// <summary>
+    /// The scenario, with the factions' starting dispositions, those in <paramref name="fixedFactions"/> fixed, and the
+    /// templates for a change of side unless <paramref name="sideTemplates"/> is false.
+    /// </summary>
+    public static string Json(int west = 80, int east = -80, int woodfolk = 40, string[]? fixedFactions = null, bool sideTemplates = true) =>
+        $$"""
+        {
+          "name": "Sway test",
+          "calendar": "{{TestScenario.ShireCalendar}}",
+          "map": "map.json",
+          "start": "23 September 3018",
+          "templates": {
+            "start": "{date}: the run starts.",
+            {{(sideTemplates ? SideTemplates : "")}}
+            {{EffectScenario.Templates}}
+            "departure": "{date}: {company} set out from {from} for {to}.",
+            "arrival": "{date}: {company} arrive at {place}.",
+            "encounterAtPlace": "{date}: {searcher} fall upon {company} at {place}.",
+            "encounterOnRoute": "{date}: {searcher} fall upon {company} between {from} and {to}.",
+            "subdued": "{date}: {character} is taken by {company}.",
+            "killed": "{date}: {character} is killed by {company}.",
+            "escape": "{date}: {character} gets away from {company}.",
+            "sightingAtPlace": "{date}: {searcher} spot {company} at {place}.",
+            "sightingOnRoute": "{date}: {searcher} spot {company} between {from} and {to}."
+          },
+          "factions": [
+            { "id": "west", "name": "The West", "members": ["warden"], "disposition": {{west}}{{Fixed(West, fixedFactions)}} },
+            { "id": "east", "name": "The East", "members": ["raider"], "disposition": {{east}}{{Fixed(East, fixedFactions)}} },
+            { "id": "woodfolk", "name": "The Woodfolk", "members": ["elder"], "disposition": {{woodfolk}}{{Fixed(Woodfolk, fixedFactions)}} }
+          ],
+          "characters": [
+            { "id": "warden", "name": "The warden" },
+            { "id": "raider", "name": "The raider" },
+            { "id": "elder", "name": "The elder" }
+          ],
+          "companies": [
+            { "id": "wardens", "name": "The wardens", "members": ["warden"], "at": "ashford" },
+            { "id": "raiders", "name": "The raiders", "members": ["raider"], "at": "coldwell" },
+            { "id": "elders", "name": "The elders", "members": ["elder"], "at": "dunmere" }
+          ],
+          "endConditions": [
+            { "kind": "date", "id": "deadline", "date": "30 September 3018", "template": "{date}: the deadline passes." }
+          ]
+        }
+        """;
+
+    /// <summary>Loads <paramref name="json"/> beside <see cref="TestScenario.TravelMap"/>, with <paramref name="anchors"/>.</summary>
+    public static Scenario Load(string json, params string[] anchors) =>
+        TestScenario.Load(anchors.Length == 0 ? json : TestScenario.WithAnchors(json, anchors), TestScenario.TravelMap);
+
+    /// <summary>
+    /// An anchor (<see cref="EffectScenario.Anchor"/>) that always fires, on <paramref name="day"/> of September 3018
+    /// unless <paramref name="preconditions"/> say otherwise, with <paramref name="effects"/>.
+    /// </summary>
+    public static string Anchor(string id, string effects, int day = 23, string? preconditions = null) =>
+        EffectScenario.Anchor(id, effects, preconditions ?? $$"""{ "kind": "dateWindow", "from": "{{day}} September 3018", "to": "{{day}} September 3018" }""");
+
+    /// <summary>A shift-a-disposition effect: <paramref name="faction"/>'s disposition moves by <paramref name="by"/>.</summary>
+    public static string Shift(string faction, int by) =>
+        $$"""{ "kind": "shiftDisposition", "faction": "{{faction}}", "by": {{by}} }""";
+
+    /// <summary>A precondition that <paramref name="faction"/> is on <paramref name="side"/>: "good", "evil" or "neutral".</summary>
+    public static string OnSide(string faction, string side) =>
+        $$"""{ "kind": "onSide", "faction": "{{faction}}", "side": "{{side}}" }""";
+
+    private static string Fixed(string faction, string[]? fixedFactions) =>
+        fixedFactions is not null && fixedFactions.Contains(faction, StringComparer.Ordinal) ? ", \"fixed\": true" : "";
+}

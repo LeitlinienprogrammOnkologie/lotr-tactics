@@ -40,6 +40,12 @@ public sealed record BattleAt(string Place) : AnchorPrecondition;
 public sealed record PlaceOwned(OwnerTest Owner) : AnchorPrecondition;
 
 /// <summary>
+/// <paramref name="Faction"/> is on <paramref name="Side"/> (design §5): good, evil or neutral, as its disposition has put
+/// it so far. At the end of the day, an anchor sees a change of side an anchor before it brought about that day.
+/// </summary>
+public sealed record FactionOnSide(string Faction, Side Side) : AnchorPrecondition;
+
+/// <summary>
 /// The army <paramref name="Army"/> stands at <paramref name="Place"/>: it is in the run, not on a route. An army that
 /// has routed, been destroyed or been removed is nowhere, and one an anchor has yet to add is not there yet.
 /// </summary>

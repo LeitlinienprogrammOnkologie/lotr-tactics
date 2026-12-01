@@ -354,6 +354,24 @@ public sealed record ScenarioTemplates(
     /// <c>{army}</c> for the army that took it. Required when the scenario has armies.
     /// </summary>
     public ChronicleTemplate? PlaceCaptured { get; init; }
+
+    /// <summary>
+    /// A faction joining the good side, its disposition having reached +60 (design §5). Slots: <c>{date}</c> and
+    /// <c>{faction}</c>. Required when the scenario can move a disposition.
+    /// </summary>
+    public ChronicleTemplate? JoinsGood { get; init; }
+
+    /// <summary>
+    /// A faction joining the evil side, its disposition having reached -60 (design §5). Slots: <c>{date}</c> and
+    /// <c>{faction}</c>. Required when the scenario can move a disposition.
+    /// </summary>
+    public ChronicleTemplate? JoinsEvil { get; init; }
+
+    /// <summary>
+    /// A faction on a side falling back to neutral, its disposition having come back inside ±30 (design §5). Slots:
+    /// <c>{date}</c> and <c>{faction}</c>. Required when the scenario can move a disposition.
+    /// </summary>
+    public ChronicleTemplate? FallsBackToNeutral { get; init; }
 }
 
 /// <summary>

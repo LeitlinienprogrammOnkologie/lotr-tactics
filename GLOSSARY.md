@@ -91,16 +91,20 @@ The members of a faction who take over its leadership, in order, once the leader
 _Avoid_: Heirs, chain of command, succession order
 
 **Side**:
-Good or evil: the two allegiances whose survival decides a run.
+Good or evil: the two allegiances whose survival decides a run. A faction joins one when its disposition reaches +60 or −60, and stays on it until its disposition comes back inside ±30.
 _Avoid_: Team, alliance, alignment
 
 **Neutral**:
-A faction or character currently on neither side.
+A faction or character currently on neither side: their disposition hasn't reached ±60, or has come back inside ±30 since it last did.
 _Avoid_: Unaligned, independent
 
 **Disposition**:
-How far a faction or factionless character leans towards good or evil. It determines their side.
+How far a faction or factionless character leans towards good or evil, from −100 to +100. It can move during a run, and their side follows it.
 _Avoid_: Loyalty, alignment, attitude, reputation
+
+**Fixed**:
+Said of a faction's disposition that nothing in a run can move, as marked in scenario data.
+_Avoid_: Locked, frozen, unswayable, immovable
 
 **Sway**:
 To move a disposition, either through an envoy or through events.

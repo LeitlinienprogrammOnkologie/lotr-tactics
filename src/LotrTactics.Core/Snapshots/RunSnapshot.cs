@@ -62,7 +62,7 @@ public sealed record OnRouteSnapshot(string Route, string From, string To, decim
 /// </summary>
 public sealed record PlaceSnapshot(string Id, string? Owner, int Fortifications);
 
-/// <summary>A faction and the side it is on.</summary>
+/// <summary>A faction and the side it is on now.</summary>
 public sealed record FactionSnapshot(string Id, string Name, Side Side);
 
 /// <summary>

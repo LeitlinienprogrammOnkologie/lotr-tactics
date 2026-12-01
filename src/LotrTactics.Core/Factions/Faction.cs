@@ -8,11 +8,17 @@ namespace LotrTactics.Core.Factions;
 /// </summary>
 public sealed record Faction(string Id, string Name, IReadOnlyList<string> Members)
 {
-    /// <summary>How far the faction leans towards good or evil, which puts its members on a side (<see cref="Dispositions"/>).</summary>
+    /// <summary>
+    /// How far the faction leans towards good or evil when a run starts, which puts its members on a side
+    /// (<see cref="Dispositions"/>). A run can move it, unless the faction is <see cref="Fixed"/>.
+    /// </summary>
     public int Disposition { get; init; }
 
-    /// <summary>The side the faction is on, from its disposition.</summary>
+    /// <summary>The side the faction starts on, from its disposition.</summary>
     public Side Side => Dispositions.SideOf(Disposition);
+
+    /// <summary>Whether the faction's disposition is fixed: nothing in a run moves it (design §5).</summary>
+    public bool Fixed { get; init; }
 
     /// <summary>
     /// Who the faction believes holds which item when a run starts, besides what its own members hold, which it always

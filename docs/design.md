@@ -31,17 +31,17 @@ A strategy simulation of the War of the Ring that mostly plays itself. Each **ru
 
 A pure re-enactment would be a cutscene. A pure simulation would lose most runs to Sauron, because the canonical victory is a long shot by design. Anchors sit in between ([ADR-0001](adr/0001-canon-as-conditional-anchors.md)).
 
-- An **anchor** is a canonical event with **preconditions** on the run's state (who is where, a date window, which anchors have already fired, a battle being fought at a place, who owns a place, where an army stands) and a **base probability**.
+- An **anchor** is a canonical event with **preconditions** on the run's state (who is where, a date window, which anchors have already fired, a battle being fought at a place, who owns a place, where an army stands, which side a faction is on) and a **base probability**.
 - It rolls only when its preconditions hold. If the Fellowship took the Gap of Rohan, "Gandalf falls in Khazad-dûm" never rolls.
 - It rolls once, on the first day its preconditions hold. Whether it fires or not, it never rolls again.
-- Preconditions on the war are checked at the end of the day, after the day's battles and before its captures. An anchor on a battle rolls on a day a round is fought there, even one that ends the battle. An anchor on a place's owner sees a capture the day after it. An army that has routed or been destroyed is at no place.
+- Preconditions on the war are checked at the end of the day, after the day's battles and before its captures. An anchor on a battle rolls on a day a round is fought there, even one that ends the battle. An anchor on a place's owner sees a capture the day after it. An army that has routed or been destroyed is at no place. An anchor on a faction's side sees the side as it stands when the anchor is considered, including a change of side an earlier anchor in the list brought about that day.
 - Anchors chain: preconditions can name other anchors that have fired.
 - When an anchor fires, it applies effects from a fixed set:
   - change a character's **state**
   - move characters
   - transfer or destroy an **item**
   - rewrite **goals**
-  - shift a **disposition**
+  - shift a faction's **disposition** by an amount either way, which a fixed faction's skips
   - add or remove an **army**, or adjust its strength or morale
   - adjust a **pool**
   - **plant a belief**, true or false
@@ -68,9 +68,12 @@ A graph of named **places** (about 80–150 in the full map) joined by **routes*
 
 - A **faction** is a people or power: Gondor, Rohan, Mordor, Isengard, Lórien, the Ents, Dunland and so on.
 - Every faction, and every character outside a faction, has a **disposition** from −100 (evil) to +100 (good). The **side** follows from it.
-  - Crossing **±60** joins that side.
-  - Falling back inside **±30** returns to **neutral**. The gap between the two thresholds stops flip-flopping.
-- Some dispositions are **fixed** in data: Mordor, Isengard while Saruman leads it, and the Nazgûl.
+  - Reaching **±60** joins that side.
+  - Coming back inside **±30** (below +30 from the good side, above −30 from the evil side) returns to **neutral**. The gap between the two thresholds stops flip-flopping.
+- Dispositions move during a run, so the gap is real. A run keeps each faction's disposition and side, starting from the scenario's: a faction starts on the side its disposition gives at ±60, and neutral otherwise. As its disposition moves, kept between −100 and +100, its side follows the thresholds, so a faction at +45 is good if it has been at +60 since it was last inside ±30, and neutral if it hasn't. A move that takes a faction from one side straight past the other's threshold joins that side, and one that passes inside ±30 on the way but stops short of it leaves the faction neutral.
+  - So far an anchor's effect is the one thing that moves a disposition (§4).
+  - A change of side is a chronicle entry known to every faction, since sides are open to see.
+- Some dispositions are **fixed** in data, such as Mordor's and the Nazgûl's. Nothing in a run moves a fixed disposition: an anchor's shift on one is skipped and noted. Fixed is a plain flag for now: a disposition fixed only while a named leader leads, as Isengard's is while Saruman leads it, waits for a later milestone.
 - Characters inherit their faction's side. Characters without a faction (Beorn, Bombadil, Radagast, Gollum) carry their own disposition.
 - A faction's **leader** drives it:
   - A corrupted or dominated leader drags the faction's disposition towards the corrupter. Théoden under Saruman means a passive Rohan.
