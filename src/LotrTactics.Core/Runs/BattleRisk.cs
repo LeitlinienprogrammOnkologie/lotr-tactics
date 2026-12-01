@@ -99,7 +99,7 @@ internal static class BattleRisk
 
                     double danger = scenario.Battles.BattleDanger * 2 * EnemyShare(Battles.EffectiveStrength(enemies), Battles.EffectiveStrength(own))
                         / (own.Count > 0 ? Battles.ProtectionOf(place.Id, side, context.Owners, scenario) : 1);
-                    bool IsLed(Army army) => ArmyLeaders.IsLed(army, context.Armies, companies, states, context.Dispositions);
+                    bool IsLed(Army army) => ArmyLeaders.IsLed(army, context.Armies, companies, states);
                     var taker = enemies.FirstOrDefault(IsLed) ?? enemies[0];
                     string captor = IsLed(taker) ? companies.CompanyOf(taker.Leader!)!.Id : taker.Id;
                     foreach (string character in atRisk)

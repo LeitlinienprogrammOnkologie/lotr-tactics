@@ -5,13 +5,19 @@
 import type { FactionSnapshot, RunSnapshot, Side } from '../core/types.ts';
 import { stateText } from './states.ts';
 
-/** How far a disposition goes either way. */
+// These mirror the core's thresholds in src/LotrTactics.Core/Factions/Side.cs, which the snapshot doesn't carry:
+// Dispositions.Highest, Dispositions.JoinsSideAt and Dispositions.FallsBackInside. Change them together.
+
+/** How far a disposition goes either way, as `Dispositions.Highest`. */
 export const DISPOSITION_LIMIT = 100;
 
-/** A faction joins a side when its disposition reaches this, either way. */
+/** A faction joins a side when its disposition reaches this, either way, as `Dispositions.JoinsSideAt`. */
 export const JOINS_SIDE_AT = 60;
 
-/** A faction on a side falls back to neutral when its disposition comes inside this, either way. */
+/**
+ * A faction on a side falls back to neutral when its disposition comes inside this, either way, as
+ * `Dispositions.FallsBackInside`.
+ */
 export const FALLS_BACK_INSIDE = 30;
 
 /** Where `disposition` sits along the bar: 0 at -100, the evil end, 0.5 at 0, and 1 at +100, the good end. */
