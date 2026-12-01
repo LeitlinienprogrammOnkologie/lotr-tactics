@@ -33,3 +33,13 @@ Milestone 3 lets a faction's disposition move during a run, and its side with it
 - Knowing which side a faction is on says nothing about where its armies or characters are. An army still weighs hostile armies only through its faction's sightings of them, and a faction that changes side keeps the beliefs it had.
 
 If a later scenario needs a faction's change of side to be secret, as a betrayal kept hidden until the battle, sides should become beliefs learned through the chronicle entry, and this part of the amendment should be withdrawn.
+
+## Amendment (December 2026): where a faction's leader is, is open to its envoys
+
+Milestone 3's envoys make for wherever the leader of the faction they would sway is, as it stands at the start of the day, not where their own faction believes the leader is. That is a second deliberate exception, kept for these reasons:
+
+- A faction's leader holds court in plain sight. Where a king sits, and where he rides to, is known across the country, so an envoy setting out to argue with him knows where to go, as Gandalf knows to ride for Edoras.
+- It tells the envoy nothing about where the enemy's armies or characters are, only where one named character of the faction being swayed is. An envoy who meets a rival there learns of them as anyone does, through detection.
+- Without it, an envoy whose faction had never sighted the leader would search the whole map, and the swaying the design counts on would hang on chance sightings.
+
+If a later scenario needs a leader in hiding, such as one travelling in secret, where that leader is should become a belief, and this amendment should be narrowed to leaders who don't hide.

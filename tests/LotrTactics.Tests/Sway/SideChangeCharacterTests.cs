@@ -81,6 +81,25 @@ public class SideChangeCharacterTests
         Assert.All(run.Companies, c => Assert.Equal(new Core.Maps.AtPlace("ashford"), c.Position));
     }
 
+    [Fact]
+    public void CompanionsPartWaysTheDayTheSwayPhaseChangesASide()
+    {
+        // The horde at Brookend harms a place the hillfolk care about on the first day, moving them from 55 away from the
+        // evil side by the default harm shift of 5, to 60: the elder joins the good side, opposed to the raider.
+        var run = Run.Start(
+            Load(Json(
+                armies: [Army("horde", "east", "brookend")],
+                people: [new Person("raider", "east", "ashford", Company: "wayfarers"), new Person("elder", "hillfolk", "ashford", Company: "wayfarers")],
+                hillfolk: 55,
+                hillfolkCare: "brookend")),
+            seed: 1);
+
+        run.SimulateTick();
+
+        Assert.Equal(Side.Good, run.SideOfFaction("hillfolk"));
+        Assert.Equal([("wayfarers", new[] { "raider" }), ("elder", new[] { "elder" })], run.Companies.Select(c => (c.Id, c.Members.ToArray())));
+    }
+
     [Theory]
     [InlineData(0, +60)]
     [InlineData(80, -51)]

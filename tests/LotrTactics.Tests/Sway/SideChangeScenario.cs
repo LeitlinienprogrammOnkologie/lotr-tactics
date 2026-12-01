@@ -22,12 +22,14 @@ internal static class SideChangeScenario
     /// <summary>
     /// The scenario fielding <paramref name="armies"/> with <paramref name="people"/> in its factions and companies, and
     /// <paramref name="places"/> giving places owners and fortifications. The hillfolk start at
-    /// <paramref name="hillfolk"/>.
+    /// <paramref name="hillfolk"/>, and care about <paramref name="hillfolkCare"/>, if given.
     /// </summary>
-    public static string Json(string[]? armies = null, Person[]? people = null, string[]? places = null, string? battles = null, int hillfolk = 0)
+    public static string Json(
+        string[]? armies = null, Person[]? people = null, string[]? places = null, string? battles = null, int hillfolk = 0, string? hillfolkCare = null)
     {
         string json = WithArmyAppears(JsonWithPeople(armies ?? [], people ?? [], battles, places: places));
-        json = Replace(json, "\"disposition\": 0 }", $"\"disposition\": {hillfolk} }}");
+        string cares = hillfolkCare is null ? "" : $", \"cares\": [\"{hillfolkCare}\"]";
+        json = Replace(json, "\"disposition\": 0 }", $"\"disposition\": {hillfolk}{cares} }}");
         json = Replace(
             json,
             "\"start\": \"{date}: the run starts.\",",

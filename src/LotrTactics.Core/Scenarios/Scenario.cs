@@ -53,6 +53,9 @@ public sealed record Scenario(
     /// <summary>The tuning values for armies and battles (design §9, §16).</summary>
     public BattleRules Battles { get; init; } = BattleRules.Default;
 
+    /// <summary>The tuning values for swaying factions (design §5, §8, §16).</summary>
+    public SwayRules Sway { get; init; } = SwayRules.Default;
+
     /// <summary>
     /// What the scenario says about places on its map beyond the shared map: their owners when a run starts and their
     /// fortifications (design §5, §13). Each place is listed at most once; one left out has no owner and no fortifications.

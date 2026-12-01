@@ -37,7 +37,8 @@ namespace LotrTactics.Core.Scenarios;
 ///       { "kind": "reachPlace", "place": "...", "weight": 1 },
 ///       { "kind": "holdPlace", "place": "...", "weight": 1 },      // and "capturePlace" and "protectPlace": see ScenarioFile.PlaceGoals.cs
 ///       { "kind": "hunt", "character": "...", "staleAfter": 2, "searchWidening": 1, "weight": 1 }, // see HuntGoal
-///       { "kind": "hunt", "item": "...", "staleAfter": 2, "searchWidening": 1, "weight": 1 }       // see HuntItemGoal
+///       { "kind": "hunt", "item": "...", "staleAfter": 2, "searchWidening": 1, "weight": 1 },      // see HuntItemGoal
+///       { "kind": "swayFaction", "faction": "...", "weight": 1 }  // see ScenarioFile.Envoys.cs
 ///     ],
 ///     "ratings": { "prowess": 1-10, "stealth": ..., "perception": ..., "leadership": ..., "persuasion": ... },  // optional, each defaults to 5
 ///     "caution": { ... }, "routePreferences": [ ... ],  // optional, see ScenarioFile.Caution.cs
@@ -48,6 +49,8 @@ namespace LotrTactics.Core.Scenarios;
 ///   "factions": [ { "id": "...", "name": "...", "members": [ "character-id", ... ], "disposition": -100 to 100,  // optional; disposition 0 by default
 ///                   "fixed": true } ],                 // optional, false by default: nothing in a run moves its disposition
 ///                                                       // and an optional "leader" and "succession": see ScenarioFile.Succession.cs
+///                                                       // and an optional "resistance": see ScenarioFile.Envoys.cs
+///                                                       // and an optional "cares": see ScenarioFile.Cares.cs
 ///   "endConditions": [                                  // optional: the ending rule ends every run in any case
 ///     { "kind": "date", "id": "...", "date": "30 October 3018", "template": "{date}: ..." },
 ///     { "kind": "reaches", "id": "...", "character": "...", "place": "...", "template": "{date}: {character} ... {place}." },
@@ -62,6 +65,7 @@ namespace LotrTactics.Core.Scenarios;
 ///   "detection": { "reach": 1 },                        // optional, see ScenarioFile.Detection.cs
 ///   "contests": { "steepness": 0.5 },                   // optional, see ScenarioFile.Contests.cs
 ///   "battles": { ... },                                 // optional, see ScenarioFile.Battles.cs
+///   "sway": { ... },                                    // optional, see ScenarioFile.Sway.cs
 ///   "endingRule": { ... }                               // optional unless its runs can reach it, see ScenarioFile.EndingRule.cs
 /// }
 /// </code>
@@ -124,11 +128,14 @@ public static partial class ScenarioFile
             templates = WithLureTemplates(templates, data.Templates, items);
             factions = WithBelievedHolders(factions, data.Factions ?? [], items, characters);
             factions = WithLeaders(factions, data.Factions ?? [], characters);
+            factions = WithResistances(factions, data.Factions ?? []);
+            factions = WithCares(factions, data.Factions ?? [], map);
             templates = WithSuccessionTemplate(templates, data.Templates, factions);
             var anchors = Anchors(data.Anchors ?? [], calendar, characters, map, items, factions);
+            CheckSwayGoals(characters, anchors, factions);
             templates = WithAnchorTemplates(templates, data.Templates, anchors);
-            templates = WithSideTemplates(templates, data.Templates, anchors, factions);
-            string? movedBy = WhatMovesADisposition(anchors, factions);
+            templates = WithSideTemplates(templates, data.Templates, characters, anchors, factions);
+            string? movedBy = WhatMovesADisposition(characters, anchors, factions);
             string? onSidesBy = WhatPutsCharactersOnASide(characters, factions, movedBy);
             CheckEncounterTemplates(templates, onSidesBy);
             List<string> factionIds = [.. factions.Select(f => f.Id)];
@@ -163,6 +170,7 @@ public static partial class ScenarioFile
                 DetectionReach = DetectionReach(data.Detection),
                 ContestCurve = ContestCurve(data.Contests),
                 Battles = Battles(data.Battles),
+                Sway = Sway(data.Sway),
                 Places = places,
                 Armies = armies,
             };
@@ -291,6 +299,7 @@ public static partial class ScenarioFile
             CapturePlaceGoalData capture => new CapturePlaceGoal(PlaceOn(map, capture.Place, $"{where}.place"), capture.Weight),
             ProtectPlaceGoalData protect => new ProtectPlaceGoal(PlaceOn(map, protect.Place, $"{where}.place"), protect.Weight),
             HuntGoalData hunt => ToHuntGoal(hunt, where, owner, characters),
+            SwayFactionGoalData sway => new SwayFactionGoal(sway.Faction, sway.Weight),
             _ => throw new FormatException($"{where} has a kind this version cannot read."),
         };
     }
@@ -452,7 +461,8 @@ public static partial class ScenarioFile
         ContestsData? Contests = null,
         IReadOnlyList<PlaceData>? Places = null,
         IReadOnlyList<ArmyData>? Armies = null,
-        BattlesData? Battles = null);
+        BattlesData? Battles = null,
+        SwayData? Sway = null);
 
     private sealed record TemplatesData(
         string Start,
@@ -496,7 +506,8 @@ public static partial class ScenarioFile
 
     private sealed record FactionData(
         string Id, string Name, IReadOnlyList<string> Members, int? Disposition = null, FactionBeliefsData? Beliefs = null,
-        string? Leader = null, IReadOnlyList<string>? Succession = null, bool Fixed = false);
+        string? Leader = null, IReadOnlyList<string>? Succession = null, bool Fixed = false, int? Resistance = null,
+        IReadOnlyList<string>? Cares = null);
 
     private sealed record CharacterData(
         string Id,
@@ -516,6 +527,7 @@ public static partial class ScenarioFile
     [JsonDerivedType(typeof(HoldPlaceGoalData), "holdPlace")]
     [JsonDerivedType(typeof(CapturePlaceGoalData), "capturePlace")]
     [JsonDerivedType(typeof(ProtectPlaceGoalData), "protectPlace")]
+    [JsonDerivedType(typeof(SwayFactionGoalData), "swayFaction")]
     private abstract record GoalData(double Weight);
 
     private sealed record ReachPlaceGoalData(string Place, double Weight) : GoalData(Weight);

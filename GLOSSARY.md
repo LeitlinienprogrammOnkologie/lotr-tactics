@@ -83,12 +83,16 @@ A people or power with its own leader and disposition, such as Gondor, Mordor or
 _Avoid_: Nation, kingdom, team, player
 
 **Leader**:
-The member of a faction whose state drives its disposition and conduct, named in scenario data. They stay the leader while they're alive and in Middle-earth, even captured, dominated, corrupted or given up in despair. Killed or gone, they're succeeded by the next in the faction's line of succession. Not an army leader.
+The member of a faction whose state drives its disposition, through their pull, and its conduct, named in scenario data. They stay the leader while they're alive and in Middle-earth, even captured, dominated, corrupted or given up in despair. Killed or gone, they're succeeded by the next in the faction's line of succession. Not an army leader.
 _Avoid_: Ruler, commander, king, head
 
 **Line of succession**:
 The members of a faction who take over its leadership, in order, once the leader is killed or leaves Middle-earth. Those in line who are killed or gone are skipped, and a faction with no one left in line has no leader.
 _Avoid_: Heirs, chain of command, succession order
+
+**Pull**:
+The daily move a faction's leader gives its disposition, at the end of each day, toward the side they're in play for: their own while they're active, the side they switched to once corrupted, and their dominator's while dominated. A captured leader, a leader who has given up, a neutral leader and a faction with no leader pull nowhere, and a fixed faction never moves. The rate is scenario data.
+_Avoid_: Drag, drift, leader effect, influence
 
 **Side**:
 Good or evil: the two allegiances whose survival decides a run. A faction joins one when its disposition reaches +60 or −60, and stays on it until its disposition comes back inside ±30. Its members, armies and places are on its side as it is now, and sides are open to see.
@@ -106,13 +110,21 @@ _Avoid_: Loyalty, alignment, attitude, reputation
 Said of a faction's disposition that nothing in a run can move, as marked in scenario data.
 _Avoid_: Locked, frozen, unswayable, immovable
 
+**Cares**:
+The places a faction cares about, such as its land or its forests, listed in scenario data. A side it isn't on harming one of them, by an army standing, fighting or capturing there, sways the faction away from that side.
+_Avoid_: Interests, homeland, territory, holdings
+
 **Sway**:
-To move a disposition, either through an envoy or through events.
+To move a faction's disposition towards a side, either through an envoy winning persuasion contests with it or through events. A fixed disposition can't be swayed.
 _Avoid_: Recruit, convince, convert
 
 **Envoy**:
-A character who travels to a faction or neutral character to sway them.
+A character striving to sway a faction: they make for wherever its leader is, and each day they stand there, argue for their side in a persuasion contest. A faction with no leader can't be reached by envoys, and a neutral envoy argues for no side.
 _Avoid_: Diplomat, ambassador, emissary
+
+**Resistance**:
+How hard a faction is to sway, from 1 to 10 like a rating: what an envoy's persuasion is set against at the leader's place when no one of the side opposed to the envoy is there to argue back.
+_Avoid_: Stubbornness, defiance, will (which is a character's pool)
 
 ### Characters and their condition
 

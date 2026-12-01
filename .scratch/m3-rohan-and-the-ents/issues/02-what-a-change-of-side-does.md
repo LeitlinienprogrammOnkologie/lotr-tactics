@@ -38,23 +38,27 @@
   - Captives walk free in `Captivity`. Captors are the holding company's acting members on the side opposed to the captive's, and the escape contest uses their best perception. With none left, the captive walks free without a contest. An army holds a captive only while it guards them and is on the opposed side. The entry is the usual `escape`.
   - `CapturePlaceGoal` already scores like reaching a place, and `Captures` never takes a place its own side owns, so "counts as holding it" needed no new code, only the load change above and a test.
   - The ending rule needed no code. `EndingRuleCheck` already updates `_hasStood` each tick, and now reads current sides through `CharacterStates`.
-- Tick order: the side reads take effect wherever they happen. `PartOpposedCompanions` runs at the end of the day, after the anchor roll and `_battles.EndOver`, and before `SettleLeaderless`, `SettleCaptures` and `SettleSuccessions`. So a change at the end of a day:
-  - ends the battle and parts companions that day
-  - takes a leader from an army, and lets an army take a place, that day
-  - frees captives in the next day's escape phase
-  - starts battles, sightings and encounters the next day.
+- Tick order: the side reads take effect wherever they happen. `PartOpposedCompanions` is the last step of the day, after the sway phase (`SettleSway`) and before the end conditions, so it catches every change of the day, whether from an anchor or the sway phase.
+  - A change from an anchor ends the battle that day (`_battles.EndOver` runs after the anchor roll). It also takes a leader from an army, and lets an army take a place, that day.
+  - A change from the sway phase does all of that the next day. That day's `Battles.OneTick` ends the battle with the usual entry, and `SettleLeaderless` and `SettleCaptures` follow.
+  - Either way, companions part that day, captives walk free in the next day's escape phase, and battles, sightings and encounters start the next day.
 - Seams under test (the run, on `SideChangeScenario`, a `LeaderScenario.JsonWithPeople` scenario whose west, east and hillfolk aren't fixed, with side, restored, armyAppears and ending templates, a 2-day last stand, and the hillfolk's disposition settable): `tests/LotrTactics.Tests/Sway/`
   - `SideChangeArmyTests`: a battle ends; a neutral army sights and fights once its faction joins a side, and its faction keeps its beliefs after falling back; captures both ways; a capture goal counts as holding; leaders.
   - `SideChangeCharacterTests`: the recorded corrupted side and redemption; parting; neutrals travelling with either side; captives held by a company and by an army.
   - `SideChangeEndingTests`: the first character gained, a revived last stand, a side falling once its faction goes neutral.
   - `SideChangeFileTests`: encounter and ending templates, capture goals, anchor-added leaders.
-- Suite: 1,341 passed and 6 skipped (missing ME-GIS layers), 1,347 in all, 27 new. The golden runs, target shares and speed checks are unchanged.
+- Suite: 1,341 passed and 6 skipped (missing ME-GIS layers), 1,347 in all, 27 new. The golden runs, target shares and speed checks are unchanged. After merging tickets 04, 06, 07 and 08: 1,439 passed and 6 skipped, 1,445 in all, with 1 more test, `CompanionsPartWaysTheDayTheSwayPhaseChangesASide`, through harm to a place cared about.
 - Docs:
   - Design §5 has a new bullet list of what a change of side does, and the corrupted character's recorded side.
   - §7 says sides are open to see. §9 says captives walk free once no captor is opposed. §10 covers a side gaining its first character, a revived last stand, and a side lost to neutral.
   - ADR-0002's amendment gains "Sides are open to see too".
   - The glossary sharpens **Corrupted** and **Side**.
-- For tickets 04, 06 and 07: shift dispositions anywhere before `PartOpposedCompanions` (the planned end-of-day phase before `_anchors.Roll` is fine), and the rest follows. Extending `WhatMovesADisposition` also extends the load-time template needs and the relaxed checks above. Pass any new side read through `FactionDispositions` or `CharacterStates.SideOf`, never `Faction.Side`.
+- Merged with tickets 04, 06, 07 and 08:
+  - The conflicts were in `ScenarioFile.cs`, `DecisionContext`, `TickContext`, design §7 and ADR-0002, all resolved keeping both sides. `WhatMovesADisposition` now takes `characters`, so the load-time template needs and the relaxed checks above now also count leaders, sway goals and cares.
+  - The sway phase runs after the successions, not before the anchor roll as ticket 01 suggested. So `PartOpposedCompanions` moved after it.
+  - New side reads go through `FactionDispositions` or `CharacterStates.SideOf`, never `Faction.Side`.
+  - Behaviour change for ticket 04: a leader's side is read as it is now. So a leader of a neutral faction pulls nowhere until the faction joins a side, and from then on pulls it further onto that side each day. Fangorn, once roused, is pulled further toward good by Treebeard every day, which matters for ticket 14's tuning.
+  - Behaviour change for ticket 08: `FactionLinesTests` expected the roused woods to stay at 64, which relied on the warden's starting (neutral) side. Their warden now pulls them to 94 by the deadline, and the two expectations say so.
 - For ticket 05: a dominated character is subdued, and `Captivity` now frees any captive whose company holds no acting member opposed to them. The dominator is on the other side by load rule, so domination survives that only while the sides stay opposed. Domination ends by its own rule ("makes no escape contest"), so exclude dominated characters from `Captivity`'s contest and walk-free paths.
 - For ticket 10: the Ents' army can be led by Treebeard without a load error, since they're the same faction. A Fangorn army with a capture goal on Isengard loads either way.
 - Left open:
