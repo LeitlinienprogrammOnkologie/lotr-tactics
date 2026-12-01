@@ -172,7 +172,8 @@ Neutrals are in play, and either side can win them over. That's a major source o
   - When morale breaks, the army retreats along a route or routs.
   - A **siege** is a battle at a fortified place that lasts several days.
   - A place is **captured** at the end of a day when no army of its owner's side is there and an army of the other side is: it passes to that army's faction. A place no one owns goes to the first army of either side to stand there alone. A place a neutral owns is taken by no one.
-  - Characters present add their leadership, and each has a chance of being wounded, killed or captured.
+  - Characters present add their leadership. Each active character at a battle whose side has an army there makes a daily risk contest of their prowess against the battle danger, scaled by the enemy's share of the strength there. Losing, a second contest decides whether they're taken (held by the enemy army's leader, travelling with them, or by the army itself where it stands) or killed, as in an encounter. There are no wounds yet. A character in a battle that day takes part in no encounter.
+  - A company of a side with no army at a place where a hostile army stands is **overrun**: unless it slips away, its weakest stealth against the army's perception, its characters face the same risk at twice the danger. Captives an army holds without a leader escape against its perception while it stands where they were taken, and walk free once it's gone.
   - Supply and attrition are deferred.
 
 ## 10. How a run ends
@@ -274,6 +275,7 @@ Every number below is a starting value. Batch runs will settle them.
 | Army detection bonus (rating points added to detecting an army; armies search and hide at rating 5) | 20, in scenario data (`battles.armyDetectionBonus`) |
 | Leadership bonus in battle | 0.05: a side strikes 1 + 0.05 × its best leadership present as hard, in scenario data (`battles.leadershipBonus`) |
 | Morale lost when an army's leader is killed, subdued or gives up | 20, in scenario data (`battles.leaderlessMoraleLoss`) |
+| Battle danger (rating points against a character's prowess at a battle each day, times twice the enemy's share of the effective strength there) | 2, in scenario data (`battles.battleDanger`) |
 | Battle casualty rate | 0.1 of the enemy's strength scaled by morale, per round, in scenario data (`battles.casualtyRate`) |
 | Battle casualty noise | 0.2, each army's losses scaled by 1 + 0.2 × a normal draw (`battles.noise`) |
 | Morale lost for losing strength | 100 for the whole strength, in proportion for less (`battles.moraleLoss`) |

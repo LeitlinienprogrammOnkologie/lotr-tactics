@@ -246,6 +246,10 @@ _Avoid_: Turn, phase
 A battle at a fortified place that lasts several days.
 _Avoid_: Assault (one round of a siege)
 
+**Overrun**:
+A hostile army falling on a company whose side has no army at the place, putting its characters at risk unless it slips away.
+_Avoid_: Ambush, massacre, sweep
+
 **Retreat**:
 An army whose morale broke in a battle leaving it along a route to an adjacent place with no hostile army, preferring one its side owns.
 _Avoid_: Withdrawal, fall back, flee

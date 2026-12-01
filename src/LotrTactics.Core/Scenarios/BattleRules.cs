@@ -27,6 +27,13 @@ public sealed record BattleRules
     public double LeaderlessMoraleLoss { get; init; } = 20;
 
     /// <summary>
+    /// The danger a character at a battle faces each day, in rating points set against their prowess (design §9). It is
+    /// scaled by the enemy's strength advantage, from nothing against no enemy, through the danger itself in an even
+    /// battle, to twice it against an enemy with no army of the character's side to face it, as in an overrun. 0 or more.
+    /// </summary>
+    public double BattleDanger { get; init; } = 2;
+
+    /// <summary>
     /// The share of the enemy's effective strength (strength scaled by morale) that a side loses in troops each round
     /// of a battle, before noise. More than 0.
     /// </summary>
