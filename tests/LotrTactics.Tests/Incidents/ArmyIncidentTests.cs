@@ -1,4 +1,5 @@
 using LotrTactics.Core.Incidents;
+using LotrTactics.Core.Maps;
 using LotrTactics.Core.Runs;
 using LotrTactics.Tests.Armies;
 using LotrTactics.Tests.Runs;
@@ -111,6 +112,21 @@ public class ArmyIncidentTests
 
         run.SimulateTick();
 
+        Assert.Empty(run.Incidents);
+    }
+
+    [Fact]
+    public void AnArmyThatEndsTheDayOnARouteMeetsNoPlaceIncident()
+    {
+        // The host marches from Ashford for Brookend, a day and a half away, so it ends the first day on the way.
+        var scenario = ArmyIncidentScenario.Load(
+            ArmyScenario.Json(armies: [ArmyScenario.Army("host", "west", "ashford", goes: "brookend")]),
+            IncidentScenario.File(("ashford", ArmyIncidentScenario.Incident("drums", "army")), ("brookend", ArmyIncidentScenario.Incident("dust", "army"))));
+        var run = Run.Start(scenario, seed: 1);
+
+        run.SimulateTick();
+
+        Assert.IsType<OnRoute>(Assert.Single(run.Armies).Position);
         Assert.Empty(run.Incidents);
     }
 }
