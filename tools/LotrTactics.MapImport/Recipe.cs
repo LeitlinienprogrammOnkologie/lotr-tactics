@@ -16,10 +16,15 @@ namespace LotrTactics.MapImport;
 ///   "joinMetres": 500,
 ///   "calibration": {
 ///     "calendar": "../calendars/shire-reckoning.json",
-///     "journey": [
-///       { "place": "place-id", "date": "23 September 3018", "event": "What the books say happened, in our own words." },
-///       { "place": "place-id" },
-///       { "place": "place-id", "date": "26 September 3018", "event": "..." }
+///     "journeys": [
+///       {
+///         "travellers": "Who made the journey",
+///         "stops": [
+///           { "place": "place-id", "date": "23 September 3018", "event": "What the books say happened, in our own words." },
+///           { "place": "place-id" },
+///           { "place": "place-id", "date": "26 September 3018", "event": "..." }
+///         ]
+///       }
 ///     ]
 ///   },
 ///   "kmPerDay": { "moor": 10 },
@@ -36,13 +41,15 @@ namespace LotrTactics.MapImport;
 /// A place on the road is snapped to the nearest road if that is no farther than maxSnapMetres. Road lines whose end
 /// stops within joinMetres of another road are joined to it.
 /// <para>
-/// Travel days come from the calibration, a journey the books date, because the layers aren't drawn to Tolkien's
+/// Travel days come from the calibration, journeys the books date, because the layers aren't drawn to Tolkien's
 /// scale (design §5). Consecutive stops must be joined by a route. The travellers set out at the start of the first
 /// stop's date and arrive at each later dated stop by the end of its date, so the days between two dated stops are
-/// known, and are split over the routes between them in proportion to their lengths in the layers. That sets a pace
-/// for each terrain the dated journey crosses: its kilometres on that terrain over its days there. Every other route,
-/// including those after the last date, goes at its terrain's pace, and kmPerDay gives the pace of a terrain the dated
-/// journey doesn't cross. Travel days are to the nearest tenth of a day; a leg's days add up exactly.
+/// known, and are split over the routes between them in proportion to their lengths in the layers. Journeys are
+/// calibrated in order: a route an earlier journey has calibrated keeps its days, and the rest of the leg's days are
+/// split over its other routes. That sets a pace for each terrain the dated journeys cross: their kilometres on that
+/// terrain over their days there. Every other route, including those after a journey's last date, goes at its
+/// terrain's pace, and kmPerDay gives the pace of a terrain no dated journey crosses. Travel days are to the nearest
+/// tenth of a day; a leg's days add up exactly.
 /// </para>
 /// </summary>
 internal sealed record Recipe(
@@ -118,8 +125,11 @@ internal sealed record RecipeAlong(IReadOnlyList<string> Road, double Fraction);
 /// </summary>
 internal sealed record RecipeRoute(IReadOnlyList<string> Between, string Way, string Terrain, double Danger);
 
-/// <summary>A journey the books date, on the calendar in the file <see cref="Calendar"/>, that travel days are calibrated against.</summary>
-internal sealed record RecipeCalibration(string Calendar, IReadOnlyList<RecipeStop> Journey);
+/// <summary>Journeys the books date, on the calendar in the file <see cref="Calendar"/>, that travel days are calibrated against, in order.</summary>
+internal sealed record RecipeCalibration(string Calendar, IReadOnlyList<RecipeJourney> Journeys);
+
+/// <summary>One dated journey: who made it, which the tool doesn't read, and its stops in order.</summary>
+internal sealed record RecipeJourney(IReadOnlyList<RecipeStop> Stops, string? Travellers = null);
 
 /// <summary>
 /// A place on the calibrated journey, with the date the books give for it, if any, and what happened there in our

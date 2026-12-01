@@ -131,7 +131,7 @@ public class CanonicalJourneyTests
     private static List<(string Place, string? Date)> Journey()
     {
         using var recipe = JsonDocument.Parse(File.ReadAllText(MilestoneMapTests.RecipePath));
-        return recipe.RootElement.GetProperty("calibration").GetProperty("journey").EnumerateArray()
+        return recipe.RootElement.GetProperty("calibration").GetProperty("journeys")[0].GetProperty("stops").EnumerateArray()
             .Select(stop => (stop.GetProperty("place").GetString()!, stop.TryGetProperty("date", out var date) ? date.GetString() : null))
             .ToList();
     }

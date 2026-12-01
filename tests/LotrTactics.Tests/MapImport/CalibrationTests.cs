@@ -87,6 +87,52 @@ public class CalibrationTests
         Assert.Equal([1.0m, 3.0m, 3.0m], gis.LoadMap().Routes.Select(r => r.TravelDays));
     }
 
+    [Fact]
+    public void ALaterJourneyKeepsTheDaysAnEarlierOneGaveARouteTheyShareAndSplitsTheRestOfItsLegOverItsOtherRoutes()
+    {
+        using var gis = new ImportFixture();
+
+        var (exit, _, error) = gis.Import(
+            Kingsway + """
+            , { "id": "dunholt", "name": "Dunholt", "gis": "Dunholt" },
+              { "id": "carrow", "name": "Carrow", "gis": "Carrow" }
+            """,
+            KingswayRoutes + """
+            , { "between": ["brindle", "dunholt"], "way": "road", "terrain": "road", "danger": 0 },
+              { "between": ["brindle", "carrow"], "way": "road", "terrain": "road", "danger": 0 }
+            """,
+            kmPerDay: null,
+            calibration: ImportFixture.Journeys(
+                [("ashby", "23 September 3018"), ("swift-bridge", null), ("brindle", "26 September 3018")],
+                [("swift-bridge", "23 September 3018"), ("brindle", null), ("dunholt", "26 September 3018")]));
+
+        Assert.Equal((ImportProgram.Success, ""), (exit, error));
+        Assert.Equal(
+            [
+                1.0m, 3.0m, // the first journey: 20 km in four days
+                1.0m, // the second journey's four days, less the three the first gave Swift Bridge to Brindle, for 15 km
+                1.7m, // 12 km off both journeys at the road's pace: 35 km in five days, 7 km a day
+            ],
+            gis.LoadMap().Routes.Select(r => r.TravelDays));
+    }
+
+    [Fact]
+    public void AJourneyOnlyOnRoutesThatEarlierJourneysCalibratedChangesNothingIfItArrivesInTime()
+    {
+        using var gis = new ImportFixture();
+
+        var (exit, _, error) = gis.Import(
+            Kingsway,
+            KingswayRoutes,
+            kmPerDay: null,
+            calibration: ImportFixture.Journeys(
+                [("ashby", "23 September 3018"), ("swift-bridge", null), ("brindle", "26 September 3018")],
+                [("brindle", "1 October 3018"), ("swift-bridge", "4 October 3018")]));
+
+        Assert.Equal((ImportProgram.Success, ""), (exit, error));
+        Assert.Equal([1.0m, 3.0m], gis.LoadMap().Routes.Select(r => r.TravelDays));
+    }
+
     private const string Lane = """{ "lane": 10 }""";
 
     /// <summary>A calibration or pace the tool must refuse, the kmPerDay beside it, and what the error must say.</summary>
@@ -105,7 +151,22 @@ public class CalibrationTests
         },
         { ImportFixture.Journey(("ashby", "23 September 3018"), ("swift-bridge", null), ("brindle", "26 September 3018")), """{ "road": 10, "lane": 10 }""", "kmPerDay gives the terrain 'road' a pace" },
         { ImportFixture.Journey(("ashby", "23 September 3018"), ("swift-bridge", null), ("brindle", "26 September 3018")), null, "the terrain 'lane', which needs a kmPerDay" },
-        { """{ "calendar": "no-such-calendar.json", "journey": [] }""", Lane, "no-such-calendar.json" },
+        { """{ "calendar": "no-such-calendar.json", "journeys": [] }""", Lane, "no-such-calendar.json" },
+        { ImportFixture.Journeys(), Lane, "at least one dated journey" },
+        {
+            ImportFixture.Journeys(
+                [("ashby", "23 September 3018"), ("swift-bridge", null), ("brindle", "26 September 3018")],
+                [("swift-bridge", "23 September 3018"), ("brindle", "24 September 3018")]),
+            Lane,
+            "journeys[1] reaches 'brindle' on 24 September 3018, 2 days after the stop before, but routes earlier journeys calibrated already take 3.0 days of that."
+        },
+        {
+            ImportFixture.Journeys(
+                [("ashby", "23 September 3018"), ("swift-bridge", null), ("brindle", "26 September 3018")],
+                [("northcross", "23 September 3018"), ("swift-bridge", null), ("brindle", "25 September 3018")]),
+            Lane,
+            "already take 3.0 days of that, leaving none for 'swift-bridge-northcross'"
+        },
     };
 
     [Theory]
