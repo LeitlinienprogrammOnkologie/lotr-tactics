@@ -22,7 +22,8 @@ public sealed record TakeRoute(string Route) : CompanyAction;
 /// Goals that lead somewhere score an action by how close it leaves their destination: 1 / (1 + the travel days to it
 /// after taking the action), times the goal's weight. Taking a route counts its own travel days plus the quickest way
 /// on from its far end. Staying counts the day lost, unless the company is already there. A destination that can't be
-/// reached scores 0. A "reach a place" goal's destination is its place; a hunt goal's comes from <see cref="Hunting"/>;
+/// reached scores 0. A goal to reach, hold, capture or protect a place has that place as its destination, so a company
+/// makes for it and stays once there; a hunt goal's comes from <see cref="Hunting"/>;
 /// the pull of an item's lure leads where the member's faction believes the item's holder is.
 /// A goal with no destination, such as a hunt for an item the hunter's own faction holds, scores every action 0.
 /// Ties go to the action considered first: staying, then the routes in the map's order.
@@ -74,7 +75,7 @@ internal static class CompanyDecisions
     {
         string? destination = goal switch
         {
-            ReachPlaceGoal reach => reach.Place,
+            PlaceGoal toPlace => toPlace.Place,
             HuntGoal hunt => Hunting.Destination(hunt, context.BeliefsOf(member)?.WhereIs(hunt.Character), company.Id, place, context),
             HuntItemGoal hunt => Hunting.Destination(hunt, member, company.Id, place, context),
             AcquireItemGoal acquire => Pursuit(acquire, member, company, context),

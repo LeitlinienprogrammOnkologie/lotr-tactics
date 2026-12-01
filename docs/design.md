@@ -153,6 +153,7 @@ Each faction acts on its own **beliefs**, not the true state of the world ([ADR-
   - capture a place
   - sway a faction
 - Scenario data gives each character and faction a weighted goal list. Anchors can rewrite goals.
+- **Armies** have weighted goals too: reach, hold, capture or protect a place. They decide where to march the same way, scoring each way against their goals and their faction's beliefs. Hostile armies the faction believes outnumber an army count as danger at and near where they're believed to be, in proportion to their strength advantage and less at a fortified place the army's side owns. So an outnumbered army tends to fall back on fortifications, and one that hasn't seen the enemy marches on. Who owns a place is open to see, like the map. Factions at a battle learn that an army routed or destroyed there is gone, and stop fearing it.
 
 ## 8. Swaying neutrals
 
@@ -274,6 +275,7 @@ Every number below is a starting value. Batch runs will settle them.
 | Contest curve steepness | 0.5, in scenario data (`contests.steepness`) |
 | Detection reach along the routes from a place | 1 travel day in milestone 1, in scenario data (`detection.reach`) |
 | Army detection bonus (rating points added to detecting an army; armies search and hide at rating 5) | 20, in scenario data (`battles.armyDetectionBonus`) |
+| Army caution (how much an army weighs believed stronger hostile armies against its goals) | 0.1: a host ten times as strong where an action leads costs it 0.9, in scenario data (`battles.armyCaution`) |
 | Leadership bonus in battle | 0.05: a side strikes 1 + 0.05 × its best leadership present as hard, in scenario data (`battles.leadershipBonus`) |
 | Morale lost when an army's leader is killed, subdued or gives up | 20, in scenario data (`battles.leaderlessMoraleLoss`) |
 | Battle danger (rating points against a character's prowess at a battle each day, times twice the enemy's share of the effective strength there) | 2, in scenario data (`battles.battleDanger`) |

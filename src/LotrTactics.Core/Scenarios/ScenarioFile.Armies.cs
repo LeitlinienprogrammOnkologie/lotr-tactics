@@ -16,7 +16,7 @@ namespace LotrTactics.Core.Scenarios;
 ///   "at": "place-id",                        // where it starts
 ///   "marchPace": 1,                          // optional, more than 0, 1 if left out: days per travel day of a route
 ///   "goals": [                               // optional
-///     { "kind": "reachPlace", "place": "...", "weight": 1 }
+///     { "kind": "reachPlace", "place": "...", "weight": 1 },  // or "holdPlace", "capturePlace" or "protectPlace"
 ///   ],
 ///   "leader": "character-id"                 // optional: the army leader, on the army's side, whose company starts at "at"
 /// } ]
@@ -89,10 +89,10 @@ public static partial class ScenarioFile
             _ => throw new FormatException($"{where} must be from {Army.LowestMorale} to {Army.HighestMorale}, but is {morale}."),
         };
 
-    /// <summary>A goal an army can strive for: so far, only to reach a place.</summary>
+    /// <summary>A goal an army can strive for: to reach, hold, capture or protect a place.</summary>
     private static Goal ToArmyGoal(GoalData data, string where, string army, List<string> characters, Map map) =>
-        ToGoal(data, where, army, characters, map) is ReachPlaceGoal reach
-            ? reach
+        ToGoal(data, where, army, characters, map) is PlaceGoal goal
+            ? goal
             : throw new FormatException($"{where} has a kind an army cannot strive for yet.");
 
     private static ScenarioTemplates WithArmyTemplates(ScenarioTemplates templates, TemplatesData data, bool hasArmies) =>

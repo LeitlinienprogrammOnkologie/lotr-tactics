@@ -1,4 +1,5 @@
 using System.Globalization;
+using LotrTactics.Core.Beliefs;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Chronicles;
 using LotrTactics.Core.Factions;
@@ -15,7 +16,8 @@ public sealed partial class Run
     /// armies whose morale falls too low, puts the characters at those battles, and those overrun, at risk
     /// (<see cref="BattleRisk"/>), and writes what came of them. Each entry is known to the factions that have had an army
     /// or an active character at the place during the battle; a character falling in an overrun, to the factions with an
-    /// army or an active character at the place. A battle that begins at a fortified place is a siege, and its first
+    /// army or an active character at the place. The factions a battle is known to learn that an army routed or destroyed
+    /// there is gone (<see cref="FactionBeliefs.LearnGone"/>). A battle that begins at a fortified place is a siege, and its first
     /// entry says so. At each place, the characters who fell come after the battle beginning, and the items taken from
     /// them each after the character, known as they are. The risks are settled against the day as it stood before the
     /// rounds, and applied after them.
@@ -43,6 +45,14 @@ public sealed partial class Run
             foreach (var happened in events.Where(e => AtPlace(e) && e is not BattleBegan))
             {
                 NoteBroken(happened);
+                if (happened switch { ArmyRouted routed => routed.Army.Id, ArmyDestroyed destroyed => destroyed.Army.Id, _ => null } is { } gone)
+                {
+                    foreach (string faction in Scenario.InFactionOrder(happened.Battle.Factions))
+                    {
+                        _beliefs.Teach(faction, beliefs => beliefs.LearnGone(gone));
+                    }
+                }
+
                 Write(happened);
             }
         }

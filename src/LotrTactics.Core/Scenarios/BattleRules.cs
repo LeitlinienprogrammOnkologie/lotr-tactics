@@ -16,6 +16,14 @@ public sealed record BattleRules
     public double ArmyDetectionBonus { get; init; } = 20;
 
     /// <summary>
+    /// How much an army weighs the danger of hostile armies its faction believes outnumber it against its goals when it
+    /// decides where to march (design §7, <see cref="Decisions.ArmyDecisions"/>). 0 or more; 0 makes armies heed no
+    /// danger. With the default of 0.1, a host believed ten times as strong at the place an action leads to costs the
+    /// action 0.9, nearly a whole goal of weight 1.
+    /// </summary>
+    public double ArmyCaution { get; init; } = 0.1;
+
+    /// <summary>
     /// How much leadership raises a side's effective strength in a battle (design §9): the side strikes as hard as its
     /// strength scaled by morale, times 1 plus this times the best leadership among the active characters of the side at
     /// the place, its army leaders among them. 0 or more; with the default of 0.05, a leadership of 10 strikes half as

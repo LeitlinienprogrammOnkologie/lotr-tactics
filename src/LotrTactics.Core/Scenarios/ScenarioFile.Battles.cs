@@ -8,6 +8,7 @@ namespace LotrTactics.Core.Scenarios;
 /// <code>
 /// "battles": {
 ///   "armyDetectionBonus": 20,  // optional, 0 or more, 20 if left out: rating points added to detecting an army
+///   "armyCaution": 0.1,        // optional, 0 or more: how much an army weighs believed stronger hostile armies against its goals
 ///   "leadershipBonus": 0.05,   // optional, 0 or more: a side's strength is scaled by 1 + this x its best leadership present
 ///   "leaderlessMoraleLoss": 20, // optional, 0 or more: morale an army loses when its leader is killed, subdued or gives up
 ///   "battleDanger": 2,         // optional, 0 or more: rating points against a character's prowess at a battle each day,
@@ -54,6 +55,7 @@ public static partial class ScenarioFile
         rules = rules with
         {
             ArmyDetectionBonus = NotNegative(data.ArmyDetectionBonus, rules.ArmyDetectionBonus, "battles.armyDetectionBonus"),
+            ArmyCaution = NotNegative(data.ArmyCaution, rules.ArmyCaution, "battles.armyCaution"),
             LeadershipBonus = NotNegative(data.LeadershipBonus, rules.LeadershipBonus, "battles.leadershipBonus"),
             LeaderlessMoraleLoss = NotNegative(data.LeaderlessMoraleLoss, rules.LeaderlessMoraleLoss, "battles.leaderlessMoraleLoss"),
             BattleDanger = NotNegative(data.BattleDanger, rules.BattleDanger, "battles.battleDanger"),
@@ -134,6 +136,7 @@ public static partial class ScenarioFile
 
     private sealed record BattlesData(
         double? ArmyDetectionBonus = null,
+        double? ArmyCaution = null,
         double? LeadershipBonus = null,
         double? LeaderlessMoraleLoss = null,
         double? BattleDanger = null,

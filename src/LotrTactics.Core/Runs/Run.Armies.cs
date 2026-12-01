@@ -13,15 +13,16 @@ public sealed partial class Run
 {
     /// <summary>
     /// Marches every army through the tick in the order they stand, each deciding on what its faction believed at the
-    /// start of the day (<paramref name="decisions"/>).
+    /// start of the day (<paramref name="decisions"/>) and on who owns each place, which is open to see.
     /// </summary>
     /// <returns>What the armies did, in order.</returns>
     private List<ArmyMovement> MarchArmies(DecisionContext decisions)
     {
         var movements = new List<ArmyMovement>();
+        var context = decisions with { OwnerOf = _owners.Of };
         for (int i = 0; i < _armies.Count; i++)
         {
-            _armies[i] = March.OneTick(_armies[i], decisions, movements);
+            _armies[i] = March.OneTick(_armies[i], context, movements);
         }
 
         return movements;

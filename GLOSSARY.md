@@ -199,7 +199,7 @@ Something a character or faction strives for, such as carrying an item to a plac
 _Avoid_: Objective, mission, order, quest
 
 **Caution**:
-How much a character weighs danger against their goals when choosing a way: a route's own danger, and the hunters their faction believes are near it, both counted in travel days.
+How much a character weighs danger against their goals when choosing a way: a route's own danger, and the hunters their faction believes are near it, both counted in travel days. An army's caution weighs the hostile armies its faction believes outnumber it.
 _Avoid_: Fear, risk aversion
 
 **Route preference**:

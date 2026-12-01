@@ -30,6 +30,13 @@ internal sealed record DecisionContext(Scenario Scenario, int Tick, KeyedRandom 
     /// </summary>
     public Func<string, string?> FactionOf { get; init; } = character => Scenario.FactionOf(character);
 
+    /// <summary>
+    /// The id of the faction that owns a place, as at the start of the tick, or null if no one does. Who owns a place is
+    /// open to see, like the map. The scenario's starting owners, unless the run says otherwise, as after a capture.
+    /// </summary>
+    public Func<string, string?> OwnerOf { get; init; } = place =>
+        Scenario.Places.FirstOrDefault(p => string.Equals(p.Place, place, StringComparison.Ordinal))?.Owner;
+
     /// <summary>What <paramref name="character"/>'s faction believes, or null if they are factionless and believe nothing.</summary>
     public FactionBeliefs? BeliefsOf(string character) =>
         FactionOf(character) is { } faction ? Beliefs.Of(faction) : null;
