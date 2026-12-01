@@ -27,6 +27,9 @@ public static class Maths
 
     private const double SmallestNormal = 2.2250738585072014E-308;
 
+    /// <summary>The 52 bits of a double that hold its significand without the leading 1.</summary>
+    private const long SignificandBits = 0x000F_FFFF_FFFF_FFFFL;
+
     /// <summary>From here on, a cosine's argument is reduced with 2/π to 1,600 bits rather than with π/2 to four doubles.</summary>
     private const double LargeArgument = 1048576.0;
 
@@ -96,9 +99,7 @@ public static class Maths
         }
 
         double n = Math.Round(x * SixtyFourOverLn2);
-        var (p, e) = DoubleDouble.TwoProduct(n, Ln2Over64[0]);
-        var (s, g) = DoubleDouble.TwoSum(x, -p);
-        var r = new DoubleDouble(s, g) - e - DoubleDouble.Product(n, Ln2Over64[1]) - (n * Ln2Over64[2]);
+        var r = Remainder(x, n, Ln2Over64);
 
         double rest = Power(r.Hi, 6) * Horner(r.Hi, ExpTail);
         var expR = Horner(r, ExpTerms) + rest;
@@ -138,7 +139,7 @@ public static class Maths
 
         long bits = BitConverter.DoubleToInt64Bits(x);
         exponent += (int)(bits >> 52) - 1023;
-        double m = BitConverter.Int64BitsToDouble((bits & 0x000F_FFFF_FFFF_FFFFL) | 0x3FF0_0000_0000_0000L);
+        double m = BitConverter.Int64BitsToDouble((bits & SignificandBits) | 0x3FF0_0000_0000_0000L);
         if (m > SquareRootOfTwo)
         {
             m /= 2;
@@ -180,15 +181,29 @@ public static class Maths
         return result.Hi;
     }
 
-    /// <summary>x − n·π/2 for the nearest n, with π/2 in four doubles (Cody and Waite).</summary>
+    /// <summary>x − n·π/2 for the nearest n, with π/2 in four doubles.</summary>
     private static (int Quadrant, DoubleDouble R) Reduce(double x)
     {
-        double[] halfPi = ExactConstants.HalfPi;
         double n = Math.Round(x * TwoOverPi);
-        var (p, e) = DoubleDouble.TwoProduct(n, halfPi[0]);
+        return ((int)((long)n & 3), Remainder(x, n, ExactConstants.HalfPi));
+    }
+
+    /// <summary>
+    /// x − n·c in double-double precision, with the constant c given as the sum of <paramref name="parts"/>, largest
+    /// first (Cody and Waite). The first part's product and its difference from x are exact; the middle parts'
+    /// products are carried in double-double, and the last, smallest part's in a double.
+    /// </summary>
+    private static DoubleDouble Remainder(double x, double n, double[] parts)
+    {
+        var (p, e) = DoubleDouble.TwoProduct(n, parts[0]);
         var (s, g) = DoubleDouble.TwoSum(x, -p);
-        var r = new DoubleDouble(s, g) - e - DoubleDouble.Product(n, halfPi[1]) - DoubleDouble.Product(n, halfPi[2]) - (n * halfPi[3]);
-        return ((int)((long)n & 3), r);
+        var r = new DoubleDouble(s, g) - e;
+        for (int i = 1; i < parts.Length - 1; i++)
+        {
+            r -= DoubleDouble.Product(n, parts[i]);
+        }
+
+        return r - (n * parts[^1]);
     }
 
     /// <summary>x − n·π/2 for the nearest n, from x·2/π worked out exactly in integers (Payne and Hanek).</summary>
@@ -196,7 +211,7 @@ public static class Maths
     {
         long bits = BitConverter.DoubleToInt64Bits(x);
         int exponent = (int)(bits >> 52) - 1075;
-        var significand = new BigInteger((bits & 0x000F_FFFF_FFFF_FFFFL) | (1L << 52));
+        var significand = new BigInteger((bits & SignificandBits) | (1L << 52));
 
         // x·2/π = significand·TwoOverPi / 2^shift: split it into the nearest whole number and a fraction of at most ½.
         int shift = ExactConstants.FractionBits - exponent;
@@ -283,20 +298,10 @@ public static class Maths
     private static DoubleDouble Signed(int k, DoubleDouble value) => k % 2 == 0 ? value : -value;
 
     /// <summary>The polynomial with <paramref name="coefficients"/>, highest power first, at <paramref name="x"/>.</summary>
-    private static DoubleDouble Horner(DoubleDouble x, DoubleDouble[] coefficients)
+    private static T Horner<T>(T x, T[] coefficients)
+        where T : IAdditionOperators<T, T, T>, IMultiplyOperators<T, T, T>
     {
         var sum = coefficients[0];
-        for (int i = 1; i < coefficients.Length; i++)
-        {
-            sum = (sum * x) + coefficients[i];
-        }
-
-        return sum;
-    }
-
-    private static double Horner(double x, double[] coefficients)
-    {
-        double sum = coefficients[0];
         for (int i = 1; i < coefficients.Length; i++)
         {
             sum = (sum * x) + coefficients[i];

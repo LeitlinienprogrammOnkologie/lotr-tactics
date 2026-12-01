@@ -36,3 +36,4 @@
 **Code review (agent):**
 
 - "Engine" is the core's word (ADR-0005, and ADR-0004's amendment: "the core stays the one engine"), so the WebAssembly project no longer takes it. `src/LotrTactics.Web.Engine` is now `src/LotrTactics.Browser` (project, assembly and namespace; the layout tests name it the browser project), `web/src/engine/` is `web/src/core/` with `engine.ts` as `core.ts` (`loadCore`, `Core`, `CoreRun`), and `npm run engine` is `npm run core` (`scripts/core.ts`). The comments above use the new names; the first criterion keeps the name the ticket was written with. `_framework/` is published and copied as before.
+- `RunExports` names a run's number `number` and finds the run with `RunNumbered(number)`, in place of `Of(run)` and a local `r`.

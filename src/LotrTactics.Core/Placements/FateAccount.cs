@@ -45,8 +45,12 @@ public sealed class FateAccount
 {
     private readonly Scenario _scenario;
     private readonly FateRules _rules;
-    private readonly List<FateInput> _given;
-    private readonly List<FateInput> _inputs;
+    /// <summary>The inputs in the order Fate gave them: those the run started with, then those made live.</summary>
+    private readonly List<FateInput> _inputsInOrderGiven;
+
+    /// <summary>The same inputs in the order they are made: by tick, then in the order they were given.</summary>
+    private readonly List<FateInput> _inputsByTick;
+
     private readonly List<PlacementRecord> _placements;
     private readonly HashSet<string> _rolled = new(StringComparer.Ordinal);
     private int _next;
@@ -56,19 +60,23 @@ public sealed class FateAccount
     {
         _scenario = scenario;
         _rules = scenario.Fate;
-        _given = [.. inputs];
-        _inputs = [.. inputs.OrderBy(i => i.Tick)];
-        _placements = [.. _inputs.OfType<Placement>().Select(p => new PlacementRecord(p, _rules.CostOf(p.Shift), PlacementState.Pending))];
+        _inputsInOrderGiven = [.. inputs];
+        _inputsByTick = [.. inputs.OrderBy(i => i.Tick)];
+        _placements = [.. _inputsByTick.OfType<Placement>().Select(Pending)];
     }
 
     /// <summary>Every input Fate has given: those the run started with, as given, then those made live, in the order they were made.</summary>
-    internal IReadOnlyList<FateInput> Inputs => _given;
+    internal IReadOnlyList<FateInput> Inputs => _inputsInOrderGiven;
 
     /// <summary>The fate points the scenario gives Fate for the whole run.</summary>
     public decimal Budget => _rules.Budget;
 
     /// <summary>Every placement, in the order Fate makes them: by tick, then in the order they were given.</summary>
     public IReadOnlyList<PlacementRecord> Placements => _placements;
+
+    /// <summary>The placements on <paramref name="anchor"/>, in the order Fate makes them.</summary>
+    public IEnumerable<PlacementRecord> PlacementsOn(string anchor) =>
+        _placements.Where(p => string.Equals(p.Placement.Anchor, anchor, StringComparison.Ordinal));
 
     /// <summary>The points of placements whose anchors rolled while they stood.</summary>
     public decimal Spent => Sum(PlacementState.Spent);
@@ -97,9 +105,9 @@ public sealed class FateAccount
         }
 
         var account = new FateAccount(scenario, inputs);
-        while (account._next < account._inputs.Count)
+        while (account._next < account._inputsByTick.Count)
         {
-            var input = account._inputs[account._next];
+            var input = account._inputsByTick[account._next];
             decimal free = account.Free;
             if (!account.MakeNext())
             {
@@ -111,7 +119,7 @@ public sealed class FateAccount
     /// <summary>Makes every input whose tick has come by <paramref name="tick"/>.</summary>
     internal void MakeDue(int tick)
     {
-        while (_next < _inputs.Count && _inputs[_next].Tick <= tick)
+        while (_next < _inputsByTick.Count && _inputsByTick[_next].Tick <= tick)
         {
             MakeNext();
         }
@@ -145,18 +153,18 @@ public sealed class FateAccount
         // one made too late counts as if it stood.
         try
         {
-            Check(_scenario, [.. _given, input]);
+            Check(_scenario, [.. _inputsInOrderGiven, input]);
         }
         catch (FateException e)
         {
             throw new FateException($"{Describe(input)} cannot be taken, because Fate's inputs could not be replayed with it: {e.Message}", e);
         }
 
-        _given.Add(input);
-        _inputs.Insert(_next, input);
+        _inputsInOrderGiven.Add(input);
+        _inputsByTick.Insert(_next, input);
         if (input is Placement placement)
         {
-            _placements.Insert(_nextPlacement, new PlacementRecord(placement, _rules.CostOf(placement.Shift), PlacementState.Pending));
+            _placements.Insert(_nextPlacement, Pending(placement));
         }
 
         MakeNext();
@@ -166,7 +174,7 @@ public sealed class FateAccount
     /// <returns>False if it could not be made as given: a placement over the budget, or a withdrawal with nothing standing.</returns>
     private bool MakeNext()
     {
-        switch (_inputs[_next++])
+        switch (_inputsByTick[_next++])
         {
             case Placement:
                 var record = _placements[_nextPlacement];
@@ -224,6 +232,9 @@ public sealed class FateAccount
             };
         }
     }
+
+    /// <summary>A record of <paramref name="placement"/> before its tick comes, at what it would cost.</summary>
+    private PlacementRecord Pending(Placement placement) => new(placement, _rules.CostOf(placement.Shift), PlacementState.Pending);
 
     private List<int> Standing(string anchor) =>
         [.. Enumerable.Range(0, _placements.Count).Where(i =>

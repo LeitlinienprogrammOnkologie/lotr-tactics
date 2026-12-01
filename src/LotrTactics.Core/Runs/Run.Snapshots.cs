@@ -1,4 +1,5 @@
 using LotrTactics.Core.Anchors;
+using LotrTactics.Core.Characters;
 using LotrTactics.Core.Maps;
 using LotrTactics.Core.Snapshots;
 
@@ -16,7 +17,7 @@ public sealed partial class Run
             [.. _companies.Select(c => new CompanySnapshot(c.Id, c.Name, [.. c.Members], SnapshotOf(c.Position, marchPace: 1)))],
             [.. _armies.Select(a => new ArmySnapshot(a.Id, a.Name, a.Faction, a.Strength, a.Morale, a.Leader, SnapshotOf(a.Position, a.MarchPace)))],
             [.. Scenario.Map.Places.Select(p => new PlaceSnapshot(p.Id, _owners.Of(p.Id)))],
-            [.. Scenario.Characters.Select(c => new CharacterSnapshot(c.Id, c.Name, _states.Of(c.Id), _pools.Of(c.Id).Will, _pools.Of(c.Id).Hope))],
+            [.. Scenario.Characters.Select(SnapshotOf)],
             [.. Scenario.Anchors.Select(SnapshotOf)],
             new FateSnapshot(Fate.Budget, Fate.Free, Fate.Spent, Fate.Refunded, Fate.Locked));
 
@@ -39,8 +40,12 @@ public sealed partial class Run
             roll?.Tick,
             roll?.Fired ?? false,
             roll?.Probability ?? Fate.ProbabilityOf(anchor),
-            [.. Fate.Placements
-                .Where(p => string.Equals(p.Placement.Anchor, anchor.Id, StringComparison.Ordinal))
-                .Select(p => new PlacementSnapshot(p.Placement.Shift, p.Placement.Tick, p.Cost, p.State, p.SettledOn))]);
+            [.. Fate.PlacementsOn(anchor.Id).Select(p => new PlacementSnapshot(p.Placement.Shift, p.Placement.Tick, p.Cost, p.State, p.SettledOn))]);
+    }
+
+    private CharacterSnapshot SnapshotOf(Character character)
+    {
+        var pool = _pools.Of(character.Id);
+        return new CharacterSnapshot(character.Id, character.Name, _states.Of(character.Id), pool.Will, pool.Hope);
     }
 }

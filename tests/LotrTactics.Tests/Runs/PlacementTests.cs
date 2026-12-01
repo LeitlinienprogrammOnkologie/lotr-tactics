@@ -380,6 +380,16 @@ public class PlacementTests
         }
     }
 
+    [Fact]
+    public void ThePlacementsOnAnAnchorAreThoseOnItInTheOrderFateMakesThem()
+    {
+        var scenario = Scenario(Anchor("meeting", 0.5, WalkerMeetsLoner), Anchor("other", 0.5, WalkerMeetsLoner));
+        var run = Run.Start(scenario, seed: 1, [new Placement("meeting", +10, Tick: 1), new Placement("other", +20, Tick: 0), new Placement("meeting", -10, Tick: 0)]);
+
+        Assert.Equal([new Placement("meeting", -10, Tick: 0), new Placement("meeting", +10, Tick: 1)], run.Fate.PlacementsOn("meeting").Select(p => p.Placement));
+        Assert.Equal([new Placement("other", +20, Tick: 0)], run.Fate.PlacementsOn("other").Select(p => p.Placement));
+    }
+
     private static (decimal Budget, decimal Spent, decimal Refunded, decimal Locked) Account(Run run) =>
         (run.Fate.Budget, run.Fate.Spent, run.Fate.Refunded, run.Fate.Locked);
 

@@ -88,10 +88,9 @@ public static partial class ScenarioFile
         ArgumentNullException.ThrowIfNull(name);
         ArgumentNullException.ThrowIfNull(read);
 
-        var data = DataFile.Parse(name, DataFile.Found(read(name), name, "scenario"), "scenario", Context.ScenarioData);
-        string calendarPath = DataFile.Resolve(name, data.Calendar);
-        var calendar = CalendarFile.Parse(calendarPath, DataFile.Found(read(calendarPath), calendarPath, "calendar"));
-        var map = data.Map is { } mapFile ? ReadMap(DataFile.Resolve(name, mapFile), read) : Map.Empty;
+        var data = DataFile.Parse(name, DataFile.Text(read, name, "scenario"), "scenario", Context.ScenarioData);
+        var calendar = CalendarFile.Read(DataFile.Resolve(name, data.Calendar), read);
+        var map = data.Map is { } mapFile ? MapFile.Read(DataFile.Resolve(name, mapFile), read) : Map.Empty;
         try
         {
             var characters = Characters(data.Characters ?? [], map, [.. (data.Factions ?? []).Select(f => f.Id)]);
@@ -151,9 +150,6 @@ public static partial class ScenarioFile
             throw new ScenarioException($"The scenario file '{name}' is not valid: {e.Message}", e);
         }
     }
-
-    private static Map ReadMap(string path, Func<string, string?> read) =>
-        MapFile.Parse(path, DataFile.Found(read(path), path, "map"));
 
     private static ScenarioTemplates Templates(TemplatesData data, bool hasCompanies, bool hasFactions)
     {
