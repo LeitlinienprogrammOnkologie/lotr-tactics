@@ -2,10 +2,13 @@
 // playwright-core (no browser download). Run `npm run smoke`, which builds the page first. It serves dist/, starts a
 // Road to Rivendell run, plays it, places on Strider joining at Bree while it plays, and waits for the end. It checks
 // that the run ended with a chronicle, that the placement was made on a tick after the first, and that the page stayed
-// responsive meanwhile: no long task (50 ms or more) on the page's main thread, and no gap of 200 ms or more between
-// animation frames. It also checks that the runtime was loaded in the worker, not on the page.
+// responsive meanwhile: no long task (50 ms or more) on the page's main thread, and no gap of MAX_FRAME_GAP_MS (100 ms,
+// the delay a person notices) or more between animation frames. It also checks that the runtime was loaded in the
+// worker, not on the page.
 import { chromium, type Browser } from 'playwright-core';
 import { preview } from 'vite';
+
+const MAX_FRAME_GAP_MS = 100;
 
 const server = await preview({ preview: { port: 0, strictPort: false }, logLevel: 'warn' });
 const url = server.resolvedUrls?.local[0];
@@ -95,7 +98,7 @@ try {
   check(entries > 0, 'the page lists the chronicle');
   check(/\+10@[1-9]\d* /.test(placements ?? ''), 'Fate placed on an anchor while the run played');
   check(longTasks.length === 0, `no long task on the page while the run played (${longTasks.map(Math.round).join(', ') || 'none'})`);
-  check(maxFrameGap < 200, `animation frames kept coming (longest gap ${Math.round(maxFrameGap)} ms)`);
+  check(maxFrameGap < MAX_FRAME_GAP_MS, `animation frames kept coming (longest gap ${Math.round(maxFrameGap)} ms, under ${MAX_FRAME_GAP_MS})`);
   check(!runtimeOnPage, 'the runtime was loaded by the worker, not the page');
 } finally {
   await browser.close();

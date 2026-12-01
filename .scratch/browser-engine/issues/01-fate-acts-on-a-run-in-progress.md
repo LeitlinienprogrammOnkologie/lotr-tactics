@@ -9,8 +9,8 @@
 - [x] A run in progress takes a placement or a withdrawal on its current tick, before that tick is simulated. It takes effect from the start of that tick, exactly as an input given to `Run.Start` for that tick does.
 - [x] The run exposes its fate inputs: those it started with, then those made live, in the order they were made.
 - [x] **Replay property:** for any run played with live inputs, `Run.Complete(scenario, seed, run's inputs)` gives the same chronicle, the same Fate account (every placement's state, cost and settled-on tick) and the same ending. Tested over many seeds on both slice scenarios, with inputs made at varied ticks.
-- [x] A live input the run can't take is rejected with `FateException` and leaves the run unchanged: an unknown anchor, a shift of 0 or more than 100, a placement costing more than Fate's free points now, or a withdrawal with no placement standing on its anchor (including one whose placements were already spent). Since the free points are known exactly on the current tick, a live placement is checked against them, not against the worst case `FateAccount.Check` uses for inputs given up front.
-- [x] A live placement on an anchor that has already rolled is taken, but has no effect and costs nothing (`TooLate`), as design §3 says.
+- [x] A live input the run can't take is rejected with `FateException` and leaves the run unchanged: an unknown anchor, a shift of 0 or more than 100, a placement costing more than Fate's free points now, or a withdrawal with no placement standing on its anchor (including one whose placements were already spent). A live placement is checked against the points free now, which are known exactly on the current tick. A live input is also rejected if the run's inputs with it would fail `FateAccount.Check`, so that they still replay the run.
+- [x] A live placement on an anchor that has already rolled is taken, but has no effect and costs nothing (`TooLate`), as design §3 says. It must still fit in the free points, like any other placement, since a replay counts it as standing.
 - [x] Making an input on a run that's over throws `InvalidOperationException`, as `SimulateTick` does.
 - [x] The CLI, the golden runs, the target shares and the speed check are unchanged.
 
@@ -35,3 +35,4 @@
 - Names: `FateAccount`'s two lists of inputs are `_inputsInOrderGiven` (what `Run.FateInputs` returns) and `_inputsByTick` (the order they are made in); they were `_given` and `_inputs`.
 - One place builds a pending placement record (`FateAccount.Pending`), for inputs given up front and made live alike.
 - `FateAccount.PlacementsOn(anchor)` gives the placements on one anchor, in the order Fate makes them (`PlacementTests`); the anchor panel's snapshot uses it.
+- Two ticked criteria now say what was built (see "Decision" above): a live input is also rejected if the run's inputs with it would fail `Check`, and a too-late live placement costs nothing but must fit in the free points.
