@@ -24,7 +24,7 @@ filled from the middle in the colour of the side the faction is on now, so a neu
 +45 look different. Under each bar is the faction's leader, with their state when they are not active ("Led by Théoden,
 dominated by Gríma"), since that decides where they pull their faction, or "No leader". The needle glides as the
 disposition moves from day to day. On Helm's Deep and the road to Rivendell nothing moves a disposition and no faction
-has a leader, so the panel stands still. On Rohan and the Ents it doesn't: Fangorn starts neutral at +40 and moves as
+has a leader, so the panel stands still. On Rohan and the Ents it doesn't: Fangorn starts neutral at +42 and moves as
 the Entmoot argues and Saruman's tree-fellers cut at its eaves, until it joins the good side, and Rohan starts led by
 Théoden, dominated by Gríma, until Gandalf heals him. Why it is paced this way, and what other games do:
 [research](../.scratch/viewer-map/research-watching-a-run.md).
@@ -106,7 +106,7 @@ npm run dev        # publishes the core, copies it and the data into public/, an
   that the end was summed up, and fails on any long task on the page (50 ms or more) or a gap of 100 ms
   or more between animation frames. Then it plays Rohan and the Ents, seed 1, with Fate raising Théoden's healing to
   a certainty: it checks that the map drew Derndingle and the Western Eaves, that on day 0 the faction panel shows
-  Fangorn neutral at +40 and Théoden dominated by Gríma, that Treebeard and Gríma show their initials, and, day by day
+  Fangorn neutral at +42 and Théoden dominated by Gríma, that Treebeard and Gríma show their initials, and, day by day
   as it plays, that Fangorn's disposition moves until it joins the good side and that Théoden reads as dominated until
   he's freed, with the same limits on long tasks and frame gaps.
 - `npm test`: the map's geometry, travel along the routes (including the places passed in a day) and the hunt's

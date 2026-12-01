@@ -23,6 +23,10 @@ public class BatchSpeedTests(ITestOutputHelper output)
     [Fact]
     public void AThousandRunsOfHelmsDeepFinishInUnderAMinute() => AThousandRunsFinishInUnderAMinute(HelmsDeep.ScenarioPath);
 
+    /// <summary>The same check for milestone 3's scenario, with its swaying, leaders and domination (spec, user story 22).</summary>
+    [Fact]
+    public void AThousandRunsOfRohanAndTheEntsFinishInUnderAMinute() => AThousandRunsFinishInUnderAMinute(RohanAndTheEnts.ScenarioPath);
+
     private void AThousandRunsFinishInUnderAMinute(string scenarioPath)
     {
         using var report = new StringWriter();

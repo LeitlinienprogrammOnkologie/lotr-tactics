@@ -1,6 +1,7 @@
 using LotrTactics.Core.Anchors;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Decisions;
+using LotrTactics.Core.Factions;
 using LotrTactics.Core.Maps;
 using LotrTactics.Core.Runs;
 
@@ -58,7 +59,10 @@ public class EntsBreakIsengardTests
                 continue;
             }
 
-            run.SimulateTick();
+            if (!run.IsOver)
+            {
+                run.SimulateTick();
+            }
 
             Assert.DoesNotContain(run.Armies, a => a.Id is "isengard-garrison" or "tree-fellers");
             Assert.Equal(
@@ -93,8 +97,10 @@ public class EntsBreakIsengardTests
     }
 
     [Fact]
-    public void WhenEveryCanonicalAnchorFiresIsengardsArmiesAreBrokenOn4March()
+    public void WhenEveryCanonicalAnchorFiresAndTheEntmootDecidesBy3MarchIsengardsArmiesAreBrokenOn4March()
     {
+        // The Entmoot is no anchor: in runs where it brings Fangorn into the war later, or never, the Ents and the Huorns
+        // come later, or never, and the week ends otherwise.
         (string, bool)[] canon =
         [
             ("three-hunters-meet-gandalf", true), ("eomer-arrested", true), (HostMarches, true), ("gandalf-heals-theoden", true),
@@ -103,10 +109,16 @@ public class EntsBreakIsengardTests
             ("hornburg-stormed", false), ("entmoot-turns-away", false),
         ];
 
-        int broken = 0;
-        for (ulong seed = 1; seed <= 20; seed++)
+        int decided = 0, broken = 0;
+        for (ulong seed = 1; seed <= 40; seed++)
         {
             var run = RohanAndTheEnts.Play(seed, canon);
+            if (run.SideChanges.FirstOrDefault(c => c.Faction == RohanAndTheEnts.Fangorn && c.To == Side.Good) is not { Tick: <= 3 })
+            {
+                continue;
+            }
+
+            decided++;
             if (run.EndedBy == "isengard-broken")
             {
                 broken++;
@@ -117,6 +129,7 @@ public class EntsBreakIsengardTests
             }
         }
 
-        Assert.InRange(broken, 15, 20);
+        Assert.InRange(decided, 15, 40);
+        Assert.InRange(broken, decided * 3 / 4, decided);
     }
 }

@@ -134,12 +134,20 @@ public class RohanAndTheEntsHelmsDeepAnchorTests
     }
 
     [Fact]
-    public void HelpComesAtDawnOn4MarchAndTheHostIsSwallowedThatDay()
+    public void HelpComesAtDawnOn4MarchAndWhereTheEntmootHasDecidedBy3MarchTheHostIsSwallowedThatDay()
     {
-        int swallowed = 0;
-        for (ulong seed = 1; seed <= 20; seed++)
+        // The Huorns come only once Fangorn is on the good side, so the host is swallowed on 4 March only where the
+        // Entmoot has brought it in by the evening before.
+        int decided = 0, swallowed = 0;
+        for (ulong seed = 1; seed <= 40; seed++)
         {
             var run = RohanAndTheEnts.PlayUntilTick(seed, 5, [.. HostAndKingRide, (Fords, true), (Seeks, true), (Gather, true), (Dawn, true), (Swallow, true), (Stormed, false), ("entmoot-turns-away", false)]);
+            if (run.SideChanges.FirstOrDefault(c => c.Faction == RohanAndTheEnts.Fangorn && c.To == Side.Good) is not { Tick: <= 3 })
+            {
+                continue;
+            }
+
+            decided++;
             if (run.AnchorRolls.SingleOrDefault(r => r.Anchor == Swallow) is not { } roll)
             {
                 continue;
@@ -155,7 +163,8 @@ public class RohanAndTheEntsHelmsDeepAnchorTests
                 run.BrokenArmies.Where(b => b.Army is "uruk-hai" or "dunlendings").Select(b => (b.Army, b.How)));
         }
 
-        Assert.InRange(swallowed, 14, 20);
+        Assert.InRange(decided, 15, 40);
+        Assert.InRange(swallowed, decided * 3 / 4, decided);
     }
 
     [Fact]

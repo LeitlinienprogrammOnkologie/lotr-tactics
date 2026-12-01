@@ -48,10 +48,18 @@ public class EntsMarchTests
     [Fact]
     public void MarchingTheEntsTakeTheFieldAtDerndingleUnderTreebeardAndComeToIsengardThatDay()
     {
-        for (ulong seed = 1; seed <= 10; seed++)
+        // In runs where the Entmoot never brings Fangorn into the war, the anchor never rolls.
+        int marched = 0;
+        for (ulong seed = 1; seed <= 20; seed++)
         {
             var run = RohanAndTheEnts.PlayUntilRolled(AnchorId, seed, (AnchorId, true));
-            int tick = Assert.Single(run.AnchorRolls, r => r.Anchor == AnchorId).Tick;
+            if (run.AnchorRolls.SingleOrDefault(r => r.Anchor == AnchorId) is not { } roll)
+            {
+                continue;
+            }
+
+            marched++;
+            int tick = roll.Tick;
             string date = RohanAndTheEnts.DateOf(tick);
 
             var ents = Assert.Single(run.FieldedArmies, a => a.Id == "ents");
@@ -68,10 +76,14 @@ public class EntsMarchTests
                 continue; // fallen in the fighting at Isengard
             }
 
+            // Gríma, coming to Isengard on 6 March, can be taken there by the Ents and held in Treebeard's company.
             var treebeards = Assert.Single(run.Companies, c => c.Has("treebeard"));
-            Assert.Equal(["treebeard"], treebeards.Members);
+            Assert.Equal("treebeard", treebeards.Members[0]);
+            Assert.All(treebeards.Members.Skip(1), m => Assert.Equal(("grima", CharacterState.Subdued), (m, run.StateOf(m))));
             Assert.Equal(("Treebeard", (Position)new AtPlace("isengard")), (treebeards.Name, treebeards.Position));
         }
+
+        Assert.InRange(marched, 10, 20);
     }
 
     [Fact]
@@ -79,11 +91,17 @@ public class EntsMarchTests
     {
         // While Treebeard leads Fangorn, that is: the hobbits' sway goal leads to wherever he is.
         (string, bool)[] settled = [(AnchorId, true), ("sarumans-host-marches", true)];
-        int followed = 0;
-        for (ulong seed = 1; seed <= 20; seed++)
+        int marched = 0, followed = 0;
+        for (ulong seed = 1; seed <= 30; seed++)
         {
             var marching = RohanAndTheEnts.PlayUntilRolled(AnchorId, seed, settled);
-            int tick = Assert.Single(marching.AnchorRolls, r => r.Anchor == AnchorId).Tick;
+            if (marching.AnchorRolls.SingleOrDefault(r => r.Anchor == AnchorId) is not { } roll || marching.IsOver)
+            {
+                continue; // the Entmoot never brought Fangorn into the war, or the Ents marched on the run's last day
+            }
+
+            marched++;
+            int tick = roll.Tick;
             var hobbits = Assert.Single(marching.Companies, c => c.Has("merry"));
             Assert.Equal(["merry", "pippin"], hobbits.Members);
             Assert.Equal(("Merry", (Position)new AtPlace("derndingle")), (hobbits.Name, hobbits.Position));
@@ -98,7 +116,8 @@ public class EntsMarchTests
             }
         }
 
-        Assert.InRange(followed, 18, 20);
+        Assert.InRange(marched, 15, 30);
+        Assert.InRange(followed, marched - 2, marched);
     }
 
     [Fact]
