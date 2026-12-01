@@ -110,6 +110,10 @@ _Avoid_: Loyalty, alignment, attitude, reputation
 Said of a faction's disposition that nothing in a run can move, as marked in scenario data.
 _Avoid_: Locked, frozen, unswayable, immovable
 
+**Cares**:
+The places a faction cares about, such as its land or its forests, listed in scenario data. A side it isn't on harming one of them, by an army standing, fighting or capturing there, sways the faction away from that side.
+_Avoid_: Interests, homeland, territory, holdings
+
 **Sway**:
 To move a disposition, either through an envoy or through events.
 _Avoid_: Recruit, convince, convert

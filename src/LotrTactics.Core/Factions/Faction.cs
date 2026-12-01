@@ -37,4 +37,10 @@ public sealed record Faction(string Id, string Name, IReadOnlyList<string> Membe
     /// succession after <see cref="Leader"/>. Empty for a faction with no one after its leader, or with no leader.
     /// </summary>
     public IReadOnlyList<string> Succession { get; init; } = [];
+
+    /// <summary>
+    /// The ids of the places the faction cares about, each once: its land, its forests (design §8). Harm to them by a
+    /// side it isn't on moves its disposition away from that side. Empty for a faction that cares about no place.
+    /// </summary>
+    public IReadOnlyList<string> Cares { get; init; } = [];
 }
