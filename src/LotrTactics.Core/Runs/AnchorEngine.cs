@@ -1,4 +1,5 @@
 using LotrTactics.Core.Anchors;
+using LotrTactics.Core.Armies;
 using LotrTactics.Core.Calendars;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Decisions;
@@ -28,6 +29,12 @@ internal sealed record WillFailed(WillFailure Failure) : EffectOutcome;
 
 /// <summary>An item changed hands.</summary>
 internal sealed record ItemPassed(ItemTransfer Transfer) : EffectOutcome;
+
+/// <summary>An army an anchor added appeared at its place.</summary>
+internal sealed record ArmyAdded(Army Army) : EffectOutcome;
+
+/// <summary>An army an anchor removed left the run.</summary>
+internal sealed record ArmyRemoved(Army Army) : EffectOutcome;
 
 /// <summary>An effect was skipped (<see cref="SkippedEffect"/>); <paramref name="SubjectName"/> names what it could not apply to.</summary>
 internal sealed record Skipped(SkippedEffect Effect, string SubjectName) : EffectOutcome;
@@ -74,7 +81,7 @@ internal sealed class AnchorEngine
 
     /// <summary>
     /// Rolls every anchor that is due now, on the tick of <paramref name="context"/> with the companies where they stand,
-    /// and applies the effects of those that fire to the run's companies, states, items, pools, goals and beliefs.
+    /// and applies the effects of those that fire to the run's companies, states, items, pools, goals, beliefs and armies.
     /// </summary>
     /// <param name="standing">
     /// A company standing at a place about to choose its way, or null at the end of the day. Given one, only the anchors
@@ -130,7 +137,8 @@ internal sealed class AnchorEngine
     /// <summary>
     /// Applies <paramref name="effect"/> of the anchor firing, or skips it if it can no longer apply, adding what came of it
     /// to the firing's outcomes. Moving a character, joining or leaving a company, adjusting a pool or rewriting goals is
-    /// skipped if a character it names has been killed. A planted belief has no entry but the anchor's own.
+    /// skipped if a character it names has been killed, and removing or adjusting an army if it is not in the run. A
+    /// planted belief and an adjusted army have no entry but the anchor's own.
     /// </summary>
     private void Apply(AnchorEffect effect, Firing firing)
     {
@@ -188,6 +196,28 @@ internal sealed class AnchorEngine
                 }
 
                 SkipForItem(destroy, destroy.Item, firing);
+                break;
+            case AddArmy add:
+                firing.Armies.Add(add.Army);
+                firing.Outcomes.Add(new ArmyAdded(add.Army));
+                break;
+            case RemoveArmy remove when IndexOfArmy(remove.Army, firing) is >= 0 and int gone:
+                firing.Outcomes.Add(new ArmyRemoved(firing.Armies[gone]));
+                firing.Armies.RemoveAt(gone);
+                break;
+            case AdjustArmy adjust when IndexOfArmy(adjust.Army, firing) is >= 0 and int i:
+                var army = firing.Armies[i];
+                firing.Armies[i] = army with
+                {
+                    Strength = Math.Max(0, army.Strength + adjust.StrengthBy),
+                    Morale = Math.Clamp(army.Morale + adjust.MoraleBy, Army.LowestMorale, Army.HighestMorale),
+                };
+                break;
+            case RemoveArmy remove:
+                SkipForArmy(remove, remove.Army, firing);
+                break;
+            case AdjustArmy adjust:
+                SkipForArmy(adjust, adjust.Army, firing);
                 break;
             default:
                 throw new NotSupportedException($"A {effect.GetType().Name} cannot be applied yet.");
@@ -293,6 +323,13 @@ internal sealed class AnchorEngine
     private void SkipForItem(AnchorEffect effect, string item, Firing firing) =>
         Skip(effect, item, _scenario.Item(item).Name, firing);
 
+    /// <summary>Where the army <paramref name="army"/> stands among the run's armies, or -1 if it is not in the run.</summary>
+    private static int IndexOfArmy(string army, Firing firing) =>
+        firing.Armies.FindIndex(a => string.Equals(a.Id, army, StringComparison.Ordinal));
+
+    private void SkipForArmy(AnchorEffect effect, string army, Firing firing) =>
+        Skip(effect, army, _scenario.FieldedArmy(army).Name, firing);
+
     private void Skip(AnchorEffect effect, string subject, string subjectName, Firing firing)
     {
         var skipped = new SkippedEffect(firing.Tick, firing.Anchor.Id, effect, subject);
@@ -328,5 +365,7 @@ internal sealed class AnchorEngine
         public ItemHolders Items => Context.Items;
 
         public List<FactionBeliefs> Beliefs => Context.Beliefs;
+
+        public List<Army> Armies => Context.Armies;
     }
 }
