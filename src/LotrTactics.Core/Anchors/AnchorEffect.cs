@@ -132,11 +132,12 @@ public sealed record PlantHolderBelief(string Faction, string Item, string? Hold
 
 /// <summary>
 /// <paramref name="Army"/> joins the run where it stands, at a place, as a scenario's army does when a run starts (design
-/// §5): from the next day it marches by its goals. It comes after the armies already in the run.
+/// §5): from the next day it marches by its goals. It comes after the armies already in the run. Its leader, if they
+/// can lead it then, comes to its place with their company; otherwise it comes without a leader.
 /// </summary>
 public sealed record AddArmy(Army Army) : AnchorEffect
 {
-    public override IReadOnlyList<string> Involved => [];
+    public override IReadOnlyList<string> Involved => Army.Leader is { } leader ? [leader] : [];
 }
 
 /// <summary>

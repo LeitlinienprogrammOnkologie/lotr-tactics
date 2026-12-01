@@ -198,8 +198,9 @@ internal sealed class AnchorEngine
                 SkipForItem(destroy, destroy.Item, firing);
                 break;
             case AddArmy add:
-                firing.Armies.Add(add.Army);
-                firing.Outcomes.Add(new ArmyAdded(add.Army));
+                var added = ArmyLeaders.Joining(add.Army, companies, firing.States, _scenario);
+                firing.Armies.Add(added);
+                firing.Outcomes.Add(new ArmyAdded(added));
                 break;
             case RemoveArmy remove when IndexOfArmy(remove.Army, firing) is >= 0 and int gone:
                 firing.Outcomes.Add(new ArmyRemoved(firing.Armies[gone]));

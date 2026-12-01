@@ -23,4 +23,11 @@ public sealed record Army(
     /// <see cref="OnRoute.DaysTravelled"/> counts the days it has marched along it.
     /// </summary>
     public decimal MarchPace { get; init; } = 1;
+
+    /// <summary>
+    /// The id of the character who leads the army, its army leader (not to be taken for a faction's leader), or null if
+    /// it has none. While they lead it, their company marches with the army and makes no way of its own. Once they are
+    /// killed, subdued, give up or switch side, the army goes on without a leader (design §9).
+    /// </summary>
+    public string? Leader { get; init; }
 }

@@ -16,6 +16,17 @@ public sealed record BattleRules
     public double ArmyDetectionBonus { get; init; } = 20;
 
     /// <summary>
+    /// How much leadership raises a side's effective strength in a battle (design §9): the side strikes as hard as its
+    /// strength scaled by morale, times 1 plus this times the best leadership among the active characters of the side at
+    /// the place, its army leaders among them. 0 or more; with the default of 0.05, a leadership of 10 strikes half as
+    /// hard again.
+    /// </summary>
+    public double LeadershipBonus { get; init; } = 0.05;
+
+    /// <summary>The morale an army loses when its leader is killed, subdued, gives up or switches side. 0 or more.</summary>
+    public double LeaderlessMoraleLoss { get; init; } = 20;
+
+    /// <summary>
     /// The share of the enemy's effective strength (strength scaled by morale) that a side loses in troops each round
     /// of a battle, before noise. More than 0.
     /// </summary>

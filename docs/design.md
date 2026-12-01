@@ -113,7 +113,7 @@ Individual corruption pulls one character out of their faction's side. Boromir b
 ### Companies, armies, places, items
 
 - A **company** is a group of characters travelling together and moving as one. A member whose own best action differs strongly from the company's leaves it, and the leader's leadership holds the group together. The Fellowship can therefore break up on its own, not only through the Amon Hen anchor.
-- An **army** has strength, morale, a faction and an optional leader. Armies and nameless troops never count towards the ending.
+- An **army** has strength, morale, a faction and an optional leader. Armies and nameless troops never count towards the ending. An army's leader stays in their company, which marches with the army instead of going its own way, so whoever travels with the leader goes too. When the leader is killed, subdued, gives up or switches side, the army loses morale and goes on without a leader.
 - A **place** has an owner, fortifications and a garrison.
 - An **item** has a holder and effects defined in data. The effect types are:
 
@@ -272,6 +272,8 @@ Every number below is a starting value. Batch runs will settle them.
 | Contest curve steepness | 0.5, in scenario data (`contests.steepness`) |
 | Detection reach along the routes from a place | 1 travel day in milestone 1, in scenario data (`detection.reach`) |
 | Army detection bonus (rating points added to detecting an army; armies search and hide at rating 5) | 20, in scenario data (`battles.armyDetectionBonus`) |
+| Leadership bonus in battle | 0.05: a side strikes 1 + 0.05 × its best leadership present as hard, in scenario data (`battles.leadershipBonus`) |
+| Morale lost when an army's leader is killed, subdued or gives up | 20, in scenario data (`battles.leaderlessMoraleLoss`) |
 | Battle casualty rate | 0.1 of the enemy's strength scaled by morale, per round, in scenario data (`battles.casualtyRate`) |
 | Battle casualty noise | 0.2, each army's losses scaled by 1 + 0.2 × a normal draw (`battles.noise`) |
 | Morale lost for losing strength | 100 for the whole strength, in proportion for less (`battles.moraleLoss`) |
