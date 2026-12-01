@@ -1,6 +1,6 @@
 # Milestone 2: Helm's Deep (armies and battles)
 
-**Status:** ready-for-agent
+**Status:** done
 
 ## Problem Statement
 
