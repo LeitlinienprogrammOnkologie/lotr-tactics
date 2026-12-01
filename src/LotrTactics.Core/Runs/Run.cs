@@ -56,7 +56,7 @@ public sealed partial class Run
         _fielded.AddRange(scenario.Armies);
         _beliefs = [.. scenario.Factions.Select(StartingBeliefs)];
         _random = new KeyedRandom(seed);
-        Fate = new FateAccount(scenario.Fate, fate);
+        Fate = new FateAccount(scenario, fate);
         _states = new CharacterStates(scenario);
         _items = new ItemHolders(scenario);
         _owners = new PlaceOwners(scenario);
@@ -99,6 +99,12 @@ public sealed partial class Run
     public FateAccount Fate { get; }
 
     /// <summary>
+    /// Every input Fate has given this run: those it started with, as given, then those made live (<see cref="Place"/>,
+    /// <see cref="Withdraw"/>), in the order they were made. Starting a run with them replays it exactly (ADR-0004).
+    /// </summary>
+    public IReadOnlyList<FateInput> FateInputs => Fate.Inputs;
+
+    /// <summary>
     /// How the run ended, or null while it is still going: the id of the end condition that ended it, or one of the
     /// ending rule's own (<see cref="EndingRule.Endings"/>): a side winning, a draw, or undecided.
     /// </summary>
@@ -138,6 +144,47 @@ public sealed partial class Run
         ArgumentNullException.ThrowIfNull(fate);
         FateAccount.Check(scenario, fate);
         return new Run(scenario, seed, fate);
+    }
+
+    /// <summary>
+    /// Fate puts points on <paramref name="anchor"/> now, on the current tick, to shift its probability by
+    /// <paramref name="shift"/> percentage points. It takes effect from the start of this tick, before the day is
+    /// simulated, as a placement given to <see cref="Start(Scenario, ulong, IReadOnlyList{FateInput})"/> for this tick
+    /// does. On an anchor that has already rolled it is too late: it has no effect and costs nothing.
+    /// </summary>
+    /// <returns>The placement made, timestamped with the current tick. It joins <see cref="FateInputs"/>.</returns>
+    /// <exception cref="FateException">
+    /// The run cannot take it, and is unchanged: the placement is on none of the scenario's anchors, shifts by 0 or by
+    /// more than 100 percentage points, or costs more than the points free now. Nor can the run take it if starting the
+    /// run with <see cref="FateInputs"/> and it would be rejected, which counts every placement as standing until
+    /// withdrawn: when it takes points a placement given for a later tick needs, or those of placements made too late.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">The run is over.</exception>
+    public Placement Place(string anchor, int shift) => MakeNow(new Placement(anchor, shift, Tick));
+
+    /// <summary>
+    /// Fate takes back every placement standing on <paramref name="anchor"/> now, on the current tick, for a refund. It
+    /// takes effect from the start of this tick, before the day is simulated, as a withdrawal given to
+    /// <see cref="Start(Scenario, ulong, IReadOnlyList{FateInput})"/> for this tick does.
+    /// </summary>
+    /// <returns>The withdrawal made, timestamped with the current tick. It joins <see cref="FateInputs"/>.</returns>
+    /// <exception cref="FateException">
+    /// The run cannot take it, and is unchanged: the anchor is not one of the scenario's, or no placement stands on it,
+    /// because none was made or those made were spent when it rolled.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">The run is over.</exception>
+    public Withdrawal Withdraw(string anchor) => MakeNow(new Withdrawal(anchor, Tick));
+
+    private T MakeNow<T>(T input)
+        where T : FateInput
+    {
+        if (IsOver)
+        {
+            throw new InvalidOperationException($"The run ended on tick {Tick} ({EndedBy}) and Fate can no longer act on it.");
+        }
+
+        Fate.MakeNow(input);
+        return input;
     }
 
     /// <summary>Plays a run from its start date until it ends.</summary>
