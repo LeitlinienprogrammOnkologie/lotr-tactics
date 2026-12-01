@@ -30,7 +30,9 @@ public static partial class Program
                   As Fate, --place shifts an anchor's probability by a signed number of percentage
                   points, such as some-anchor:-30@2, from the tick given (0, the start, if left out),
                   and --withdraw takes back the placements on an anchor on a tick, refunding them if
-                  it has not rolled yet. A run with placements ends with an account of Fate's points.
+                  it has not rolled yet. A run with armies ends with each army's strength, morale and
+                  place (only the faction's own armies in its view), and a run with placements with an
+                  account of Fate's points.
           batch <scenario.json> [--runs <n>] [--first-seed <n>]
               [--place <anchor>:<shift>[@<tick>]]... [--withdraw <anchor>@<tick>]...
                   Run the scenario once for each of n seeds in a row, 1000 by default, starting from the
@@ -115,6 +117,7 @@ public static partial class Program
         }
 
         output.Write(faction is null ? run.Chronicle.ToText() : run.Chronicle.ToText(faction));
+        ArmyReport.Write(run, faction, output);
         if (fate.Count > 0)
         {
             output.Write("\n");

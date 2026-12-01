@@ -100,7 +100,11 @@ internal static class CompanyDecisions
             ? beliefs.WhereIs(holder.Holder)?.Place
             : null;
 
-    private static decimal? DaysToGoalAfter(
+    /// <summary>
+    /// How many days from <paramref name="place"/> to a destination are left after <paramref name="action"/>, given
+    /// <paramref name="daysToGoal"/> from each place, or null if the destination can't be reached that way.
+    /// </summary>
+    internal static decimal? DaysToGoalAfter(
         CompanyAction action, string place, IReadOnlyDictionary<string, decimal> daysToGoal, Func<Route, decimal> routeCost, Map map)
     {
         switch (action)
@@ -115,7 +119,8 @@ internal static class CompanyDecisions
         }
     }
 
-    private static double Closeness(decimal? days) => days is { } d ? 1 / (1 + (double)d) : 0;
+    /// <summary>How well being <paramref name="days"/> from a destination serves a goal: from 0, never, to 1, there.</summary>
+    internal static double Closeness(decimal? days) => days is { } d ? 1 / (1 + (double)d) : 0;
 
     /// <summary>
     /// Whether <paramref name="company"/>, having spotted <paramref name="spotted"/>, wants to fall upon it (design §9):

@@ -1,0 +1,77 @@
+using System.Globalization;
+using LotrTactics.Core.Scenarios;
+using LotrTactics.Tests.Scenarios;
+
+namespace LotrTactics.Tests.Armies;
+
+/// <summary>
+/// Builds small scenarios with armies on <see cref="TestScenario.TravelMap"/>: Ashford, Brookend (a day and a half on
+/// by road), Coldwell (a day beyond Brookend) and Dunmere. Two factions stand against each other: the west (good, +100)
+/// and the east (evil, -100), neither with members, and a third, the hillfolk, is neutral (0). There are no characters,
+/// so the ending rule never ends a run (a side no character has stood for never falls) and runs end on the date end
+/// condition "deadline", on 30 September 3018, a week after the start on 23 September.
+/// </summary>
+internal static class ArmyScenario
+{
+    /// <summary>
+    /// A scenario fielding <paramref name="armies"/> (see <see cref="Army"/>), with <paramref name="places"/> (see
+    /// <see cref="Place"/>) giving places owners and fortifications. Either list left empty leaves its section out.
+    /// <paramref name="ends"/> goes before the date end condition "deadline", so it must end in a comma.
+    /// </summary>
+    public static string Json(string[]? armies = null, string[]? places = null, string ends = "") =>
+        $$"""
+        {
+          "name": "Army test",
+          "calendar": "{{TestScenario.ShireCalendar}}",
+          "map": "map.json",
+          "start": "23 September 3018",
+          "templates": {
+            "start": "{date}: the run starts.",
+            "armyDeparture": "{date}: {army} march from {from} for {to}.",
+            "armyArrival": "{date}: {army} arrive at {place}.",
+            "sightingAtPlace": "{date}: {searcher} sight {company} at {place}.",
+            "sightingOnRoute": "{date}: {searcher} sight {company} between {from} and {to}."
+          },
+          "factions": [
+            { "id": "west", "name": "The West", "members": [], "disposition": 100 },
+            { "id": "east", "name": "The East", "members": [], "disposition": -100 },
+            { "id": "hillfolk", "name": "The Hillfolk", "members": [], "disposition": 0 }
+          ],
+          {{Section("places", places)}}
+          {{Section("armies", armies)}}
+          "endConditions": [
+            {{ends}}
+            { "kind": "date", "id": "deadline", "date": "30 September 3018", "template": "{date}: the deadline passes." }
+          ]
+        }
+        """;
+
+    /// <summary>
+    /// An army of <paramref name="faction"/> at <paramref name="at"/>, named after its id ("riders" is "The riders"). A
+    /// <paramref name="goes"/> of null gives it no goals; otherwise it strives to reach that place.
+    /// </summary>
+    public static string Army(
+        string id, string faction, string at, int strength = 1000, double morale = 80, decimal marchPace = 1, string? goes = null) =>
+        $$"""
+        {
+          "id": "{{id}}", "name": "The {{id}}", "faction": "{{faction}}", "strength": {{strength}}, "morale": {{morale.ToString(CultureInfo.InvariantCulture)}},
+          "at": "{{at}}", "marchPace": {{marchPace.ToString(CultureInfo.InvariantCulture)}},
+          "goals": [{{(goes is null ? "" : $$"""{ "kind": "reachPlace", "place": "{{goes}}", "weight": 1 }""")}}]
+        }
+        """;
+
+    /// <summary>
+    /// What the scenario says about <paramref name="place"/>: its <paramref name="owner"/>, if any, and its
+    /// <paramref name="fortifications"/>.
+    /// </summary>
+    public static string Place(string place, string? owner = null, int fortifications = 0) =>
+        owner is null
+            ? $$"""{ "place": "{{place}}", "fortifications": {{fortifications}} }"""
+            : $$"""{ "place": "{{place}}", "owner": "{{owner}}", "fortifications": {{fortifications}} }""";
+
+    /// <summary>Loads <paramref name="json"/> beside <see cref="TestScenario.TravelMap"/>.</summary>
+    public static Scenario Load(string json) => TestScenario.Load(json, TestScenario.TravelMap);
+
+    private static string Section(string key, string[]? entries) =>
+        entries is null or [] ? "" : $"\"{key}\": [ {string.Join(", ", entries)} ],";
+}

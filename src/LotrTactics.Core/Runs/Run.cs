@@ -1,4 +1,5 @@
 using LotrTactics.Core.Anchors;
+using LotrTactics.Core.Armies;
 using LotrTactics.Core.Calendars;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Chronicles;
@@ -18,9 +19,9 @@ namespace LotrTactics.Core.Runs;
 /// <remarks>
 /// Each chronicle entry records which factions know about it. The start and a date ending are known to every
 /// faction. A company's movements, and its member reaching a place, are known to its members' factions and to any
-/// faction that sighted it that day. A sighting is known to the factions that made it. An anchor firing, and what its
-/// effects bring about, is known to the factions of the characters it names and those it plants a belief in, or to
-/// every faction if it names none (<see cref="Write(AnchorFiring)"/>). Encounters, changes of state and escapes
+/// faction that sighted it that day. An army's movements are known to its own faction. A sighting is known to the
+/// factions that made it. An anchor firing, and what its effects bring about, is known to the factions of the
+/// characters it names and those it plants a belief in, or to every faction if it names none (<see cref="Write(AnchorFiring)"/>). Encounters, changes of state and escapes
 /// are known as <see cref="SettleEncountersAndEscapes"/> says, and so is an item the winners of an encounter take. A will
 /// failing and a claim are known to the factions of those travelling with the character (<see cref="SettleItemEffects"/>),
 /// and so is an attempt to take an item from a companion and the item changing hands (<see cref="SettleLures"/>).
@@ -31,11 +32,13 @@ namespace LotrTactics.Core.Runs;
 public sealed partial class Run
 {
     private readonly List<Company> _companies;
+    private readonly List<Army> _armies;
     private readonly List<FactionBeliefs> _beliefs;
     private readonly KeyedRandom _random;
     private readonly AnchorEngine _anchors;
     private readonly CharacterStates _states;
     private readonly ItemHolders _items;
+    private readonly PlaceOwners _owners;
 
     private Run(Scenario scenario, ulong seed, IReadOnlyList<FateInput> fate)
     {
@@ -43,11 +46,13 @@ public sealed partial class Run
         Seed = seed;
         Date = scenario.Start;
         _companies = [.. scenario.Companies];
+        _armies = [.. scenario.Armies];
         _beliefs = [.. scenario.Factions.Select(StartingBeliefs)];
         _random = new KeyedRandom(seed);
         Fate = new FateAccount(scenario.Fate, fate);
         _states = new CharacterStates(scenario);
         _items = new ItemHolders(scenario);
+        _owners = new PlaceOwners(scenario);
         _pools = new CharacterPools(scenario);
         _goals = new CharacterGoals(scenario);
         _anchors = new AnchorEngine(scenario, Fate);
@@ -74,6 +79,9 @@ public sealed partial class Run
     /// </summary>
     public IReadOnlyList<Company> Companies => _companies;
 
+    /// <summary>The armies and where they stand, in the order the scenario lists them.</summary>
+    public IReadOnlyList<Army> Armies => _armies;
+
     /// <summary>What each faction believes, in the order the scenario lists the factions.</summary>
     public IReadOnlyList<FactionBeliefs> Beliefs => _beliefs;
 
@@ -90,6 +98,15 @@ public sealed partial class Run
     public string? EndedBy { get; private set; }
 
     public bool IsOver => EndedBy is not null;
+
+    /// <summary>The id of the faction that owns <paramref name="place"/> now, or null if no one does (design §5).</summary>
+    /// <exception cref="KeyNotFoundException">The scenario's map has no place with this id.</exception>
+    public string? OwnerOf(string place) => _owners.Of(place);
+
+    /// <summary>How strongly <paramref name="place"/> is built for defence: 0 for an open place (design §5).</summary>
+    /// <exception cref="KeyNotFoundException">The scenario's map has no place with this id.</exception>
+    public int FortificationsOf(string place) =>
+        Scenario.Map.HasPlace(place) ? Scenario.FortificationsOf(place) : throw new KeyNotFoundException($"The map has no place '{place}'.");
 
     /// <summary>What <paramref name="faction"/> believes now.</summary>
     /// <exception cref="KeyNotFoundException">The scenario has no faction with this id.</exception>
@@ -135,7 +152,8 @@ public sealed partial class Run
     /// <summary>
     /// Simulates the current tick: moving every company in the order they stand at the start of the day, each deciding
     /// on what its factions believed at the start of the day, with the anchors that need its members where it stands
-    /// rolling whenever it stands at a place about to choose its way, then letting companies detect each other where
+    /// rolling whenever it stands at a place about to choose its way, then marching every army in the order they stand,
+    /// each deciding on what its faction believed at the start of the day, then letting companies detect each other where
     /// they stand at the end of the day, then settling the encounters those detections bring and the escapes of subdued
     /// characters, then the attempts of those in the grip of an item's lure to take it from a companion, then the day's
     /// item effects and the wills they spend, then rolling every anchor that is due, then checking the end conditions,
@@ -145,10 +163,11 @@ public sealed partial class Run
     /// <remarks>
     /// An anchor that fires while companies travel takes effect at once, so the company at the place decides on with it:
     /// a character who joins it travels on with it, and goals it rewrites decide where it goes. Its entry comes after the
-    /// movement entries before it. A company formed during the day, such as by a character leaving theirs, first travels
-    /// the next day, and one whose members have all joined another company that travelled is gone. Every sighting renews
-    /// its faction's beliefs, but the chronicle only has an entry for one that is news to the faction
-    /// (<see cref="FactionBeliefs.IsNews"/>), and only for the first company to make it that day.
+    /// movement entries before it. The armies' movement entries come after the companies'. A company formed during the
+    /// day, such as by a character leaving theirs, first travels the next day, and one whose members have all joined
+    /// another company that travelled is gone. Every sighting renews its faction's beliefs, but the chronicle only has an
+    /// entry for one that is news to the faction (<see cref="FactionBeliefs.IsNews"/>), and only for the first company to
+    /// make it that day.
     /// </remarks>
     /// <exception cref="InvalidOperationException">The run is over.</exception>
     public void SimulateTick()
@@ -169,6 +188,7 @@ public sealed partial class Run
             }
         }
 
+        var marches = MarchArmies(decisions);
         var sightings = Detection.OneTick(_companies, Scenario, _random, Tick, Date, _states);
         var news = sightings.Where(s => BeliefsOf(s.Faction).IsNews(s)).DistinctBy(s => (s.Faction, s.Company)).ToList();
         foreach (var sighting in sightings)
@@ -190,6 +210,11 @@ public sealed partial class Run
         for (; written < movements.Count; written++)
         {
             Write(movements[written], KnowersOf(movements[written], sightings));
+        }
+
+        foreach (var march in marches)
+        {
+            Write(march);
         }
 
         foreach (var detection in news.GroupBy(s => (s.Searcher, s.Company)))

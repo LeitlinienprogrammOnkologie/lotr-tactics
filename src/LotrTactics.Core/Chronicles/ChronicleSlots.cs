@@ -9,16 +9,19 @@ public static class ChronicleSlots
     /// <summary>The name of the company the event happened to.</summary>
     public const string Company = "company";
 
+    /// <summary>The name of the army the event happened to.</summary>
+    public const string Army = "army";
+
     /// <summary>The name of the character the event happened to.</summary>
     public const string Character = "character";
 
     /// <summary>The name of the place the event happened at.</summary>
     public const string Place = "place";
 
-    /// <summary>The name of the place a company set out from.</summary>
+    /// <summary>The name of the place a company or army set out from.</summary>
     public const string From = "from";
 
-    /// <summary>The name of the place a company set out for.</summary>
+    /// <summary>The name of the place a company or army set out for.</summary>
     public const string To = "to";
 
     /// <summary>The name of the company that made a sighting.</summary>

@@ -25,6 +25,7 @@ namespace LotrTactics.Core.Scenarios;
 ///     "sightingOnRoute": "{date}: {searcher} ... {company} ... {from} ... {to}." // required when there are factions
 ///     // and five templates for encounters and changes of state, required when a character is on a side: see ScenarioFile.Sides.cs
 ///     // and the templates anchor effects need: see ScenarioFile.AnchorEffects.cs
+///     // and two templates for armies marching, required when there are armies: see ScenarioFile.Armies.cs
 ///   },
 ///   "characters": [ {
 ///     "id": "...", "name": "...",
@@ -46,6 +47,8 @@ namespace LotrTactics.Core.Scenarios;
 ///     { "kind": "heldBy", ... }                         // see ScenarioFile.Items.cs
 ///   ],
 ///   "items": [ ... ],                                   // optional, see ScenarioFile.Items.cs
+///   "places": [ ... ],                                  // optional: owners and fortifications, see ScenarioFile.Places.cs
+///   "armies": [ ... ],                                  // optional, see ScenarioFile.Armies.cs
 ///   "anchors": [ ... ],                                 // optional, see ScenarioFile.Anchors.cs
 ///   "fate": { "budget": 12, "costPer10Points": 1 },     // optional, see ScenarioFile.Fate.cs
 ///   "detection": { "reach": 1 },                        // optional, see ScenarioFile.Detection.cs
@@ -83,6 +86,10 @@ public static partial class ScenarioFile
             factions = WithBelievedHolders(factions, data.Factions ?? [], items, characters);
             var anchors = Anchors(data.Anchors ?? [], calendar, characters, map, items, factions);
             templates = WithAnchorTemplates(templates, data.Templates, anchors);
+            List<string> factionIds = [.. factions.Select(f => f.Id)];
+            var places = Places(data.Places ?? [], factionIds, map);
+            var armies = Armies(data.Armies ?? [], factionIds, [.. characters.Select(c => c.Id)], companies.Select(c => c.Id), map);
+            templates = WithArmyTemplates(templates, data.Templates, armies.Count > 0);
             var scenario = new Scenario(
                 data.Name,
                 calendar,
@@ -99,6 +106,8 @@ public static partial class ScenarioFile
                 Items = items,
                 DetectionReach = DetectionReach(data.Detection),
                 ContestCurve = ContestCurve(data.Contests),
+                Places = places,
+                Armies = armies,
             };
             return scenario with { EndingRule = EndingRule(data.EndingRule, scenario) };
         }
@@ -376,7 +385,9 @@ public static partial class ScenarioFile
         IReadOnlyList<ItemData>? Items = null,
         EndingRuleData? EndingRule = null,
         DetectionData? Detection = null,
-        ContestsData? Contests = null);
+        ContestsData? Contests = null,
+        IReadOnlyList<PlaceData>? Places = null,
+        IReadOnlyList<ArmyData>? Armies = null);
 
     private sealed record TemplatesData(
         string Start,
@@ -396,7 +407,9 @@ public static partial class ScenarioFile
         string? LureAttempt = null,
         string? GaveUp = null,
         string? Restored = null,
-        string? EffectSkipped = null);
+        string? EffectSkipped = null,
+        string? ArmyDeparture = null,
+        string? ArmyArrival = null);
 
     private sealed record FactionData(
         string Id, string Name, IReadOnlyList<string> Members, int? Disposition = null, FactionBeliefsData? Beliefs = null);

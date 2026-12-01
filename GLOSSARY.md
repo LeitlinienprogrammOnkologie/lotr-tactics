@@ -62,6 +62,18 @@ _Avoid_: Node, location, region, tile, hex
 A way between two places, with its travel time, terrain and danger.
 _Avoid_: Edge, path, road, link
 
+**Owner**:
+The faction a place belongs to. Armies of the other side can take it from them.
+_Avoid_: Controller, holder (which belongs to items)
+
+**Fortifications**:
+How strongly a place is built for defence: 0 for an open place, more for walls and keeps. They make the place's defenders harder to hurt.
+_Avoid_: Defences, walls, fort level
+
+**Garrison**:
+The armies of a place's owner's side that are at the place. It isn't kept apart from them.
+_Avoid_: Guard, defenders, holding force
+
 **Faction**:
 A people or power with its own leader and disposition, such as Gondor, Mordor or the Ents.
 _Avoid_: Nation, kingdom, team, player
@@ -201,6 +213,18 @@ _Avoid_: Skirmish, combat, ambush, fight
 **Army**:
 A body of nameless troops with strength and morale. Armies never count towards the ending.
 _Avoid_: Unit, host, troops, force
+
+**Strength**:
+The whole number of troops in an army.
+_Avoid_: Size, troop count, power, health
+
+**Morale**:
+An army's will to fight, from 0 to 100. When it breaks, the army retreats or routs.
+_Avoid_: Hope (which belongs to characters), spirit, cohesion
+
+**March pace**:
+How many days an army takes for each travel day of a route: below 1 for riders, above 1 for slow troops.
+_Avoid_: Speed, movement rate
 
 **Battle**:
 Hostile armies fighting at one place, one round per day, until one side breaks.

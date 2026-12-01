@@ -1,4 +1,5 @@
 using LotrTactics.Core.Anchors;
+using LotrTactics.Core.Armies;
 using LotrTactics.Core.Calendars;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Chronicles;
@@ -49,6 +50,15 @@ public sealed record Scenario(
     /// <summary>How every contest in a run is settled: the logistic curve and its steepness (design §9, §16).</summary>
     public ContestCurve ContestCurve { get; init; } = ContestCurve.Default;
 
+    /// <summary>
+    /// What the scenario says about places on its map beyond the shared map: their owners when a run starts and their
+    /// fortifications (design §5, §13). Each place is listed at most once; one left out has no owner and no fortifications.
+    /// </summary>
+    public IReadOnlyList<ScenarioPlace> Places { get; init; } = [];
+
+    /// <summary>The armies the scenario fields (design §5), where each stands when a run starts.</summary>
+    public IReadOnlyList<Army> Armies { get; init; } = [];
+
     /// <exception cref="KeyNotFoundException">The scenario has no character with this id.</exception>
     public Character Character(string id) =>
         Characters.FirstOrDefault(c => string.Equals(c.Id, id, StringComparison.Ordinal))
@@ -58,6 +68,10 @@ public sealed record Scenario(
     public Item Item(string id) =>
         Items.FirstOrDefault(i => string.Equals(i.Id, id, StringComparison.Ordinal))
         ?? throw new KeyNotFoundException($"The scenario has no item '{id}'.");
+
+    /// <summary>How strongly <paramref name="place"/> is built for defence: 0 for an open place (design §5).</summary>
+    public int FortificationsOf(string place) =>
+        Places.FirstOrDefault(p => string.Equals(p.Place, place, StringComparison.Ordinal))?.Fortifications ?? 0;
 
     /// <summary>The id of the faction <paramref name="character"/> is in, or null if they are factionless.</summary>
     public string? FactionOf(string character) =>
@@ -188,6 +202,18 @@ public sealed record ScenarioTemplates(
     /// item the effect could not apply to. Required when an anchor has effects.
     /// </summary>
     public ChronicleTemplate? EffectSkipped { get; init; }
+
+    /// <summary>
+    /// An army marching off from a place along a route. Slots: <c>{date}</c>, <c>{army}</c>, <c>{from}</c> and
+    /// <c>{to}</c>. Required when the scenario has armies.
+    /// </summary>
+    public ChronicleTemplate? ArmyDeparture { get; init; }
+
+    /// <summary>
+    /// An army arriving at the place at the end of a route. Slots: <c>{date}</c>, <c>{army}</c> and <c>{place}</c>.
+    /// Required when the scenario has armies.
+    /// </summary>
+    public ChronicleTemplate? ArmyArrival { get; init; }
 }
 
 /// <summary>
