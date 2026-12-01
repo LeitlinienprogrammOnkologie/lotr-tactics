@@ -1,4 +1,5 @@
 using LotrTactics.Core.Chronicles;
+using LotrTactics.Core.Factions;
 using LotrTactics.Core.Maps;
 
 namespace LotrTactics.Core.Incidents;
@@ -51,4 +52,8 @@ public sealed record IncidentMet(string Incident, int Tick, string Subject);
 /// Who meets an incident, and where: a company with a member who acts. Its factions know the incident's entry.
 /// </summary>
 /// <param name="Factions">The ids of the subject's factions, in the scenario's faction order.</param>
-internal sealed record IncidentSubject(string Id, string Name, Position Position, IReadOnlyList<string> Factions);
+internal sealed record IncidentSubject(string Id, string Name, Position Position, IReadOnlyList<string> Factions)
+{
+    /// <summary>The sides the subject is on: for a company, those of its members who act.</summary>
+    public IReadOnlyList<Side> Sides { get; init; } = [];
+}

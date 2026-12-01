@@ -1,3 +1,4 @@
+using LotrTactics.Core.Factions;
 using LotrTactics.Core.Maps;
 
 namespace LotrTactics.Core.Incidents;
@@ -39,4 +40,13 @@ public sealed record OnTerrain(IReadOnlyList<string> Terrains) : IncidentFilter
 {
     internal override bool Admits(IncidentSubject subject, Map map) =>
         subject.Position is not OnRoute on || Terrains.Contains(map.Route(on.Route).Terrain, StringComparer.Ordinal);
+}
+
+/// <summary>
+/// Only a subject on <paramref name="Side"/> can meet the incident. A company is on the side of each of its members who
+/// act, so one with a member on that side can meet it.
+/// </summary>
+public sealed record OnSide(Side Side) : IncidentFilter
+{
+    internal override bool Admits(IncidentSubject subject, Map map) => subject.Sides.Contains(Side);
 }

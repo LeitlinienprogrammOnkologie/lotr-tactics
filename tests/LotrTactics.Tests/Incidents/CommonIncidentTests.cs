@@ -34,4 +34,22 @@ public class CommonIncidentTests
         Assert.Equal([new IncidentMet(expected, 0, "walkers")], run.Incidents);
         Assert.Equal(text, Assert.Single(run.Chronicle.Entries, e => string.Equals(e.Kind, "incident", StringComparison.Ordinal)).Text);
     }
+
+    [Theory]
+    [InlineData("good", "walkers")]
+    [InlineData("evil", "riders")]
+    public void TheSideFilterKeepsAnIncidentToCompaniesOfThatSide(string side, string subject)
+    {
+        // The walkers (of the travellers, good) wait at Ashford, the riders (of the hunters, evil) at Coldwell.
+        var scenario = IncidentScenario.Load(
+            IncidentScenario.Json(),
+            IncidentScenario.File(
+                ("ashford", IncidentScenario.With(IncidentScenario.Incident("omen"), $"\"side\": \"{side}\"")),
+                ("coldwell", IncidentScenario.With(IncidentScenario.Incident("sign"), $"\"side\": \"{side}\""))));
+        var run = Run.Start(scenario, seed: 1);
+
+        run.SimulateTick();
+
+        Assert.Equal([subject], run.Incidents.Select(i => i.Subject));
+    }
 }

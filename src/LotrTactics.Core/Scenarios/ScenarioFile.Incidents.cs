@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using LotrTactics.Core.Chronicles;
+using LotrTactics.Core.Factions;
 using LotrTactics.Core.Incidents;
 using LotrTactics.Core.Maps;
 
@@ -154,6 +155,16 @@ public static partial class ScenarioFile
         return IncidentOf(data, where, place: null, filters, slots);
     }
 
+    /// <summary>The filter that keeps an incident to the subjects of one side, if <paramref name="side"/> names one.</summary>
+    private static List<IncidentFilter> SideFilter(string? side, string where) =>
+        side switch
+        {
+            "good" => [new OnSide(Side.Good)],
+            "evil" => [new OnSide(Side.Evil)],
+            null or "either" => [],
+            _ => throw new FormatException($"{where} must be \"good\", \"evil\" or \"either\", but is '{side}'."),
+        };
+
     /// <summary><paramref name="terrains"/>, each the terrain of some route on <paramref name="map"/>.</summary>
     private static List<string> TerrainsOn(Map map, IReadOnlyList<string> terrains, string where)
     {
@@ -196,7 +207,7 @@ public static partial class ScenarioFile
             data.Name,
             place,
             data.Weight,
-            filters,
+            [.. filters, .. SideFilter(data.Side, $"{where}.side")],
             effects,
             At($"{where}.template", () => ChronicleTemplate.Parse(data.Template, [.. slots]).As(IncidentKind)));
     }
@@ -211,6 +222,7 @@ public static partial class ScenarioFile
         IReadOnlyList<IncidentData>? Common = null);
 
     /// <param name="Effects">Each effect as written, read by its kind (<see cref="IncidentEffectOf"/>).</param>
+    /// <param name="Side">The side whose subjects alone can meet the incident: "good", "evil" or "either" (by default).</param>
     /// <param name="Where">A common incident's "place", "route" or "either" (by default).</param>
     /// <param name="Terrain">The route terrains a common incident is limited to, or null for any.</param>
     private sealed record IncidentData(
@@ -219,6 +231,7 @@ public static partial class ScenarioFile
         IReadOnlyList<JsonElement> Effects,
         string Template,
         double Weight = 1,
+        string? Side = null,
         string? Where = null,
         IReadOnlyList<string>? Terrain = null);
 
