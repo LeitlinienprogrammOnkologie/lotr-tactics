@@ -11,6 +11,7 @@ export interface RunSnapshot {
   characters: CharacterSnapshot[];
   anchors: AnchorSnapshot[];
   fate: FateSnapshot;
+  incidents: IncidentsSnapshot;
 }
 
 export interface CompanySnapshot {
@@ -82,6 +83,16 @@ export interface FateSnapshot {
   spent: number;
   refunded: number;
   locked: number;
+}
+
+/** What decides which incidents can still happen (design §4.1). */
+export interface IncidentsSnapshot {
+  /** The place incidents that have happened, which never happen again in the run, in the scenario's order. */
+  spent: string[];
+  /** Every common incident that has happened, with the tick it last happened on, from which its cooldown runs. */
+  cooldowns: { incident: string; lastMet: number }[];
+  /** The part of the next day's travel or march each company or army lost to incidents today, by id. */
+  delays: { subject: string; days: number }[];
 }
 
 export interface ChronicleEntry {

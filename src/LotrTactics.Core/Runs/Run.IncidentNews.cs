@@ -12,7 +12,7 @@ public sealed partial class Run
 {
     /// <summary>
     /// The part of the next day's travel or march each company or army has lost to an incident, by id. Only looked up,
-    /// never walked, so its order decides nothing.
+    /// never walked, so its order decides nothing; the snapshot lists it in the ordinal order of the ids.
     /// </summary>
     private readonly Dictionary<string, decimal> _delays = new(StringComparer.Ordinal);
 
