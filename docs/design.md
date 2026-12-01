@@ -171,6 +171,7 @@ Neutrals are in play, and either side can win them over. That's a major source o
   - Casualties come from strength, modified by fortifications, terrain, leaders and morale, plus seeded noise.
   - When morale breaks, the army retreats along a route or routs.
   - A **siege** is a battle at a fortified place that lasts several days.
+  - A place is **captured** at the end of a day when no army of its owner's side is there and an army of the other side is: it passes to that army's faction. A place no one owns goes to the first army of either side to stand there alone. A place a neutral owns is taken by no one.
   - Characters present add their leadership. Each active character at a battle whose side has an army there makes a daily risk contest of their prowess against the battle danger, scaled by the enemy's share of the strength there. Losing, a second contest decides whether they're taken (held by the enemy army's leader, travelling with them, or by the army itself where it stands) or killed, as in an encounter. There are no wounds yet. A character in a battle that day takes part in no encounter.
   - A company of a side with no army at a place where a hostile army stands is **overrun**: unless it slips away, its weakest stealth against the army's perception, its characters face the same risk at twice the danger. Captives an army holds without a leader escape against its perception while it stands where they were taken, and walk free once it's gone.
   - Supply and attrition are deferred.
@@ -188,7 +189,7 @@ The war plays out until one side has fallen ([ADR-0003](adr/0003-run-until-one-s
 - **Stall rule**: if no character changes state for 365 days, counted from the last change or the start, the run ends as **undecided**, with a summary of where things stand.
 - Each tick checks the scenario's end conditions first, then the last stands, then the stall rule. The lengths of the last stand and the stall rule are scenario data.
 - **Turning points, not endings**: the Ring being destroyed (its "bound" effect fires) or reclaimed by its maker changes the war decisively, but the run plays on. After the Ring's destruction comes the mop-up of Saruman, Wormtongue and the rest. In the books Saruman lasts until the Scouring of the Shire.
-- **End conditions** in a scenario add to the ending rule and never replace it. Slice scenarios use them (see milestone 1).
+- **End conditions** in a scenario add to the ending rule and never replace it. Slice scenarios use them (see milestone 1). Besides a date, a character reaching a place and an item held by a side, a scenario can end when a place is owned by a faction or a side, or when all the armies a faction has fielded are gone (routed, destroyed or removed). Armies never count towards the ending rule itself.
 
 ## 11. Chronicle and viewer
 

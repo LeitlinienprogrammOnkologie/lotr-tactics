@@ -37,6 +37,7 @@ public class ArmyAnchorEffectTests
             [
                 "23 September 3018: muster fires. [west]",
                 "23 September 3018: The riders appear at Brookend. [west]",
+                "23 September 3018: The riders take Brookend for The West. [west]",
             ],
             run.Chronicle.Entries.Skip(1).Select(Known));
 
@@ -61,6 +62,7 @@ public class ArmyAnchorEffectTests
             [
                 "23 September 3018: forest fires. [east]",
                 "23 September 3018: The raiders are gone from the war. [east]",
+                "23 September 3018: The riders take Ashford for The West. [west]",
             ],
             run.Chronicle.Entries.Skip(1).Select(Known));
     }
@@ -83,7 +85,13 @@ public class ArmyAnchorEffectTests
         run.SimulateTick();
 
         Assert.Equal([("riders", 450, 100.0), ("raiders", 0, 0.0)], run.Armies.Select(a => (a.Id, a.Strength, a.Morale)));
-        Assert.Equal(["23 September 3018: omen fires. [west, east]"], run.Chronicle.Entries.Skip(1).Select(Known));
+        Assert.Equal(
+            [
+                "23 September 3018: omen fires. [west, east]",
+                "23 September 3018: The riders take Ashford for The West. [west]",
+                "23 September 3018: The raiders take Coldwell for The East. [east]",
+            ],
+            run.Chronicle.Entries.Skip(1).Select(Known));
     }
 
     [Fact]
@@ -119,6 +127,7 @@ public class ArmyAnchorEffectTests
                 "23 September 3018: the omen passes The reserve by. [west, east]",
                 "23 September 3018: muster fires. [west]",
                 "23 September 3018: The reserve appear at Ashford. [west]",
+                "23 September 3018: The riders take Ashford for The West. [west]",
             ],
             run.Chronicle.Entries.Skip(1).Select(Known));
     }

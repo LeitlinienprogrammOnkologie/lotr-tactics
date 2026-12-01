@@ -317,6 +317,13 @@ public sealed record ScenarioTemplates(
     /// when the scenario has armies.
     /// </summary>
     public ChronicleTemplate? ArmySightingOnRoute { get; init; }
+
+    /// <summary>
+    /// A place passing to another faction at the end of a tick, because only armies of that faction's side stand there
+    /// (design §5, §9). Slots: <c>{date}</c>, <c>{place}</c>, <c>{faction}</c> for the place's new owner and
+    /// <c>{army}</c> for the army that took it. Required when the scenario has armies.
+    /// </summary>
+    public ChronicleTemplate? PlaceCaptured { get; init; }
 }
 
 /// <summary>

@@ -18,6 +18,9 @@ public static class ChronicleSlots
     /// <summary>The name of the place the event happened at.</summary>
     public const string Place = "place";
 
+    /// <summary>The name of the faction the event is about, such as the one a place passed to.</summary>
+    public const string Faction = "faction";
+
     /// <summary>The name of the place a company or army set out from.</summary>
     public const string From = "from";
 

@@ -41,6 +41,7 @@ public class BattleTests
                 "23 September 3018: battle is joined at Ashford. [west, east]",
                 "24 September 3018: The raiders are destroyed at Ashford. [west, east]",
                 "24 September 3018: the battle at Ashford ends after 2 days; the good side lost 308 and the evil side 600. [west, east]",
+                "24 September 3018: The guard take Ashford for The West. [west]",
             ],
             KnownWithoutSightings(run));
     }
@@ -59,7 +60,10 @@ public class BattleTests
         run.SimulateTicks(3);
 
         Assert.Equal([("first", 1000, 80.0), ("second", 1000, 80.0)], run.Armies.Select(a => (a.Id, a.Strength, a.Morale)));
-        Assert.Equal(["23 September 3018: the run starts."], run.Chronicle.Entries.Select(e => e.Text));
+        string side = faction == "west" ? "The West" : "The East";
+        Assert.Equal(
+            ["23 September 3018: the run starts.", $"23 September 3018: The first take Ashford for {side}."],
+            run.Chronicle.Entries.Select(e => e.Text));
     }
 
     [Fact]
@@ -110,6 +114,7 @@ public class BattleTests
                 "23 September 3018: battle is joined at Brookend. [west, east]",
                 "24 September 3018: The raiders march from Brookend for Ashford. [east]",
                 "24 September 3018: the battle at Brookend ends after 1 days; the good side lost 80 and the evil side 80. [west, east]",
+                "24 September 3018: The guard take Brookend for The West. [west]",
             ],
             KnownWithoutSightings(run));
     }

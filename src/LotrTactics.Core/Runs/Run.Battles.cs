@@ -42,6 +42,7 @@ public sealed partial class Run
 
             foreach (var happened in events.Where(e => AtPlace(e) && e is not BattleBegan))
             {
+                NoteBroken(happened);
                 Write(happened);
             }
         }
