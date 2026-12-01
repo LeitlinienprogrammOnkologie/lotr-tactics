@@ -33,7 +33,8 @@ namespace LotrTactics.Core.Runs;
 /// and so is an attempt to take an item from a companion and the item changing hands (<see cref="SettleLures"/>).
 /// An item being put on is known to the factions of those travelling with its holder and, through its signal, to the
 /// faction the signal goes to.
-/// A company's factions are those of its members who act. The ending rule's closing entries are known to every faction.
+/// A company's factions are those of its members who act. A faction's leader being succeeded is known to every faction
+/// (<see cref="SettleSuccessions"/>). The ending rule's closing entries are known to every faction.
 /// </remarks>
 public sealed partial class Run
 {
@@ -45,6 +46,7 @@ public sealed partial class Run
     private readonly CharacterStates _states;
     private readonly ItemHolders _items;
     private readonly PlaceOwners _owners;
+    private readonly FactionLeaders _leaders;
 
     private Run(Scenario scenario, ulong seed, IReadOnlyList<FateInput> fate)
     {
@@ -60,6 +62,7 @@ public sealed partial class Run
         _states = new CharacterStates(scenario);
         _items = new ItemHolders(scenario);
         _owners = new PlaceOwners(scenario);
+        _leaders = new FactionLeaders(scenario);
         _pools = new CharacterPools(scenario);
         _goals = new CharacterGoals(scenario);
         _anchors = new AnchorEngine(scenario, Fate);
@@ -216,7 +219,9 @@ public sealed partial class Run
     /// item effects and the wills they spend, then rolling every anchor that is due, then ending every battle an anchor has
     /// left without one side's armies, then taking the leader from every
     /// army whose leader no longer leads it, at a cost in morale, then giving each place where only the other side's
-    /// armies stand to their faction (<see cref="Captures"/>), then checking the end conditions,
+    /// armies stand to their faction (<see cref="Captures"/>), then handing the leadership of every faction whose leader
+    /// was killed or left Middle-earth that day to the next in its line of succession (<see cref="Successions"/>), once
+    /// every change of state the day brings is settled, then checking the end conditions,
     /// then the ending rule (design §10). If one of them ends the run, it ends on this tick with that ending's closing
     /// entry. Otherwise the run moves on to the next day.
     /// </summary>
@@ -316,6 +321,7 @@ public sealed partial class Run
 
         SettleLeaderless();
         SettleCaptures();
+        SettleSuccessions();
 
         foreach (var condition in Scenario.EndConditions)
         {

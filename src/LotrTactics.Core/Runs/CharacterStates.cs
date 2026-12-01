@@ -31,6 +31,13 @@ internal sealed class CharacterStates
     /// <exception cref="KeyNotFoundException">The scenario has no character with this id.</exception>
     public CharacterState Of(string character) => StandingOf(character).State;
 
+    /// <summary>
+    /// Whether <paramref name="character"/> is in their state for good, never to change again: killed, or given up by
+    /// leaving Middle-earth (<see cref="StateRules.CanBeForGood"/>).
+    /// </summary>
+    /// <exception cref="KeyNotFoundException">The scenario has no character with this id.</exception>
+    public bool IsForGood(string character) => StandingOf(character).ForGood;
+
     /// <summary>The tick <paramref name="character"/> entered their state on: 0 for a character who has always been active.</summary>
     public int Since(string character) => StandingOf(character).Since;
 
