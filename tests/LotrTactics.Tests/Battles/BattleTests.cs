@@ -42,7 +42,7 @@ public class BattleTests
                 "24 September 3018: The raiders are destroyed at Ashford. [west, east]",
                 "24 September 3018: the battle at Ashford ends after 2 days; the good side lost 308 and the evil side 600. [west, east]",
             ],
-            run.Chronicle.Entries.Select(e => $"{e.Text} [{string.Join(", ", e.KnownTo)}]"));
+            KnownWithoutSightings(run));
     }
 
     [Theory]
@@ -109,7 +109,7 @@ public class BattleTests
                 "24 September 3018: The raiders march from Brookend for Ashford. [east]",
                 "24 September 3018: the battle at Brookend ends after 1 days; the good side lost 80 and the evil side 80. [west, east]",
             ],
-            run.Chronicle.Entries.Select(e => $"{e.Text} [{string.Join(", ", e.KnownTo)}]"));
+            KnownWithoutSightings(run));
     }
 
     [Fact]
@@ -173,6 +173,12 @@ public class BattleTests
 
     private static List<(string Id, int Strength, double Morale)> StrengthAndMorale(Run run) =>
         [.. run.Armies.Select(a => (a.Id, a.Strength, a.Morale))];
+
+    /// <summary>Every entry but the armies sighting each other, with the factions that know it.</summary>
+    private static List<string> KnownWithoutSightings(Run run) =>
+        [.. run.Chronicle.Entries
+            .Where(e => !e.Text.Contains(" sight ", StringComparison.Ordinal))
+            .Select(e => $"{e.Text} [{string.Join(", ", e.KnownTo)}]")];
 
     private static List<string> Texts(Run run) => [.. run.Chronicle.Entries.Select(e => e.Text)];
 }

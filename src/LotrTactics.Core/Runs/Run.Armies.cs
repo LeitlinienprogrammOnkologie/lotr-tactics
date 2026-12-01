@@ -1,10 +1,13 @@
+using System.Globalization;
 using LotrTactics.Core.Armies;
+using LotrTactics.Core.Beliefs;
 using LotrTactics.Core.Chronicles;
 using LotrTactics.Core.Decisions;
+using LotrTactics.Core.Maps;
 
 namespace LotrTactics.Core.Runs;
 
-/// <summary>A run's armies (design §5, §9): how they march, and the chronicle entries for it.</summary>
+/// <summary>A run's armies (design §5, §9): how they march and are sighted, and the chronicle entries for it.</summary>
 public sealed partial class Run
 {
     /// <summary>
@@ -49,4 +52,44 @@ public sealed partial class Run
                 throw new NotSupportedException($"A {movement.GetType().Name} has no chronicle entry yet.");
         }
     }
+
+    /// <summary>
+    /// Writes a sighting of an army where it stood, with the strength it was seen with, known to
+    /// <paramref name="knownTo"/>: the factions that made it.
+    /// </summary>
+    private void Write(ArmySighting sighting, List<string> knownTo)
+    {
+        var map = Scenario.Map;
+        string army = _armies.First(a => string.Equals(a.Id, sighting.Army, StringComparison.Ordinal)).Name;
+        string strength = sighting.Strength.ToString(CultureInfo.InvariantCulture);
+        switch (sighting.Position)
+        {
+            case AtPlace at:
+                Write(
+                    Scenario.Templates.ArmySightingAtPlace!,
+                    knownTo,
+                    (ChronicleSlots.Searcher, NameOfSearcher(sighting.Searcher)),
+                    (ChronicleSlots.Army, army),
+                    (ChronicleSlots.Strength, strength),
+                    (ChronicleSlots.Place, map.Place(at.Place).Name));
+                break;
+            case OnRoute on:
+                Write(
+                    Scenario.Templates.ArmySightingOnRoute!,
+                    knownTo,
+                    (ChronicleSlots.Searcher, NameOfSearcher(sighting.Searcher)),
+                    (ChronicleSlots.Army, army),
+                    (ChronicleSlots.Strength, strength),
+                    (ChronicleSlots.From, map.Place(on.From).Name),
+                    (ChronicleSlots.To, map.Place(on.To).Name));
+                break;
+            default:
+                throw new NotSupportedException($"A sighting of an army at a {sighting.Position.GetType().Name} has no chronicle entry yet.");
+        }
+    }
+
+    /// <summary>The name of the company or army with the id <paramref name="searcher"/>, which made a sighting.</summary>
+    private string NameOfSearcher(string searcher) =>
+        _companies.WithId(searcher)?.Name
+        ?? _armies.First(a => string.Equals(a.Id, searcher, StringComparison.Ordinal)).Name;
 }

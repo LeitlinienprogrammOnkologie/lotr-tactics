@@ -54,7 +54,7 @@ namespace LotrTactics.Core.Scenarios;
 ///   "fate": { "budget": 12, "costPer10Points": 1 },     // optional, see ScenarioFile.Fate.cs
 ///   "detection": { "reach": 1 },                        // optional, see ScenarioFile.Detection.cs
 ///   "contests": { "steepness": 0.5 },                   // optional, see ScenarioFile.Contests.cs
-///   "battles": { "casualtyRate": 0.1, ... },            // optional, see ScenarioFile.Battles.cs
+///   "battles": { ... },                                 // optional, see ScenarioFile.Battles.cs
 ///   "endingRule": { ... }                               // optional unless its runs can reach it, see ScenarioFile.EndingRule.cs
 /// }
 /// </code>
@@ -109,9 +109,9 @@ public static partial class ScenarioFile
                 Items = items,
                 DetectionReach = DetectionReach(data.Detection),
                 ContestCurve = ContestCurve(data.Contests),
+                Battles = Battles(data.Battles),
                 Places = places,
                 Armies = armies,
-                Battles = BattleRules(data.Battles),
             };
             return scenario with { EndingRule = EndingRule(data.EndingRule, scenario) };
         }
@@ -417,7 +417,9 @@ public static partial class ScenarioFile
         string? ArmyArrival = null,
         string? BattleBegins = null,
         string? BattleEnds = null,
-        string? ArmyDestroyed = null);
+        string? ArmyDestroyed = null,
+        string? ArmySightingAtPlace = null,
+        string? ArmySightingOnRoute = null);
 
     private sealed record FactionData(
         string Id, string Name, IReadOnlyList<string> Members, int? Disposition = null, FactionBeliefsData? Beliefs = null);

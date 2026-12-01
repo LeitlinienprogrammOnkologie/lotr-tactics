@@ -86,7 +86,7 @@ public class ArmyMarchTests
         var run = Run.Start(
             Load(Json(armies: [
                 Army("raiders", "east", "coldwell", goes: "brookend"),
-                Army("riders", "west", "ashford", marchPace: 0.5m, goes: "brookend")])),
+                Army("riders", "east", "ashford", marchPace: 0.5m, goes: "brookend")])),
             seed: 1);
 
         run.SimulateTick();

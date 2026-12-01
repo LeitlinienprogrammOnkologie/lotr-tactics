@@ -1,18 +1,19 @@
-using LotrTactics.Core.Armies;
 using LotrTactics.Core.Chronicles;
 
 namespace LotrTactics.Core.Scenarios;
 
 /// <summary>
-/// The numbers battles are fought by (design §9, §16), optional, each defaulting to <see cref="BattleRules.Default"/>'s:
+/// The scenario's tuning values for armies and battles (design §9, §16). Its shape:
 /// <code>
 /// "battles": {
-///   "casualtyRate": 0.1,   // share of the enemy's strength, scaled by morale, a side loses each round; more than 0
-///   "noise": 0.2,          // how much each army's losses vary from round to round; 0 or more
-///   "moraleLoss": 100      // morale an army loses for losing its whole strength, in proportion for less; 0 or more
+///   "armyDetectionBonus": 20,  // optional, 0 or more, 20 if left out: rating points added to detecting an army
+///   "casualtyRate": 0.1,       // optional, more than 0: share of the enemy's strength, scaled by morale, a side loses each round
+///   "noise": 0.2,              // optional, 0 or more: how much each army's losses vary from round to round
+///   "moraleLoss": 100          // optional, 0 or more: morale an army loses for losing its whole strength, in proportion for less
 /// }
 /// </code>
-/// A scenario with armies needs the battle templates:
+/// A scenario without "battles", or a value left out, plays on <see cref="BattleRules.Default"/>'s. A scenario with
+/// armies needs the battle templates:
 /// <code>
 /// "templates": {
 ///   "battleBegins": "{date}: ... {place}.",            // armies of the two sides joining battle at a place
@@ -23,9 +24,9 @@ namespace LotrTactics.Core.Scenarios;
 /// </summary>
 public static partial class ScenarioFile
 {
-    private static BattleRules BattleRules(BattlesData? data)
+    private static BattleRules Battles(BattlesData? data)
     {
-        var rules = Core.Armies.BattleRules.Default;
+        var rules = BattleRules.Default;
         if (data is null)
         {
             return rules;
@@ -33,6 +34,7 @@ public static partial class ScenarioFile
 
         return rules with
         {
+            ArmyDetectionBonus = NotNegative(data.ArmyDetectionBonus, rules.ArmyDetectionBonus, "battles.armyDetectionBonus"),
             CasualtyRate = data.CasualtyRate switch
             {
                 null => rules.CasualtyRate,
@@ -63,5 +65,6 @@ public static partial class ScenarioFile
                 "armyDestroyed", data.ArmyDestroyed, hasArmies, ChronicleSlots.Date, ChronicleSlots.Army, ChronicleSlots.Place),
         };
 
-    private sealed record BattlesData(double? CasualtyRate = null, double? Noise = null, double? MoraleLoss = null);
+    private sealed record BattlesData(
+        double? ArmyDetectionBonus = null, double? CasualtyRate = null, double? Noise = null, double? MoraleLoss = null);
 }

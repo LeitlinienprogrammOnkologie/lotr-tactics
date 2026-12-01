@@ -50,6 +50,9 @@ public sealed record Scenario(
     /// <summary>How every contest in a run is settled: the logistic curve and its steepness (design §9, §16).</summary>
     public ContestCurve ContestCurve { get; init; } = ContestCurve.Default;
 
+    /// <summary>The tuning values for armies and battles (design §9, §16).</summary>
+    public BattleRules Battles { get; init; } = BattleRules.Default;
+
     /// <summary>
     /// What the scenario says about places on its map beyond the shared map: their owners when a run starts and their
     /// fortifications (design §5, §13). Each place is listed at most once; one left out has no owner and no fortifications.
@@ -58,9 +61,6 @@ public sealed record Scenario(
 
     /// <summary>The armies the scenario fields (design §5), where each stands when a run starts.</summary>
     public IReadOnlyList<Army> Armies { get; init; } = [];
-
-    /// <summary>The numbers the scenario's battles are fought by (design §9, §16).</summary>
-    public BattleRules Battles { get; init; } = BattleRules.Default;
 
     /// <exception cref="KeyNotFoundException">The scenario has no character with this id.</exception>
     public Character Character(string id) =>
@@ -236,6 +236,20 @@ public sealed record ScenarioTemplates(
     /// <c>{place}</c>. Required when the scenario has armies.
     /// </summary>
     public ChronicleTemplate? ArmyDestroyed { get; init; }
+
+    /// <summary>
+    /// A company or army sighting a hostile army at a place. Slots: <c>{date}</c>, <c>{searcher}</c> for the name of the
+    /// company or army that saw it, <c>{army}</c>, <c>{strength}</c> and <c>{place}</c>. Required when the scenario has
+    /// armies.
+    /// </summary>
+    public ChronicleTemplate? ArmySightingAtPlace { get; init; }
+
+    /// <summary>
+    /// A company or army sighting a hostile army on a route. Slots: <c>{date}</c>, <c>{searcher}</c>, <c>{army}</c>,
+    /// <c>{strength}</c>, and <c>{from}</c> and <c>{to}</c> for where the army was coming from and marching for. Required
+    /// when the scenario has armies.
+    /// </summary>
+    public ChronicleTemplate? ArmySightingOnRoute { get; init; }
 }
 
 /// <summary>

@@ -33,7 +33,7 @@ public class BattleFileTests
     [Fact]
     public void EveryBattleValueMayBeLeftOut()
     {
-        string json = Json(armies: [Army("guard", "west", "ashford"), Army("raiders", "east", "ashford")], battles: "");
+        string json = Json(armies: [Army("guard", "west", "ashford"), Army("raiders", "east", "ashford")], battles: "{ }");
 
         Assert.Equal(2, Load(json).Armies.Count);
     }

@@ -24,8 +24,11 @@ public static class ChronicleSlots
     /// <summary>The name of the place a company or army set out for.</summary>
     public const string To = "to";
 
-    /// <summary>The name of the company that made a sighting.</summary>
+    /// <summary>The name of the company or army that made a sighting.</summary>
     public const string Searcher = "searcher";
+
+    /// <summary>How many troops an army was seen with, as a whole number.</summary>
+    public const string Strength = "strength";
 
     /// <summary>The name of the item the event happened to.</summary>
     public const string Item = "item";

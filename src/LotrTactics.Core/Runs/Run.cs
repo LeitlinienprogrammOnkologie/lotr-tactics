@@ -21,7 +21,7 @@ namespace LotrTactics.Core.Runs;
 /// faction. A company's movements, and its member reaching a place, are known to its members' factions and to any
 /// faction that sighted it that day. An army's movements are known to its own faction. A battle beginning and ending,
 /// and an army destroyed in it, are known to the factions that have had an army at the place while it lasted
-/// (<see cref="FightBattles"/>). A sighting is known to the
+/// (<see cref="FightBattles"/>). A sighting, of a company or an army and by a company or an army, is known to the
 /// factions that made it. An anchor firing, and what its effects bring about, is known to the factions of the
 /// characters it names and those it plants a belief in, or to every faction if it names none (<see cref="Write(AnchorFiring)"/>). Encounters, changes of state and escapes
 /// are known as <see cref="SettleEncountersAndEscapes"/> says, and so is an item the winners of an encounter take. A will
@@ -193,9 +193,17 @@ public sealed partial class Run
         }
 
         var marches = MarchArmies(decisions);
-        var sightings = Detection.OneTick(_companies, Scenario, _random, Tick, Date, _states);
+        var searches = Detection.OneTick(_companies, Scenario, _random, Tick, Date, _states);
+        var (armiesSaw, armySightings) = ArmyDetection.OneTick(_companies, _armies, Scenario, _random, Tick, Date, _states);
+        List<Sighting> sightings = [.. searches, .. armiesSaw];
         var news = sightings.Where(s => BeliefsOf(s.Faction).IsNews(s)).DistinctBy(s => (s.Faction, s.Company)).ToList();
+        var armyNews = armySightings.Where(s => BeliefsOf(s.Faction).IsNews(s)).DistinctBy(s => (s.Faction, s.Army)).ToList();
         foreach (var sighting in sightings)
+        {
+            _beliefs.Teach(sighting.Faction, beliefs => beliefs.Learn(sighting));
+        }
+
+        foreach (var sighting in armySightings)
         {
             _beliefs.Teach(sighting.Faction, beliefs => beliefs.Learn(sighting));
         }
@@ -226,8 +234,13 @@ public sealed partial class Run
             Write(detection.First(), Scenario.InFactionOrder(detection.Select(s => s.Faction)));
         }
 
+        foreach (var detection in armyNews.GroupBy(s => (s.Searcher, s.Army)))
+        {
+            Write(detection.First(), Scenario.InFactionOrder(detection.Select(s => s.Faction)));
+        }
+
         FightBattles();
-        SettleEncountersAndEscapes(sightings);
+        SettleEncountersAndEscapes(searches);
         SettleLures();
         SettleItemEffects();
 
@@ -375,7 +388,7 @@ public sealed partial class Run
             Scenario.Templates.SightingOnRoute!,
             sighting.Position,
             knownTo,
-            _companies.WithId(sighting.Searcher)!.Name,
+            NameOfSearcher(sighting.Searcher),
             _companies.WithId(sighting.Company)!.Name);
 
     /// <summary>
