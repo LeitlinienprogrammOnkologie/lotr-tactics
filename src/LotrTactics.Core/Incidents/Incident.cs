@@ -38,9 +38,18 @@ public sealed record Incident(
 /// none, and plays as it would without incidents.
 /// </summary>
 /// <param name="DailyChance">The chance, from 0 to 1, that a subject meets an incident on a given day.</param>
-/// <param name="Incidents">Every incident: the place incidents in the map's place order, each place's in file order.</param>
+/// <param name="Incidents">
+/// Every incident: the place incidents in the map's place order, each place's in file order, then the common incidents
+/// in file order.
+/// </param>
 public sealed record IncidentRules(double DailyChance, IReadOnlyList<Incident> Incidents)
 {
+    /// <summary>
+    /// How many days after a common incident happens it cannot happen again, to anyone: 0 or more. On the day it happens,
+    /// nobody else meets it either.
+    /// </summary>
+    public int Cooldown { get; init; }
+
     /// <summary>No incidents at all.</summary>
     public static IncidentRules None { get; } = new(0, []);
 }

@@ -1,5 +1,6 @@
 using LotrTactics.Core.Incidents;
 using LotrTactics.Core.Runs;
+using LotrTactics.Tests.Runs;
 using LotrTactics.Tests.Scenarios;
 
 namespace LotrTactics.Tests.Incidents;
@@ -51,5 +52,19 @@ public class CommonIncidentTests
         run.SimulateTick();
 
         Assert.Equal([subject], run.Incidents.Select(i => i.Subject));
+    }
+
+    [Fact]
+    public void ACommonIncidentDoesNotRecurWithinItsCooldownForAnyoneAndCanAfterIt()
+    {
+        // The walkers, the riders and the guard each wait at a place; the walkers draw first each day.
+        var scenario = IncidentScenario.Load(
+            IncidentScenario.Section(EffectScenario.Json(), """{ "file": "incidents.json", "dailyChance": 1, "cooldown": 2 }"""),
+            IncidentScenario.FileWithCommon(IncidentScenario.Incident("crows", template: "{date}: crows over {subject}.")));
+        var run = Run.Start(scenario, seed: 1);
+
+        run.SimulateTicks(7);
+
+        Assert.Equal([new IncidentMet("crows", 0, "walkers"), new IncidentMet("crows", 3, "walkers"), new IncidentMet("crows", 6, "walkers")], run.Incidents);
     }
 }

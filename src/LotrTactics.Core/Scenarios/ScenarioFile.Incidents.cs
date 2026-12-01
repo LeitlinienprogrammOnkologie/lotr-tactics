@@ -63,8 +63,9 @@ public static partial class ScenarioFile
 
     private static IncidentRules IncidentRulesOf(IncidentsSectionData? section, IReadOnlyList<Incident> incidents) =>
         section is null ? IncidentRules.None
-        : section.DailyChance is >= 0 and <= 1 ? new IncidentRules(section.DailyChance, incidents)
-        : throw new FormatException($"incidents.dailyChance must be from 0 to 1, but is {section.DailyChance}.");
+        : section.DailyChance is not (>= 0 and <= 1) ? throw new FormatException($"incidents.dailyChance must be from 0 to 1, but is {section.DailyChance}.")
+        : section.Cooldown < 0 ? throw new FormatException($"incidents.cooldown must be 0 or more, but is {section.Cooldown}.")
+        : new IncidentRules(section.DailyChance, incidents) { Cooldown = section.Cooldown };
 
     /// <summary>The place incidents of <paramref name="data"/>, in the map's place order and each place's in file order.</summary>
     private static List<Incident> PlaceIncidents(IncidentsData data, Map map, HashSet<string> ids)
@@ -215,7 +216,7 @@ public static partial class ScenarioFile
     /// <summary>The kind of every incident's chronicle entry.</summary>
     private const string IncidentKind = "incident";
 
-    private sealed record IncidentsSectionData(string File, double DailyChance);
+    private sealed record IncidentsSectionData(string File, double DailyChance, int Cooldown = 0);
 
     private sealed record IncidentsData(
         IReadOnlyDictionary<string, IReadOnlyList<IncidentData>>? Places = null,
