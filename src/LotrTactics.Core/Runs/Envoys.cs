@@ -21,8 +21,9 @@ internal sealed record EnvoyWin(int Tick, string Envoy, string Faction, Side Tow
 /// whose leader is in no company, can't be argued with.
 /// </summary>
 /// <remarks>
-/// Every contest of the day is settled on the run as it stands when the envoys' turn comes, so a win, and a change of side
-/// it brings, takes effect for the other envoys from the next day. Envoys contest in the scenario's order of characters,
+/// Every contest of the day is settled on the run as it stands when the sway phase begins (<see cref="Run"/>'s
+/// <c>SettleSway</c>), before any of the day's sway moves a disposition, so a change of side the phase brings changes whom
+/// envoys argue for or against only from the next day. Envoys contest in the scenario's order of characters,
 /// and each for the factions they would sway in the order of their goals, each faction once. Each contest draws from the
 /// stream "persuasion" at (the envoy's id, the tick, the faction's id).
 /// </remarks>

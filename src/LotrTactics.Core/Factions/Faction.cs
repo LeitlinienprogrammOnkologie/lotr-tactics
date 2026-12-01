@@ -43,4 +43,10 @@ public sealed record Faction(string Id, string Name, IReadOnlyList<string> Membe
     /// place when no one of the side opposed to the envoy is there to argue back. From 1 to 10, like a rating.
     /// </summary>
     public int Resistance { get; init; } = Characters.Ratings.Unrated;
+
+    /// <summary>
+    /// The ids of the places the faction cares about, each once: its land, its forests (design §8). Harm to them by a
+    /// side it isn't on moves its disposition away from that side. Empty for a faction that cares about no place.
+    /// </summary>
+    public IReadOnlyList<string> Cares { get; init; } = [];
 }

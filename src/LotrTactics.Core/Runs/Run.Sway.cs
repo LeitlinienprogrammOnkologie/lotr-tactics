@@ -2,40 +2,49 @@ using LotrTactics.Core.Factions;
 
 namespace LotrTactics.Core.Runs;
 
-/// <summary>
-/// Factions swayed at the end of the day (design §5, §8): everything that moves a faction's disposition at the end of a
-/// day, in a fixed order. Each step moves dispositions through <see cref="FactionDispositions.Shift"/> and writes every
-/// change of side it brings.
-/// </summary>
+/// <summary>A run's sway phase (design §5, §8): what moves factions' dispositions at the end of each day.</summary>
 public sealed partial class Run
 {
     /// <summary>
-    /// Moves factions' dispositions at the end of the day, once every change of state and leader the day brings is
-    /// settled and before the end conditions. Its steps go in a fixed order: harm to the places factions care about, then
-    /// the envoys' persuasion contests (<see cref="SettleEnvoys"/>), then each faction's leader's pull
-    /// (<see cref="PullByLeaders"/>). Each change of side is written as it happens, known to every faction, and takes
-    /// effect from the next day.
+    /// Settles the day's sway, once every change of state and leader the day brings is settled (its battles, anchors,
+    /// captures and successions) and before the end conditions, in a fixed order (design §8): first harm to the places
+    /// factions care about (<see cref="HarmPlacesCaredAbout"/>), then the envoys' persuasion contests
+    /// (<see cref="SettleEnvoys"/>), then each faction's leader pulls it (<see cref="PullByLeaders"/>). Each change of
+    /// side is written as it happens, known to every faction, and takes effect from the next day. Harm and the envoys'
+    /// contests are settled on the day as it stood before the phase, so a change of side harm brings doesn't change
+    /// whom an envoy argues for or against until the next day.
     /// </summary>
     private void SettleSway()
     {
-        // 1. Harm to the places factions care about (ticket 07) goes first.
-        SettleEnvoys();
+        var wins = Envoys.OneTick(Now);
+        HarmPlacesCaredAbout();
+        SettleEnvoys(wins);
         PullByLeaders();
+    }
+
+    /// <summary>
+    /// Moves each faction's disposition, in the scenario's order, by the day's harm to the places it cares about
+    /// (<see cref="Harm"/>), read from the day as it stood before the sway phase. A fixed faction never moves.
+    /// </summary>
+    private void HarmPlacesCaredAbout()
+    {
+        foreach (var (faction, by) in Harm.OneTick(Now, [.. _captures.Where(c => c.Tick == Tick)]))
+        {
+            Sway(faction, by);
+        }
     }
 
     /// <summary>
     /// Moves each faction an envoy won a persuasion contest with (<see cref="Envoys"/>) towards the envoy's side by the
     /// scenario's envoy shift (<see cref="Scenarios.SwayRules.EnvoyShift"/>), in the order the contests were made.
     /// </summary>
-    private void SettleEnvoys()
+    /// <param name="wins">The envoys' won contests of the day (<see cref="Envoys.OneTick"/>).</param>
+    private void SettleEnvoys(List<EnvoyWin> wins)
     {
-        foreach (var win in Envoys.OneTick(Now))
+        int shift = Scenario.Sway.EnvoyShift;
+        foreach (var win in wins)
         {
-            int shift = Scenario.Sway.EnvoyShift;
-            if (_dispositions.Shift(win.Faction, win.Toward == Side.Good ? shift : -shift, Tick) is { } change)
-            {
-                Write(change);
-            }
+            Sway(win.Faction, win.Toward == Side.Good ? shift : -shift);
         }
     }
 
@@ -60,10 +69,22 @@ public sealed partial class Run
                 Side.Evil => -pull,
                 _ => 0,
             };
-            if (by != 0 && _dispositions.Shift(faction.Id, by, Tick) is { } change)
+            if (by != 0)
             {
-                Write(change);
+                Sway(faction.Id, by);
             }
+        }
+    }
+
+    /// <summary>
+    /// Moves <paramref name="faction"/>'s disposition by <paramref name="by"/> (<see cref="FactionDispositions.Shift"/>),
+    /// unless it is fixed, and writes the change of side it brings, if any.
+    /// </summary>
+    private void Sway(string faction, int by)
+    {
+        if (_dispositions.Shift(faction, by, Tick) is { } change)
+        {
+            Write(change);
         }
     }
 }

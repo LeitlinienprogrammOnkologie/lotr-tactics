@@ -50,6 +50,7 @@ namespace LotrTactics.Core.Scenarios;
 ///                   "fixed": true } ],                 // optional, false by default: nothing in a run moves its disposition
 ///                                                       // and an optional "leader" and "succession": see ScenarioFile.Succession.cs
 ///                                                       // and an optional "resistance": see ScenarioFile.Envoys.cs
+///                                                       // and an optional "cares": see ScenarioFile.Cares.cs
 ///   "endConditions": [                                  // optional: the ending rule ends every run in any case
 ///     { "kind": "date", "id": "...", "date": "30 October 3018", "template": "{date}: ..." },
 ///     { "kind": "reaches", "id": "...", "character": "...", "place": "...", "template": "{date}: {character} ... {place}." },
@@ -128,6 +129,7 @@ public static partial class ScenarioFile
             factions = WithBelievedHolders(factions, data.Factions ?? [], items, characters);
             factions = WithLeaders(factions, data.Factions ?? [], characters);
             factions = WithResistances(factions, data.Factions ?? []);
+            factions = WithCares(factions, data.Factions ?? [], map);
             templates = WithSuccessionTemplate(templates, data.Templates, factions);
             var anchors = Anchors(data.Anchors ?? [], calendar, characters, map, items, factions);
             CheckSwayGoals(characters, anchors, factions);
@@ -500,7 +502,8 @@ public static partial class ScenarioFile
 
     private sealed record FactionData(
         string Id, string Name, IReadOnlyList<string> Members, int? Disposition = null, FactionBeliefsData? Beliefs = null,
-        string? Leader = null, IReadOnlyList<string>? Succession = null, bool Fixed = false, int? Resistance = null);
+        string? Leader = null, IReadOnlyList<string>? Succession = null, bool Fixed = false, int? Resistance = null,
+        IReadOnlyList<string>? Cares = null);
 
     private sealed record CharacterData(
         string Id,

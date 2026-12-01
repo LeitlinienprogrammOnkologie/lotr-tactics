@@ -16,8 +16,9 @@ namespace LotrTactics.Core.Scenarios;
 /// </code>
 /// A faction marked <c>"fixed": true</c> never moves: a shift on it is skipped, and the chronicle notes it.
 /// The templates for a faction changing side, needed once the scenario can move a disposition, as an anchor's shift on a
-/// faction that is not fixed can, and so can a goal to sway a faction that has a leader (see ScenarioFile.Envoys.cs) and
-/// the leader of a faction that is not fixed, who pulls it each day (<see cref="SwayRules.LeaderPull"/>):
+/// faction that is not fixed can, and so can a goal to sway a faction that has a leader (see ScenarioFile.Envoys.cs), the
+/// leader of a faction that is not fixed, who pulls it each day (<see cref="SwayRules.LeaderPull"/>), and harm to the
+/// places such a faction cares about (ScenarioFile.Cares.cs):
 /// <code>
 /// "templates": {
 ///   "joinsGood": "{date}: {faction} ...",           // its disposition reached +60
@@ -55,8 +56,8 @@ public static partial class ScenarioFile
     /// <summary>
     /// Where the scenario first says something that can move a faction's disposition, such as "anchors[2].effects[0]",
     /// or null if nothing can: an anchor's shift on a faction that is not fixed, a goal to sway a faction that has a
-    /// leader for its envoys to argue with (one that is fixed fails to load), or the leader of a faction that is not
-    /// fixed, who pulls it (design §5).
+    /// leader for its envoys to argue with (one that is fixed fails to load), the leader of a faction that is not fixed,
+    /// who pulls it (design §5), or the places a faction that is not fixed cares about (design §8).
     /// </summary>
     private static string? WhatMovesADisposition(List<Character> characters, List<Anchor> anchors, List<Faction> factions) =>
         EffectsOf(anchors)
@@ -66,6 +67,7 @@ public static partial class ScenarioFile
                 .Where(g => factions.Exists(f => string.Equals(f.Id, g.Goal.Faction, StringComparison.Ordinal) && f.Leader is not null))
                 .Select(g => g.Where))
             .Concat(factions.Select((f, i) => f.Leader is not null && !f.Fixed ? $"factions[{i}].leader" : null).OfType<string>())
+            .Concat(factions.Select((f, i) => !f.Fixed && f.Cares.Count > 0 ? $"factions[{i}].cares" : null).OfType<string>())
             .FirstOrDefault();
 
     private sealed record ShiftDispositionData(string Faction, int By) : EffectData;

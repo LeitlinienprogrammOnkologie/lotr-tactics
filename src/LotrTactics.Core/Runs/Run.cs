@@ -36,7 +36,7 @@ namespace LotrTactics.Core.Runs;
 /// faction the signal goes to.
 /// A company's factions are those of its members who act. A faction's leader being succeeded is known to every faction
 /// (<see cref="SettleSuccessions"/>), and so is a faction changing side as it is swayed at the end of the day
-/// (<see cref="SettleSway"/>). The ending rule's closing entries are known to every faction.
+/// (<see cref="SettleSway"/>), which has no entries of its own. The ending rule's closing entries are known to every faction.
 /// </remarks>
 public sealed partial class Run
 {
@@ -224,10 +224,11 @@ public sealed partial class Run
     /// army whose leader no longer leads it, at a cost in morale, then giving each place where only the other side's
     /// armies stand to their faction (<see cref="Captures"/>), then handing the leadership of every faction whose leader
     /// was killed or left Middle-earth that day to the next in its line of succession (<see cref="Successions"/>), once
-    /// every change of state the day brings is settled, then swaying the factions (<see cref="SettleSway"/>): the envoys'
-    /// persuasion contests, then each faction's leader pulling its disposition toward the side they are in play for, so
-    /// that a change of side takes effect from the next day, then checking the end conditions, then the ending rule
-    /// (design §10). If one of them ends the run, it ends on this tick with that ending's closing
+    /// every change of state the day brings is settled, then swaying the factions (<see cref="SettleSway"/>): moving their
+    /// dispositions by the day's harm to the places they care about, then by the envoys' persuasion contests, then each
+    /// faction's leader pulling its disposition toward the side they are in play for, so that a change of side takes effect
+    /// from the next day, then checking the end conditions, then the ending rule (design §10). If one of them ends the
+    /// run, it ends on this tick with that ending's closing
     /// entry. Otherwise the run moves on to the next day.
     /// </summary>
     /// <remarks>
