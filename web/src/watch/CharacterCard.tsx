@@ -1,13 +1,14 @@
-// A named character's card: their portrait, faction and state, where they are and with whom, the army they lead, the
-// items they hold, their will and hope (the pools that drain and recover), and their five ratings (design §5). Opened
-// from the cast list, the followed company's members over the map, or a character's circle on the map.
+// A named character's card: their portrait, faction and state (who dominates them, for a dominated character), where
+// they are and with whom, the army they lead, the items they hold, their will and hope (the pools that drain and
+// recover), and their five ratings (design §5). Opened from the cast list, the followed company's members over the map,
+// or a character's circle on the map.
 import type { CharacterSnapshot, RatingsSnapshot, RunSnapshot } from '../core/types.ts';
-import { describe } from '../map/MapView.tsx';
 import type { MapData } from '../map/mapData.ts';
 import { initials } from '../map/initials.ts';
 import { portraits } from '../map/portraits.ts';
 import { factionColours, NO_FACTION } from '../map/theme.ts';
 import { daysText } from '../map/travel.ts';
+import { dominatorOf, stateText } from './states.ts';
 
 /** The highest a rating goes (design §5: ratings run from 1 to 10). */
 const RATING_MAX = 10;
@@ -52,7 +53,8 @@ function whereabouts(character: CharacterSnapshot, snapshot: RunSnapshot, map: M
       ? `at ${placeName(position.place)}`
       : `on the way from ${placeName(position.from)} to ${placeName(position.to)}, ${left === '' ? 'nearly there' : `${left} to go`}`;
   const alone = company.members.length === 1;
-  const held = character.state === 'subdued';
+  // A dominated character is subdued too, but stays where they are, in no captor's company.
+  const held = character.state === 'subdued' && character.dominatedBy === null;
   const withWhom = held ? `Held captive by ${company.name}` : alone ? 'Alone' : `With ${company.name}`;
   return `${withWhom}, ${where}.`;
 }
@@ -102,7 +104,9 @@ export function CharacterCard({
         <div>
           <div className="place-title">{character.name}</div>
           <div className="muted">{allegiance}</div>
-          <div className={`character-state state-${character.state}`}>{describe(character.state)}</div>
+          <div className={`character-state state-${character.state}`} data-testid="character-state">
+            {stateText(character, snapshot)}
+          </div>
         </div>
       </div>
       <p className="muted">
@@ -136,7 +140,7 @@ export function CharacterCard({
   );
 }
 
-/** Every named character, by faction, each a button that opens their card. */
+/** Every named character, by faction, each a button that opens their card, saying who dominates a dominated one. */
 export function Cast({ snapshot, shown, onCharacter }: { snapshot: RunSnapshot; shown: string | null; onCharacter: (id: string) => void }) {
   const colours = factionColours(snapshot.factions);
   const groups = [
@@ -151,20 +155,24 @@ export function Cast({ snapshot, shown, onCharacter }: { snapshot: RunSnapshot; 
         <div key={g.id ?? 'none'} className="cast-group">
           <div className="cast-faction">{g.name}</div>
           <ul>
-            {g.members.map((c) => (
-              <li key={c.id}>
-                <button
-                  type="button"
-                  className={`cast-member state-${c.state}${shown === c.id ? ' on' : ''}`}
-                  aria-pressed={shown === c.id}
-                  onClick={() => onCharacter(c.id)}
-                  title={`${c.name}: ${describe(c.state)}`}
-                >
-                  <Portrait character={c} colour={g.colour} className="cast-portrait" />
-                  <span className="cast-name">{c.name}</span>
-                </button>
-              </li>
-            ))}
+            {g.members.map((c) => {
+              const dominator = dominatorOf(c, snapshot);
+              return (
+                <li key={c.id}>
+                  <button
+                    type="button"
+                    className={`cast-member state-${c.state}${shown === c.id ? ' on' : ''}`}
+                    aria-pressed={shown === c.id}
+                    onClick={() => onCharacter(c.id)}
+                    title={`${c.name}: ${stateText(c, snapshot)}`}
+                  >
+                    <Portrait character={c} colour={g.colour} className="cast-portrait" />
+                    <span className="cast-name">{c.name}</span>
+                    {dominator !== null && <span className="cast-note">dominated by {dominator}</span>}
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         </div>
       ))}

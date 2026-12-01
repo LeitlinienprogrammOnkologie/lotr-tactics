@@ -163,22 +163,30 @@
     {
       "id": "rohan",
       "name": "Rohan",
-      "side": "good"
+      "side": "good",
+      "disposition": 100,
+      "leader": null
     },
     {
       "id": "free-peoples",
       "name": "The Free Peoples",
-      "side": "good"
+      "side": "good",
+      "disposition": 100,
+      "leader": null
     },
     {
       "id": "isengard",
       "name": "Isengard",
-      "side": "evil"
+      "side": "evil",
+      "disposition": -100,
+      "leader": null
     },
     {
       "id": "fangorn",
       "name": "Fangorn",
-      "side": "good"
+      "side": "good",
+      "disposition": 100,
+      "leader": null
     }
   ],
   "characters": [
@@ -187,6 +195,7 @@
       "name": "Théoden",
       "faction": "rohan",
       "state": "active",
+      "dominatedBy": null,
       "will": 80,
       "hope": 75,
       "ratings": {
@@ -203,6 +212,7 @@
       "name": "Éomer",
       "faction": "rohan",
       "state": "active",
+      "dominatedBy": null,
       "will": 85,
       "hope": 85,
       "ratings": {
@@ -219,6 +229,7 @@
       "name": "Aragorn",
       "faction": "free-peoples",
       "state": "active",
+      "dominatedBy": null,
       "will": 95,
       "hope": 90,
       "ratings": {
@@ -235,6 +246,7 @@
       "name": "Legolas",
       "faction": "free-peoples",
       "state": "active",
+      "dominatedBy": null,
       "will": 95,
       "hope": 95,
       "ratings": {
@@ -251,6 +263,7 @@
       "name": "Gimli",
       "faction": "free-peoples",
       "state": "active",
+      "dominatedBy": null,
       "will": 90,
       "hope": 90,
       "ratings": {
@@ -267,6 +280,7 @@
       "name": "Gamling",
       "faction": "rohan",
       "state": "active",
+      "dominatedBy": null,
       "will": 80,
       "hope": 70,
       "ratings": {
@@ -283,6 +297,7 @@
       "name": "Háma",
       "faction": "rohan",
       "state": "active",
+      "dominatedBy": null,
       "will": 85,
       "hope": 80,
       "ratings": {
@@ -299,6 +314,7 @@
       "name": "Erkenbrand",
       "faction": "rohan",
       "state": "active",
+      "dominatedBy": null,
       "will": 85,
       "hope": 70,
       "ratings": {
@@ -315,6 +331,7 @@
       "name": "Gandalf",
       "faction": "free-peoples",
       "state": "active",
+      "dominatedBy": null,
       "will": 100,
       "hope": 100,
       "ratings": {
@@ -331,6 +348,7 @@
       "name": "Saruman",
       "faction": "isengard",
       "state": "active",
+      "dominatedBy": null,
       "will": 90,
       "hope": 90,
       "ratings": {

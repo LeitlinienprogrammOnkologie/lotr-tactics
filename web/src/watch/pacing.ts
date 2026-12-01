@@ -56,8 +56,14 @@ const turning = new Set([
   'killedInBattle',
   'takenInBattle',
   'placeCaptured',
+  // The politics: a faction changing side, a dominated character going free, and a faction's leader succeeded.
+  'joinsGood',
+  'joinsEvil',
+  'fallsBackToNeutral',
+  'dominationEnds',
+  'succession',
 ]);
-const hopeful = new Set(['escape', 'restored']);
+const hopeful = new Set(['escape', 'restored', 'dominationEnds', 'joinsGood']);
 
 /** Whether an entry of `kind` is a company or army moving from place to place. */
 export const isTravel = (kind: string) => travel.has(kind);
