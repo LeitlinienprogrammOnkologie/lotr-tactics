@@ -1,0 +1,119 @@
+{
+  "name": "Fangorn and the Westfold, imported from ME-GIS",
+  "layers": {
+    "places": "../gis/me-gis/Combined_Placenames",
+    "roads": "../gis/me-gis/Roads",
+    "rivers": "../gis/me-gis/Rivers"
+  },
+  "map": "fangorn-and-the-westfold.json",
+  "positions": "../gis/positions/fangorn-and-the-westfold.json",
+  "maxSnapMetres": 6000,
+  "joinMetres": 500,
+  "calibration": {
+    "calendar": "../calendars/shire-reckoning.json",
+    "journeys": [
+      {
+        "travellers": "Aragorn, Legolas and Gimli with Gandalf, from the edge of Fangorn to Edoras",
+        "stops": [
+          { "place": "edge-of-fangorn", "date": "1 March 3019", "event": "In the eaves of Fangorn the three hunters find Gandalf come back as the White Rider, and they ride with him for Edoras. Appendix B, 1 March." },
+          { "place": "edoras", "date": "2 March 3019", "event": "Gandalf reaches Edoras and heals Théoden. Appendix B, 2 March." }
+        ]
+      },
+      {
+        "travellers": "Isengard's host of Orcs, Uruk-hai and Dunlendings",
+        "stops": [
+          { "place": "isengard", "date": "2 March 3019", "event": "The host leaves Isengard on the night the Ents arrive, as Merry later tells it; Appendix B puts the second battle of the Fords of Isen, where Erkenbrand is beaten, on the same day. Dated by the story and Appendix B, 2 March." },
+          { "place": "nan-curunir" },
+          { "place": "fords-of-isen" },
+          { "place": "westfold" },
+          { "place": "helms-dike" },
+          { "place": "hornburg", "date": "3 March 3019", "event": "The host storms Helm's Dike and assaults the Hornburg and the Deeping Wall through the night. Appendix B, 3 March." }
+        ]
+      },
+      {
+        "travellers": "Théoden's riders from Edoras, setting out on 2 March. A journey of its own, so that it starts on 2 March rather than at the end of the ride from Fangorn.",
+        "stops": [
+          { "place": "edoras", "date": "2 March 3019", "event": "That afternoon the Rohirrim ride west from Edoras against Saruman. Appendix B, 2 March." },
+          { "place": "westfold" },
+          { "place": "helms-dike" },
+          { "place": "hornburg", "date": "3 March 3019", "event": "Hearing that the Fords are lost, the king turns aside to Helm's Deep and is in the Hornburg when the battle begins that night. Appendix B, 3 March." }
+        ]
+      },
+      {
+        "travellers": "Théoden and Gandalf with their company, after the battle. Every route here is already calibrated, so this journey only checks that it arrives in time.",
+        "stops": [
+          { "place": "hornburg", "date": "4 March 3019", "event": "Théoden and Gandalf set out from Helm's Deep for Isengard in the afternoon. Appendix B, 4 March." },
+          { "place": "helms-dike" },
+          { "place": "westfold" },
+          { "place": "fords-of-isen" },
+          { "place": "nan-curunir" },
+          { "place": "isengard", "date": "5 March 3019", "event": "The king's company comes to the broken gates of Isengard at noon and parleys with Saruman. Appendix B, 5 March." }
+        ]
+      },
+      {
+        "travellers": "The Ents, roused at the Entmoot, marching on Isengard. The Westfold's journeys come first and are kept as they are; this one sets the pace through the forest.",
+        "stops": [
+          { "place": "derndingle", "date": "2 March 3019", "event": "The Entmoot, gathered in Derndingle since 30 February, ends in the afternoon, and the Ents march out for Isengard that same afternoon. Appendix B, 2 March." },
+          { "place": "western-eaves" },
+          { "place": "isengard", "date": "2 March 3019", "event": "The Ents come out of the forest and reach Isengard that night. Appendix B, 2 March." }
+        ]
+      },
+      {
+        "travellers": "Éomer riding home to Edoras with his éored. The route from the edge of Fangorn is already calibrated by Gandalf's ride, so this journey only checks that it arrives in time.",
+        "stops": [
+          { "place": "edge-of-fangorn", "date": "30 February 3019", "event": "Riding home from the slaughter of the orcs at the eaves of Fangorn, Éomer meets Aragorn, Legolas and Gimli on the plains. Appendix B, 30 February." },
+          { "place": "edoras", "date": "1 March 3019", "event": "Éomer is back at Edoras by 1 March. Appendix B, 1 March." }
+        ]
+      }
+    ],
+    "uncalibrated": [
+      {
+        "travellers": "Gríma, let go by Théoden, fleeing Edoras for Isengard",
+        "stops": [
+          { "place": "edoras", "date": "2 March 3019", "event": "Freed from Gríma's counsel, Théoden lets him go, and he rides away from Edoras. Appendix B and the story, 2 March." },
+          { "place": "isengard", "date": "5 March 3019", "event": "Gríma comes to Isengard on the morning of 5 March and finds it in the Ents' hands. The story, 5 March." }
+        ],
+        "reason": "The books give no reason he took three days, when a rider fleeing alone on a good horse needs less, nor which way he rode. As a calibrated journey it would set or check the days of routes he may never have taken, by a ride slower than he could have made."
+      }
+    ]
+  },
+  "places": [
+    { "id": "edge-of-fangorn", "name": "Edge of Fangorn", "gis": "Fangorn", "offRoad": true,
+      "description": "The south-eastern eaves of Fangorn Forest above the Entwash, where the old trees look out over the grass of Rohan. Here Éomer's riders cut down the orcs who had carried off two hobbits, and strangers who go in under the boughs feel watched." },
+    { "id": "edoras", "name": "Edoras", "gis": "Edoras",
+      "description": "The royal town of Rohan on a green hill below the White Mountains, crowned by Meduseld, the golden hall of its kings. The king sits there bowed and weary, heeding the counsel of Gríma, who serves Saruman in secret." },
+    { "id": "westfold", "name": "Westfold", "along": { "road": ["edoras", "fords-of-isen"], "fraction": 0.6 },
+      "description": "The fertile vale west of Edoras between the White Mountains and the Isen, a country of farms whose people are fleeing to Helm's Deep before Isengard's raids. Its lord is Erkenbrand." },
+    { "id": "helms-dike", "name": "Helm's Dike", "along": { "road": ["westfold", "helms-deep"], "fraction": 0.4 },
+      "description": "An old earthwork and ditch across the mouth of the Deeping-coomb, some way below the Hornburg. It is the outer line of the defence, too long to hold against a great host." },
+    { "id": "hornburg", "name": "Hornburg", "along": { "road": ["helms-dike", "helms-deep"], "fraction": 0.8 },
+      "description": "A fortress on a rock at the mouth of Helm's Deep, its tower and walls raised by the men of Gondor long ago. The Deeping Wall runs from it across the gorge to the cliffs." },
+    { "id": "helms-deep", "name": "Helm's Deep", "gis": "Helm's Deep",
+      "description": "A narrow gorge winding back into the White Mountains behind the Hornburg, ending in the Glittering Caves. The people of the Westfold shelter in its caves, and the defenders fall back into it if the walls are lost." },
+    { "id": "fords-of-isen", "name": "Fords of Isen", "gis": "Fords of Isen",
+      "description": "The crossing of the River Isen, by an island in midstream, where the road from Isengard enters Rohan. Théodred fell here in the first battle; now the Riders of the Westfold hold it as best they can." },
+    { "id": "nan-curunir", "name": "Nan Curunír", "gis": "Nan Curunír",
+      "description": "The Wizard's Vale in the last southern spur of the Misty Mountains, once green and fair, now full of pits, forges and smoke. Saruman's armies march down it to the war." },
+    { "id": "isengard", "name": "Isengard", "gis": "Isengard",
+      "description": "Saruman's fortress: a great ring of stone around the black tower of Orthanc, at the head of Nan Curunír. Its forges and pits have bred his armies of Orcs and Uruk-hai." },
+    { "id": "derndingle", "name": "Derndingle", "gis": "Derndingle", "offRoad": true,
+      "description": "A deep green hollow in the heart of Fangorn, ringed by a steep bank crowned with dark evergreens. The Ents gather here for their moots, where a matter is talked over slowly and at length, and is not to be hurried." },
+    { "id": "western-eaves", "name": "Western Eaves of Fangorn", "along": { "crossCountry": ["derndingle", "isengard"], "fraction": 0.75 },
+      "description": "The forest's western borders below the last peak of the Misty Mountains, nearest to Isengard. Saruman's orcs come here with axes, felling old trees for the fires of his forges and leaving many where they fall." }
+  ],
+  "routes": [
+    { "between": ["edge-of-fangorn", "edoras"], "way": "crossCountry", "terrain": "plains", "danger": 2 },
+    { "between": ["edoras", "westfold"], "way": "road", "terrain": "road", "danger": 1 },
+    { "between": ["westfold", "helms-dike"], "way": "road", "terrain": "road", "danger": 1 },
+    { "between": ["helms-dike", "hornburg"], "way": "road", "terrain": "road", "danger": 1 },
+    { "between": ["helms-dike", "helms-deep"], "way": "road", "terrain": "road", "danger": 1 },
+    { "between": ["hornburg", "helms-deep"], "way": "road", "terrain": "road", "danger": 0 },
+    { "between": ["westfold", "fords-of-isen"], "way": "road", "terrain": "road", "danger": 2 },
+    { "between": ["fords-of-isen", "nan-curunir"], "way": "road", "terrain": "road", "danger": 3 },
+    { "between": ["nan-curunir", "isengard"], "way": "road", "terrain": "road", "danger": 3 },
+    { "between": ["isengard", "edge-of-fangorn"], "way": "crossCountry", "terrain": "plains", "danger": 3 },
+    { "between": ["edge-of-fangorn", "derndingle"], "way": "crossCountry", "terrain": "forest", "danger": 1 },
+    { "between": ["derndingle", "western-eaves"], "way": "crossCountry", "terrain": "forest", "danger": 2 },
+    { "between": ["western-eaves", "isengard"], "way": "crossCountry", "terrain": "forest", "danger": 3 }
+  ]
+}
