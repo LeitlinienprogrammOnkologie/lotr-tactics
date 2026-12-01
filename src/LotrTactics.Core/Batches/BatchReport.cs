@@ -33,9 +33,17 @@ public sealed record BatchReport(
     public IReadOnlyList<BrokenArmyTally> BrokenArmies { get; init; } = [];
 
     /// <summary>
+    /// Every incident of the scenario (design §4.1), in the scenario's order (the place incidents in the map's order of
+    /// places, then the common ones), with the number of runs in which it happened at least once. Empty when the scenario
+    /// has no incidents.
+    /// </summary>
+    public IReadOnlyList<IncidentTally> Incidents { get; init; } = [];
+
+    /// <summary>
     /// The report as text: a line naming the scenario and the seeds, then a table of the anchors and a table of the
-    /// endings, and, for a scenario with armies, a table of the places captured and a table of the armies broken. Each
-    /// count is followed by its share of the batch's runs. Every line ends in "\n" on every platform.
+    /// endings, for a scenario with armies, a table of the places captured and a table of the armies broken, and, for a
+    /// scenario with incidents, a table of the incidents. Each count is followed by its share of the batch's runs. Every
+    /// line ends in "\n" on every platform.
     /// </summary>
     public string ToText()
     {
@@ -69,6 +77,15 @@ public sealed record BatchReport(
                 text,
                 ["Army", "Broken", "Removed", "First seed", "Name"],
                 BrokenArmies.Select(b => new[] { b.Army, Share(b.Runs), Share(b.Removed), Seed(b.FirstSeed), b.Name }));
+        }
+
+        if (Incidents.Count > 0)
+        {
+            text.Append('\n');
+            AppendTable(
+                text,
+                ["Incident", "Runs", "First seed", "Name"],
+                Incidents.Select(i => new[] { i.Incident, Share(i.Runs), Seed(i.FirstSeed), i.Name }));
         }
 
         return text.ToString();
@@ -117,6 +134,12 @@ public sealed record BrokenArmyTally(string Army, string Name, int Runs, ulong? 
     /// <summary>Of <see cref="Runs"/>, those in which an anchor removed the army, kept apart from those it was broken in battle.</summary>
     public int Removed { get; init; }
 }
+
+/// <summary>In how many runs of a batch an incident happened, once or more (design §4.1).</summary>
+/// <param name="Incident">The incident's id.</param>
+/// <param name="Name">The incident's name.</param>
+/// <param name="FirstSeed">The lowest seed in the batch whose run saw the incident happen, to replay it; null if none did.</param>
+public sealed record IncidentTally(string Incident, string Name, int Runs, ulong? FirstSeed);
 
 /// <summary>How many runs of a batch ended one way.</summary>
 /// <param name="Ending">

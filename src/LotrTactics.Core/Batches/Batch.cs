@@ -34,6 +34,7 @@ public static class Batch
         var brokenArmies = scenario.FieldedArmies.Select(a => new Tally(a.Id, a.Name)).ToList();
         // Only armies take places, so a scenario that fields none has no captures to tally, and reports as it always did.
         var captures = brokenArmies.Count > 0 ? scenario.Map.Places.Select(p => new Tally(p.Id, p.Name)).ToList() : [];
+        var incidents = scenario.Incidents.Incidents.Select(i => new Tally(i.Id, i.Name)).ToList();
         foreach (ulong seed in seeds.InOrder())
         {
             var run = play(seed);
@@ -71,6 +72,14 @@ public static class Batch
                 }
             }
 
+            foreach (var incident in incidents)
+            {
+                if (run.Incidents.Any(i => string.Equals(i.Incident, incident.Id, StringComparison.Ordinal)))
+                {
+                    incident.Saw(seed);
+                }
+            }
+
             foreach (var army in brokenArmies)
             {
                 var broken = run.BrokenArmies.Where(b => string.Equals(b.Army, army.Id, StringComparison.Ordinal)).ToList();
@@ -94,6 +103,7 @@ public static class Batch
         {
             Captures = [.. captures.Select(t => new PlaceCaptureTally(t.Id, t.Name, t.Runs, t.FirstSeed))],
             BrokenArmies = [.. brokenArmies.Select(t => new BrokenArmyTally(t.Id, t.Name, t.Runs, t.FirstSeed) { Removed = t.Removed })],
+            Incidents = [.. incidents.Select(t => new IncidentTally(t.Id, t.Name, t.Runs, t.FirstSeed))],
         };
     }
 
@@ -110,8 +120,8 @@ public static class Batch
         throw new KeyNotFoundException($"The scenario has no anchor '{anchor}'.");
     }
 
-    /// <summary>The runs, so far, that ended one way, or saw something happen to one place or army.</summary>
-    /// <param name="name">The place's or army's name; an ending has none.</param>
+    /// <summary>The runs, so far, that ended one way, saw something happen to one place or army, or saw one incident happen.</summary>
+    /// <param name="name">The place's, army's or incident's name; an ending has none.</param>
     private sealed class Tally(string id, string name = "")
     {
         public string Id { get; } = id;
