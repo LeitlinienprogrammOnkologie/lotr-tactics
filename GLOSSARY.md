@@ -83,8 +83,12 @@ A people or power with its own leader and disposition, such as Gondor, Mordor or
 _Avoid_: Nation, kingdom, team, player
 
 **Leader**:
-The character whose state drives a faction's disposition and conduct. Not an army leader.
-_Avoid_: Ruler, commander, king
+The member of a faction whose state drives its disposition and conduct, named in scenario data. They stay the leader while they're alive and in Middle-earth, even captured, dominated, corrupted or given up in despair. Killed or gone, they're succeeded by the next in the faction's line of succession. Not an army leader.
+_Avoid_: Ruler, commander, king, head
+
+**Line of succession**:
+The members of a faction who take over its leadership, in order, once the leader is killed or leaves Middle-earth. Those in line who are killed or gone are skipped, and a faction with no one left in line has no leader.
+_Avoid_: Heirs, chain of command, succession order
 
 **Side**:
 Good or evil: the two allegiances whose survival decides a run.
