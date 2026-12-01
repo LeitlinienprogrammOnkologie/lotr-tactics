@@ -12,6 +12,7 @@ import { MapView } from './map/MapView.tsx';
 import { mapData, readPositions, type MapData } from './map/mapData.ts';
 import { defaultFocus, nearestFoe, placesPassed } from './map/travel.ts';
 import { CardView, endingOf, PlaceCard, Summary, type Card } from './watch/Cards.tsx';
+import { Cast, CharacterCard } from './watch/CharacterCard.tsx';
 import { Chronicle, type Detail } from './watch/Chronicle.tsx';
 import { FatePanel } from './watch/FatePanel.tsx';
 import { Hud } from './watch/Hud.tsx';
@@ -45,6 +46,7 @@ export function App() {
   const [daySeverity, setDaySeverity] = useState<Severity>(0);
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [placeShown, setPlaceShown] = useState<string | null>(null);
+  const [characterShown, setCharacterShown] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [map, setMap] = useState<MapData | null>(null);
 
@@ -123,6 +125,7 @@ export function App() {
             setCards(opening === null ? [] : [opening]);
             setSummaryOpen(false);
             setPlaceShown(null);
+            setCharacterShown(null);
             setDaySeverity(0);
             break;
           }
@@ -330,6 +333,7 @@ export function App() {
               glideMs={playing ? glideMs(factor) : 600}
               focus={focused?.id ?? null}
               onFocus={setFocus}
+              onCharacter={setCharacterShown}
               selectedPlace={placeShown}
               onPlace={(place) => setPlaceShown((shown) => (shown === place ? null : place))}
               foe={foe}
@@ -337,8 +341,11 @@ export function App() {
               onFollow={setFollow}
             />
           )}
-          {snapshot !== null && map !== null && <Hud snapshot={snapshot} map={map} focus={focused?.id ?? null} foe={foe} />}
+          {snapshot !== null && map !== null && <Hud snapshot={snapshot} map={map} focus={focused?.id ?? null} foe={foe} onCharacter={setCharacterShown} />}
           <div className="cards">
+            {characterShown !== null && snapshot !== null && map !== null && (
+              <CharacterCard character={characterShown} snapshot={snapshot} map={map} onClose={() => setCharacterShown(null)} />
+            )}
             {placeShown !== null && snapshot !== null && map !== null && (
               <PlaceCard place={placeShown} map={map} snapshot={snapshot} onClose={() => setPlaceShown(null)} />
             )}
@@ -385,6 +392,10 @@ export function App() {
               </section>
               <section className="fate-section">
                 <FatePanel snapshot={snapshot} ahead={ahead} over={over} send={send} />
+              </section>
+              <section className="cast-section">
+                <h2>Cast</h2>
+                <Cast snapshot={snapshot} shown={characterShown} onCharacter={(id) => setCharacterShown((shown) => (shown === id ? null : id))} />
               </section>
             </>
           )}

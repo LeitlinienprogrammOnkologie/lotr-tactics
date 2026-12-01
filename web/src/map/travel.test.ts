@@ -67,6 +67,8 @@ const character = (id: string, faction: string, state: CharacterSnapshot['state'
   state,
   will: 50,
   hope: 50,
+  ratings: { prowess: 5, stealth: 5, perception: 5, leadership: 5, persuasion: 5 },
+  items: [],
 });
 
 const snapshot = (): RunSnapshot => ({

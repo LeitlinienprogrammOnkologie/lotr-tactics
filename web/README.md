@@ -30,6 +30,12 @@ and hope; on the map a red line joins it to that foe while the foe is within fou
 keeps it in view, with its foe when close. Drag to pan or scroll to zoom, which hands the camera back to you, and
 **Fit** shows the whole map again. Hover over anything for what it is.
 
+Every named character has a card: their portrait, faction and state, where they are and with whom, any army they lead
+and items they hold, their will and hope, and their five ratings (prowess, stealth, perception, leadership and
+persuasion, 1 to 10; hover over one for what it is used for). Open it from the **Cast** list under Fate's panel, which
+lists everyone by faction, the fallen too, or by clicking a member of the followed company over the map, or a
+character's circle on the map.
+
 Each character's circle holds their portrait, or until they have one, their initials on their faction's colour. To
 give a character a portrait, save the generated image as `portraits/<character id>.png` (or .jpg or .webp, any size;
 the prompts are in [docs/portrait-prompts.md](../docs/portrait-prompts.md)) and run `npm run portraits`, which

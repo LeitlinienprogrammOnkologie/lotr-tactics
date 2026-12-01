@@ -188,7 +188,15 @@
       "faction": "rohan",
       "state": "active",
       "will": 80,
-      "hope": 75
+      "hope": 75,
+      "ratings": {
+        "prowess": 6,
+        "stealth": 3,
+        "perception": 6,
+        "leadership": 8,
+        "persuasion": 7
+      },
+      "items": []
     },
     {
       "id": "eomer",
@@ -196,7 +204,15 @@
       "faction": "rohan",
       "state": "active",
       "will": 85,
-      "hope": 85
+      "hope": 85,
+      "ratings": {
+        "prowess": 8,
+        "stealth": 4,
+        "perception": 7,
+        "leadership": 7,
+        "persuasion": 5
+      },
+      "items": []
     },
     {
       "id": "aragorn",
@@ -204,7 +220,15 @@
       "faction": "free-peoples",
       "state": "active",
       "will": 95,
-      "hope": 90
+      "hope": 90,
+      "ratings": {
+        "prowess": 9,
+        "stealth": 8,
+        "perception": 8,
+        "leadership": 9,
+        "persuasion": 7
+      },
+      "items": []
     },
     {
       "id": "legolas",
@@ -212,7 +236,15 @@
       "faction": "free-peoples",
       "state": "active",
       "will": 95,
-      "hope": 95
+      "hope": 95,
+      "ratings": {
+        "prowess": 8,
+        "stealth": 8,
+        "perception": 10,
+        "leadership": 5,
+        "persuasion": 5
+      },
+      "items": []
     },
     {
       "id": "gimli",
@@ -220,7 +252,15 @@
       "faction": "free-peoples",
       "state": "active",
       "will": 90,
-      "hope": 90
+      "hope": 90,
+      "ratings": {
+        "prowess": 8,
+        "stealth": 4,
+        "perception": 6,
+        "leadership": 5,
+        "persuasion": 4
+      },
+      "items": []
     },
     {
       "id": "gamling",
@@ -228,7 +268,15 @@
       "faction": "rohan",
       "state": "active",
       "will": 80,
-      "hope": 70
+      "hope": 70,
+      "ratings": {
+        "prowess": 5,
+        "stealth": 4,
+        "perception": 6,
+        "leadership": 6,
+        "persuasion": 4
+      },
+      "items": []
     },
     {
       "id": "hama",
@@ -236,7 +284,15 @@
       "faction": "rohan",
       "state": "active",
       "will": 85,
-      "hope": 80
+      "hope": 80,
+      "ratings": {
+        "prowess": 6,
+        "stealth": 4,
+        "perception": 6,
+        "leadership": 5,
+        "persuasion": 4
+      },
+      "items": []
     },
     {
       "id": "erkenbrand",
@@ -244,7 +300,15 @@
       "faction": "rohan",
       "state": "active",
       "will": 85,
-      "hope": 70
+      "hope": 70,
+      "ratings": {
+        "prowess": 7,
+        "stealth": 5,
+        "perception": 6,
+        "leadership": 8,
+        "persuasion": 6
+      },
+      "items": []
     },
     {
       "id": "gandalf",
@@ -252,7 +316,15 @@
       "faction": "free-peoples",
       "state": "active",
       "will": 100,
-      "hope": 100
+      "hope": 100,
+      "ratings": {
+        "prowess": 10,
+        "stealth": 7,
+        "perception": 10,
+        "leadership": 10,
+        "persuasion": 10
+      },
+      "items": []
     },
     {
       "id": "saruman",
@@ -260,7 +332,15 @@
       "faction": "isengard",
       "state": "active",
       "will": 90,
-      "hope": 90
+      "hope": 90,
+      "ratings": {
+        "prowess": 6,
+        "stealth": 6,
+        "perception": 9,
+        "leadership": 9,
+        "persuasion": 10
+      },
+      "items": []
     }
   ],
   "anchors": [

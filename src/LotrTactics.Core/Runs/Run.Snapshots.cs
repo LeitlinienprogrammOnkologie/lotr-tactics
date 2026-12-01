@@ -48,6 +48,18 @@ public sealed partial class Run
     {
         var pool = _pools.Of(character.Id);
         return new CharacterSnapshot(
-            character.Id, character.Name, _states.FactionOf(character.Id), _states.Of(character.Id), pool.Will, pool.Hope);
+            character.Id,
+            character.Name,
+            _states.FactionOf(character.Id),
+            _states.Of(character.Id),
+            pool.Will,
+            pool.Hope,
+            new RatingsSnapshot(
+                character.Ratings.Prowess,
+                character.Ratings.Stealth,
+                character.Ratings.Perception,
+                character.Ratings.Leadership,
+                character.Ratings.Persuasion),
+            [.. _items.HeldBy(character.Id).Select(item => Scenario.Item(item).Name)]);
     }
 }

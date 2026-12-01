@@ -163,6 +163,45 @@ public class RunSnapshotTests
     }
 
     [Fact]
+    public void ASnapshotHoldsEveryCharactersRatings()
+    {
+        var characters = AfterTheFirstDay().Snapshot().Characters;
+
+        Assert.Equal(
+            HelmsDeep.Scenario.Characters.Select(c => c.Ratings),
+            characters.Select(c => new Ratings(c.Ratings.Prowess, c.Ratings.Stealth, c.Ratings.Perception, c.Ratings.Leadership, c.Ratings.Persuasion)));
+        Assert.Contains(characters, c => c.Ratings != new RatingsSnapshot(5, 5, 5, 5, 5));
+    }
+
+    [Fact]
+    public void ASnapshotHoldsTheNamesOfTheItemsEachCharacterHoldsNow()
+    {
+        // Frodo starts with the One Ring; at Crickhollow, by an anchor, Sam has it from him.
+        var scenario = Milestone.Scenario with
+        {
+            Anchors =
+            [
+                new Anchor(
+                    "sam-takes-it",
+                    "Sam takes the Ring",
+                    Probability: 1,
+                    [new DateWindow(From: null, To: null)],
+                    [new TransferItem("one-ring", "sam", ByForce: true)],
+                    ChronicleTemplate.Parse("{date}: Sam takes the Ring.", "date")),
+            ],
+        };
+        var run = Run.Start(scenario, seed: 1);
+
+        Assert.Equal(["the One Ring"], Assert.Single(run.Snapshot().Characters, c => c.Id == "frodo").Items);
+        Assert.Empty(Assert.Single(run.Snapshot().Characters, c => c.Id == "sam").Items);
+
+        run.SimulateTick();
+
+        Assert.Empty(Assert.Single(run.Snapshot().Characters, c => c.Id == "frodo").Items);
+        Assert.Equal(["the One Ring"], Assert.Single(run.Snapshot().Characters, c => c.Id == "sam").Items);
+    }
+
+    [Fact]
     public void TheAnchorPanelHoldsEveryAnchorWithWhetherItRolledAndFiredTheProbabilityItWouldRollAtNowAndThePlacementsOnIt()
     {
         var anchors = AfterTheFirstDay().Snapshot().Anchors;

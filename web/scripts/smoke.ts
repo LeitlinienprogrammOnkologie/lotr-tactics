@@ -3,7 +3,7 @@
 // Road to Rivendell run, plays it at 4× without stopping at turning points, places on Strider joining at Bree while it
 // plays, and waits for the end. It checks that the map drew the scenario's places and the run's tokens, that the
 // hobbits' company moved on it, that the run opened with a card describing Hobbiton, that picking Weathertop describes
-// it, that the portraits were drawn, that a turning point was laid over the map as a card, that the run ended with a
+// it, that the portraits were drawn, that the cast lists every character and Frodo's card shows his stats and the Ring, that a turning point was laid over the map as a card, that the run ended with a
 // chronicle and a summary, that the placement was made on a tick after the first, and that the page stayed
 // responsive meanwhile: no long task (50 ms or more) on the page's main thread, and no gap of MAX_FRAME_GAP_MS (100 ms,
 // the delay a person notices) or more between animation frames. It also checks that the runtime was loaded in the
@@ -83,6 +83,10 @@ try {
   const placeCard = (await page.getByTestId('place-card').textContent()) ?? '';
   await page.getByTestId('place-card').getByRole('button', { name: 'Close' }).click();
   const portraitsDrawn = await page.locator('[data-character] image').count();
+  await page.locator('.cast').getByRole('button', { name: 'Frodo' }).click();
+  const frodoCard = (await page.getByTestId('character-card').textContent()) ?? '';
+  await page.getByTestId('character-card').getByRole('button', { name: 'Close' }).click();
+  const castShown = await page.locator('.cast-member').count();
 
   await page.getByRole('checkbox', { name: 'Stop at turning points' }).uncheck();
   await page.getByRole('group', { name: 'Speed' }).getByRole('button', { name: '4×' }).click();
@@ -126,6 +130,11 @@ try {
   check(hobbitsAtEnd !== hobbitsAtStart, `the hobbits' company moved on the map (${hobbitsAtStart} to ${hobbitsAtEnd})`);
   check(/Hobbiton.*Bag End/.test(opening), 'the run opens with a card describing where the followed company starts');
   check(/Weathertop.*Amon Sûl.*Ways on: /.test(placeCard), 'picking a place on the map describes it');
+  check(castShown >= 10, `the cast lists every named character (${castShown})`);
+  check(
+    /Frodo.*The Free Peoples.*One Ring.*Will\d+Hope\d+Prowess3Stealth7Perception6Leadership4Persuasion5/.test(frodoCard),
+    "a character's card shows their faction, the items they hold, their will and hope and their ratings",
+  );
   check(portraitsDrawn >= 4, `the map drew the characters' portraits (${portraitsDrawn})`);
   check(cardSeen, 'a turning point was laid over the map as a card while the run played');
   check(/Ended by \S+\./.test(status ?? ''), 'the run played to its end');

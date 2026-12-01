@@ -57,6 +57,18 @@ export interface CharacterSnapshot {
   state: 'active' | 'corrupted' | 'subdued' | 'gaveUp' | 'killed';
   will: number;
   hope: number;
+  /** Their mostly fixed measures of ability, each from 1 to 10 (design §5). */
+  ratings: RatingsSnapshot;
+  /** The names of the items they hold now. */
+  items: string[];
+}
+
+export interface RatingsSnapshot {
+  prowess: number;
+  stealth: number;
+  perception: number;
+  leadership: number;
+  persuasion: number;
 }
 
 export interface AnchorSnapshot {

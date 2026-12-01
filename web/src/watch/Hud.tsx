@@ -11,7 +11,19 @@ import { daysText, type Foe } from '../map/travel.ts';
 /** How near a foe has to be for the meter to show anything: this many days or less. */
 const METER_DAYS = 6;
 
-export function Hud({ snapshot, map, focus, foe }: { snapshot: RunSnapshot; map: MapData; focus: string | null; foe: Foe | null }) {
+export function Hud({
+  snapshot,
+  map,
+  focus,
+  foe,
+  onCharacter,
+}: {
+  snapshot: RunSnapshot;
+  map: MapData;
+  focus: string | null;
+  foe: Foe | null;
+  onCharacter: (character: string) => void;
+}) {
   const company = snapshot.companies.find((c) => c.id === focus);
   if (company === undefined) {
     return null;
@@ -45,7 +57,12 @@ export function Hud({ snapshot, map, focus, foe }: { snapshot: RunSnapshot; map:
           }
 
           return (
-            <li key={id} className={`state-${c.state}`} title={`${c.name}: ${describe(c.state)}, will ${Math.round(c.will)}, hope ${Math.round(c.hope)}`}>
+            <li
+              key={id}
+              className={`state-${c.state}`}
+              title={`${c.name}: ${describe(c.state)}, will ${Math.round(c.will)}, hope ${Math.round(c.hope)}. Click for their card`}
+              onClick={() => onCharacter(id)}
+            >
               {portraits[id] === undefined ? (
                 <span className="hud-portrait placeholder" aria-hidden="true">
                   {initials(c.name)}

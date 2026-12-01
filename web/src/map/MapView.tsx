@@ -80,6 +80,8 @@ export interface MapViewProps {
   /** The id of the company the viewer follows, or null. */
   focus: string | null;
   onFocus: (company: string) => void;
+  /** Opens the card of the character whose circle the person clicked. */
+  onCharacter: (character: string) => void;
   /** The id of the place the person picked, to show what it is, or null. */
   selectedPlace: string | null;
   onPlace: (place: string) => void;
@@ -89,7 +91,7 @@ export interface MapViewProps {
   onFollow: (follow: boolean) => void;
 }
 
-export function MapView({ map, snapshot, glideMs, focus, onFocus, selectedPlace, onPlace, foe, follow, onFollow }: MapViewProps) {
+export function MapView({ map, snapshot, glideMs, focus, onFocus, onCharacter, selectedPlace, onPlace, foe, follow, onFollow }: MapViewProps) {
   const box = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
@@ -306,6 +308,7 @@ export function MapView({ map, snapshot, glideMs, focus, onFocus, selectedPlace,
             view={shown}
             focus={focus}
             onFocus={onFocus}
+            onCharacter={onCharacter}
           />
         </svg>
       )}
@@ -697,7 +700,8 @@ function Tokens({
   view,
   focus,
   onFocus,
-}: DayProps & { worldNow: (key: string, fallback: Point) => Point; onFocus: (company: string) => void }) {
+  onCharacter,
+}: DayProps & { worldNow: (key: string, fallback: Point) => Point; onFocus: (company: string) => void; onCharacter: (character: string) => void }) {
   if (snapshot === null) {
     return null;
   }
@@ -737,6 +741,10 @@ function Tokens({
                 if (token.kind === 'company') {
                   event.stopPropagation();
                   onFocus(token.id);
+                  const character = (event.target as Element).closest('[data-character]')?.getAttribute('data-character');
+                  if (character != null) {
+                    onCharacter(character);
+                  }
                 }
               }}
             >
@@ -848,7 +856,7 @@ function CharacterToken({
   const clip = `portrait-${id}`;
   const title = character === undefined
     ? name
-    : `${name}${faction === undefined ? '' : ` (${faction})`}: ${describe(state)}, will ${Math.round(character.will)}, hope ${Math.round(character.hope)}`;
+    : `${name}${faction === undefined ? '' : ` (${faction})`}: ${describe(state)}, will ${Math.round(character.will)}, hope ${Math.round(character.hope)}. Click for their card`;
   return (
     <g className={`character state-${state}`} transform={`translate(${x}, ${y})`} data-character={id}>
       <title>{title}</title>
