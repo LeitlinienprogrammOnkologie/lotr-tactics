@@ -62,6 +62,7 @@ namespace LotrTactics.Core.Scenarios;
 ///   "detection": { "reach": 1 },                        // optional, see ScenarioFile.Detection.cs
 ///   "contests": { "steepness": 0.5 },                   // optional, see ScenarioFile.Contests.cs
 ///   "battles": { ... },                                 // optional, see ScenarioFile.Battles.cs
+///   "sway": { ... },                                    // optional, see ScenarioFile.Sway.cs
 ///   "endingRule": { ... }                               // optional unless its runs can reach it, see ScenarioFile.EndingRule.cs
 /// }
 /// </code>
@@ -159,6 +160,7 @@ public static partial class ScenarioFile
                 DetectionReach = DetectionReach(data.Detection),
                 ContestCurve = ContestCurve(data.Contests),
                 Battles = Battles(data.Battles),
+                Sway = Sway(data.Sway),
                 Places = places,
                 Armies = armies,
             };
@@ -448,7 +450,8 @@ public static partial class ScenarioFile
         ContestsData? Contests = null,
         IReadOnlyList<PlaceData>? Places = null,
         IReadOnlyList<ArmyData>? Armies = null,
-        BattlesData? Battles = null);
+        BattlesData? Battles = null,
+        SwayData? Sway = null);
 
     private sealed record TemplatesData(
         string Start,

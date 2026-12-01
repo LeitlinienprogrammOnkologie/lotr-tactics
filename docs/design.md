@@ -71,13 +71,18 @@ A graph of named **places** (about 80–150 in the full map) joined by **routes*
   - Reaching **±60** joins that side.
   - Coming back inside **±30** (below +30 from the good side, above −30 from the evil side) returns to **neutral**. The gap between the two thresholds stops flip-flopping.
 - Dispositions move during a run, so the gap is real. A run keeps each faction's disposition and side, starting from the scenario's: a faction starts on the side its disposition gives at ±60, and neutral otherwise. As its disposition moves, kept between −100 and +100, its side follows the thresholds, so a faction at +45 is good if it has been at +60 since it was last inside ±30, and neutral if it hasn't. A move that takes a faction from one side straight past the other's threshold joins that side, and one that passes inside ±30 on the way but stops short of it leaves the faction neutral.
-  - So far an anchor's effect is the one thing that moves a disposition (§4).
+  - So far an anchor's effect (§4) and the leader's pull (below) move a disposition.
   - A change of side is a chronicle entry known to every faction, since sides are open to see.
 - Some dispositions are **fixed** in data, such as Mordor's and the Nazgûl's. Nothing in a run moves a fixed disposition: an anchor's shift on one is skipped and noted. Fixed is a plain flag for now: a disposition fixed only while a named leader leads, as Isengard's is while Saruman leads it, waits for a later milestone.
 - Characters inherit their faction's side. Characters without a faction (Beorn, Bombadil, Radagast, Gollum) carry their own disposition.
-- A faction's **leader** drives it:
-  - A corrupted or dominated leader drags the faction's disposition towards the corrupter. Théoden under Saruman means a passive Rohan.
-  - A leader who has given up stalls the faction, as with Denethor's Gondor.
+- A faction's **leader** drives it. At the end of each day the leader **pulls** the faction's disposition toward the side they're in play for, by the scenario's rate (`sway.leaderPull`), stopping at ±100, and the side follows the thresholds.
+  - An active leader pulls toward their own side, so a faction that drifted comes back once its leader is free.
+  - A corrupted leader pulls toward the side they switched to.
+  - A dominated leader drags the faction toward the dominator's side. Théoden under Saruman means a passive Rohan.
+  - A captured leader, a leader who has given up, a neutral leader and a faction with no leader pull nowhere, and a fixed faction never moves.
+  - Left long enough under a corrupted or dominated leader, a faction crosses the thresholds. Rohan could leave the war, and in a long enough run join Isengard.
+  - The pull comes after the day's battles, anchors, captures and successions, so a leader who took over that day pulls that evening, and before the end conditions. A change of side it brings takes effect from the next day: anchors see it at their next roll.
+  - A leader who has given up stalling the faction, as with Denethor's Gondor, comes later.
 - A faction may name its leader and a **line of succession** in scenario data, all members of the faction. The leader changes only when they're killed or leave Middle-earth. At the end of that day, the next character in line who is alive and still in Middle-earth takes over, skipping any who aren't, with a chronicle entry known to every faction. With no one left in line, the faction has no leader. A leader who is captured, dominated, corrupted or has given up stays the leader.
 
 ### Characters
@@ -286,6 +291,7 @@ Every number below is a starting value. Batch runs will settle them.
 | Fate budget, default scenario | ~12 points |
 | Fate cost | 1 point per 10 percentage points |
 | Disposition join / revert thresholds | ±60 / ±30 |
+| Leader's pull (disposition points a day a faction's leader moves it toward the side they're in play for) | 5, in scenario data (`sway.leaderPull`) |
 | Last stand | 90 days |
 | Stall rule | 365 days without a change of state |
 | Ratings / pools | 1–10 / 0–100 |

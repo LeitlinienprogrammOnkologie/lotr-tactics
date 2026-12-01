@@ -14,7 +14,8 @@ namespace LotrTactics.Tests.Factions;
 /// </list>
 /// Nobody has a goal and nobody sees beyond their own place, so nobody moves or meets anybody unless an anchor says so
 /// (<see cref="Runs.EffectScenario.Anchor"/>), and the run ends on 30 September 3018. It has every template a change of
-/// state brought by an anchor can need, and the template for a succession.
+/// state brought by an anchor can need, the template for a succession, and those for a change of side, which a leader's
+/// pull can bring (<see cref="Sway.SwayScenario.SideTemplates"/>).
 /// </summary>
 internal static class SuccessionScenario
 {
@@ -52,6 +53,7 @@ internal static class SuccessionScenario
             "gaveUp": "{date}: {character} gives up.",
             "restored": "{date}: {character} is restored.",
             {{SuccessionTemplate}},
+            {{Sway.SwayScenario.SideTemplates}}
             "effectSkipped": "{date}: part of {anchor} comes to nothing for {subject}."
           },
           "characters": [
