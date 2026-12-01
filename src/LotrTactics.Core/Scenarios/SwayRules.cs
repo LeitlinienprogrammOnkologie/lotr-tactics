@@ -17,6 +17,12 @@ public sealed record SwayRules
     public int LeaderPull { get; init; } = 5;
 
     /// <summary>
+    /// How far an envoy's won persuasion contest moves the faction's disposition towards the envoy's side (design §8). 0
+    /// or more; 0 makes envoys move no one.
+    /// </summary>
+    public int EnvoyShift { get; init; } = 5;
+
+    /// <summary>
     /// How far a faction moves away from a side, each day, for each place it cares about (<see cref="Factions.Faction.Cares"/>)
     /// that the side harmed that day: had an army standing there at the end of the day, fought a battle there or captured
     /// it. Only a side the faction isn't on harms it. 0 or more; 0 makes harm move no one.

@@ -7,6 +7,7 @@ namespace LotrTactics.Core.Scenarios;
 /// "sway": {
 ///   "leaderPull": 5,  // optional, 0 or more, 5 if left out: the disposition points a faction's leader
 ///                     // pulls it each day toward the side they are in play for
+///   "envoyShift": 5,  // optional, 0 or more, 5 if left out: how far an envoy's won contest moves the faction
 ///   "harmShift": 5    // optional, 0 or more, 5 if left out: how far harm by a side to a place a faction cares about
 ///                     // moves it away from that side, for each such place and day
 /// }
@@ -23,6 +24,7 @@ public static partial class ScenarioFile
             : rules with
             {
                 LeaderPull = NotNegative(data.LeaderPull, rules.LeaderPull, "sway.leaderPull"),
+                EnvoyShift = NotNegative(data.EnvoyShift, rules.EnvoyShift, "sway.envoyShift"),
                 HarmShift = NotNegative(data.HarmShift, rules.HarmShift, "sway.harmShift"),
             };
 
@@ -35,5 +37,5 @@ public static partial class ScenarioFile
             };
     }
 
-    private sealed record SwayData(int? LeaderPull = null, int? HarmShift = null);
+    private sealed record SwayData(int? LeaderPull = null, int? EnvoyShift = null, int? HarmShift = null);
 }

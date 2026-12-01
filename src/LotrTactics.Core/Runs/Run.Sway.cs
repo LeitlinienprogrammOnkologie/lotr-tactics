@@ -8,13 +8,17 @@ public sealed partial class Run
     /// <summary>
     /// Settles the day's sway, once every change of state and leader the day brings is settled (its battles, anchors,
     /// captures and successions) and before the end conditions, in a fixed order (design §8): first harm to the places
-    /// factions care about (<see cref="HarmPlacesCaredAbout"/>), then each faction's leader pulls it
-    /// (<see cref="PullByLeaders"/>). Each change of side is written as it happens, known to every faction, and takes
-    /// effect from the next day.
+    /// factions care about (<see cref="HarmPlacesCaredAbout"/>), then the envoys' persuasion contests
+    /// (<see cref="SettleEnvoys"/>), then each faction's leader pulls it (<see cref="PullByLeaders"/>). Each change of
+    /// side is written as it happens, known to every faction, and takes effect from the next day. Harm and the envoys'
+    /// contests are settled on the day as it stood before the phase, so a change of side harm brings doesn't change
+    /// whom an envoy argues for or against until the next day.
     /// </summary>
     private void SettleSway()
     {
+        var wins = Envoys.OneTick(Now);
         HarmPlacesCaredAbout();
+        SettleEnvoys(wins);
         PullByLeaders();
     }
 
@@ -27,6 +31,20 @@ public sealed partial class Run
         foreach (var (faction, by) in Harm.OneTick(Now, [.. _captures.Where(c => c.Tick == Tick)]))
         {
             Sway(faction, by);
+        }
+    }
+
+    /// <summary>
+    /// Moves each faction an envoy won a persuasion contest with (<see cref="Envoys"/>) towards the envoy's side by the
+    /// scenario's envoy shift (<see cref="Scenarios.SwayRules.EnvoyShift"/>), in the order the contests were made.
+    /// </summary>
+    /// <param name="wins">The envoys' won contests of the day (<see cref="Envoys.OneTick"/>).</param>
+    private void SettleEnvoys(List<EnvoyWin> wins)
+    {
+        int shift = Scenario.Sway.EnvoyShift;
+        foreach (var win in wins)
+        {
+            Sway(win.Faction, win.Toward == Side.Good ? shift : -shift);
         }
     }
 

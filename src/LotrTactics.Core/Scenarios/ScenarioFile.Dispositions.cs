@@ -1,4 +1,5 @@
 using LotrTactics.Core.Anchors;
+using LotrTactics.Core.Characters;
 using LotrTactics.Core.Chronicles;
 using LotrTactics.Core.Factions;
 
@@ -15,8 +16,9 @@ namespace LotrTactics.Core.Scenarios;
 /// </code>
 /// A faction marked <c>"fixed": true</c> never moves: a shift on it is skipped, and the chronicle notes it.
 /// The templates for a faction changing side, needed once the scenario can move a disposition, as an anchor's shift on a
-/// faction that is not fixed can, and so can the leader of a faction that is not fixed, who pulls it each day
-/// (<see cref="SwayRules.LeaderPull"/>), and harm to the places such a faction cares about (ScenarioFile.Cares.cs):
+/// faction that is not fixed can, and so can a goal to sway a faction that has a leader (see ScenarioFile.Envoys.cs), the
+/// leader of a faction that is not fixed, who pulls it each day (<see cref="SwayRules.LeaderPull"/>), and harm to the
+/// places such a faction cares about (ScenarioFile.Cares.cs):
 /// <code>
 /// "templates": {
 ///   "joinsGood": "{date}: {faction} ...",           // its disposition reached +60
@@ -39,9 +41,10 @@ public static partial class ScenarioFile
     /// Reads the templates for a faction changing side, each needed once the scenario can move a disposition
     /// (<see cref="WhatMovesADisposition"/>).
     /// </summary>
-    private static ScenarioTemplates WithSideTemplates(ScenarioTemplates templates, TemplatesData data, List<Anchor> anchors, List<Faction> factions)
+    private static ScenarioTemplates WithSideTemplates(
+        ScenarioTemplates templates, TemplatesData data, List<Character> characters, List<Anchor> anchors, List<Faction> factions)
     {
-        string? neededBy = WhatMovesADisposition(anchors, factions);
+        string? neededBy = WhatMovesADisposition(characters, anchors, factions);
         return templates with
         {
             JoinsGood = NeededTemplate("joinsGood", data.JoinsGood, neededBy, ChronicleSlots.Date, ChronicleSlots.Faction),
@@ -52,13 +55,17 @@ public static partial class ScenarioFile
 
     /// <summary>
     /// Where the scenario first says something that can move a faction's disposition, such as "anchors[2].effects[0]",
-    /// or null if nothing can: an anchor's shift on a faction that is not fixed, the leader of a faction that is not
-    /// fixed, who pulls it (design §5), or the places a faction that is not fixed cares about (design §8).
+    /// or null if nothing can: an anchor's shift on a faction that is not fixed, a goal to sway a faction that has a
+    /// leader for its envoys to argue with (one that is fixed fails to load), the leader of a faction that is not fixed,
+    /// who pulls it (design §5), or the places a faction that is not fixed cares about (design §8).
     /// </summary>
-    private static string? WhatMovesADisposition(List<Anchor> anchors, List<Faction> factions) =>
+    private static string? WhatMovesADisposition(List<Character> characters, List<Anchor> anchors, List<Faction> factions) =>
         EffectsOf(anchors)
             .Where(e => e.Effect is ShiftDisposition shift && !factions.Exists(f => string.Equals(f.Id, shift.Faction, StringComparison.Ordinal) && f.Fixed))
             .Select(e => e.Where)
+            .Concat(SwayGoalsOf(characters, anchors)
+                .Where(g => factions.Exists(f => string.Equals(f.Id, g.Goal.Faction, StringComparison.Ordinal) && f.Leader is not null))
+                .Select(g => g.Where))
             .Concat(factions.Select((f, i) => f.Leader is not null && !f.Fixed ? $"factions[{i}].leader" : null).OfType<string>())
             .Concat(factions.Select((f, i) => !f.Fixed && f.Cares.Count > 0 ? $"factions[{i}].cares" : null).OfType<string>())
             .FirstOrDefault();

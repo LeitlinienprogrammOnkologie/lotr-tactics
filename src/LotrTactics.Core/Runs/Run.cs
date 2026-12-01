@@ -225,9 +225,10 @@ public sealed partial class Run
     /// armies stand to their faction (<see cref="Captures"/>), then handing the leadership of every faction whose leader
     /// was killed or left Middle-earth that day to the next in its line of succession (<see cref="Successions"/>), once
     /// every change of state the day brings is settled, then swaying the factions (<see cref="SettleSway"/>): moving their
-    /// dispositions by the day's harm to the places they care about, then each faction's leader pulling its disposition
-    /// toward the side they are in play for, so that a change of side takes effect from the next day, then checking the
-    /// end conditions, then the ending rule (design §10). If one of them ends the run, it ends on this tick with that ending's closing
+    /// dispositions by the day's harm to the places they care about, then by the envoys' persuasion contests, then each
+    /// faction's leader pulling its disposition toward the side they are in play for, so that a change of side takes effect
+    /// from the next day, then checking the end conditions, then the ending rule (design §10). If one of them ends the
+    /// run, it ends on this tick with that ending's closing
     /// entry. Otherwise the run moves on to the next day.
     /// </summary>
     /// <remarks>
@@ -421,7 +422,7 @@ public sealed partial class Run
     private List<string> EveryFaction => [.. Scenario.Factions.Select(f => f.Id)];
 
     /// <summary>What the parts of the current tick work on: the run as it stands now.</summary>
-    private TickContext Now => new(Scenario, Tick, Date, _random, _companies, _states, _items, _pools, _goals, _beliefs, _armies, _owners, _battles, _dispositions);
+    private TickContext Now => new(Scenario, Tick, Date, _random, _companies, _states, _items, _pools, _goals, _beliefs, _armies, _owners, _battles, _dispositions, _leaders);
 
     /// <summary>
     /// Writes the closing entry. Reaching a place is known to those who know where the character's company is this

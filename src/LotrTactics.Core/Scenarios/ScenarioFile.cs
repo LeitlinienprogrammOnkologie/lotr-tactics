@@ -37,7 +37,8 @@ namespace LotrTactics.Core.Scenarios;
 ///       { "kind": "reachPlace", "place": "...", "weight": 1 },
 ///       { "kind": "holdPlace", "place": "...", "weight": 1 },      // and "capturePlace" and "protectPlace": see ScenarioFile.PlaceGoals.cs
 ///       { "kind": "hunt", "character": "...", "staleAfter": 2, "searchWidening": 1, "weight": 1 }, // see HuntGoal
-///       { "kind": "hunt", "item": "...", "staleAfter": 2, "searchWidening": 1, "weight": 1 }       // see HuntItemGoal
+///       { "kind": "hunt", "item": "...", "staleAfter": 2, "searchWidening": 1, "weight": 1 },      // see HuntItemGoal
+///       { "kind": "swayFaction", "faction": "...", "weight": 1 }  // see ScenarioFile.Envoys.cs
 ///     ],
 ///     "ratings": { "prowess": 1-10, "stealth": ..., "perception": ..., "leadership": ..., "persuasion": ... },  // optional, each defaults to 5
 ///     "caution": { ... }, "routePreferences": [ ... ],  // optional, see ScenarioFile.Caution.cs
@@ -48,6 +49,7 @@ namespace LotrTactics.Core.Scenarios;
 ///   "factions": [ { "id": "...", "name": "...", "members": [ "character-id", ... ], "disposition": -100 to 100,  // optional; disposition 0 by default
 ///                   "fixed": true } ],                 // optional, false by default: nothing in a run moves its disposition
 ///                                                       // and an optional "leader" and "succession": see ScenarioFile.Succession.cs
+///                                                       // and an optional "resistance": see ScenarioFile.Envoys.cs
 ///                                                       // and an optional "cares": see ScenarioFile.Cares.cs
 ///   "endConditions": [                                  // optional: the ending rule ends every run in any case
 ///     { "kind": "date", "id": "...", "date": "30 October 3018", "template": "{date}: ..." },
@@ -126,11 +128,13 @@ public static partial class ScenarioFile
             templates = WithLureTemplates(templates, data.Templates, items);
             factions = WithBelievedHolders(factions, data.Factions ?? [], items, characters);
             factions = WithLeaders(factions, data.Factions ?? [], characters);
+            factions = WithResistances(factions, data.Factions ?? []);
             factions = WithCares(factions, data.Factions ?? [], map);
             templates = WithSuccessionTemplate(templates, data.Templates, factions);
             var anchors = Anchors(data.Anchors ?? [], calendar, characters, map, items, factions);
+            CheckSwayGoals(characters, anchors, factions);
             templates = WithAnchorTemplates(templates, data.Templates, anchors);
-            templates = WithSideTemplates(templates, data.Templates, anchors, factions);
+            templates = WithSideTemplates(templates, data.Templates, characters, anchors, factions);
             List<string> factionIds = [.. factions.Select(f => f.Id)];
             var places = Places(data.Places ?? [], factionIds, map);
             var armies = Armies(data.Armies ?? [], factionIds, [.. characters.Select(c => c.Id)], companies.Select(c => c.Id), map);
@@ -291,6 +295,7 @@ public static partial class ScenarioFile
             CapturePlaceGoalData capture => new CapturePlaceGoal(PlaceOn(map, capture.Place, $"{where}.place"), capture.Weight),
             ProtectPlaceGoalData protect => new ProtectPlaceGoal(PlaceOn(map, protect.Place, $"{where}.place"), protect.Weight),
             HuntGoalData hunt => ToHuntGoal(hunt, where, owner, characters),
+            SwayFactionGoalData sway => new SwayFactionGoal(sway.Faction, sway.Weight),
             _ => throw new FormatException($"{where} has a kind this version cannot read."),
         };
     }
@@ -497,7 +502,8 @@ public static partial class ScenarioFile
 
     private sealed record FactionData(
         string Id, string Name, IReadOnlyList<string> Members, int? Disposition = null, FactionBeliefsData? Beliefs = null,
-        string? Leader = null, IReadOnlyList<string>? Succession = null, bool Fixed = false, IReadOnlyList<string>? Cares = null);
+        string? Leader = null, IReadOnlyList<string>? Succession = null, bool Fixed = false, int? Resistance = null,
+        IReadOnlyList<string>? Cares = null);
 
     private sealed record CharacterData(
         string Id,
@@ -517,6 +523,7 @@ public static partial class ScenarioFile
     [JsonDerivedType(typeof(HoldPlaceGoalData), "holdPlace")]
     [JsonDerivedType(typeof(CapturePlaceGoalData), "capturePlace")]
     [JsonDerivedType(typeof(ProtectPlaceGoalData), "protectPlace")]
+    [JsonDerivedType(typeof(SwayFactionGoalData), "swayFaction")]
     private abstract record GoalData(double Weight);
 
     private sealed record ReachPlaceGoalData(string Place, double Weight) : GoalData(Weight);
