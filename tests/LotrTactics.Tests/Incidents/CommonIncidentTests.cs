@@ -67,4 +67,52 @@ public class CommonIncidentTests
 
         Assert.Equal([new IncidentMet("crows", 0, "walkers"), new IncidentMet("crows", 3, "walkers"), new IncidentMet("crows", 6, "walkers")], run.Incidents);
     }
+
+    [Fact]
+    public void AtAPlaceItsIncidentsAndTheCommonOnesAreDrawnTogetherByWeight()
+    {
+        // At Ashford, the walkers meet the rain (a place incident of weight 1) or the gossip (a common one of weight 3).
+        var scenario = IncidentScenario.Load(
+            IncidentScenario.Json(),
+            IncidentScenario.FileWithCommon(
+                IncidentScenario.With(IncidentScenario.Incident("gossip", weight: "3"), """ "where": "place" """),
+                ("ashford", IncidentScenario.Incident("rain"))));
+
+        var met = Enumerable.Range(1, 400).Select(i => (ulong)i).Select(seed =>
+        {
+            var run = Run.Start(scenario, seed);
+            run.SimulateTick();
+            return run.Incidents.Single(i => string.Equals(i.Subject, "walkers", StringComparison.Ordinal)).Incident;
+        }).ToList();
+
+        Assert.Equal(400, met.Count(i => i is "gossip" or "rain"));
+        Assert.InRange(met.Count(i => i is "gossip"), 270, 330);
+    }
+
+    [Fact]
+    public void NothingFittingMeansNoEntryAndNoEffect()
+    {
+        // The walkers wait at Ashford, whose one incident they meet on the first day. After that, no incident fits them:
+        // one common incident is for routes, the other for the riders' side, which the riders meet each day.
+        var scenario = IncidentScenario.Load(
+            IncidentScenario.Json(),
+            IncidentScenario.FileWithCommon(
+                string.Join(
+                    ", ",
+                    IncidentScenario.With(IncidentScenario.Incident("mud", IncidentScenario.AdjustPool("hope", -10), "{date}: mud."), """ "where": "route" """),
+                    IncidentScenario.With(IncidentScenario.Incident("howl", IncidentScenario.AdjustPool("hope", -10), "{date}: howl."), """ "side": "evil" """)),
+                ("ashford", IncidentScenario.Incident("rain"))));
+        var run = Run.Start(scenario, seed: 1);
+        run.SimulateTick();
+        var before = (run.PoolsOf("walker"), run.PoolsOf("friend"));
+
+        run.SimulateTick();
+
+        Assert.DoesNotContain(run.Incidents, i => i.Tick == 1 && string.Equals(i.Subject, "walkers", StringComparison.Ordinal));
+        Assert.Equal(before.Item1, run.PoolsOf("walker"));
+        Assert.Equal(before.Item2, run.PoolsOf("friend"));
+        Assert.Equal(
+            ["23 September 3018: howl.", "24 September 3018: howl."],
+            run.Chronicle.Entries.Where(e => string.Equals(e.Kind, "incident", StringComparison.Ordinal)).Skip(1).Select(e => e.Text));
+    }
 }
