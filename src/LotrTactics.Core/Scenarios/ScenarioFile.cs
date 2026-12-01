@@ -59,6 +59,7 @@ namespace LotrTactics.Core.Scenarios;
 ///   "detection": { "reach": 1 },                        // optional, see ScenarioFile.Detection.cs
 ///   "contests": { "steepness": 0.5 },                   // optional, see ScenarioFile.Contests.cs
 ///   "battles": { ... },                                 // optional, see ScenarioFile.Battles.cs
+///   "incidents": { "file": "../incidents/....json", "dailyChance": 0.15 },  // optional, see ScenarioFile.Incidents.cs
 ///   "endingRule": { ... }                               // optional unless its runs can reach it, see ScenarioFile.EndingRule.cs
 /// }
 /// </code>
@@ -90,9 +91,9 @@ public static partial class ScenarioFile
     }
 
     /// <summary>
-    /// Reads the scenario file <paramref name="name"/>, and the calendar and map it references, through
+    /// Reads the scenario file <paramref name="name"/>, and the calendar, map and incidents file it references, through
     /// <paramref name="read"/>, which gives the text of the file at a path, or null if there is no such file. It is asked
-    /// for <paramref name="name"/> first, then for the calendar and the map, each at the full path
+    /// for <paramref name="name"/> first, then for the calendar, the map and the incidents file, each at the full path
     /// <see cref="Resolve"/> gives for its reference.
     /// </summary>
     /// <exception cref="ScenarioException">The file, or a file it references, is missing or invalid.</exception>
@@ -104,6 +105,7 @@ public static partial class ScenarioFile
         var data = DataFile.Parse(name, DataFile.Text(read, name, "scenario"), "scenario", Context.ScenarioData);
         var calendar = CalendarFile.Read(Resolve(name, data.Calendar), read);
         var map = data.Map is { } mapFile ? MapFile.Read(Resolve(name, mapFile), read) : Map.Empty;
+        var incidents = ReadIncidents(name, data.Incidents, read, map);
         try
         {
             var characters = Characters(data.Characters ?? [], map, [.. (data.Factions ?? []).Select(f => f.Id)]);
@@ -155,6 +157,7 @@ public static partial class ScenarioFile
                 Battles = Battles(data.Battles),
                 Places = places,
                 Armies = armies,
+                Incidents = IncidentRulesOf(data.Incidents, incidents),
             };
             return scenario with { EndingRule = EndingRule(data.EndingRule, scenario) };
         }
@@ -441,7 +444,8 @@ public static partial class ScenarioFile
         ContestsData? Contests = null,
         IReadOnlyList<PlaceData>? Places = null,
         IReadOnlyList<ArmyData>? Armies = null,
-        BattlesData? Battles = null);
+        BattlesData? Battles = null,
+        IncidentsSectionData? Incidents = null);
 
     private sealed record TemplatesData(
         string Start,

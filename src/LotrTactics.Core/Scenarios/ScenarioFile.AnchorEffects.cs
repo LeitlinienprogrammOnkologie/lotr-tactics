@@ -101,17 +101,21 @@ public static partial class ScenarioFile
 
     private static AdjustPool AdjustPoolOf(AdjustPoolData data, string where, List<Character> characters)
     {
-        var pool = data.Pool switch
-        {
-            "will" => Pool.Will,
-            "hope" => Pool.Hope,
-            _ => throw new FormatException($"{where}.pool must be \"will\" or \"hope\", but is '{data.Pool}'."),
-        };
+        var pool = PoolNamed(data.Pool, where);
 
         return double.IsFinite(data.By) && data.By != 0
             ? new AdjustPool(CharacterIn(characters, data.Character, $"{where}.character"), pool, data.By)
             : throw new FormatException($"{where}.by must be a number other than 0, but is {data.By}.");
     }
+
+    /// <summary>The pool an effect at <paramref name="where"/> names as <paramref name="pool"/>: "will" or "hope".</summary>
+    private static Pool PoolNamed(string pool, string where) =>
+        pool switch
+        {
+            "will" => Pool.Will,
+            "hope" => Pool.Hope,
+            _ => throw new FormatException($"{where}.pool must be \"will\" or \"hope\", but is '{pool}'."),
+        };
 
     private static RewriteGoals RewriteGoalsOf(RewriteGoalsData data, string where, List<Character> characters, Map map, List<Item> items)
     {
