@@ -18,7 +18,7 @@ namespace LotrTactics.Core.Incidents;
 /// <param name="Effects">What it does to the subject that meets it, in order.</param>
 /// <param name="Template">
 /// Its chronicle entry, with the slots <c>{date}</c>, <c>{subject}</c>, <c>{place}</c> where the subject stands at a
-/// place, and <c>{character}</c> where an effect picked one member.
+/// place, <c>{from}</c> and <c>{to}</c> where it is on a route, and <c>{character}</c> where an effect picked one member.
 /// </param>
 public sealed record Incident(
     string Id,

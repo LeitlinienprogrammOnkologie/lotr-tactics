@@ -12,7 +12,9 @@ namespace LotrTactics.Core.Scenarios;
 /// <code>
 /// "incidents": {
 ///   "file": "../incidents/....json",   // relative to the scenario file, read after the map
-///   "dailyChance": 0.15                // the chance, from 0 to 1, that a company meets an incident on a given day
+///   "dailyChance": 0.15,               // the chance, from 0 to 1, that a company meets an incident on a given day
+///   "cooldown": 5                      // optional, 0 by default: the days after a common incident happens that nobody
+///                                      // meets it again; nobody else meets it on the day it happens either
 /// }
 /// </code>
 /// The incidents file sits beside the map, so every scenario on that map shares it, and the map stays as its import
@@ -24,10 +26,19 @@ namespace LotrTactics.Core.Scenarios;
 ///       "id": "...",                   // unique in the file
 ///       "name": "...",
 ///       "weight": 1,                   // optional, 1 by default; more than 0
+///       "side": "good",                // optional: "good", "evil" or "either" (by default); a company is on the side
+///                                      // of each of its members who act
 ///       "effects": [ ... ],            // see ScenarioFile.IncidentEffects.cs
 ///       "template": "{date}: {subject} ... {place}."   // and {character} where an effect picks one member
 ///     } ]
-///   }
+///   },
+///   "common": [ {                      // optional: incidents that can happen anywhere, after the place incidents
+///     "id": "...",                     // unique in the file, among the place incidents too
+///     "name": "...", "weight": 1, "side": "...", "effects": [ ... ],   // as for a place incident
+///     "where": "route",                // optional: "place", "route" or "either" (by default)
+///     "terrain": [ "forest" ],         // optional: on a route, only these terrains, each that of a route on the map
+///     "template": "{date}: {subject} ..."  // {place} only where "place", {from} and {to} only where "route"
+///   } ]
 /// }
 /// </code>
 /// A scenario without "incidents" has none (<see cref="IncidentRules.None"/>), and plays as it would without them.

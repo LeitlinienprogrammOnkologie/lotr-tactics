@@ -59,7 +59,7 @@ namespace LotrTactics.Core.Scenarios;
 ///   "detection": { "reach": 1 },                        // optional, see ScenarioFile.Detection.cs
 ///   "contests": { "steepness": 0.5 },                   // optional, see ScenarioFile.Contests.cs
 ///   "battles": { ... },                                 // optional, see ScenarioFile.Battles.cs
-///   "incidents": { "file": "../incidents/....json", "dailyChance": 0.15 },  // optional, see ScenarioFile.Incidents.cs
+///   "incidents": { "file": "../incidents/....json", "dailyChance": 0.15, "cooldown": 5 },  // optional, see ScenarioFile.Incidents.cs
 ///   "endingRule": { ... }                               // optional unless its runs can reach it, see ScenarioFile.EndingRule.cs
 /// }
 /// </code>
