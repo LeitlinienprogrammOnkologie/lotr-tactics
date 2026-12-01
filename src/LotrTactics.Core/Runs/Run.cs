@@ -32,7 +32,7 @@ namespace LotrTactics.Core.Runs;
 /// failing and a claim are known to the factions of those travelling with the character (<see cref="SettleItemEffects"/>),
 /// and so is an attempt to take an item from a companion and the item changing hands (<see cref="SettleLures"/>).
 /// An item being put on is known to the factions of those travelling with its holder and, through its signal, to the
-/// faction the signal goes to.
+/// faction the signal goes to. An incident is known to the factions of the company that met it (<see cref="MeetIncidents"/>).
 /// A company's factions are those of its members who act. The ending rule's closing entries are known to every faction.
 /// </remarks>
 public sealed partial class Run
@@ -63,6 +63,7 @@ public sealed partial class Run
         _pools = new CharacterPools(scenario);
         _goals = new CharacterGoals(scenario);
         _anchors = new AnchorEngine(scenario, Fate);
+        _incidents = new IncidentDraws(scenario);
         _endingRule = new EndingRuleCheck(scenario, _states);
         Write(scenario.Templates.Start, EveryFaction);
         Fate.MakeDue(Tick);
@@ -215,7 +216,8 @@ public sealed partial class Run
     /// bring, in which no one at risk in a battle that day takes part, and the escapes of subdued characters, then the attempts of those in the grip of an item's lure to take it from a companion, then the day's
     /// item effects and the wills they spend, then rolling every anchor that is due, then ending every battle an anchor has
     /// left without one side's armies, then taking the leader from every
-    /// army whose leader no longer leads it, at a cost in morale, then giving each place where only the other side's
+    /// army whose leader no longer leads it, at a cost in morale, then letting each company meet an incident
+    /// (<see cref="MeetIncidents"/>), then giving each place where only the other side's
     /// armies stand to their faction (<see cref="Captures"/>), then checking the end conditions,
     /// then the ending rule (design §10). If one of them ends the run, it ends on this tick with that ending's closing
     /// entry. Otherwise the run moves on to the next day.
@@ -315,6 +317,7 @@ public sealed partial class Run
         }
 
         SettleLeaderless();
+        MeetIncidents();
         SettleCaptures();
 
         foreach (var condition in Scenario.EndConditions)

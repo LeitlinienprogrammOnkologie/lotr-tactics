@@ -42,7 +42,10 @@ public static class ChronicleSlots
     /// <summary>The name of the anchor the event belongs to.</summary>
     public const string Anchor = "anchor";
 
-    /// <summary>The name of the character or item the event is about, where it can be either.</summary>
+    /// <summary>
+    /// The name of the character or item the event is about, where it can be either, or of the company or army that met an
+    /// incident.
+    /// </summary>
     public const string Subject = "subject";
 
     /// <summary>How many days the event lasted, such as the rounds of a battle.</summary>
