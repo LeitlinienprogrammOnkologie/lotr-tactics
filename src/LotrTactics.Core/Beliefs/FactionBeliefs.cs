@@ -161,6 +161,16 @@ public sealed class FactionBeliefs
         return new FactionBeliefs(Faction, _characters, _companies, _holders, _destroyed, _armies.SetItem(sighting.Army, belief));
     }
 
+    /// <summary>
+    /// These beliefs after learning that <paramref name="army"/> is gone from the war, routed or destroyed: what the
+    /// faction believed about it is forgotten, so it no longer weighs on the faction's decisions.
+    /// </summary>
+    public FactionBeliefs LearnGone(string army)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(army);
+        return new FactionBeliefs(Faction, _characters, _companies, _holders, _destroyed, _armies.Remove(army));
+    }
+
     /// <summary>Whether the same place, or the same route heading the same way.</summary>
     private static bool SameWhereabouts(Position a, Position b) =>
         (a, b) switch

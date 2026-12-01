@@ -1,4 +1,5 @@
 using System.Globalization;
+using LotrTactics.Core.Beliefs;
 using LotrTactics.Core.Chronicles;
 using LotrTactics.Core.Factions;
 
@@ -12,7 +13,8 @@ public sealed partial class Run
     /// <summary>
     /// Fights the day's rounds wherever armies of opposite sides stand at a place (<see cref="Runs.Battles"/>), breaking
     /// armies whose morale falls too low, and writes what came of them. Each entry is known to the factions that have had
-    /// an army at the place during the battle. A battle that begins at a fortified place is a siege, and its first entry
+    /// an army at the place during the battle, and those factions learn that an army routed or destroyed there is gone
+    /// (<see cref="FactionBeliefs.LearnGone"/>). A battle that begins at a fortified place is a siege, and its first entry
     /// says so.
     /// </summary>
     private void FightBattles()
@@ -20,6 +22,14 @@ public sealed partial class Run
         foreach (var happened in _battles.OneTick(_armies, _owners, Scenario, _random, Tick, BestLeadership))
         {
             NoteBroken(happened);
+            if (happened switch { ArmyRouted routed => routed.Army.Id, ArmyDestroyed destroyed => destroyed.Army.Id, _ => null } is { } gone)
+            {
+                foreach (string faction in Scenario.InFactionOrder(happened.Battle.Factions))
+                {
+                    _beliefs.Teach(faction, beliefs => beliefs.LearnGone(gone));
+                }
+            }
+
             Write(happened);
         }
     }

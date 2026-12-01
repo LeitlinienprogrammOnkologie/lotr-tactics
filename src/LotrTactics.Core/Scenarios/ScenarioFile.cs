@@ -34,6 +34,7 @@ namespace LotrTactics.Core.Scenarios;
 ///     "id": "...", "name": "...",
 ///     "goals": [                                        // optional
 ///       { "kind": "reachPlace", "place": "...", "weight": 1 },
+///       { "kind": "holdPlace", "place": "...", "weight": 1 },      // and "capturePlace" and "protectPlace": see ScenarioFile.PlaceGoals.cs
 ///       { "kind": "hunt", "character": "...", "staleAfter": 2, "searchWidening": 1, "weight": 1 }, // see HuntGoal
 ///       { "kind": "hunt", "item": "...", "staleAfter": 2, "searchWidening": 1, "weight": 1 }       // see HuntItemGoal
 ///     ],
@@ -95,6 +96,7 @@ public static partial class ScenarioFile
             var places = Places(data.Places ?? [], factionIds, map);
             var armies = Armies(data.Armies ?? [], factionIds, [.. characters.Select(c => c.Id)], companies.Select(c => c.Id), map);
             CheckArmyEffects(anchors, armies, companies.Select(c => c.Id));
+            CheckCaptureGoals(characters, armies, anchors, places, factions);
             CheckArmyLeaders(anchors, armies, characters, companies, factions);
             templates = WithArmyTemplates(templates, data.Templates, armies.Count > 0 || AddsArmies(anchors));
             templates = WithBattleTemplates(templates, data.Templates, armies.Count > 0 || AddsArmies(anchors));
@@ -242,6 +244,9 @@ public static partial class ScenarioFile
         return data switch
         {
             ReachPlaceGoalData reach => new ReachPlaceGoal(PlaceOn(map, reach.Place, $"{where}.place"), reach.Weight),
+            HoldPlaceGoalData hold => new HoldPlaceGoal(PlaceOn(map, hold.Place, $"{where}.place"), hold.Weight),
+            CapturePlaceGoalData capture => new CapturePlaceGoal(PlaceOn(map, capture.Place, $"{where}.place"), capture.Weight),
+            ProtectPlaceGoalData protect => new ProtectPlaceGoal(PlaceOn(map, protect.Place, $"{where}.place"), protect.Weight),
             HuntGoalData hunt => ToHuntGoal(hunt, where, owner, characters),
             _ => throw new FormatException($"{where} has a kind this version cannot read."),
         };
@@ -458,9 +463,18 @@ public static partial class ScenarioFile
     [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
     [JsonDerivedType(typeof(ReachPlaceGoalData), "reachPlace")]
     [JsonDerivedType(typeof(HuntGoalData), "hunt")]
+    [JsonDerivedType(typeof(HoldPlaceGoalData), "holdPlace")]
+    [JsonDerivedType(typeof(CapturePlaceGoalData), "capturePlace")]
+    [JsonDerivedType(typeof(ProtectPlaceGoalData), "protectPlace")]
     private abstract record GoalData(double Weight);
 
     private sealed record ReachPlaceGoalData(string Place, double Weight) : GoalData(Weight);
+
+    private sealed record HoldPlaceGoalData(string Place, double Weight) : GoalData(Weight);
+
+    private sealed record CapturePlaceGoalData(string Place, double Weight) : GoalData(Weight);
+
+    private sealed record ProtectPlaceGoalData(string Place, double Weight) : GoalData(Weight);
 
     private sealed record HuntGoalData(int StaleAfter, double SearchWidening, double Weight, string? Character = null, string? Item = null)
         : GoalData(Weight);
