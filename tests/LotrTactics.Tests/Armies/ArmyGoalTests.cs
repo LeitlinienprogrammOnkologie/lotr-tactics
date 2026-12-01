@@ -26,6 +26,44 @@ public class ArmyGoalTests
         Assert.Equal(new AtPlace("brookend"), Assert.Single(run.Armies).Position);
     }
 
+    [Theory]
+    [InlineData("brookend")]
+    [InlineData("coldwell")]
+    public void AnArmyHoldingOneOfTwoNearbyPlacesItHoldsStaysThereInsteadOfSwingingBetweenThem(string at)
+    {
+        // At a march pace of 0.1 the road between Brookend and Coldwell takes the guard a tenth of a day, and both goals
+        // weigh the same.
+        var run = Run.Start(
+            Load(Json(armies: [
+                Army("guard", "west", at, 500, Goal("holdPlace", "brookend"), Goal("holdPlace", "coldwell")).Replace(
+                    "\"goals\"", "\"marchPace\": 0.1, \"goals\"", StringComparison.Ordinal)])),
+            seed: 1);
+
+        run.SimulateTicks(5);
+
+        Assert.Equal(new AtPlace(at), Assert.Single(run.Armies).Position);
+        Assert.DoesNotContain(run.Chronicle.Entries, e => e.Text.Contains("march from", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void AnArmyMarchingOnTwoNearbyPlacesItHoldsSettlesAtTheFirstItReachesInsteadOfSwingingBetweenThem()
+    {
+        // From Ashford the guard, at a march pace of 0.1, come to Brookend in less than a day, with Coldwell a tenth of a
+        // day beyond.
+        var run = Run.Start(
+            Load(Json(armies: [
+                Army("guard", "west", "ashford", 500, Goal("holdPlace", "brookend"), Goal("holdPlace", "coldwell")).Replace(
+                    "\"goals\"", "\"marchPace\": 0.1, \"goals\"", StringComparison.Ordinal)])),
+            seed: 1);
+
+        run.SimulateTicks(5);
+
+        Assert.Equal(new AtPlace("brookend"), Assert.Single(run.Armies).Position);
+        Assert.Equal(
+            ["23 September 3018: The guard march from Ashford for Brookend."],
+            run.Chronicle.Entries.Select(e => e.Text).Where(t => t.Contains("march from", StringComparison.Ordinal)));
+    }
+
     [Fact]
     public void AnArmyWithACaptureGoalMarchesOnThePlaceAndAfterWinningItHoldsIt()
     {

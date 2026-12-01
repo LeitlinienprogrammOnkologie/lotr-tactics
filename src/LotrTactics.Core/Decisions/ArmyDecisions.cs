@@ -2,6 +2,7 @@ using LotrTactics.Core.Armies;
 using LotrTactics.Core.Beliefs;
 using LotrTactics.Core.Factions;
 using LotrTactics.Core.Maps;
+using LotrTactics.Core.Runs;
 using LotrTactics.Core.Scenarios;
 
 namespace LotrTactics.Core.Decisions;
@@ -16,9 +17,18 @@ namespace LotrTactics.Core.Decisions;
 /// <para>
 /// Every goal of an army is tied to a place (<see cref="PlaceGoal"/>): reaching, holding, capturing or protecting it.
 /// Each scores an action by how close it leaves the place: 1 / (1 + the days of marching to it after the action), times
-/// the goal's weight. A route takes its travel days times the army's march pace; staying counts the day lost, unless
-/// the army is already there. A place that can't be reached scores 0. So an army marches on the place it would capture
-/// and, once there, stays to hold it; one already at the place it holds stays unless other goals outweigh holding.
+/// the goal's weight. A route takes its travel days times the army's march pace. Staying counts the time lost, unless
+/// the army is already there: a day, or less at a place where the army's quickest route takes less than a day, since by
+/// then it could have marched that route and decided again. A place that can't be reached scores 0. So an army marches
+/// on the place it would capture and, once there, stays to hold it; one already at the place it holds stays unless
+/// other goals outweigh holding.
+/// </para>
+/// <para>
+/// Counting the time lost this way makes an army settle rather than swing back and forth, as it otherwise would between
+/// two goals close together. Setting out along a route never scores more than staying at its far end would, since
+/// staying there loses no more time than the route took. So each route an army takes scores more than staying where it
+/// was, and staying where it arrives scores at least as much again: within a day, and on any day its faction learns
+/// nothing new, an army never comes back to a place it has left.
 /// </para>
 /// <para>
 /// Danger comes only from the hostile armies the army's faction believes in (<see cref="FactionBeliefs.Armies"/>), never
@@ -42,6 +52,7 @@ internal static class ArmyDecisions
         actions.AddRange(map.RoutesFrom(place).Select(r => new TakeRoute(r.Id)));
 
         decimal RouteCost(Route route) => route.TravelDays * army.MarchPace;
+        decimal lost = map.RoutesFrom(place).Select(RouteCost).Append(Travel.DaysPerTick).Min();
         var scores = new double[actions.Count];
         foreach (var goal in army.Goals)
         {
@@ -53,7 +64,7 @@ internal static class ArmyDecisions
             var daysToGoal = map.CostsTo(destination, RouteCost);
             for (int i = 0; i < actions.Count; i++)
             {
-                scores[i] += goal.Weight * CompanyDecisions.Closeness(CompanyDecisions.DaysToGoalAfter(actions[i], place, daysToGoal, RouteCost, map));
+                scores[i] += goal.Weight * CompanyDecisions.Closeness(CompanyDecisions.DaysToGoalAfter(actions[i], place, daysToGoal, RouteCost, map, lost));
             }
         }
 

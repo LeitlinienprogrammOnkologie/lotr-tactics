@@ -103,15 +103,21 @@ internal static class CompanyDecisions
 
     /// <summary>
     /// How many days from <paramref name="place"/> to a destination are left after <paramref name="action"/>, given
-    /// <paramref name="daysToGoal"/> from each place, or null if the destination can't be reached that way.
+    /// <paramref name="daysToGoal"/> from each place, or null if the destination can't be reached that way. Staying away
+    /// from the destination loses <paramref name="lost"/> days: a whole day unless the caller says otherwise.
     /// </summary>
     internal static decimal? DaysToGoalAfter(
-        CompanyAction action, string place, IReadOnlyDictionary<string, decimal> daysToGoal, Func<Route, decimal> routeCost, Map map)
+        CompanyAction action,
+        string place,
+        IReadOnlyDictionary<string, decimal> daysToGoal,
+        Func<Route, decimal> routeCost,
+        Map map,
+        decimal lost = Travel.DaysPerTick)
     {
         switch (action)
         {
             case Stay:
-                return daysToGoal.TryGetValue(place, out decimal fromHere) ? (fromHere == 0 ? 0 : fromHere + Travel.DaysPerTick) : null;
+                return daysToGoal.TryGetValue(place, out decimal fromHere) ? (fromHere == 0 ? 0 : fromHere + lost) : null;
             case TakeRoute take:
                 var route = map.Route(take.Route);
                 return daysToGoal.TryGetValue(route.OtherEnd(place), out decimal fromThere) ? routeCost(route) + fromThere : null;
