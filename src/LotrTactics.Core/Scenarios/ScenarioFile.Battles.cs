@@ -10,6 +10,8 @@ namespace LotrTactics.Core.Scenarios;
 ///   "armyDetectionBonus": 20,  // optional, 0 or more, 20 if left out: rating points added to detecting an army
 ///   "leadershipBonus": 0.05,   // optional, 0 or more: a side's strength is scaled by 1 + this x its best leadership present
 ///   "leaderlessMoraleLoss": 20, // optional, 0 or more: morale an army loses when its leader is killed, subdued or gives up
+///   "battleDanger": 2,         // optional, 0 or more: rating points against a character's prowess at a battle each day,
+///                              // from 0 to twice this as the enemy's share of the strength there grows
 ///   "casualtyRate": 0.1,       // optional, more than 0: share of the enemy's strength, scaled by morale, a side loses each round
 ///   "noise": 0.2,              // optional, 0 or more: how much each army's losses vary from round to round
 ///   "moraleLoss": 100,         // optional, 0 or more: morale an army loses for losing its whole strength, in proportion for less
@@ -31,6 +33,13 @@ namespace LotrTactics.Core.Scenarios;
 ///                                                      // needed only when a place's fortifications are above 0
 /// }
 /// </code>
+/// A scenario with armies and characters on sides also needs the templates for characters falling in battle:
+/// <code>
+/// "templates": {
+///   "killedInBattle": "{date}: {character} ... {army} ... {place}.",  // killed at a battle or overrun, by the enemy's first army there
+///   "takenInBattle": "{date}: {character} ... {army} ... {place}."    // taken alive by the enemy's army that holds them
+/// }
+/// </code>
 /// </summary>
 public static partial class ScenarioFile
 {
@@ -47,6 +56,7 @@ public static partial class ScenarioFile
             ArmyDetectionBonus = NotNegative(data.ArmyDetectionBonus, rules.ArmyDetectionBonus, "battles.armyDetectionBonus"),
             LeadershipBonus = NotNegative(data.LeadershipBonus, rules.LeadershipBonus, "battles.leadershipBonus"),
             LeaderlessMoraleLoss = NotNegative(data.LeaderlessMoraleLoss, rules.LeaderlessMoraleLoss, "battles.leaderlessMoraleLoss"),
+            BattleDanger = NotNegative(data.BattleDanger, rules.BattleDanger, "battles.battleDanger"),
             CasualtyRate = data.CasualtyRate switch
             {
                 null => rules.CasualtyRate,
@@ -95,6 +105,22 @@ public static partial class ScenarioFile
             ArmyRouts = ArmyTemplate("armyRouts", data.ArmyRouts, hasArmies, ChronicleSlots.Date, ChronicleSlots.Army, ChronicleSlots.Place),
         };
 
+    private static ScenarioTemplates WithBattleRiskTemplates(ScenarioTemplates templates, TemplatesData data, bool hasArmies, bool hasSides)
+    {
+        return templates with
+        {
+            KilledInBattle = Needed("killedInBattle", data.KilledInBattle),
+            TakenInBattle = Needed("takenInBattle", data.TakenInBattle),
+        };
+
+        ChronicleTemplate? Needed(string key, string? text) =>
+            text is not null
+                ? At($"templates.{key}", () => ChronicleTemplate.Parse(text, ChronicleSlots.Date, ChronicleSlots.Character, ChronicleSlots.Army, ChronicleSlots.Place))
+                : hasArmies && hasSides
+                    ? throw new FormatException($"templates.{key} is needed, because the scenario has armies and characters on sides.")
+                    : null;
+    }
+
     private static ScenarioTemplates WithSiegeTemplate(
         ScenarioTemplates templates, TemplatesData data, bool hasArmies, IReadOnlyList<ScenarioPlace> places) =>
         templates with
@@ -110,6 +136,7 @@ public static partial class ScenarioFile
         double? ArmyDetectionBonus = null,
         double? LeadershipBonus = null,
         double? LeaderlessMoraleLoss = null,
+        double? BattleDanger = null,
         double? CasualtyRate = null,
         double? Noise = null,
         double? MoraleLoss = null,

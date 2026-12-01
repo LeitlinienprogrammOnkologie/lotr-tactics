@@ -4,11 +4,24 @@
 
 **Blocked by:** 06
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] An outmatched character at a battle is mostly taken alive or killed over a range of seeds, while a strong character facing a weak enemy nearly always comes through. State changes are recorded and the chronicle has the killed and taken entries.
-- [ ] A character takes at most one risk contest a day, and a character in a battle that day takes part in no encounter.
-- [ ] A subdued character becomes a captive of the enemy side, and the existing escape contests apply to them.
-- [ ] A company with no army of its side at a place where a hostile army stands is overrun unless it slips away. A stealthy company mostly slips away, and a clumsy one mostly doesn't.
-- [ ] The battle danger is read from the `battles` section and validated.
-- [ ] Losing characters this way feeds the ending rule and last stands as any other change of state does.
+- [x] An outmatched character at a battle is mostly taken alive or killed over a range of seeds, while a strong character facing a weak enemy nearly always comes through. State changes are recorded and the chronicle has the killed and taken entries.
+- [x] A character takes at most one risk contest a day, and a character in a battle that day takes part in no encounter.
+- [x] A subdued character becomes a captive of the enemy side, and the existing escape contests apply to them.
+- [x] A company with no army of its side at a place where a hostile army stands is overrun unless it slips away. A stealthy company mostly slips away, and a clumsy one mostly doesn't.
+- [x] The battle danger is read from the `battles` section and validated.
+- [x] Losing characters this way feeds the ending rule and last stands as any other change of state does.
+
+## Comments
+
+**Done (agent):**
+
+- Data shape: `battles.battleDanger` (0 or more, default 2; `BattleRules.BattleDanger`, inserted after `leaderlessMoraleLoss`). Templates `killedInBattle` and `takenInBattle`, both with slots `{date} {character} {army} {place}` (`{army}` is the captor army for taken, the first enemy army at the place for killed), needed only when the scenario has armies (or an anchor adds one) **and** characters on sides (`WithBattleRiskTemplates`), so army scenarios without characters need no new key. Design §9 and §16 updated; glossary gains **Overrun**.
+- Rule (`Runs/BattleRisk.cs`): settled once a day inside `Run.FightBattles`, **before** the rounds and against the armies and companies as they stand then, and **applied after** the rounds (so a leader killed today still lent their leadership to today's round). For every company at a place with armies, for each side among its acting members: if armies of both sides are there it is a battle; if only the other side's, it is an overrun and the company first tries to slip away (weakest stealth vs `Ratings.Unrated`, stream "overrun slip" keyed (company, tick, place)). Danger = `battleDanger * 2 * enemyShare`, where `enemyShare` is the enemy's share of the effective strength (strength x morale, `Battles.EffectiveStrength`, now internal; no leadership) at the place: 0 with no enemy, 1x in an even battle, 2x in an overrun. Risk contest prowess vs danger ("battle risk"), then capture contest danger vs prowess ("battle capture"), both keyed (character, tick, place); outcomes mirror encounters. No fortifications protection for characters: ticket 16 may want the garrison's danger divided by the fortifications factor if sieges kill too many heroes.
+- Captives: one taken goes to the first enemy army at the place **whose leader leads it**, joining that leader's company (`StateChange.By` = that company id) and travelling with the army; otherwise `By` = **the army's id** and the captive stays at the place in a company of one. `CharacterStates.HeldBy(character)` exposes the subduing `By`. `Captivity` now handles army-held captives: while the holding army stands at the captive's place they make the escape contest against `Ratings.Unrated` (stream "escape", keyed by the army id); once it has marched away or left the run, they walk free without a contest. `Escape` now carries the holder's name and the knowers (escaper's faction + army's faction for an army). If the leader's company is gone by the time the change applies, the army holds them instead. Items are taken with `ItemHolders.TakeFrom` as in encounters.
+- Encounters: `Encounters.OneTick` takes the set of characters who made a risk contest today (in battle, or overrun and failed to slip) and seeds `engaged` with it, so they take part in no encounter. A company that slipped away is not engaged. `ArmyLeaderTests.ALeaderTakenInAnEncounterLeavesTheArmyLeaderlessToo` gave its warlord stealth 10, since he stands overrun beside the riders.
+- Knowers: battle entries are now also known to the factions of active characters at the place (any side, neutrals too; `Battles.OneTick` gained a `witnesses` parameter). Killed/taken entries at a battle or overrun are known to the factions with an army or an active character at the place (as it stood before the rounds). Order at each place: battle begins, characters fallen (each followed by items taken), then destroyed/retreats/routs/battle ends.
+- For ticket 05: nothing in captures is touched; the leaderless check still runs after the anchors, so a leader killed in battle costs morale at the end of that day. For ticket 11/14: neutral characters are never at risk. `LeaderScenario.Person` gained an optional `Stealth` (default 5) and `ArmyScenario` carries the two new templates.
+- Seams under test: loading JSON and `Run.Start`/`SimulateTick` (`Battles/BattleRiskTests`, `Battles/OverrunTests`, `Battles/BattleRiskFileTests`). The golden runs, target shares and speed check are unchanged; the whole suite passes (928, 4 skipped for missing map layers).
+

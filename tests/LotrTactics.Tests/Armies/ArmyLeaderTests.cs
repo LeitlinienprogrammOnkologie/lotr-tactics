@@ -110,10 +110,12 @@ public class ArmyLeaderTests
     {
         // The warlord waits at Ashford hunting the king and is far the stronger: on most seeds he spots the king's company
         // (perception 10 against stealth 5) and falls upon it on the first day, taking or killing the king (prowess 10
-        // against 1). The morale lost is the default 20.
+        // against 1). The morale lost is the default 20. Standing beside the riders with no army of his own, the warlord is
+        // overrun unless he slips away, which his stealth of 10 does nearly always (0.92); otherwise he makes a risk
+        // contest instead of falling upon anyone.
         var scenario = Load(JsonWithPeople(
             [Led(Army("riders", "west", "ashford"), "king")],
-            [new Person("king", "west", "ashford", Prowess: 1), new Person("warlord", "east", "ashford", Prowess: 10, Goes: "ashford", Hunts: "king")]));
+            [new Person("king", "west", "ashford", Prowess: 1), new Person("warlord", "east", "ashford", Prowess: 10, Goes: "ashford", Hunts: "king", Stealth: 10)]));
 
         int taken = 0;
         for (ulong seed = 1; seed <= 20; seed++)
