@@ -1,7 +1,9 @@
+using LotrTactics.Core.Armies;
 using LotrTactics.Core.Beliefs;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Factions;
 using LotrTactics.Core.Incidents;
+using LotrTactics.Core.Maps;
 
 namespace LotrTactics.Core.Runs;
 
@@ -32,9 +34,8 @@ public sealed partial class Run
     private List<string> GiveAwayToTheOtherSide(Company company)
     {
         var own = Detection.FactionsOf(company, Scenario, _states);
-        var sides = own.Select(f => Scenario.Faction(f).Side).ToList();
         var told = Scenario.Factions
-            .Where(f => !own.Contains(f.Id, StringComparer.Ordinal) && sides.Exists(side => side.Opposes(f.Side)))
+            .Where(f => !own.Contains(f.Id, StringComparer.Ordinal) && Opposes(own, f.Id))
             .Select(f => f.Id)
             .ToList();
         foreach (string faction in told)
@@ -45,4 +46,49 @@ public sealed partial class Run
 
         return told;
     }
+
+    /// <summary>
+    /// Tells the factions of <paramref name="subject"/> where the nearest company or army of the other side within
+    /// <paramref name="reach"/> travel days truly is: each gains a sighting of it, as detection would give, with the
+    /// subject as the searcher. Companies with a member who acts come first, in the order they stand, then armies, and of
+    /// two as near, the first is found. With no one in reach, nothing is learned.
+    /// </summary>
+    private void LearnOfTheNearestFoe(IncidentSubject subject, decimal reach)
+    {
+        var companies = _companies
+            .Where(c => !string.Equals(c.Id, subject.Id, StringComparison.Ordinal) && c.Members.Any(_states.Acts))
+            .Where(c => Detection.FactionsOf(c, Scenario, _states).Exists(f => Opposes(subject.Factions, f)))
+            .Select(c => (Company: (Company?)c, Army: (Army?)null, c.Position));
+        var armies = _armies
+            .Where(a => !string.Equals(a.Id, subject.Id, StringComparison.Ordinal) && Opposes(subject.Factions, a.Faction))
+            .Select(a => (Company: (Company?)null, Army: (Army?)a, Position: a.PositionInTravelDays()));
+
+        (Company? Company, Army? Army) nearest = (null, null);
+        decimal? nearestDays = null;
+        foreach (var (company, army, position) in companies.Concat(armies))
+        {
+            if (Scenario.Map.TravelDaysBetween(subject.Position, position) is { } days && days <= reach && (nearestDays is null || days < nearestDays))
+            {
+                (nearest, nearestDays) = ((company, army), days);
+            }
+        }
+
+        foreach (string faction in subject.Factions)
+        {
+            if (nearest.Company is { } company)
+            {
+                var sighting = new Sighting(faction, subject.Id, company.Id, company.Members, company.Position, Tick, Date);
+                _beliefs.Teach(faction, beliefs => beliefs.Learn(sighting));
+            }
+            else if (nearest.Army is { } army)
+            {
+                var sighting = new ArmySighting(faction, subject.Id, army.Id, army.Faction, army.Strength, army.Position, Tick, Date);
+                _beliefs.Teach(faction, beliefs => beliefs.Learn(sighting));
+            }
+        }
+    }
+
+    /// <summary>Whether <paramref name="faction"/> is on the other side from one of <paramref name="factions"/>.</summary>
+    private bool Opposes(IEnumerable<string> factions, string faction) =>
+        factions.Any(f => Scenario.Faction(f).Side.Opposes(Scenario.Faction(faction).Side));
 }

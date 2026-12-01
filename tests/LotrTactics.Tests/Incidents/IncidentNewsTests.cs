@@ -1,7 +1,9 @@
 using LotrTactics.Core.Maps;
 using LotrTactics.Core.Runs;
 using LotrTactics.Core.Scenarios;
+using LotrTactics.Tests.Armies;
 using LotrTactics.Tests.Decisions;
+using LotrTactics.Tests.Encounters;
 using LotrTactics.Tests.Items;
 using LotrTactics.Tests.Runs;
 using LotrTactics.Tests.Scenarios;
@@ -54,6 +56,79 @@ public class IncidentNewsTests
 
             Assert.NotEqual(new AtPlace("eastmoor"), Riders(run).Position);
         }
+    }
+
+    [Fact]
+    public void ALearnTellsTheSubjectsFactionsWhereTheNearestHostileCompanyWithinReachTrulyIs()
+    {
+        // The walkers at Ashford: the riders at Coldwell are two and a half days away.
+        var run = Met(EffectScenario.Json(), "ashford", LightEffects.Learn(2.5));
+
+        var belief = run.BeliefsOf(EncounterScenario.Travellers).WhereIs("rider");
+        Assert.Equal((new AtPlace("coldwell"), 0), (belief?.Position, belief?.Tick));
+        Assert.Equal(new AtPlace("coldwell"), run.BeliefsOf(EncounterScenario.Travellers).WhereIsCompany("riders")?.Position);
+        Assert.Equal([EncounterScenario.Travellers], Assert.Single(run.Chronicle.Entries, IsIncident).KnownTo);
+    }
+
+    [Fact]
+    public void ALearnFindsTheNearestOfTheHostileCompanies()
+    {
+        // The riders at Coldwell: the guard at Dunmere is two days away, the walkers at Ashford two and a half.
+        var run = Met(EffectScenario.Json(), "coldwell", LightEffects.Learn(5));
+
+        var hunters = run.BeliefsOf(EncounterScenario.Hunters);
+        Assert.Equal(new AtPlace("dunmere"), hunters.WhereIs("champion")?.Position);
+        Assert.Null(hunters.WhereIs("walker"));
+    }
+
+    [Fact]
+    public void BeyondReachALearnFindsNoOneAndNothingIsNoted()
+    {
+        var run = Met(EffectScenario.Json(), "ashford", LightEffects.Learn(2));
+
+        Assert.Null(run.BeliefsOf(EncounterScenario.Travellers).WhereIs("rider"));
+        Assert.Equal(["23 September 3018: the run starts.", "23 September 3018: The walkers meet the spy at Ashford."], run.Chronicle.Entries.Select(e => e.Text));
+        Assert.Empty(run.SkippedEffects);
+    }
+
+    [Theory]
+    [InlineData(1, 1.5)]
+    [InlineData(2, 2)]
+    public void ALearnFindsAHostileArmyWhereItTrulyIsOnItsMarch(int marchPace, double reach)
+    {
+        // The scouts of the West at Ashford; the raiders of the East march from Coldwell for Ashford. With a march pace of
+        // 1, they reach Brookend, a day and a half from Ashford, on the first day; with 2, they are half a travel day out
+        // of Coldwell, two days from Ashford.
+        string json = ArmyScenario.Json(
+            armies: [ArmyScenario.Army("raiders", "east", "coldwell", strength: 700, marchPace: marchPace, goes: "ashford")],
+            scouts: new ArmyScenario.Scouts("west", "ashford"));
+
+        var run = Met(json, "ashford", LightEffects.Learn(reach));
+
+        var raiders = run.Armies.Single(a => a.Id == "raiders");
+        var belief = run.BeliefsOf("west").WhereIsArmy("raiders");
+        Assert.Equal((raiders.Position, 700, 0), (belief?.Position, belief?.Strength, belief?.Tick));
+
+        var tooFar = Met(json, "ashford", LightEffects.Learn(reach - 0.1));
+
+        Assert.Null(tooFar.BeliefsOf("west").WhereIsArmy("raiders"));
+    }
+
+    private static bool IsIncident(Core.Chronicles.ChronicleEntry entry) => string.Equals(entry.Kind, "incident", StringComparison.Ordinal);
+
+    /// <summary>
+    /// <paramref name="json"/> on <see cref="TestScenario.TravelMap"/>, with one incident, at <paramref name="place"/>, of
+    /// <paramref name="effects"/>, after the first day.
+    /// </summary>
+    private static Run Met(string json, string place, string effects)
+    {
+        var run = Run.Start(
+            IncidentScenario.Load(
+                IncidentScenario.Section(json, """{ "file": "incidents.json", "dailyChance": 1 }"""),
+                IncidentScenario.File((place, IncidentScenario.Incident("spy", effects)))),
+            seed: 1);
+        run.SimulateTick();
+        return run;
     }
 
     private static IEnumerable<ulong> Seeds => Enumerable.Range(1, 10).Select(s => (ulong)s);

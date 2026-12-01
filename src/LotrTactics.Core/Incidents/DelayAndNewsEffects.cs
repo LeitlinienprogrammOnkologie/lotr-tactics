@@ -11,3 +11,9 @@ public sealed record Delay(decimal Days) : IncidentEffect;
 /// give, and knows of the incident. Only a company can be given away.
 /// </summary>
 public sealed record GiveAway : IncidentEffect;
+
+/// <summary>
+/// Tells the subject's factions where the nearest hostile company or army within <paramref name="Reach"/> travel days
+/// truly is: each gains a sighting of it, as detection would give. With no one in reach, nothing is learned.
+/// </summary>
+public sealed record Learn(decimal Reach) : IncidentEffect;
