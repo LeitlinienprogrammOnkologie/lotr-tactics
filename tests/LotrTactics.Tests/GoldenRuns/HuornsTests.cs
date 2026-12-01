@@ -3,6 +3,7 @@ using LotrTactics.Core.Characters;
 using LotrTactics.Core.Decisions;
 using LotrTactics.Core.Factions;
 using LotrTactics.Core.Maps;
+using LotrTactics.Core.Runs;
 
 namespace LotrTactics.Tests.GoldenRuns;
 
@@ -117,7 +118,10 @@ public class HuornsTests
             swallowed++;
             Assert.Equal(("hornburg-holds", roll.Tick), (run.EndedBy, run.Tick));
             Assert.DoesNotContain(run.Armies, a => a.Faction == HelmsDeep.Isengard);
-            Assert.DoesNotContain(run.BrokenArmies, b => b.Faction == HelmsDeep.Isengard);
+            Assert.Equal(
+                [("uruk-hai", Broken.Removed, roll.Tick), ("dunlendings", Broken.Removed, roll.Tick)],
+                run.BrokenArmies.Where(b => b.Faction == HelmsDeep.Isengard).Select(b => (b.Army, b.How, b.Tick)));
+            Assert.Contains(run.Chronicle.Entries, e => e.Tick == roll.Tick && e.Text.Contains("The fighting at Hornburg is over", StringComparison.Ordinal));
             if (run.StateOf("theoden") == CharacterState.Active)
             {
                 Assert.Equal("isengard", Assert.IsType<ReachPlaceGoal>(Assert.Single(run.GoalsOf("theoden"))).Place);

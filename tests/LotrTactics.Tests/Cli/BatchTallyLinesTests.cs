@@ -45,10 +45,10 @@ public sealed class BatchTallyLinesTests : IDisposable
             coldwell   0 (0.0%)                  Coldwell
             dunmere    0 (0.0%)                  Dunmere
 
-            Army      Broken       First seed   Name
-            guard     0 (0.0%)                  The guard
-            raiders   4 (100.0%)   7            The raiders
-            herders   0 (0.0%)                  The herders
+            Army      Broken       Removed    First seed   Name
+            guard     0 (0.0%)     0 (0.0%)                The guard
+            raiders   4 (100.0%)   0 (0.0%)   7            The raiders
+            herders   0 (0.0%)     0 (0.0%)                The herders
 
             """.ReplaceLineEndings("\n"),
             output);
@@ -78,7 +78,7 @@ public sealed class BatchTallyLinesTests : IDisposable
         var (_, output, _) = Invoke("help");
 
         Assert.Contains(
-            "With armies, also print how many runs saw each place\n          change owner, and each army retreat, rout or be destroyed.",
+            "With armies, also print how many runs saw each place\n          change owner, and each army broken: retreat, rout or be destroyed in battle, or be\n          removed by an anchor, which is also counted apart.",
             output.ReplaceLineEndings("\n"),
             StringComparison.Ordinal);
     }

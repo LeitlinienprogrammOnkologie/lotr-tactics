@@ -74,9 +74,15 @@ public static class Batch
 
             foreach (var army in brokenArmies)
             {
-                if (run.BrokenArmies.Any(b => string.Equals(b.Army, army.Id, StringComparison.Ordinal)))
+                var broken = run.BrokenArmies.Where(b => string.Equals(b.Army, army.Id, StringComparison.Ordinal)).ToList();
+                if (broken.Count > 0)
                 {
                     army.Saw(seed);
+                }
+
+                if (broken.Exists(b => b.How == Broken.Removed))
+                {
+                    army.Removed++;
                 }
             }
         }
@@ -88,7 +94,7 @@ public static class Batch
             [.. endings.Select(e => new EndingTally(e.Id, e.Runs, e.FirstSeed))])
         {
             Captures = [.. captures.Select(t => new PlaceCaptureTally(t.Id, t.Name, t.Runs, t.FirstSeed))],
-            BrokenArmies = [.. brokenArmies.Select(t => new BrokenArmyTally(t.Id, t.Name, t.Runs, t.FirstSeed))],
+            BrokenArmies = [.. brokenArmies.Select(t => new BrokenArmyTally(t.Id, t.Name, t.Runs, t.FirstSeed) { Removed = t.Removed })],
         };
     }
 
@@ -124,6 +130,9 @@ public static class Batch
         public int Runs { get; private set; }
 
         public ulong? FirstSeed { get; private set; }
+
+        /// <summary>For an army, the runs, so far, in which an anchor removed it.</summary>
+        public int Removed { get; set; }
 
         /// <summary>Counts the run of <paramref name="seed"/>, played after every run counted so far.</summary>
         public void Saw(ulong seed)

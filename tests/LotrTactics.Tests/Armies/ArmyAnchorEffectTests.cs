@@ -68,6 +68,48 @@ public class ArmyAnchorEffectTests
     }
 
     [Fact]
+    public void AnArmyAnAnchorRemovesFromABattleEndsTheBattleThatDayAndCountsAsBrokenByRemoval()
+    {
+        // Without noise, at a casualty rate of 0.1, each side loses 100 in the first round, and 10 morale.
+        var run = Run.Start(
+            Load(TestScenario.WithAnchors(
+                WithEffectTemplates(Json(
+                    armies: [Army("guard", "west", "brookend", morale: 100), Army("raiders", "east", "brookend", morale: 100)],
+                    battles: BattleSection(casualtyRate: 0.1, noise: 0))),
+                EffectScenario.Anchor("forest", """{ "kind": "removeArmy", "army": "raiders" }""", preconditions: """{ "kind": "battleAt", "place": "brookend" }"""))),
+            seed: 1);
+
+        run.SimulateTick();
+
+        // After the guard and the raiders sight each other:
+        Assert.Equal(
+            [
+                "23 September 3018: battle is joined at Brookend. [west, east]",
+                "23 September 3018: forest fires. [east]",
+                "23 September 3018: The raiders are gone from the war. [east]",
+                "23 September 3018: the battle at Brookend ends after 1 days; the good side lost 100 and the evil side 100. [west, east]",
+                "23 September 3018: The guard take Brookend for The West. [west]",
+            ],
+            run.Chronicle.Entries.Skip(3).Select(Known));
+        Assert.Equal([new BrokenArmy("raiders", "east", "brookend", Broken.Removed, 0, Strength: 900, Morale: 90)], run.BrokenArmies);
+    }
+
+    [Fact]
+    public void AnArmyAnAnchorRemovesOnARouteCountsAsRemovedWithNoPlace()
+    {
+        // The raiders set out from Coldwell for Brookend, a day away, and are half way there when the forest fires.
+        var run = Run.Start(
+            LoadWith(
+                [Army("raiders", "east", "coldwell", strength: 500, morale: 60, marchPace: 2, goes: "brookend")],
+                EffectScenario.Anchor("forest", """{ "kind": "removeArmy", "army": "raiders" }""")),
+            seed: 1);
+
+        run.SimulateTick();
+
+        Assert.Equal([new BrokenArmy("raiders", "east", null, Broken.Removed, 0, Strength: 500, Morale: 60)], run.BrokenArmies);
+    }
+
+    [Fact]
     public void AnAnchorCanRaiseOrLowerAnArmysStrengthAndMoraleWhichStayWithinBounds()
     {
         var run = Run.Start(

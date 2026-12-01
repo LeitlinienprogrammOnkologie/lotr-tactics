@@ -81,6 +81,11 @@ public sealed record Scenario(
     internal Army? FieldedArmyOrNull(string id) =>
         FieldedArmies.FirstOrDefault(a => string.Equals(a.Id, id, StringComparison.Ordinal));
 
+    /// <exception cref="KeyNotFoundException">The scenario has no faction with this id.</exception>
+    public Faction Faction(string id) =>
+        Factions.FirstOrDefault(f => string.Equals(f.Id, id, StringComparison.Ordinal))
+        ?? throw new KeyNotFoundException($"The scenario has no faction '{id}'.");
+
     /// <exception cref="KeyNotFoundException">The scenario has no character with this id.</exception>
     public Character Character(string id) =>
         Characters.FirstOrDefault(c => string.Equals(c.Id, id, StringComparison.Ordinal))

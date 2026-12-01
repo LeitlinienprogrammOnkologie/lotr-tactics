@@ -40,7 +40,7 @@ public class HelmsDeepGoldenRunTests
     }
 
     [Fact]
-    public void ARunFromTheCliChroniclesTheWarFrom2MarchToTheClosingEntryOfItsEndingThenEachArmysStanding()
+    public void ARunFromTheCliChroniclesTheWarFrom2MarchToTheClosingEntryOfItsEndingThenHowEachArmyItFieldedStoodOrEnded()
     {
         for (ulong seed = 1; seed <= 10; seed++)
         {
@@ -56,7 +56,7 @@ public class HelmsDeepGoldenRunTests
             Assert.All(lines, line => Assert.Matches(@"^[2-7] March 3019: \S.*\.$", line));
             var ending = Assert.Single(HelmsDeep.Scenario.EndConditions, c => c.Id == run.EndedBy);
             Assert.Matches("^" + Regex.Replace(Regex.Escape(ending.Template.Text), @"\\\{[a-z]+}", ".+") + "$", lines[^1]);
-            Assert.Equal(run.Armies.Count, parts[1].TrimEnd('\n').Split('\n').Length);
+            Assert.Equal(run.FieldedArmies.Count, parts[1].TrimEnd('\n').Split('\n').Length);
         }
     }
 }

@@ -53,7 +53,7 @@ public sealed partial class Run
         Date = scenario.Start;
         _companies = [.. scenario.Companies];
         _armies = [.. scenario.Armies];
-        _fielded.UnionWith(scenario.Armies.Select(a => a.Faction));
+        _fielded.AddRange(scenario.Armies);
         _beliefs = [.. scenario.Factions.Select(StartingBeliefs)];
         _random = new KeyedRandom(seed);
         Fate = new FateAccount(scenario.Fate, fate);
@@ -259,6 +259,11 @@ public sealed partial class Run
         foreach (var firing in _anchors.Roll(Now))
         {
             Write(firing);
+        }
+
+        foreach (var ended in _battles.EndOver(_armies, Scenario))
+        {
+            Write(ended);
         }
 
         SettleLeaderless();

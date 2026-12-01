@@ -42,17 +42,7 @@ internal static class FateReport
     }
 
     /// <summary>A tick as its date on the scenario's calendar, with the tick, such as "25 September 3018 (tick 2)".</summary>
-    private static string On(Run run, int tick)
-    {
-        var calendar = run.Scenario.Calendar;
-        var date = run.Scenario.Start;
-        for (int t = 0; t < tick; t++)
-        {
-            date = calendar.NextDay(date);
-        }
-
-        return $"{calendar.Format(date)} (tick {tick})";
-    }
+    private static string On(Run run, int tick) => $"{RunDates.DateOf(run, tick)} (tick {tick})";
 
     private static string Points(decimal points) => points.ToString("0.############", CultureInfo.InvariantCulture);
 

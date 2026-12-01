@@ -62,7 +62,7 @@ public class ArmyEndConditionTests
         run.SimulateTick();
 
         Assert.Equal(("east-broken", 0), (run.EndedBy, run.Tick));
-        Assert.Equal([new BrokenArmy("raiders", "east", "brookend", how, 0)], run.BrokenArmies);
+        Assert.Equal([("raiders", "east", "brookend", how, 0)], run.BrokenArmies.Select(b => (b.Army, b.Faction, b.Place, b.How, b.Tick)));
         Assert.Contains($"23 September 3018: {gone} [west, east]", run.Chronicle.Entries.Select(Known));
         Assert.Equal("23 September 3018: The East have no army left. [west, east, hillfolk]", Known(run.Chronicle.Entries[^1]));
     }
@@ -94,7 +94,7 @@ public class ArmyEndConditionTests
 
         Assert.Equal(["guard", "reserve"], withReserve.Armies.Select(a => a.Id));
         Assert.Equal(["guard", "raiders"], retreating.Armies.Select(a => a.Id));
-        Assert.Equal([new BrokenArmy("raiders", "east", "brookend", Broken.Retreated, 0)], retreating.BrokenArmies);
+        Assert.Equal([("raiders", "east", "brookend", Broken.Retreated, 0)], retreating.BrokenArmies.Select(b => (b.Army, b.Faction, b.Place, b.How, b.Tick)));
         Assert.False(withReserve.IsOver);
         Assert.False(retreating.IsOver);
     }

@@ -50,9 +50,13 @@
 4 March 3019: The defenders ride out of the Hornburg, and the host breaks between them and the men on the ridge. The Uruk-hai flee down the coomb into the strange wood, and none of them ever come out of it, for the Huorns are waiting there. The Dunlendings, left alone on the field, throw down their weapons and beg for their lives. With Isengard's host gone, the king and Gandalf make ready to ride to Isengard.
 4 March 3019: Saruman's Uruk-hai are gone from the war.
 4 March 3019: Saruman's Dunlendings are gone from the war.
+4 March 3019: The fighting at Hornburg is over after 2 day(s). The Rohirrim and their friends have lost 610, and Isengard 387.
 4 March 3019: The host of Isengard is broken and gone from the field. The Hornburg has held, and this stretch of the chronicle closes.
 
+Saruman's Uruk-hai (Isengard): strength 6638, morale 64.7, removed by an anchor at Hornburg on 4 March 3019.
+Saruman's Dunlendings (Isengard): strength 2863, morale 50.4, removed by an anchor at Hornburg on 4 March 3019.
 Théoden's éoreds (Rohan): strength 707, morale 58.2, at Hornburg.
 The Hornburg's garrison (Rohan): strength 683, morale 40.3, at Hornburg.
+Erkenbrand's Westfold riders (Rohan): strength 204, morale 0, routed at Fords of Isen on 2 March 3019.
 The Huorns (Fangorn): strength 2000, morale 100, at Helm's Dike.
 Erkenbrand's footmen (Rohan): strength 1000, morale 90, at Hornburg.
