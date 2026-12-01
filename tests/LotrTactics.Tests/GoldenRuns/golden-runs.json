@@ -32,5 +32,11 @@
       { "place": "huorns-gather", "shift": -50, "tick": 1 },
       { "place": "dawn-at-the-hornburg", "shift": 10, "tick": 3 }
     ]
+  },
+  {
+    "file": "rohan-and-the-ents.seed-1.txt",
+    "scenario": "rohan-and-the-ents",
+    "seed": "1",
+    "fate": []
   }
 ]

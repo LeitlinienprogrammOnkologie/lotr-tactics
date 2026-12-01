@@ -1,0 +1,24 @@
+30 February 3019: The chronicle opens on the last day of February. Deep in Fangorn the Ents are gathering at Derndingle for their moot, and two hobbits who escaped the Orcs stand among them. At Edoras the king sits grey and bowed under the counsel of Gríma, and in Isengard Saruman's host waits for his word.
+30 February 3019: Éomer set out from Edge of Fangorn, making for Edoras.
+30 February 3019: From Gandalf comes word of Éomer on the way from Edge of Fangorn to Edoras.
+30 February 3019: From Éomer comes word of Aragorn, Legolas and Gimli at Edge of Fangorn.
+30 February 3019: From Éomer comes word of Gríma at Edoras.
+30 February 3019: From Gríma comes word of Éomer on the way from Edge of Fangorn to Edoras.
+30 February 3019: From Gríma comes word of Théoden's company at Edoras.
+1 March 3019: Edoras is reached by Éomer.
+1 March 3019: From Gríma comes word of Éomer at Edoras.
+2 March 3019: Fangorn will stand aside no longer, and comes into the war against Isengard.
+3 March 3019: From Gríma comes word of Éomer at Edoras.
+5 March 3019: From Gríma comes word of Théoden's company at Edoras.
+7 March 3019: Time runs out for this chronicle, and the war of Rohan and the Ents is left undecided.
+
+Saruman's Uruk-hai (Isengard): strength 7000, morale 90, at Isengard.
+Saruman's Dunlendings (Isengard): strength 3000, morale 75, at Isengard.
+The garrison of Isengard (Isengard): strength 500, morale 70, at Isengard.
+Saruman's tree-fellers (Isengard): strength 500, morale 60, at Western Eaves of Fangorn.
+The Hornburg's garrison (Rohan): strength 1000, morale 75, at Hornburg.
+Erkenbrand's Westfold riders (Rohan): strength 1000, morale 70, at Fords of Isen.
+
+Rohan: disposition 34, good side, led by Théoden.
+Isengard: disposition -100, evil side, led by Saruman.
+Fangorn: disposition 100, good side, led by Treebeard.

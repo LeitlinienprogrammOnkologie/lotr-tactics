@@ -22,6 +22,8 @@ public class EngineContentTests
         "Rohan", "Isengard", "Edoras", "Westfold", "Helm", "Hornburg", "Deeping", "Isen", "Nan Curunir", "Nan Curunír", "Fangorn",
         "Huorn", "Huorns", "Uruk", "Dunland", "Dunlending", "Dunlendings", "Eored", "Éored",
         "Theoden", "Théoden", "Eomer", "Éomer", "Legolas", "Gimli", "Gamling", "Hama", "Háma", "Erkenbrand", "Saruman",
+        "Treebeard", "Ent","Ents", "Entmoot", "Entwash", "Derndingle", "Wellinghall", "Grima", "Gríma", "Wormtongue",
+        "Orthanc", "Meduseld",
         "Yule", "Lithe", "Overlithe", "Mid-year", "Reckoning", "Third Age",
         "January", "June", "July", "September", "October", "December",
     ];
