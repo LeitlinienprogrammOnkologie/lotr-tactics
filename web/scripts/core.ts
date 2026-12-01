@@ -24,9 +24,10 @@ cpSync(framework, publicFramework, { recursive: true, filter: (source) => !/\.(b
 
 const publicData = join(web, 'public', 'data');
 rmSync(publicData, { recursive: true, force: true });
-for (const folder of ['scenarios', 'maps', 'calendars']) {
+for (const folder of ['scenarios', 'maps', 'calendars', 'incidents']) {
   mkdirSync(join(publicData, folder), { recursive: true });
-  for (const file of readdirSync(join(repo, 'data', folder))) {
+  const files = existsSync(join(repo, 'data', folder)) ? readdirSync(join(repo, 'data', folder)) : [];
+  for (const file of files) {
     if (file.endsWith('.json') && !file.endsWith('.import.json')) {
       cpSync(join(repo, 'data', folder, file), join(publicData, folder, file));
     }
@@ -44,7 +45,7 @@ if (found.length > 0) {
   }
 }
 
-console.log(`Core published to ${publicFramework}; scenarios, maps and calendars copied to ${publicData}.`);
+console.log(`Core published to ${publicFramework}; scenarios, maps, calendars and incidents copied to ${publicData}.`);
 console.log(
   found.length > 0
     ? `Map positions copied to ${publicPositions}: ${found.join(', ')}.`
