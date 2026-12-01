@@ -57,11 +57,12 @@ A graph of named **places** (about 80–150 in the full map) joined by **routes*
 
 **Geometry source: ME-GIS** ([andrewheiss/ME-GIS](https://github.com/andrewheiss/ME-GIS)). Its layers are a named-place point layer, roads, rivers and the coastline, in UTM zone 31N metres. A one-off tool, `tools/LotrTactics.MapImport`, converts them into the map data, following an import recipe (`data/maps/*.import.json`) that names the places and routes:
 - **Positions**: each place keeps its GIS coordinates in metres, together with each route's line, in a positions file under the git-ignored `data/gis/positions/` (§13). Places, coastline and rivers therefore line up with no extra alignment. The committed map holds no coordinates.
-- **Topology**: routes follow the road lines, with places snapped to them. Places the layer lacks, such as Crickhollow, the Brandywine Bridge, Bucklebury Ferry, the Last Bridge and the Ford of Bruinen, are added by hand at road and river crossings. Ways off the roads, such as through the Old Forest, run straight from place to place.
+- **Topology**: routes follow the road lines, with places snapped to them. Places the layer lacks, such as Crickhollow, the Brandywine Bridge, Bucklebury Ferry, the Last Bridge and the Ford of Bruinen, are added by hand at road and river crossings or part of the way along a road. Ways off the roads, such as through the Old Forest, run straight from place to place. A place the layer lacks off the roads, such as the western eaves of Fangorn, is added by hand part of the way along such a straight way.
 - **Travel times come from the books, not from GIS lengths.** ME-GIS isn't drawn to Tolkien's scale: its Shire is about 50 miles across, where the Prologue says 120, and the Rivers layer cites MERP maps as its origin. Route travel times are calibrated against the dated journeys in Appendix B, for example Bree on 29 September, Weathertop on 6 October and the Ford of Bruinen on 20 October 3018. GIS lengths serve only to split a journey between its routes in proportion.
   - The import recipe holds the dated journeys (`calibration`), each with its source noted. Travellers arrive at a dated stop by the end of its date, so they spend that night there, as the hobbits did under Weathertop. Rests on the way, such as the day with Bombadil, are folded into the travel days.
   - A map can have several dated journeys, as the Westfold has Théoden's ride to the Hornburg and Isengard's host marching there by the Fords of Isen. They're calibrated in order: a route an earlier journey has set keeps its days, and a later journey's remaining days go to its other routes. A journey whose routes are all set already only checks that it arrives in time.
   - Every route off the dated journeys goes at the pace they set for its terrain, so other ways are plausible alternatives.
+  - A dated journey that would mislead the calibration stays in the recipe as uncalibrated, with the reason, so it sets and checks nothing. Gríma's flight from Edoras to Isengard (2 to 5 March) is one: the books give no reason he took three days, or say which way he rode.
 
 ### Factions and sides
 
@@ -77,6 +78,7 @@ A graph of named **places** (about 80–150 in the full map) joined by **routes*
 - A faction's **leader** drives it:
   - A corrupted or dominated leader drags the faction's disposition towards the corrupter. Théoden under Saruman means a passive Rohan.
   - A leader who has given up stalls the faction, as with Denethor's Gondor.
+- A faction may name its leader and a **line of succession** in scenario data, all members of the faction. The leader changes only when they're killed or leave Middle-earth. At the end of that day, the next character in line who is alive and still in Middle-earth takes over, skipping any who aren't, with a chronicle entry known to every faction. With no one left in line, the faction has no leader. A leader who is captured, dominated, corrupted or has given up stays the leader.
 
 ### Characters
 
@@ -199,7 +201,7 @@ The war plays out until one side has fallen ([ADR-0003](adr/0003-run-until-one-s
 
 ## 11. Chronicle and viewer
 
-- Every notable event produces a **chronicle entry** from a template in data: anchors firing, battles, changes of state, sightings, sides changing. Templates have slots for names, places and dates.
+- Every notable event produces a **chronicle entry** from a template in data: anchors firing, battles, changes of state, sightings, sides changing, leaders succeeded. Templates have slots for names, places and dates.
 - Each entry records **which factions know about it**, so the viewer can show the true history or one side's picture of events.
 - No LLM narration for now. A post-run "retell this chronicle as prose" feature using the local Ollama setup is a possible later addition.
 - The viewer is a web app that runs the core in the browser, so Fate can act while a run plays ([ADR-0004](adr/0004-deterministic-headless-core.md), amended December 2026). It has four parts:
