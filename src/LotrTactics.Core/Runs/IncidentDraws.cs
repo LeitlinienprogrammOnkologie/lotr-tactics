@@ -7,8 +7,9 @@ namespace LotrTactics.Core.Runs;
 /// <summary>
 /// Draws a run's incidents (design §4.1). Once a day, a subject draws against the scenario's daily chance. On a hit, one
 /// of the incidents that fit it where it stands is drawn by weight: the incidents of the place it stands at that have
-/// not happened yet in the run. If none fits, nothing happens. A place incident that happens is spent for the run,
-/// whoever met it.
+/// not happened yet in the run, and the common incidents that fit it there and are not resting. If none fits, nothing
+/// happens. A place incident that happens is spent for the run, whoever met it. A common incident that happens rests for
+/// the scenario's cooldown, for everyone.
 /// </summary>
 /// <remarks>
 /// Every draw is on the "incidents" stream, keyed by the tick and the subject's id, so incidents never shift another
@@ -27,6 +28,7 @@ internal sealed class IncidentDraws
 
     private readonly Scenario _scenario;
     private readonly HashSet<string> _spent = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, int> _lastMet = new(StringComparer.Ordinal);
     private readonly List<IncidentMet> _met = [];
 
     public IncidentDraws(Scenario scenario) => _scenario = scenario;
@@ -50,7 +52,7 @@ internal sealed class IncidentDraws
             return null;
         }
 
-        var fitting = rules.Incidents.Where(i => !_spent.Contains(i.Id) && i.Fits(subject, _scenario.Map)).ToList();
+        var fitting = rules.Incidents.Where(i => !_spent.Contains(i.Id) && !Resting(i, tick) && i.Fits(subject, _scenario.Map)).ToList();
         if (fitting.Count == 0)
         {
             return null;
@@ -61,6 +63,10 @@ internal sealed class IncidentDraws
         {
             _spent.Add(incident.Id);
         }
+        else
+        {
+            _lastMet[incident.Id] = tick;
+        }
 
         _met.Add(new IncidentMet(incident.Id, tick, subject.Id));
         return incident;
@@ -69,6 +75,10 @@ internal sealed class IncidentDraws
     /// <summary>One of <paramref name="members"/>, drawn for an effect of the incident <paramref name="subject"/> met on <paramref name="tick"/>.</summary>
     public T PickMember<T>(IReadOnlyList<T> members, IncidentSubject subject, KeyedRandom random, int tick) =>
         members[Math.Min(members.Count - 1, (int)(random.Uniform(Key(subject, tick, MemberDraw)) * members.Count))];
+
+    /// <summary>Whether the common incident <paramref name="incident"/> happened too recently to happen on <paramref name="tick"/>.</summary>
+    private bool Resting(Incident incident, int tick) =>
+        _lastMet.TryGetValue(incident.Id, out int last) && tick <= last + _scenario.Incidents.Cooldown;
 
     /// <summary>The incident <paramref name="draw"/>, from 0 to 1, falls on when each takes a share as large as its weight, in order.</summary>
     private static Incident ByWeight(List<Incident> incidents, double draw)

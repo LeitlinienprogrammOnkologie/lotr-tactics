@@ -1,4 +1,5 @@
 using LotrTactics.Core.Chronicles;
+using LotrTactics.Core.Factions;
 using LotrTactics.Core.Maps;
 
 namespace LotrTactics.Core.Incidents;
@@ -17,7 +18,7 @@ namespace LotrTactics.Core.Incidents;
 /// <param name="Effects">What it does to the subject that meets it, in order.</param>
 /// <param name="Template">
 /// Its chronicle entry, with the slots <c>{date}</c>, <c>{subject}</c>, <c>{place}</c> where the subject stands at a
-/// place, and <c>{character}</c> where an effect picked one member.
+/// place, <c>{from}</c> and <c>{to}</c> where it is on a route, and <c>{character}</c> where an effect picked one member.
 /// </param>
 public sealed record Incident(
     string Id,
@@ -37,9 +38,18 @@ public sealed record Incident(
 /// none, and plays as it would without incidents.
 /// </summary>
 /// <param name="DailyChance">The chance, from 0 to 1, that a subject meets an incident on a given day.</param>
-/// <param name="Incidents">Every incident: the place incidents in the map's place order, each place's in file order.</param>
+/// <param name="Incidents">
+/// Every incident: the place incidents in the map's place order, each place's in file order, then the common incidents
+/// in file order.
+/// </param>
 public sealed record IncidentRules(double DailyChance, IReadOnlyList<Incident> Incidents)
 {
+    /// <summary>
+    /// How many days after a common incident happens it cannot happen again, to anyone: 0 or more. On the day it happens,
+    /// nobody else meets it either.
+    /// </summary>
+    public int Cooldown { get; init; }
+
     /// <summary>No incidents at all.</summary>
     public static IncidentRules None { get; } = new(0, []);
 }
@@ -51,4 +61,8 @@ public sealed record IncidentMet(string Incident, int Tick, string Subject);
 /// Who meets an incident, and where: a company with a member who acts. Its factions know the incident's entry.
 /// </summary>
 /// <param name="Factions">The ids of the subject's factions, in the scenario's faction order.</param>
-internal sealed record IncidentSubject(string Id, string Name, Position Position, IReadOnlyList<string> Factions);
+internal sealed record IncidentSubject(string Id, string Name, Position Position, IReadOnlyList<string> Factions)
+{
+    /// <summary>The sides the subject is on: for a company, those of its members who act.</summary>
+    public IReadOnlyList<Side> Sides { get; init; } = [];
+}
