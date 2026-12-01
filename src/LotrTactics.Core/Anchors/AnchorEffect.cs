@@ -57,7 +57,8 @@ public sealed record LeaveCompany(string Character) : AnchorEffect
 /// <paramref name="Character"/> changes to <paramref name="To"/> (design §5), as the states table allows: a change to
 /// the state they are already in, or out of being killed, is skipped. Subdued, they are held by the company of
 /// <paramref name="ByCompanyOf"/>, which also takes what they carry; killed, that company killed them and takes it.
-/// Freed from being subdued, they get away from the company that held them.
+/// Freed from being subdued, they get away from the company that held them; made active while dominated, they go free of
+/// their dominator's hold where they stand.
 /// </summary>
 /// <param name="ByCompanyOf">
 /// The id of the character whose company is on the other side of a change to subdued or killed, or null for any other

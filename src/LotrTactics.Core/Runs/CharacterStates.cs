@@ -6,12 +6,12 @@ namespace LotrTactics.Core.Runs;
 
 /// <summary>
 /// The state of every character in a run (design §5), and <see cref="Change"/>, the one way any of them changes. Every
-/// character starts active. Whatever changes a state (an encounter, an escape, an anchor, a drained pool, later the
-/// lure of an item) goes through <see cref="Change"/>, so the rules of the states table, where the character goes and
-/// the record of changes are kept in one place. It also says which side each character is on now, and which faction they
-/// serve.
+/// character starts active, but those who start dominated (<see cref="DominatorOf"/>). Whatever changes a state (an
+/// encounter, an escape, an anchor, a drained pool, later the lure of an item) goes through <see cref="Change"/>, so the
+/// rules of the states table, where the character goes and the record of changes are kept in one place. It also says
+/// which side each character is on now, and which faction they serve.
 /// </summary>
-internal sealed class CharacterStates
+internal sealed partial class CharacterStates
 {
     private readonly Scenario _scenario;
     private readonly FactionDispositions _sides;
@@ -29,6 +29,8 @@ internal sealed class CharacterStates
             _factions.Add(character.Id, scenario.FactionOf(character.Id));
             _standings.Add(character.Id, new Standing(CharacterState.Active, ForGood: false, Since: 0, SwitchedTo: null, By: null));
         }
+
+        StartDominated();
     }
 
     /// <summary>Every change of state so far, in the order they happened.</summary>
@@ -102,7 +104,7 @@ internal sealed class CharacterStates
     /// company of one where they stand, held by no one, or by the army <paramref name="by"/> names, if it is one.</item>
     /// <item>Killed: out of every company.</item>
     /// <item>Free again after being subdued (<see cref="Freed"/>): out of the company that held them into a company of one
-    /// where it stands.</item>
+    /// where it stands. A dominated character made active goes free where they stand, in the company they are in.</item>
     /// <item>Corrupted otherwise: they have switched side, so they leave their companions and travel on alone from where
     /// they stand, as a company of one named after them, unless they are alone already.</item>
     /// <item>Any other change leaves them where they are.</item>
@@ -127,6 +129,7 @@ internal sealed class CharacterStates
         }
 
         string name = _scenario.Character(character).Name;
+        bool dominated = EndDomination(character);
         switch (to)
         {
             case CharacterState.Subdued when by is not null && companies.WithId(by) is not null:
@@ -137,6 +140,8 @@ internal sealed class CharacterStates
                 break;
             case CharacterState.Killed:
                 CompanyChanges.Drop(companies, character);
+                break;
+            case CharacterState.Active when dominated:
                 break;
             case CharacterState.Active or CharacterState.Corrupted when from.State == CharacterState.Subdued:
                 CompanyChanges.SetApart(companies, character, name);

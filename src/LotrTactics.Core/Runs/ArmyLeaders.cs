@@ -13,11 +13,11 @@ internal sealed record LeaderLost(Army Army, string Leader);
 /// Army leaders (spec "World model additions"; design §5, §9). A leader leads their army while they act for the army's
 /// side, both as they are now. Every character who is not killed stays in exactly one company, so the leader marches with the army by their
 /// company marching with it: it makes no way of its own and stands wherever the army stands, and anyone travelling with
-/// the leader, a captive among them, goes too. Once the leader no longer leads (killed, subdued, given up or switched
-/// side, or their faction or the army's changed side so that they are no longer on the same side), the army loses
-/// <see cref="BattleRules.LeaderlessMoraleLoss"/> and goes on without a leader, and their company, if any is left,
-/// travels by its own goals again from where it stands. A leader whose faction changes side together with the army's,
-/// as when both are the same faction, leads it still.
+/// the leader, a captive among them, goes too, but for the dominated, who stay where they are. Once the leader no longer
+/// leads (killed, subdued, given up or switched side, or their faction or the army's changed side so that they are no
+/// longer on the same side), the army loses <see cref="BattleRules.LeaderlessMoraleLoss"/> and goes on without a leader,
+/// and their company, if any is left, travels by its own goals again from where it stands. A leader whose faction changes
+/// side together with the army's, as when both are the same faction, leads it still.
 /// </summary>
 /// <remarks>
 /// A company can march with only one army. One with the leaders of two armies, which only an anchor bringing them
@@ -48,8 +48,7 @@ internal static class ArmyLeaders
         {
             if (IsLed(army, armies, companies, states, sides))
             {
-                int index = companies.IndexOfCompanyOf(army.Leader!);
-                companies[index] = companies[index] with { Position = army.PositionInTravelDays() };
+                BringTo(army, companies, states);
             }
         }
     }
@@ -71,9 +70,25 @@ internal static class ArmyLeaders
             return army with { Leader = null };
         }
 
-        int index = companies.IndexOfCompanyOf(army.Leader);
-        companies[index] = companies[index] with { Position = army.PositionInTravelDays() };
+        BringTo(army, companies, states);
         return army;
+    }
+
+    /// <summary>
+    /// Puts the company of <paramref name="army"/>'s leader where the army stands. If that moves it, the dominated in it
+    /// stay behind where it stood (<see cref="CharacterStates.LeaveDominatedBehind"/>).
+    /// </summary>
+    private static void BringTo(Army army, List<Company> companies, CharacterStates states)
+    {
+        var position = army.PositionInTravelDays();
+        int index = companies.IndexOfCompanyOf(army.Leader!);
+        if (companies[index].Position != position)
+        {
+            states.LeaveDominatedBehind(companies, companies[index].Id);
+            index = companies.IndexOfCompanyOf(army.Leader!);
+        }
+
+        companies[index] = companies[index] with { Position = position };
     }
 
     /// <summary>

@@ -20,6 +20,12 @@ public sealed record Character(string Id, string Name, IReadOnlyList<Goal> Goals
     /// shares the faction's disposition instead, and has 0 here.
     /// </summary>
     public int Disposition { get; init; }
+
+    /// <summary>
+    /// The id of the character who dominates this one when a run starts (design §5), at the same place and on another
+    /// side, or null if no one does. A dominated character starts the run subdued, held by their dominator.
+    /// </summary>
+    public string? DominatedBy { get; init; }
 }
 
 /// <summary>

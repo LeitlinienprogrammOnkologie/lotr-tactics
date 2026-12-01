@@ -12,7 +12,10 @@ public enum CharacterState
     /// </summary>
     Corrupted,
 
-    /// <summary>Captured, imprisoned or dominated. Reversible by rescue or escape.</summary>
+    /// <summary>
+    /// Captured, imprisoned or dominated. Reversible by rescue or escape, or for the dominated, once their dominator
+    /// leaves them.
+    /// </summary>
     Subdued,
 
     /// <summary>

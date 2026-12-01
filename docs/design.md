@@ -37,7 +37,7 @@ A pure re-enactment would be a cutscene. A pure simulation would lose most runs 
 - Preconditions on the war are checked at the end of the day, after the day's battles and before its captures. An anchor on a battle rolls on a day a round is fought there, even one that ends the battle. An anchor on a place's owner sees a capture the day after it. An army that has routed or been destroyed is at no place. An anchor on a faction's side sees the side as it stands when the anchor is considered, including a change of side an earlier anchor in the list brought about that day.
 - Anchors chain: preconditions can name other anchors that have fired.
 - When an anchor fires, it applies effects from a fixed set:
-  - change a character's **state**
+  - change a character's **state**, which frees a dominated character made active
   - move characters
   - transfer or destroy an **item**
   - rewrite **goals**
@@ -86,10 +86,10 @@ A graph of named **places** (about 80–150 in the full map) joined by **routes*
 - A faction's **leader** drives it. At the end of each day the leader **pulls** the faction's disposition toward the side they're in play for, by the scenario's rate (`sway.leaderPull`), stopping at ±100, and the side follows the thresholds.
   - An active leader pulls toward their own side, their faction's as it is now, so a faction that drifted comes back once its leader is free, and one that has joined a side is drawn further onto it. A neutral faction's active leader is neutral, and pulls nowhere.
   - A corrupted leader pulls toward the side they switched to.
-  - A dominated leader drags the faction toward the dominator's side. Théoden under Saruman means a passive Rohan.
+  - A dominated leader drags the faction toward the dominator's side. Théoden dominated by Gríma means a Rohan sliding out of the war.
   - A captured leader, a leader who has given up, a neutral leader and a faction with no leader pull nowhere, and a fixed faction never moves.
   - Left long enough under a corrupted or dominated leader, a faction crosses the thresholds. Rohan could leave the war, and in a long enough run join Isengard.
-  - The pull is the sway phase's last step (§8). It comes after the day's battles, anchors, captures and successions, so a leader who took over that day pulls that evening, and before the end conditions. A change of side it brings takes effect from the next day: anchors see it at their next roll.
+  - The pull is the sway phase's last step (§8). It comes after the day's battles, anchors, captures, freeings of the dominated (below) and successions, so a leader who took over or went free that day pulls that evening, and before the end conditions. A change of side it brings takes effect from the next day: anchors see it at their next roll.
   - A leader who has given up stalling the faction, as with Denethor's Gondor, comes later.
 - A faction may name its leader and a **line of succession** in scenario data, all members of the faction. The leader changes only when they're killed or leave Middle-earth. At the end of that day, the next character in line who is alive and still in Middle-earth takes over, skipping any who aren't, with a chronicle entry known to every faction. With no one left in line, the faction has no leader. A leader who is captured, dominated, corrupted or has given up stays the leader.
 
@@ -119,8 +119,8 @@ Hope reacts to **beliefs**, not the truth. A faction that believes the Ring-bear
 | State | Meaning | Reversible? |
 | --- | --- | --- |
 | Active | In play for their side | n/a |
-| Corrupted | Will broken. The character **switches side**: a broken Boromir to evil, a turned Sméagol to good | Yes, through specific events (Gandalf freeing Théoden) |
-| Subdued | Captured, imprisoned or dominated | Yes, by rescue or escape |
+| Corrupted | Will broken. The character **switches side**: a broken Boromir to evil, a turned Sméagol to good | Yes, through specific events (an anchor's redemption) |
+| Subdued | Captured, imprisoned or dominated (Théoden under Gríma's hold) | Yes, by rescue or escape, or for the dominated, once the dominator leaves them |
 | Gave up | Hope at zero | Despair yes, if hope is restored. Leaving Middle-earth (sailing West) no |
 | Killed | Dead | No |
 
@@ -129,6 +129,18 @@ Individual corruption pulls one character out of their faction's side. Boromir b
 - A corrupted character is in play for the side they switched to: they act for it and count for it in the ending rule (§10). They leave companions of their old side and go on alone, and they search for, report to and decide by the first faction in the scenario that is on the side they switched to (none if no faction is on it).
 - The side they switched to is recorded when they're corrupted: the other side from the one they were on then. Their faction changing side later doesn't change theirs.
 - They stay on that side if they're then subdued or killed. A corrupted character who escapes is corrupted again, and only redemption back to active returns them to their faction's side, as it is then.
+
+**Domination** is a kind of subdued: the character is held by a named character, their **dominator**, at the same place, as Théoden is by Gríma. It isn't corruption: a corrupted Théoden would switch side and ride off to serve Isengard, while a dominated one sits passive at Edoras and his people drift.
+
+- A scenario can start a character dominated, naming the dominator. It's a load error if the dominator isn't at the same place at the start, is on the dominated character's own side, or starts dominated themselves.
+- A dominated character doesn't act, can't lead an army (one they were to lead goes on without a leader, with the usual morale loss) and doesn't count for the ending rule, like anyone subdued.
+- They stay where they are. When their company sets out from their place, on its own way or with an army, they stay behind, alone.
+- They make no escape contest.
+- They go free, active again where they stand and in the company they're in, in two ways, each with a chronicle entry naming the dominator, known to the freed character's faction and the dominator's:
+  - At the end of a day their dominator isn't at their place, for any reason: gone on their way or moved off, killed, or taken. A dominator is at the place as an anchor's presence test sees it, so one who is subdued or has given up holds no one, even where they stand. This comes after the day's captures and before successions and the sway phase (§8), so a freed leader pulls their faction toward their own side that same evening.
+  - When an anchor's change-state effect makes them active, at once.
+- Any other change of state, such as being killed, ends the domination too, with that change's own entry.
+- Only domination drags a faction: a dominated leader pulls toward their dominator's side, while a captured leader pulls nowhere.
 
 ### Companies, armies, places, items
 
@@ -241,7 +253,7 @@ The war plays out until one side has fallen ([ADR-0003](adr/0003-run-until-one-s
 
 ## 11. Chronicle and viewer
 
-- Every notable event produces a **chronicle entry** from a template in data: anchors firing, battles, changes of state, sightings, sides changing, leaders succeeded. Templates have slots for names, places and dates.
+- Every notable event produces a **chronicle entry** from a template in data: anchors firing, battles, changes of state, sightings, sides changing, leaders succeeded, dominated characters going free. Templates have slots for names, places and dates.
 - Each entry records **which factions know about it**, so the viewer can show the true history or one side's picture of events.
 - No LLM narration for now. A post-run "retell this chronicle as prose" feature using the local Ollama setup is a possible later addition.
 - The viewer is a web app that runs the core in the browser, so Fate can act while a run plays ([ADR-0004](adr/0004-deterministic-headless-core.md), amended December 2026). It has four parts:
