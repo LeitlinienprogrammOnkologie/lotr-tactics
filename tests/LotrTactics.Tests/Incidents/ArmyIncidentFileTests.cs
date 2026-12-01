@@ -37,7 +37,7 @@ public class ArmyIncidentFileTests
     }
 
     [Theory]
-    [InlineData("\"subject\": \"army\"", "\"subject\": \"horse\"", "places.ashford[0].subject must be \"company\" or \"army\", but is 'horse'.")]
+    [InlineData("\"subject\": \"army\"", "\"subject\": \"horse\"", "places.ashford[0].subject must be \"company\", \"army\" or \"either\", but is 'horse'.")]
     [InlineData("\"strengthBy\": -0.05", "\"strengthBy\": -0.15", "places.ashford[0].effects[0].strengthBy must be a fraction from -0.1 to 0.1 other than 0, but is -0.15.")]
     [InlineData("\"strengthBy\": -0.05", "\"strengthBy\": 0.2", "places.ashford[0].effects[0].strengthBy must be a fraction from -0.1 to 0.1 other than 0, but is 0.2.")]
     [InlineData("\"strengthBy\": -0.05", "\"strengthBy\": 0", "places.ashford[0].effects[0].strengthBy must be a fraction from -0.1 to 0.1 other than 0, but is 0.")]

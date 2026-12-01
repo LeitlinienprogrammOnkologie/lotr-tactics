@@ -29,6 +29,23 @@ internal static class IncidentScenario
         }
         """;
 
+    /// <summary>
+    /// An incidents file with the common incidents <paramref name="common"/> (JSON objects, comma-separated), and places
+    /// that each list the incidents given for them.
+    /// </summary>
+    public static string FileWithCommon(string common, params (string Place, string Incidents)[] places) =>
+        $$"""
+        {
+          "common": [ {{common}} ],
+          "places": {
+            {{string.Join(",\n    ", places.Select(p => $"\"{p.Place}\": [ {p.Incidents} ]"))}}
+          }
+        }
+        """;
+
+    /// <summary>The incident <paramref name="incident"/> (an <see cref="Incident"/>) with the filters <paramref name="filters"/>, such as <c>"side": "good"</c>.</summary>
+    public static string With(string incident, string filters) => incident.Insert(incident.IndexOf('{', StringComparison.Ordinal) + 1, $" {filters},");
+
     /// <summary>An incident with <paramref name="effects"/> (JSON objects, comma-separated). Its name is "the" and its id.</summary>
     public static string Incident(
         string id, string effects = "", string template = "{date}: {subject} meet the {id} at {place}.", string weight = "") =>

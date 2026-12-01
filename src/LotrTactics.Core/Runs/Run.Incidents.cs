@@ -30,13 +30,22 @@ public sealed partial class Run
         {
             if (_companies.WithId(id) is { } company && company.Members.Any(_states.Acts) && !MarchesWithAnArmy(company))
             {
-                Meet(new IncidentSubject(company.Id, company.Name, company.Position, KnowersOf(company, [])), company);
+                var subject = new IncidentSubject(company.Id, company.Name, company.Position, KnowersOf(company, []))
+                {
+                    Sides = [.. company.Members.Where(_states.Acts).Select(_states.SideOf).Distinct()],
+                };
+                Meet(subject, company);
             }
         }
 
         foreach (var army in _armies.ToList())
         {
-            Meet(new IncidentSubject(army.Id, army.Name, army.Position, [army.Faction]) { Kind = SubjectKind.Army }, company: null);
+            var subject = new IncidentSubject(army.Id, army.Name, army.Position, [army.Faction])
+            {
+                Kind = SubjectKind.Army,
+                Sides = [Scenario.SideOf(army)],
+            };
+            Meet(subject, company: null);
         }
     }
 

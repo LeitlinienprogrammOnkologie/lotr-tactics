@@ -129,4 +129,42 @@ public class ArmyIncidentTests
         Assert.IsType<OnRoute>(Assert.Single(run.Armies).Position);
         Assert.Empty(run.Incidents);
     }
+
+    [Fact]
+    public void AnArmyOnARouteMeetsACommonIncidentForArmiesThatAllowsItsRoutesTerrain()
+    {
+        // The host marches from Ashford for Brookend by road, a day and a half away, so it ends the first day on the way.
+        // The scouts stay at Ashford, where they could meet the road incident if it were not for armies alone.
+        string onTheRoad = IncidentScenario.With(
+            IncidentScenario.Incident("dust", template: "{date}: {subject} meet the {id} between {from} and {to}."),
+            "\"where\": \"route\", \"terrain\": [\"road\"], \"subject\": \"army\"");
+        string inTheMarsh = IncidentScenario.With(
+            IncidentScenario.Incident("midges", template: "{date}: {subject} meet the {id} between {from} and {to}."),
+            "\"where\": \"route\", \"terrain\": [\"marsh\"]");
+        var scenario = ArmyIncidentScenario.Load(
+            ArmyScenario.Json(
+                armies: [ArmyScenario.Army("host", "west", "ashford", goes: "brookend")], scouts: new ArmyScenario.Scouts("west", "ashford")),
+            IncidentScenario.FileWithCommon($"{onTheRoad}, {inTheMarsh}"));
+        var run = Run.Start(scenario, seed: 1);
+
+        run.SimulateTick();
+
+        Assert.Equal([new IncidentMet("dust", 0, "host")], run.Incidents);
+        Assert.Equal(
+            "23 September 3018: The host meet the dust between Ashford and Brookend.",
+            Assert.Single(run.Chronicle.Entries, e => string.Equals(e.Kind, "incident", StringComparison.Ordinal)).Text);
+    }
+
+    [Fact]
+    public void AnIncidentForOneSideIsMetOnlyByThatSidesArmies()
+    {
+        var scenario = ArmyIncidentScenario.Load(
+            ArmyScenario.Json(armies: [ArmyScenario.Army("host", "west", "ashford"), ArmyScenario.Army("horde", "east", "ashford")]),
+            IncidentScenario.FileWithCommon(IncidentScenario.With(IncidentScenario.Incident("deserters"), "\"where\": \"place\", \"side\": \"evil\", \"subject\": \"army\"")));
+        var run = Run.Start(scenario, seed: 1);
+
+        run.SimulateTick();
+
+        Assert.Equal([new IncidentMet("deserters", 0, "horde")], run.Incidents);
+    }
 }
