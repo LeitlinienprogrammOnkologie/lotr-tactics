@@ -50,7 +50,9 @@ internal sealed record BattleEnded(Battle Battle) : BattleEvent(Battle);
 /// <see cref="Army.HighestMorale"/>). Each side loses the other side's effective strength times
 /// <see cref="BattleRules.CasualtyRate"/> in troops, shared among its armies by their strength; each army's share is
 /// scaled by 1 plus <see cref="BattleRules.Noise"/> times a standard normal draw (never below 0), rounded to a whole
-/// number, and capped at its strength. Both sides' losses are settled against the armies as they stood before the round.
+/// number, and capped at its strength. The garrison, the armies of the side of the place's owner at the time of the round,
+/// have their share divided by 1 plus <see cref="BattleRules.FortificationsFactor"/> times the place's fortifications
+/// before rounding, so a battle at a fortified place, a siege, lasts longer. Both sides' losses are settled against the armies as they stood before the round.
 /// Each army then loses that share of its strength in morale, times <see cref="BattleRules.MoraleLoss"/>, never falling
 /// below 0. An army brought to zero strength is destroyed and leaves the run.
 /// </para>
@@ -82,6 +84,8 @@ internal sealed class Battles
     /// none was going on, and armies whose morale broke in it retreat or rout. A battle ends once one side has no army
     /// left at its place, whether through the round or because its armies have marched away. Changes
     /// <paramref name="armies"/>' strength, morale and position, and takes the destroyed and routed out of it.
+    /// <paramref name="owners"/> tells whose garrison each place's fortifications protect, and where broken armies
+    /// would rather go.
     /// </summary>
     /// <returns>What happened, place by place in map order.</returns>
     public List<BattleEvent> OneTick(List<Army> armies, PlaceOwners owners, Scenario scenario, KeyedRandom random, int tick)
@@ -108,7 +112,7 @@ internal sealed class Battles
                 events.Add(new BattleBegan(battle with { Factions = FactionsOf(present) }));
             }
 
-            battle = Round(battle, present, armies, scenario, random, tick, events);
+            battle = Round(battle, present, armies, GarrisonSideOf(place.Id, owners, scenario), scenario, random, tick, events);
             Break(battle, armies, owners, scenario, events);
             _ongoing[_ongoing.FindIndex(b => string.Equals(b.Place, place.Id, StringComparison.Ordinal))] = battle;
             if (!AreAtBattle(ArmiesAt(place.Id, armies), scenario))
@@ -123,12 +127,21 @@ internal sealed class Battles
     /// <summary>
     /// Fights one round at <paramref name="battle"/>'s place between <paramref name="present"/>, the armies there as they
     /// stand before it, changing them in <paramref name="armies"/> and adding the destroyed to <paramref name="events"/>.
+    /// The armies of <paramref name="garrison"/>, if any, are protected by the place's fortifications.
     /// </summary>
     /// <returns>The battle after the round.</returns>
     private static Battle Round(
-        Battle battle, List<Army> present, List<Army> armies, Scenario scenario, KeyedRandom random, int tick, List<BattleEvent> events)
+        Battle battle,
+        List<Army> present,
+        List<Army> armies,
+        Side? garrison,
+        Scenario scenario,
+        KeyedRandom random,
+        int tick,
+        List<BattleEvent> events)
     {
         var rules = scenario.Battles;
+        double protection = 1 + (rules.FortificationsFactor * scenario.FortificationsOf(battle.Place));
         var sides = new Dictionary<Side, List<Army>>
         {
             [Side.Good] = [.. present.Where(a => SideOf(a, scenario) == Side.Good)],
@@ -139,7 +152,7 @@ internal sealed class Battles
         foreach (var side in (Side[])[Side.Good, Side.Evil])
         {
             var own = sides[side];
-            double inflicted = EffectiveStrength(sides[side.Opposite()]) * rules.CasualtyRate;
+            double inflicted = EffectiveStrength(sides[side.Opposite()]) * rules.CasualtyRate / (side == garrison ? protection : 1);
             int strength = own.Sum(a => a.Strength);
             foreach (var army in own)
             {
@@ -206,7 +219,7 @@ internal sealed class Battles
         var side = SideOf(army, scenario);
         return scenario.Map.RoutesFrom(place)
             .Where(r => !ArmiesAt(r.OtherEnd(place), armies).Any(a => SideOf(a, scenario) == side.Opposite()))
-            .OrderBy(r => owners.Of(r.OtherEnd(place)) is string owner && SideOfFaction(owner, scenario) == side ? 0 : 1)
+            .OrderBy(r => GarrisonSideOf(r.OtherEnd(place), owners, scenario) == side ? 0 : 1)
             .ThenBy(r => r.TravelDays)
             .FirstOrDefault();
     }
@@ -214,6 +227,13 @@ internal sealed class Battles
     /// <summary>How hard <paramref name="side"/>, one side's armies at a battle, strike: their strength, each scaled by its morale.</summary>
     private static double EffectiveStrength(List<Army> side) =>
         side.Sum(a => a.Strength * a.Morale / Army.HighestMorale);
+
+    /// <summary>
+    /// The side whose armies garrison <paramref name="place"/>: its owner's, or null if no one owns it. A neutral owner's
+    /// side fights no one, so its fortifications protect no one.
+    /// </summary>
+    private static Side? GarrisonSideOf(string place, PlaceOwners owners, Scenario scenario) =>
+        owners.Of(place) is { } owner ? SideOfFaction(owner, scenario) : null;
 
     private void End(Battle battle, List<BattleEvent> events)
     {

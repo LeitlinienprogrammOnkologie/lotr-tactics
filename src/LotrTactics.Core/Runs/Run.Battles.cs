@@ -11,7 +11,9 @@ public sealed partial class Run
 
     /// <summary>
     /// Fights the day's rounds wherever armies of opposite sides stand at a place (<see cref="Runs.Battles"/>), breaking
-    /// armies whose morale falls too low, and writes what came of them. Each entry is known to the factions that have had an army at the place during the battle.
+    /// armies whose morale falls too low, and writes what came of them. Each entry is known to the factions that have had
+    /// an army at the place during the battle. A battle that begins at a fortified place is a siege, and its first entry
+    /// says so.
     /// </summary>
     private void FightBattles()
     {
@@ -29,7 +31,8 @@ public sealed partial class Run
         switch (happened)
         {
             case BattleBegan:
-                Write(templates.BattleBegins!, knownTo, (ChronicleSlots.Place, place));
+                var begins = Scenario.FortificationsOf(happened.Battle.Place) > 0 ? templates.SiegeBegins! : templates.BattleBegins!;
+                Write(begins, knownTo, (ChronicleSlots.Place, place));
                 break;
             case ArmyDestroyed destroyed:
                 Write(templates.ArmyDestroyed!, knownTo, (ChronicleSlots.Army, destroyed.Army.Name), (ChronicleSlots.Place, place));

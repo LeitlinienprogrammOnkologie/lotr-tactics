@@ -36,6 +36,7 @@ internal static class ArmyScenario
             "armyDeparture": "{date}: {army} march from {from} for {to}.",
             "armyArrival": "{date}: {army} arrive at {place}.",
             "battleBegins": "{date}: battle is joined at {place}.",
+            "siegeBegins": "{date}: the siege of {place} begins.",
             "battleEnds": "{date}: the battle at {place} ends after {days} days; the good side lost {goodLosses} and the evil side {evilLosses}.",
             "armyDestroyed": "{date}: {army} are destroyed at {place}.",
             "armyRetreats": "{date}: {army} fall back from {from} to {to}.",

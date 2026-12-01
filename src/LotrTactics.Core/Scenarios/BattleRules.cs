@@ -34,6 +34,12 @@ public sealed record BattleRules
     public double MoraleLoss { get; init; } = 100;
 
     /// <summary>
+    /// How much each point of a place's fortifications protects its garrison (design §9): the garrison's losses in a
+    /// round are divided by 1 plus this times the fortifications. 0 or more; 0 makes fortifications worth nothing.
+    /// </summary>
+    public double FortificationsFactor { get; init; } = 0.5;
+
+    /// <summary>
     /// The morale below which an army breaks after a round of a battle and retreats, or routs if it has nowhere to go.
     /// From 0 to 100; 0 means no army ever breaks.
     /// </summary>

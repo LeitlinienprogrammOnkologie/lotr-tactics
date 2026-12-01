@@ -11,6 +11,7 @@ namespace LotrTactics.Core.Scenarios;
 ///   "casualtyRate": 0.1,       // optional, more than 0: share of the enemy's strength, scaled by morale, a side loses each round
 ///   "noise": 0.2,              // optional, 0 or more: how much each army's losses vary from round to round
 ///   "moraleLoss": 100,         // optional, 0 or more: morale an army loses for losing its whole strength, in proportion for less
+///   "fortificationsFactor": 0.5,  // optional, 0 or more: a garrison's losses are divided by 1 plus this times the fortifications
 ///   "breakThreshold": 30,      // optional, 0 to 100: morale below which an army breaks after a round and retreats
 ///   "routThreshold": 10        // optional, 0 to breakThreshold: morale below which a broken army routs even with somewhere to go
 /// }
@@ -23,7 +24,9 @@ namespace LotrTactics.Core.Scenarios;
 ///   "battleEnds": "{date}: ... {place} ... {days} ... {goodLosses} ... {evilLosses}.",  // its length in days, each side's losses
 ///   "armyDestroyed": "{date}: {army} ... {place}.",    // an army brought to zero strength in a battle
 ///   "armyRetreats": "{date}: {army} ... {from} ... {to}.",  // a broken army leaving the battle along a route
-///   "armyRouts": "{date}: {army} ... {place}."         // a broken army with nowhere to go, or below the rout threshold, leaving the run
+///   "armyRouts": "{date}: {army} ... {place}.",        // a broken army with nowhere to go, or below the rout threshold, leaving the run
+///   "siegeBegins": "{date}: ... {place}."              // a battle beginning at a fortified place, in place of battleBegins;
+///                                                      // needed only when a place's fortifications are above 0
 /// }
 /// </code>
 /// </summary>
@@ -48,6 +51,7 @@ public static partial class ScenarioFile
             },
             Noise = NotNegative(data.Noise, rules.Noise, "battles.noise"),
             MoraleLoss = NotNegative(data.MoraleLoss, rules.MoraleLoss, "battles.moraleLoss"),
+            FortificationsFactor = NotNegative(data.FortificationsFactor, rules.FortificationsFactor, "battles.fortificationsFactor"),
             BreakThreshold = MoraleFrom(data.BreakThreshold, rules.BreakThreshold, "battles.breakThreshold"),
             RoutThreshold = MoraleFrom(data.RoutThreshold, rules.RoutThreshold, "battles.routThreshold"),
         };
@@ -87,11 +91,23 @@ public static partial class ScenarioFile
             ArmyRouts = ArmyTemplate("armyRouts", data.ArmyRouts, hasArmies, ChronicleSlots.Date, ChronicleSlots.Army, ChronicleSlots.Place),
         };
 
+    private static ScenarioTemplates WithSiegeTemplate(
+        ScenarioTemplates templates, TemplatesData data, bool hasArmies, IReadOnlyList<ScenarioPlace> places) =>
+        templates with
+        {
+            SiegeBegins = data.SiegeBegins is { } text
+                ? At("templates.siegeBegins", () => ChronicleTemplate.Parse(text, ChronicleSlots.Date, ChronicleSlots.Place))
+                : hasArmies && places.Any(p => p.Fortifications > 0)
+                    ? throw new FormatException("templates.siegeBegins is needed, because the scenario has armies and a fortified place.")
+                    : null,
+        };
+
     private sealed record BattlesData(
         double? ArmyDetectionBonus = null,
         double? CasualtyRate = null,
         double? Noise = null,
         double? MoraleLoss = null,
+        double? FortificationsFactor = null,
         double? BreakThreshold = null,
         double? RoutThreshold = null);
 }
