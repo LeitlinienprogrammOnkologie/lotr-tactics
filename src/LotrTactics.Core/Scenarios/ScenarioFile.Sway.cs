@@ -1,11 +1,14 @@
 namespace LotrTactics.Core.Scenarios;
 
 /// <summary>
-/// The scenario's tuning values for swaying (design §8, §16), each a whole number of disposition points. Its shape:
+/// The scenario's tuning values for swaying factions (design §5, §8, §16), each a whole number of disposition points. Its
+/// shape:
 /// <code>
 /// "sway": {
-///   "harmShift": 5   // optional, 0 or more: how far harm by a side to a place a faction cares about moves it away
-///                    // from that side, for each such place and day
+///   "leaderPull": 5,  // optional, 0 or more, 5 if left out: the disposition points a faction's leader
+///                     // pulls it each day toward the side they are in play for
+///   "harmShift": 5    // optional, 0 or more, 5 if left out: how far harm by a side to a place a faction cares about
+///                     // moves it away from that side, for each such place and day
 /// }
 /// </code>
 /// A scenario without "sway", or a value left out, plays on <see cref="SwayRules.Default"/>'s.
@@ -19,6 +22,7 @@ public static partial class ScenarioFile
             ? rules
             : rules with
             {
+                LeaderPull = NotNegative(data.LeaderPull, rules.LeaderPull, "sway.leaderPull"),
                 HarmShift = NotNegative(data.HarmShift, rules.HarmShift, "sway.harmShift"),
             };
 
@@ -31,5 +35,5 @@ public static partial class ScenarioFile
             };
     }
 
-    private sealed record SwayData(int? HarmShift = null);
+    private sealed record SwayData(int? LeaderPull = null, int? HarmShift = null);
 }

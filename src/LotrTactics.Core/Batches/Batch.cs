@@ -1,3 +1,4 @@
+using LotrTactics.Core.Factions;
 using LotrTactics.Core.Runs;
 using LotrTactics.Core.Scenarios;
 
@@ -34,6 +35,9 @@ public static class Batch
         var brokenArmies = scenario.FieldedArmies.Select(a => new Tally(a.Id, a.Name)).ToList();
         // Only armies take places, so a scenario that fields none has no captures to tally, and reports as it always did.
         var captures = brokenArmies.Count > 0 ? scenario.Map.Places.Select(p => new Tally(p.Id, p.Name)).ToList() : [];
+        var sides = scenario.Factions.Select(f => new SideCount(f.Id, f.Name)).ToList();
+        // A scenario where no faction has a leader or moves has no sides worth tallying, and reports as it always did.
+        bool sidesTallied = scenario.Factions.Any(f => f.Leader is not null);
         foreach (ulong seed in seeds.InOrder())
         {
             var run = play(seed);
@@ -84,6 +88,12 @@ public static class Batch
                     army.Removed++;
                 }
             }
+
+            foreach (var faction in sides)
+            {
+                faction.Saw(run, seed);
+                sidesTallied |= run.DispositionMoved(faction.Id);
+            }
         }
 
         return new BatchReport(
@@ -94,6 +104,9 @@ public static class Batch
         {
             Captures = [.. captures.Select(t => new PlaceCaptureTally(t.Id, t.Name, t.Runs, t.FirstSeed))],
             BrokenArmies = [.. brokenArmies.Select(t => new BrokenArmyTally(t.Id, t.Name, t.Runs, t.FirstSeed) { Removed = t.Removed })],
+            Sides = sidesTallied
+                ? [.. sides.Select(t => new FactionSideTally(t.Id, t.Name, t.Good, t.Neutral, t.Evil, t.ChangedSide, t.FirstSeed, t.LeaderSucceeded))]
+                : [],
         };
     }
 
@@ -130,6 +143,58 @@ public static class Batch
         {
             Runs++;
             FirstSeed ??= seed;
+        }
+    }
+
+    /// <summary>
+    /// For one faction, the runs, so far, that ended with it on each side, that saw it change side, and that saw its
+    /// leader succeeded.
+    /// </summary>
+    private sealed class SideCount(string id, string name)
+    {
+        public string Id { get; } = id;
+
+        public string Name { get; } = name;
+
+        public int Good { get; private set; }
+
+        public int Neutral { get; private set; }
+
+        public int Evil { get; private set; }
+
+        public int ChangedSide { get; private set; }
+
+        /// <summary>The first seed whose run saw the faction change side.</summary>
+        public ulong? FirstSeed { get; private set; }
+
+        public int LeaderSucceeded { get; private set; }
+
+        /// <summary>Counts the finished run of <paramref name="seed"/>, played after every run counted so far.</summary>
+        public void Saw(Run run, ulong seed)
+        {
+            switch (run.SideOfFaction(Id))
+            {
+                case Side.Good:
+                    Good++;
+                    break;
+                case Side.Evil:
+                    Evil++;
+                    break;
+                default:
+                    Neutral++;
+                    break;
+            }
+
+            if (run.SideChanges.Any(c => string.Equals(c.Faction, Id, StringComparison.Ordinal)))
+            {
+                ChangedSide++;
+                FirstSeed ??= seed;
+            }
+
+            if (run.Successions.Any(s => string.Equals(s.Faction, Id, StringComparison.Ordinal)))
+            {
+                LeaderSucceeded++;
+            }
         }
     }
 }

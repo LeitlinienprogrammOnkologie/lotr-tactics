@@ -12,9 +12,11 @@ namespace LotrTactics.Tests.Sway;
 /// the raider of the east at Coldwell and the elder of the woodfolk at Dunmere. Runs end on the date end condition
 /// "deadline", on 30 September 3018, a week after the start on 23 September. The scenario has the templates for a
 /// change of side (<see cref="SideTemplates"/>) unless the test leaves them out, and every template an anchor's effects
-/// can need (<see cref="EffectScenario.Templates"/>). A test can give factions places they care about, and field armies
-/// (<see cref="ArmyScenario.Army"/>) with the templates they need (<see cref="ArmyTemplates"/>): Brookend is the one
-/// place where no character stands, so armies there put no one at risk.
+/// can need (<see cref="EffectScenario.Templates"/>). No faction has a leader unless the test gives it one
+/// (<see cref="Led"/>), and the scenario has no <c>sway</c> section unless the test adds one (<see cref="WithSway"/>). A
+/// test can give factions places they care about, and field armies (<see cref="ArmyScenario.Army"/>) with the templates
+/// they need (<see cref="ArmyTemplates"/>): Brookend is the one place where no character stands, so armies there put no
+/// one at risk.
 /// </summary>
 internal static class SwayScenario
 {
@@ -53,8 +55,8 @@ internal static class SwayScenario
     /// The scenario, with the factions' starting dispositions, those in <paramref name="fixedFactions"/> fixed, and the
     /// templates for a change of side unless <paramref name="sideTemplates"/> is false. <paramref name="cares"/> gives
     /// factions the places they care about, and <paramref name="armies"/> (each an <see cref="ArmyScenario.Army"/>), if
-    /// given, are fielded with <see cref="ArmyTemplates"/>. <paramref name="sway"/> and <paramref name="battles"/>, if
-    /// given, are the <c>sway</c> and <c>battles</c> sections, braces and all.
+    /// given, are fielded with <see cref="ArmyTemplates"/>. <paramref name="battles"/>, if given, is the <c>battles</c>
+    /// section, braces and all.
     /// </summary>
     public static string Json(
         int west = 80,
@@ -64,7 +66,6 @@ internal static class SwayScenario
         bool sideTemplates = true,
         (string Faction, string[] Places)[]? cares = null,
         string[]? armies = null,
-        string? sway = null,
         string? battles = null) =>
         $$"""
         {
@@ -103,7 +104,6 @@ internal static class SwayScenario
             { "id": "elders", "name": "The elders", "members": ["elder"], "at": "dunmere" }
           ],
           {{(armies is null ? "" : $"\"armies\": [ {string.Join(", ", armies)} ],")}}
-          {{(sway is null ? "" : $"\"sway\": {sway},")}}
           {{(battles is null ? "" : $"\"battles\": {battles},")}}
           "endConditions": [
             { "kind": "date", "id": "deadline", "date": "30 September 3018", "template": "{date}: the deadline passes." }
@@ -114,6 +114,54 @@ internal static class SwayScenario
     /// <summary>Loads <paramref name="json"/> beside <see cref="TestScenario.TravelMap"/>, with <paramref name="anchors"/>.</summary>
     public static Scenario Load(string json, params string[] anchors) =>
         TestScenario.Load(anchors.Length == 0 ? json : TestScenario.WithAnchors(json, anchors), TestScenario.TravelMap);
+
+    /// <summary>The one member of each faction: the warden of the west, the raider of the east and the elder of the woodfolk.</summary>
+    public static string MemberOf(string faction) =>
+        faction switch
+        {
+            West => "warden",
+            East => "raider",
+            Woodfolk => "elder",
+            _ => throw new ArgumentOutOfRangeException(nameof(faction), faction, "The sway scenario has no such faction."),
+        };
+
+    /// <summary>
+    /// <paramref name="json"/> in which each of <paramref name="factions"/> is led by its one member
+    /// (<see cref="MemberOf"/>), with the template for a succession.
+    /// </summary>
+    public static string Led(string json, params string[] factions)
+    {
+        foreach (string faction in factions)
+        {
+            string members = $"\"members\": [\"{MemberOf(faction)}\"], \"disposition\"";
+            json = Replace(json, members, $"\"members\": [\"{MemberOf(faction)}\"], \"leader\": \"{MemberOf(faction)}\", \"disposition\"");
+        }
+
+        return Replace(
+            json,
+            "\"start\": \"{date}: the run starts.\",",
+            "\"start\": \"{date}: the run starts.\",\n    \"succession\": \"{date}: {character} now leads {faction}.\",");
+    }
+
+    /// <summary>
+    /// <paramref name="json"/>, a scenario starting on 23 September 3018, with the <c>sway</c> section
+    /// <c>{ <paramref name="sway"/> }</c>.
+    /// </summary>
+    public static string WithSway(string json, string sway) =>
+        Replace(json, "\"start\": \"23 September 3018\",", $"\"start\": \"23 September 3018\",\n  \"sway\": {{ {sway} }},");
+
+    /// <summary>An anchor effect that changes <paramref name="character"/>'s state to <paramref name="state"/>.</summary>
+    public static string ChangeState(string character, string state) =>
+        $$"""{ "kind": "changeState", "character": "{{character}}", "state": "{{state}}" }""";
+
+    /// <summary>An anchor effect that has the raider's company take <paramref name="character"/> captive.</summary>
+    public static string Capture(string character) =>
+        $$"""{ "kind": "changeState", "character": "{{character}}", "state": "subdued", "byCompanyOf": "raider" }""";
+
+    private static string Replace(string json, string what, string with) =>
+        json.Contains(what, StringComparison.Ordinal)
+            ? json.Replace(what, with, StringComparison.Ordinal)
+            : throw new ArgumentException($"The scenario has no {what} to replace.", nameof(json));
 
     /// <summary>
     /// An anchor (<see cref="EffectScenario.Anchor"/>) that always fires, on <paramref name="day"/> of September 3018

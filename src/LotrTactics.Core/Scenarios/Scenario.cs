@@ -53,7 +53,7 @@ public sealed record Scenario(
     /// <summary>The tuning values for armies and battles (design §9, §16).</summary>
     public BattleRules Battles { get; init; } = BattleRules.Default;
 
-    /// <summary>The tuning values for swaying (design §8, §16).</summary>
+    /// <summary>The tuning values for swaying factions (design §5, §8, §16).</summary>
     public SwayRules Sway { get; init; } = SwayRules.Default;
 
     /// <summary>

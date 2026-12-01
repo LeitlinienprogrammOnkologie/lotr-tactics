@@ -53,9 +53,9 @@ public class CaresFileTests
     [Fact]
     public void TheHarmShiftLoadsAndIsFiveWhenTheScenarioSetsNone()
     {
-        Assert.Equal(12, Load(Json(sway: """{ "harmShift": 12 }""")).Sway.HarmShift);
-        Assert.Equal(0, Load(Json(sway: """{ "harmShift": 0 }""")).Sway.HarmShift);
-        Assert.Equal(5, Load(Json(sway: "{ }")).Sway.HarmShift);
+        Assert.Equal(12, Load(WithSway(Json(), "\"harmShift\": 12")).Sway.HarmShift);
+        Assert.Equal(0, Load(WithSway(Json(), "\"harmShift\": 0")).Sway.HarmShift);
+        Assert.Equal(5, Load(WithSway(Json(), "")).Sway.HarmShift);
         Assert.Equal(5, Load(Json()).Sway.HarmShift);
     }
 
@@ -65,7 +65,7 @@ public class CaresFileTests
     [InlineData("\"much\"", "$.sway.harmShift")]
     public void ABadHarmShiftFailsToLoadNamingTheField(string harmShift, string reason)
     {
-        var e = Assert.Throws<ScenarioException>(() => Load(Json(sway: $$"""{ "harmShift": {{harmShift}} }""")));
+        var e = Assert.Throws<ScenarioException>(() => Load(WithSway(Json(), $"\"harmShift\": {harmShift}")));
 
         Assert.Contains("scenario.json", e.Message, StringComparison.Ordinal);
         Assert.Contains(reason, e.Message, StringComparison.Ordinal);

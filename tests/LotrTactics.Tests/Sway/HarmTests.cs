@@ -15,12 +15,12 @@ namespace LotrTactics.Tests.Sway;
 /// </summary>
 public class HarmTests
 {
-    private const string Sway = """{ "harmShift": 10 }""";
+    private const string Sway = "\"harmShift\": 10";
 
     [Fact]
     public void AnEvilArmyHoldingAPlaceANeutralFactionCaresAboutMovesItTowardsGoodEachDayUntilItJoinsTheGoodSide()
     {
-        var run = Run.Start(Load(Json(cares: [(Woodfolk, ["brookend"])], armies: [ArmyScenario.Army("horde", East, "brookend")], sway: Sway)), seed: 1);
+        var run = Run.Start(Load(WithSway(Json(cares: [(Woodfolk, ["brookend"])], armies: [ArmyScenario.Army("horde", East, "brookend")]), Sway)), seed: 1);
 
         var days = new List<(int, Side)>();
         for (int day = 0; day < 4; day++)
@@ -38,7 +38,7 @@ public class HarmTests
     public void TwoArmiesOfOneSideAtAPlaceCountOnce()
     {
         var run = Run.Start(
-            Load(Json(cares: [(Woodfolk, ["brookend"])], armies: [ArmyScenario.Army("horde", East, "brookend"), ArmyScenario.Army("reavers", East, "brookend")], sway: Sway)),
+            Load(WithSway(Json(cares: [(Woodfolk, ["brookend"])], armies: [ArmyScenario.Army("horde", East, "brookend"), ArmyScenario.Army("reavers", East, "brookend")]), Sway)),
             seed: 1);
 
         run.SimulateTick();
@@ -53,11 +53,10 @@ public class HarmTests
         // round. That day the good side fought there and the evil side fought, stood and took the place, so the harm
         // cancels out. The next day only the horde stand there.
         var run = Run.Start(
-            Load(Json(
+            Load(WithSway(Json(
                 cares: [(Woodfolk, ["brookend"])],
                 armies: [ArmyScenario.Army("horde", East, "brookend", strength: 1000, morale: 100), ArmyScenario.Army("guard", West, "brookend", strength: 300, morale: 100)],
-                sway: Sway,
-                battles: ArmyScenario.BattleSection(casualtyRate: 0.5, noise: 0))),
+                battles: ArmyScenario.BattleSection(casualtyRate: 0.5, noise: 0)), Sway)),
             seed: 1);
 
         run.SimulateTick();
@@ -74,7 +73,7 @@ public class HarmTests
     [InlineData(Woodfolk, 80)]
     public void OnlyASideTheFactionIsNotOnHarmsItSoItsOwnSidesArmiesAndNeutralArmiesDoNot(string army, int disposition)
     {
-        var run = Run.Start(Load(Json(cares: [(West, ["brookend"])], armies: [ArmyScenario.Army("host", army, "brookend")], sway: Sway)), seed: 1);
+        var run = Run.Start(Load(WithSway(Json(cares: [(West, ["brookend"])], armies: [ArmyScenario.Army("host", army, "brookend")]), Sway)), seed: 1);
 
         run.SimulateTick();
 
@@ -85,7 +84,7 @@ public class HarmTests
     public void AFixedFactionDoesNotMove()
     {
         var run = Run.Start(
-            Load(Json(cares: [(Woodfolk, ["brookend"])], fixedFactions: [Woodfolk], armies: [ArmyScenario.Army("horde", East, "brookend")], sway: Sway)),
+            Load(WithSway(Json(cares: [(Woodfolk, ["brookend"])], fixedFactions: [Woodfolk], armies: [ArmyScenario.Army("horde", East, "brookend")]), Sway)),
             seed: 1);
 
         run.SimulateTicks(3);
@@ -99,10 +98,9 @@ public class HarmTests
     {
         // At a march pace of 0.5 the riders leave Ashford, pass Brookend and end the first day on the way to Coldwell.
         var run = Run.Start(
-            Load(Json(
+            Load(WithSway(Json(
                 cares: [(Woodfolk, ["ashford", "brookend"])],
-                armies: [ArmyScenario.Army("riders", East, "ashford", marchPace: 0.5m, goes: "coldwell")],
-                sway: Sway)),
+                armies: [ArmyScenario.Army("riders", East, "ashford", marchPace: 0.5m, goes: "coldwell")]), Sway)),
             seed: 1);
 
         run.SimulateTick();
@@ -128,11 +126,10 @@ public class HarmTests
         // Their own army at Dunmere, which the Woodfolk care about, was neutral that day, so it harms the Woodfolk only
         // from the second day.
         var run = Run.Start(
-            Load(Json(
+            Load(WithSway(Json(
                 west: 55,
                 cares: [(West, ["brookend"]), (Woodfolk, ["dunmere"])],
-                armies: [ArmyScenario.Army("horde", East, "brookend"), ArmyScenario.Army("watch", West, "dunmere")],
-                sway: Sway)),
+                armies: [ArmyScenario.Army("horde", East, "brookend"), ArmyScenario.Army("watch", West, "dunmere")]), Sway)),
             seed: 1);
 
         run.SimulateTick();
@@ -147,7 +144,7 @@ public class HarmTests
     {
         var run = Run.Start(
             Load(
-                Json(woodfolk: 50, cares: [(Woodfolk, ["brookend"])], armies: [ArmyScenario.Army("horde", East, "brookend")], sway: Sway),
+                WithSway(Json(woodfolk: 50, cares: [(Woodfolk, ["brookend"])], armies: [ArmyScenario.Army("horde", East, "brookend")]), Sway),
                 Anchor("rising", "", preconditions: OnSide(Woodfolk, "good"))),
             seed: 1);
 
