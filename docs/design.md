@@ -315,6 +315,18 @@ The project follows the layout of the sibling `new-tellus` repo ([ADR-0004](adr/
 - **Tuning**: with no fate placements the Hornburg holds in about two runs in three, falls in about one in four, and is left undecided in under one in ten. See [m2-tuning.md](m2-tuning.md).
 - **Not included**: swaying, faction leaders, the Ring and the viewer.
 
+### Milestone 3: Rohan and the Ents (faction leaders and swaying)
+
+- **Dates**: 30 February 3019, when the Entmoot begins at Derndingle, to 7 March 3019. Appendix B puts the meeting of Aragorn, Legolas and Gimli with Gandalf in Fangorn on 1 March; Gandalf healing Théoden, the end of the Entmoot and the Ents' march on Isengard, which they reach that night, on 2 March; and the battle of the Hornburg and the Ents breaking Isengard on 3 March.
+- **Map**: Fangorn and the Westfold, the Westfold's nine places with the same ids, and Derndingle and the western eaves of Fangorn, joined by forest routes from the edge of Fangorn to Isengard. Helm's Deep keeps its own map.
+- **Factions**: Rohan (good at +80, led by Théoden then Éomer, resistance 5, caring about its six places in the Westfold), Isengard (fixed at −100, led by Saruman), the Free Peoples (fixed at +100) and Fangorn (neutral at +40, led by Treebeard, resistance 6, caring about the edge of Fangorn, Derndingle and the western eaves). Saruman's felling of Fangorn's trees before the run is carried by Fangorn's starting disposition.
+- **Characters**: Treebeard, with Merry and Pippin, the envoys to Fangorn, at Derndingle; Gandalf, Aragorn, Legolas, Gimli and Éomer at the edge of Fangorn; Théoden at Edoras, dominated by Gríma, the envoy to Rohan, with Háma; Gamling in the Hornburg, Erkenbrand at the Fords of Isen and Saruman in Isengard.
+- **Armies**: Saruman's Uruk-hai and Dunlendings (10,000 between them, as in Helm's Deep) and his garrison (500) holding Isengard, and his tree-fellers (500) at the western eaves, against the Hornburg's garrison and Erkenbrand's Westfold riders (1,000 each, as in Helm's Deep). Every army has one place goal. Théoden's éoreds, the Ents and the Huorns come only by anchors.
+- **Mechanics**: dispositions that move with the gap between ±60 and ±30, fixed factions, leaders, lines of succession and their pull, domination, envoys and their persuasion contests, harm to the places a faction cares about, anchors that shift a disposition or depend on a faction's side, and the sides tally and closing faction lines.
+- **Without anchors**: the tree-fellers' harm and the hobbits' contests bring Fangorn to the good side, on 1 or 2 March in nine runs in ten and on 3 March in the rest. Gríma holds the king and argues at Edoras, so Rohan drifts towards evil, but it stays on the good side in about two runs in three. The host stays in Isengard, and every run ends on 7 March. The leader's pull is 2 a day here, not 5, so that the dominated king and Gríma's counsel together don't take Rohan out of the war within the week in most runs.
+- **End conditions**: the Hornburg falls to Isengard, Isengard's armies are broken (the host, the garrison and the tree-fellers all gone, the books' outcome), or the date reaches 7 March 3019. The universal ending rule still applies.
+- **Not included**: a leader who gave up stalling their faction, despair from beliefs, swaying characters without a faction, helping what a faction cares about, Dunland as a faction of its own, and the Ring.
+
 ### Later
 
 - The viewer starts once there's something worth watching, and its technology is chosen then.
@@ -338,7 +350,7 @@ Every number below is a starting value. Batch runs will settle them.
 | Fate budget, default scenario | ~12 points |
 | Fate cost | 1 point per 10 percentage points |
 | Disposition join / revert thresholds | ±60 / ±30 |
-| Leader's pull (disposition points a day a faction's leader moves it toward the side they're in play for) | 5, in scenario data (`sway.leaderPull`) |
+| Leader's pull (disposition points a day a faction's leader moves it toward the side they're in play for) | 5, in scenario data (`sway.leaderPull`); 2 in Rohan and the Ents, where at 5 a dominated Théoden and Gríma's counsel took Rohan out of the war within the week in nearly every run without Gandalf |
 | Envoy shift (how far an envoy's won persuasion contest moves the faction's disposition) | 5, in scenario data (`sway.envoyShift`) |
 | Resistance (what an envoy's persuasion is set against with no rival there) | 5, the same as an unrated rating, unless a faction sets its own from 1 to 10 in scenario data (`factions[].resistance`) |
 | Harm shift (disposition points a faction moves away from a side, each day, for each place it cares about that the side harmed that day) | 5, in scenario data (`sway.harmShift`): an evil army standing in one place that a neutral at 0 cares about takes it to the good side in 12 days |
