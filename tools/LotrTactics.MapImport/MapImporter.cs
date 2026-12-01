@@ -56,6 +56,11 @@ public static class MapImporter
                 throw new MapImportException($"The place '{place.Id}' needs exactly one of \"gis\", \"crossing\" and \"along\".");
             }
 
+            if (place.Along is { } along && (along.Road is null) == (along.CrossCountry is null))
+            {
+                throw new MapImportException($"The place '{place.Id}' lies along a way, so it needs exactly one of \"road\" and \"crossCountry\".");
+            }
+
             if (place.Gis is not null)
             {
                 located.Add(place.Id, LocateFromLayer(place, placeLayer, roads, recipe.MaxSnapMetres));
@@ -66,12 +71,12 @@ public static class MapImporter
             }
         }
 
-        // A place added by hand hangs off the road between two other places, which must be placed first.
+        // A place added by hand hangs off the way between two other places, which must be placed first.
         while (byHand.Count > 0)
         {
-            var ready = byHand.Find(p => RoadOf(p).All(located.ContainsKey))
+            var ready = byHand.Find(p => EndsOf(p).All(located.ContainsKey))
                 ?? throw new MapImportException(
-                    $"The place '{byHand[0].Id}' lies on the road between '{string.Join("' and '", RoadOf(byHand[0]))}', which are not both places that can be placed first.");
+                    $"The place '{byHand[0].Id}' lies on the way between '{string.Join("' and '", EndsOf(byHand[0]))}', which are not both places that can be placed first.");
             located.Add(ready.Id, LocateByHand(ready, located, roads, rivers));
             byHand.Remove(ready);
         }
@@ -115,18 +120,25 @@ public static class MapImporter
         return new LocatedPlace(place.Id, source, location.At, roads.Insert(location));
     }
 
-    private static IReadOnlyList<string> RoadOf(RecipePlace place) => place.Crossing?.Road ?? place.Along?.Road ?? [];
+    /// <summary>The two places whose road or straight way a place added by hand lies on.</summary>
+    private static IReadOnlyList<string> EndsOf(RecipePlace place) => place.Crossing?.Road ?? place.Along?.Road ?? place.Along?.CrossCountry ?? [];
 
     private static LocatedPlace LocateByHand(
         RecipePlace place, Dictionary<string, LocatedPlace> located, RoadNetwork roads, IReadOnlyList<Feature> rivers)
     {
-        var road = RoadOf(place);
-        if (road.Count != 2)
+        var ends = EndsOf(place);
+        if (ends.Count != 2)
         {
-            throw new MapImportException($"The place '{place.Id}' must lie on the road between exactly two places, but names {road.Count}.");
+            throw new MapImportException($"The place '{place.Id}' must lie on the way between exactly two places, but names {ends.Count}.");
         }
 
-        var (from, to) = (located[road[0]], located[road[1]]);
+        var (from, to) = (located[ends[0]], located[ends[1]]);
+        if (place.Along is { CrossCountry: not null } straight)
+        {
+            double t = Fraction(straight, $"The place '{place.Id}' lies on the straight way from '{from.Id}' to '{to.Id}'");
+            return new LocatedPlace(place.Id, null, from.At.Towards(to.At, t), null);
+        }
+
         foreach (var end in new[] { from, to }.Where(e => e.Node is null))
         {
             throw new MapImportException($"The place '{place.Id}' lies on a road from '{end.Id}', but '{end.Id}' is off the road.");
@@ -155,18 +167,18 @@ public static class MapImporter
         }
         else
         {
-            double fraction = place.Along!.Fraction;
-            if (!(fraction is > 0 and < 1))
-            {
-                throw new MapImportException($"{onRoad}, so its fraction of the way must be more than 0 and less than 1, but is {fraction}.");
-            }
-
-            distance = fraction * path.Length;
+            distance = Fraction(place.Along!, onRoad) * path.Length;
         }
 
         int node = roads.InsertAlong(path, distance);
         return new LocatedPlace(place.Id, null, roads.PointOf(node), node);
     }
+
+    /// <exception cref="MapImportException">The fraction does not lie between the ends; <paramref name="where"/> says where the place is.</exception>
+    private static double Fraction(RecipeAlong along, string where) =>
+        along.Fraction is > 0 and < 1
+            ? along.Fraction
+            : throw new MapImportException($"{where}, so its fraction of the way must be more than 0 and less than 1, but is {along.Fraction}.");
 
     /// <summary>Follows a route through the layers. Its travel days are left at 0 for <see cref="Calibration"/> to set.</summary>
     private static TracedRoute Trace(RecipeRoute route, int index, Dictionary<string, LocatedPlace> places, RoadNetwork roads)
