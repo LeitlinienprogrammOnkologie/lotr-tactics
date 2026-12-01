@@ -22,7 +22,7 @@ public class BatchSidesTallyTests
     {
         // The woods are roused onto the good side in about half the runs, and stay neutral in the others.
         var scenario = Load(
-            WithSideTemplates(Json()),
+            Json(),
             """
             {
               "id": "rousing", "name": "The rousing", "probability": 0.5,
@@ -47,7 +47,7 @@ public class BatchSidesTallyTests
     {
         // The realm falls back to neutral and rejoins the good side, and the king and then the heir are killed.
         var scenario = Load(
-            WithSideTemplates(Json()),
+            Json(),
             On("24 September 3018", "regicide", Kill("king")),
             On("25 September 3018", "despair", SwayScenario.Shift(Realm, -71)),
             On("26 September 3018", "fratricide", Kill("heir")),
@@ -101,7 +101,4 @@ public class BatchSidesTallyTests
 
         Assert.Empty(report.Sides);
     }
-
-    private static string WithSideTemplates(string json) =>
-        json.Replace("\"templates\": {", "\"templates\": {\n    " + SwayScenario.SideTemplates, StringComparison.Ordinal);
 }

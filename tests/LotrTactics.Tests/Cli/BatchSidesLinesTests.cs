@@ -88,7 +88,7 @@ public sealed class BatchSidesLinesTests : IDisposable
     /// </summary>
     private string Write(string realmsLine = RealmsLine, params string[] anchors)
     {
-        string json = Json(realmsLine).Replace("\"templates\": {", "\"templates\": {\n    " + SwayScenario.SideTemplates, StringComparison.Ordinal);
+        string json = Json(realmsLine);
         File.WriteAllText(Path.Combine(_directory.FullName, "map.json"), TestScenario.TravelMap);
         string path = Path.Combine(_directory.FullName, "scenario.json");
         File.WriteAllText(path, anchors.Length == 0 ? json : TestScenario.WithAnchors(json, anchors));

@@ -1,3 +1,4 @@
+using LotrTactics.Core.Factions;
 using LotrTactics.Core.Scenarios;
 
 namespace LotrTactics.Core.Runs;
@@ -35,6 +36,16 @@ internal sealed class FactionLeaders
         _leaders.TryGetValue(faction, out string? leader)
             ? leader
             : throw new KeyNotFoundException($"The scenario has no faction '{faction}'.");
+
+    /// <summary>
+    /// The side <paramref name="faction"/>'s leader pulls its disposition toward (design §5): the side they are in play
+    /// for while they act (<see cref="CharacterStates.Acts"/>), which is their own while they are active and the side they
+    /// switched to once they are corrupted (<see cref="CharacterStates.SideOf"/>). It is neutral, a pull toward nowhere,
+    /// for a leader who is subdued or has given up, a leader on neither side, and a faction with no leader.
+    /// </summary>
+    /// <exception cref="KeyNotFoundException">The scenario has no faction with this id.</exception>
+    public Side PullsToward(string faction, CharacterStates states) =>
+        Of(faction) is { } leader && states.Acts(leader) ? states.SideOf(leader) : Side.Neutral;
 
     /// <summary>
     /// Hands the leadership of every faction, in the scenario's order, whose leader has been killed or has left

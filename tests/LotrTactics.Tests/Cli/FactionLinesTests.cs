@@ -12,7 +12,7 @@ namespace LotrTactics.Tests.Cli;
 /// disposition, its side and who leads it (spec "Batch report and CLI"). A faction's view closes only with that
 /// faction's own line. The scenarios are <see cref="SuccessionScenario"/>s, where the realm is led by the king, then the
 /// heir, then the nephew, the horde by the villain and the woods (+40, neutral) by the warden alone, with the templates
-/// for a change of side added, and dispositions moved by anchors' shifts.
+/// for a change of side, and dispositions moved by anchors' shifts.
 /// </summary>
 public sealed class FactionLinesTests : IDisposable
 {
@@ -156,7 +156,7 @@ public sealed class FactionLinesTests : IDisposable
     /// </summary>
     private string Write(string realmsLine = RealmsLine, params string[] anchors)
     {
-        string json = Json(realmsLine).Replace("\"templates\": {", "\"templates\": {\n    " + SwayScenario.SideTemplates, StringComparison.Ordinal);
+        string json = Json(realmsLine);
         File.WriteAllText(Path.Combine(_directory.FullName, "map.json"), TestScenario.TravelMap);
         string path = Path.Combine(_directory.FullName, "scenario.json");
         File.WriteAllText(path, anchors.Length == 0 ? json : TestScenario.WithAnchors(json, anchors));
