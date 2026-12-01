@@ -17,14 +17,8 @@ namespace LotrTactics.Tests.Snapshots;
 /// </summary>
 public class RunSnapshotTests
 {
-    /// <summary>The inputs of the golden run with placements (<see cref="HelmsDeepFateGoldenRunTests.FateArgs"/>).</summary>
-    internal static readonly FateInput[] Fate =
-    [
-        new Placement("hornburg-stormed", +30, Tick: 0),
-        new Withdrawal("hornburg-stormed", Tick: 1),
-        new Placement("huorns-gather", -50, Tick: 1),
-        new Placement("dawn-at-the-hornburg", +10, Tick: 3),
-    ];
+    /// <summary>The inputs of the golden run with placements (<see cref="HelmsDeepFateGoldenRunTests"/>).</summary>
+    internal static IReadOnlyList<FateInput> Fate => HelmsDeepFateGoldenRunTests.Golden.Fate;
 
     /// <summary>The golden run with placements, after its first day.</summary>
     internal static Run AfterTheFirstDay()

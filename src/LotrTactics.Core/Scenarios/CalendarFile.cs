@@ -17,8 +17,13 @@ public static partial class CalendarFile
     {
         ArgumentNullException.ThrowIfNull(path);
 
-        return Parse(path, DataFile.Found(DataFile.ReadFile(path), path, "calendar"));
+        return Read(path, DataFile.ReadFile);
     }
+
+    /// <summary>Reads the calendar file at <paramref name="path"/> through <paramref name="read"/>, as <see cref="ScenarioFile.Parse"/> does.</summary>
+    /// <exception cref="ScenarioException">The file is missing or does not describe a valid calendar.</exception>
+    internal static Calendar Read(string path, Func<string, string?> read) =>
+        Parse(path, DataFile.Text(read, path, "calendar"));
 
     /// <summary>Reads a calendar from <paramref name="json"/>, the text of the calendar file <paramref name="name"/>.</summary>
     /// <param name="name">The file's name, for error messages.</param>

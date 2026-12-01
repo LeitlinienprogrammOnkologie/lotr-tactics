@@ -1,8 +1,8 @@
 // A bare page that proves the core in the browser (ticket 05): start a run of a slice scenario, step or play it, read
 // its chronicle and its anchors, and let Fate place or withdraw while it plays. Not the viewer: no map, no styling.
 import { useEffect, useRef, useState } from 'react';
-import { scenarios, type Request, type Response, type ScenarioId } from './engine/protocol.ts';
-import type { ChronicleEntry, RunSnapshot } from './engine/types.ts';
+import { scenarios, type Request, type Response, type ScenarioId } from './core/protocol.ts';
+import type { ChronicleEntry, RunSnapshot } from './core/types.ts';
 
 export function App() {
   const worker = useRef<Worker | null>(null);
@@ -15,7 +15,7 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const w = new Worker(new URL('./engine/worker.ts', import.meta.url), { type: 'module' });
+    const w = new Worker(new URL('./core/worker.ts', import.meta.url), { type: 'module' });
     w.onmessage = (event: MessageEvent<Response>) => {
       const response = event.data;
       switch (response.kind) {
@@ -58,7 +58,7 @@ export function App() {
           Seed <input value={seed} onChange={(e) => setSeed(e.target.value)} size={8} />
         </label>{' '}
         <button disabled={!ready} onClick={() => send({ kind: 'start', scenario, seed })}>
-          {ready ? 'Start' : 'Loading the engine…'}
+          {ready ? 'Start' : 'Loading the core…'}
         </button>{' '}
         <button disabled={snapshot === null || over || playing} onClick={() => send({ kind: 'step' })}>
           Step

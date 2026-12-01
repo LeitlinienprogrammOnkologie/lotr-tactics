@@ -1,4 +1,4 @@
-// The records the engine writes as JSON, as RunJson writes them (src/LotrTactics.Core/Snapshots).
+// The records the core writes as JSON, as RunJson writes them (src/LotrTactics.Core/Snapshots).
 
 export interface RunSnapshot {
   tick: number;

@@ -77,10 +77,23 @@ public static partial class ScenarioFile
     }
 
     /// <summary>
+    /// The full path of the file that the scenario file <paramref name="name"/> references as <paramref name="reference"/>,
+    /// such as its calendar or map: the reference resolved against the directory of <paramref name="name"/>. It is the
+    /// path <see cref="Parse"/> asks its reader for, so a reader that has the files ready can be filled in advance.
+    /// </summary>
+    public static string Resolve(string name, string reference)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        ArgumentNullException.ThrowIfNull(reference);
+
+        return DataFile.Resolve(name, reference);
+    }
+
+    /// <summary>
     /// Reads the scenario file <paramref name="name"/>, and the calendar and map it references, through
     /// <paramref name="read"/>, which gives the text of the file at a path, or null if there is no such file. It is asked
-    /// for <paramref name="name"/> first, then for each reference as a full path resolved against the directory of
-    /// <paramref name="name"/>, as <see cref="Load"/> resolves them.
+    /// for <paramref name="name"/> first, then for the calendar and the map, each at the full path
+    /// <see cref="Resolve"/> gives for its reference.
     /// </summary>
     /// <exception cref="ScenarioException">The file, or a file it references, is missing or invalid.</exception>
     public static Scenario Parse(string name, Func<string, string?> read)
@@ -88,10 +101,9 @@ public static partial class ScenarioFile
         ArgumentNullException.ThrowIfNull(name);
         ArgumentNullException.ThrowIfNull(read);
 
-        var data = DataFile.Parse(name, DataFile.Found(read(name), name, "scenario"), "scenario", Context.ScenarioData);
-        string calendarPath = DataFile.Resolve(name, data.Calendar);
-        var calendar = CalendarFile.Parse(calendarPath, DataFile.Found(read(calendarPath), calendarPath, "calendar"));
-        var map = data.Map is { } mapFile ? ReadMap(DataFile.Resolve(name, mapFile), read) : Map.Empty;
+        var data = DataFile.Parse(name, DataFile.Text(read, name, "scenario"), "scenario", Context.ScenarioData);
+        var calendar = CalendarFile.Read(Resolve(name, data.Calendar), read);
+        var map = data.Map is { } mapFile ? MapFile.Read(Resolve(name, mapFile), read) : Map.Empty;
         try
         {
             var characters = Characters(data.Characters ?? [], map, [.. (data.Factions ?? []).Select(f => f.Id)]);
@@ -151,9 +163,6 @@ public static partial class ScenarioFile
             throw new ScenarioException($"The scenario file '{name}' is not valid: {e.Message}", e);
         }
     }
-
-    private static Map ReadMap(string path, Func<string, string?> read) =>
-        MapFile.Parse(path, DataFile.Found(read(path), path, "map"));
 
     private static ScenarioTemplates Templates(TemplatesData data, bool hasCompanies, bool hasFactions)
     {

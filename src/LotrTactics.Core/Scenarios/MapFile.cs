@@ -24,8 +24,13 @@ public static partial class MapFile
     {
         ArgumentNullException.ThrowIfNull(path);
 
-        return Parse(path, DataFile.Found(DataFile.ReadFile(path), path, "map"));
+        return Read(path, DataFile.ReadFile);
     }
+
+    /// <summary>Reads the map file at <paramref name="path"/> through <paramref name="read"/>, as <see cref="ScenarioFile.Parse"/> does.</summary>
+    /// <exception cref="ScenarioException">The file is missing or does not describe a valid map.</exception>
+    internal static Map Read(string path, Func<string, string?> read) =>
+        Parse(path, DataFile.Text(read, path, "map"));
 
     /// <summary>Reads a map from <paramref name="json"/>, the text of the map file <paramref name="name"/>.</summary>
     /// <param name="name">The file's name, for error messages.</param>

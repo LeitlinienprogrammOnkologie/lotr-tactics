@@ -39,4 +39,4 @@ This takes four changes to the core, none of which gives it a reference to a vie
 
 ### Consequences
 
-The golden runs have to give the same chronicle in the browser as natively, so the browser build gets a golden-run check of its own. Batch runs stay in the CLI. Rewinding a run means replaying it from tick 0 with the edited inputs, which takes well under a second for the slice scenarios; snapshots wait until the full default scenario shows they're needed.
+The golden runs have to give the same chronicle in the browser as natively, so the browser build gets a golden-run check of its own. Batch runs stay in the CLI. Rewinding a run means replaying it from tick 0 with the edited inputs, which takes well under a second for the slice scenarios; checkpoints to rewind from wait until the full default scenario shows they're needed.

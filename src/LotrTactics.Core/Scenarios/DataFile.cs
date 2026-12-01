@@ -43,11 +43,12 @@ internal static class DataFile
         }
     }
 
-    /// <summary>The text of the file <paramref name="name"/>, if there was one.</summary>
+    /// <summary>The text of the file at <paramref name="path"/>, through <paramref name="read"/>.</summary>
+    /// <param name="read">Gives the text of the file at a path, or null if there is no such file.</param>
     /// <param name="what">What the file holds, for error messages, such as "scenario" or "calendar".</param>
-    /// <exception cref="ScenarioException"><paramref name="text"/> is null, as there was no such file.</exception>
-    public static string Found(string? text, string name, string what) =>
-        text ?? throw new ScenarioException($"Could not find the {what} file '{name}'.");
+    /// <exception cref="ScenarioException">There is no such file.</exception>
+    public static string Text(Func<string, string?> read, string path, string what) =>
+        read(path) ?? throw new ScenarioException($"Could not find the {what} file '{path}'.");
 
     /// <summary>Reads <paramref name="json"/>, the text of the file <paramref name="name"/>, as <typeparamref name="T"/>.</summary>
     /// <param name="what">What the file holds, for error messages, such as "scenario" or "calendar".</param>

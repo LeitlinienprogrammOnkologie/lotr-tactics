@@ -3,13 +3,13 @@
     The core compiled to WebAssembly and exported to JavaScript, for the viewer's Web Worker (ADR-0004, amendment of
     December 2026). Strings in and out, JSON where they carry records; every rule stays in the core. It builds with the
     interpreter alone, so it needs no workload: AOT compilation would need wasm-tools, and isn't asked for.
-    Publish it with `npm run engine` in web/, which copies its _framework folder to web/public/.
+    Publish it with `npm run core` in web/, which copies its _framework folder to web/public/.
   -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
-    <RootNamespace>LotrTactics.Web.Engine</RootNamespace>
-    <AssemblyName>LotrTactics.Web.Engine</AssemblyName>
+    <RootNamespace>LotrTactics.Browser</RootNamespace>
+    <AssemblyName>LotrTactics.Browser</AssemblyName>
     <!-- [JSExport]'s generated marshalling uses pointers. -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <!-- Plain file names in _framework, so the worker and the golden check can import _framework/dotnet.js. -->

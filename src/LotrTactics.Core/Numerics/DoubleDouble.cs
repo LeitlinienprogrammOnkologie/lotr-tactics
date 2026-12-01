@@ -1,3 +1,5 @@
+using System.Numerics;
+
 namespace LotrTactics.Core.Numerics;
 
 /// <summary>
@@ -6,7 +8,7 @@ namespace LotrTactics.Core.Numerics;
 /// addition, subtraction, multiplication and division of doubles, which are exactly rounded, so it gives the same
 /// result on every platform as long as nothing fuses or reorders them, which .NET never does.
 /// </summary>
-internal readonly struct DoubleDouble
+internal readonly struct DoubleDouble : IAdditionOperators<DoubleDouble, DoubleDouble, DoubleDouble>, IMultiplyOperators<DoubleDouble, DoubleDouble, DoubleDouble>
 {
     /// <summary>2^27 + 1, which splits a double into two halves of 26 bits.</summary>
     private const double Splitter = 134217729.0;
