@@ -62,4 +62,16 @@ public static class Dispositions
 
     /// <summary>Whether <paramref name="side"/> and <paramref name="other"/> are the good side and the evil side.</summary>
     public static bool Opposes(this Side side, Side other) => side != Side.Neutral && other == side.Opposite();
+
+    /// <summary>
+    /// A move of <paramref name="points"/> disposition points toward <paramref name="side"/>: up for good, down for evil,
+    /// and none for neutral, which is no side.
+    /// </summary>
+    public static int Signed(this Side side, int points) =>
+        side switch
+        {
+            Side.Good => points,
+            Side.Evil => -points,
+            _ => 0,
+        };
 }

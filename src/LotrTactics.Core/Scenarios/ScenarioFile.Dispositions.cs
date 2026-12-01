@@ -38,20 +38,16 @@ public static partial class ScenarioFile
         new(FactionIn([.. factions.Select(f => f.Id)], data.Faction, $"{where}.faction"), SideNamed(data.Side, $"{where}.side"));
 
     /// <summary>
-    /// Reads the templates for a faction changing side, each needed once the scenario can move a disposition
-    /// (<see cref="WhatMovesADisposition"/>).
+    /// Reads the templates for a faction changing side, each needed once the scenario can move a disposition:
+    /// <paramref name="movedBy"/> is where it first says so (<see cref="WhatMovesADisposition"/>), or null.
     /// </summary>
-    private static ScenarioTemplates WithSideTemplates(
-        ScenarioTemplates templates, TemplatesData data, List<Character> characters, List<Anchor> anchors, List<Faction> factions)
-    {
-        string? neededBy = WhatMovesADisposition(characters, anchors, factions);
-        return templates with
+    private static ScenarioTemplates WithSideTemplates(ScenarioTemplates templates, TemplatesData data, string? movedBy) =>
+        templates with
         {
-            JoinsGood = NeededTemplate("joinsGood", data.JoinsGood, neededBy, ChronicleSlots.Date, ChronicleSlots.Faction),
-            JoinsEvil = NeededTemplate("joinsEvil", data.JoinsEvil, neededBy, ChronicleSlots.Date, ChronicleSlots.Faction),
-            FallsBackToNeutral = NeededTemplate("fallsBackToNeutral", data.FallsBackToNeutral, neededBy, ChronicleSlots.Date, ChronicleSlots.Faction),
+            JoinsGood = NeededTemplate("joinsGood", data.JoinsGood, movedBy, ChronicleSlots.Date, ChronicleSlots.Faction),
+            JoinsEvil = NeededTemplate("joinsEvil", data.JoinsEvil, movedBy, ChronicleSlots.Date, ChronicleSlots.Faction),
+            FallsBackToNeutral = NeededTemplate("fallsBackToNeutral", data.FallsBackToNeutral, movedBy, ChronicleSlots.Date, ChronicleSlots.Faction),
         };
-    }
 
     /// <summary>
     /// Where the scenario first says something that can move a faction's disposition, such as "anchors[2].effects[0]",

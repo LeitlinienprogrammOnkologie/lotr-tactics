@@ -35,7 +35,7 @@ public class RohanAndTheEntsCastTests
                 (RohanAndTheEnts.Isengard, "Isengard", -100, true, Side.Evil),
                 (RohanAndTheEnts.Fangorn, "Fangorn", 42, false, Side.Neutral),
             ],
-            Scenario.Factions.Select(f => (f.Id, f.Name, f.Disposition, f.Fixed, f.Side)));
+            Scenario.Factions.Select(f => (f.Id, f.Name, f.Disposition, f.Fixed, f.StartingSide)));
     }
 
     [Fact]
@@ -48,7 +48,7 @@ public class RohanAndTheEntsCastTests
                 (RohanAndTheEnts.Isengard, "saruman", ""),
                 (RohanAndTheEnts.Fangorn, "treebeard", ""),
             ],
-            Scenario.Factions.Select(f => (f.Id, f.Leader, string.Join(' ', f.Succession))));
+            Scenario.Factions.Select(f => (f.Id, f.Leader, string.Join(' ', f.LineOfSuccession))));
 
         var run = Run.Start(Scenario, seed: 1);
         Assert.Equal(["theoden", null, "saruman", "treebeard"], Scenario.Factions.Select(f => run.LeaderOf(f.Id)));
@@ -168,7 +168,7 @@ public class RohanAndTheEntsCastTests
         Assert.DoesNotContain(Scenario.Armies, a => a.Faction == RohanAndTheEnts.Rohan && Place(a.Position) == StartingPlaceOf("grima"));
         Assert.DoesNotContain(
             Scenario.Armies,
-            a => Scenario.Faction(a.Faction).Side == Side.Good && FangornsPlaces.Contains(Place(a.Position)));
+            a => Scenario.Faction(a.Faction).StartingSide == Side.Good && FangornsPlaces.Contains(Place(a.Position)));
     }
 
     [Fact]

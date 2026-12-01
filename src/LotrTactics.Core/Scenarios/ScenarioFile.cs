@@ -138,8 +138,8 @@ public static partial class ScenarioFile
             var anchors = Anchors(data.Anchors ?? [], calendar, characters, map, items, factions);
             CheckSwayGoals(characters, anchors, factions);
             templates = WithAnchorTemplates(templates, data.Templates, anchors);
-            templates = WithSideTemplates(templates, data.Templates, characters, anchors, factions);
             string? movedBy = WhatMovesADisposition(characters, anchors, factions);
+            templates = WithSideTemplates(templates, data.Templates, movedBy);
             string? onSidesBy = WhatPutsCharactersOnASide(characters, factions, movedBy);
             CheckEncounterTemplates(templates, onSidesBy);
             List<string> factionIds = [.. factions.Select(f => f.Id)];

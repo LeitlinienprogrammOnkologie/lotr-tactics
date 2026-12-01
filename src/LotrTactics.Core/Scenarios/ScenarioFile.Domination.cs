@@ -53,8 +53,8 @@ public static partial class ScenarioFile
                 throw new FormatException($"{where} names '{dominator}', who starts dominated themselves.");
             }
 
-            var side = SideAtStart(character);
-            if (side != Side.Neutral && SideAtStart(holding) == side)
+            var side = StartingSideOf(character, factions);
+            if (side != Side.Neutral && StartingSideOf(holding, factions) == side)
             {
                 throw new FormatException($"{where} names '{dominator}', who is on the {side.ToString().ToLowerInvariant()} side, as '{character.Id}' is.");
             }
@@ -66,9 +66,6 @@ public static partial class ScenarioFile
             }
         }
 
-        Side SideAtStart(Character character) =>
-            Dispositions.SideOf(factions.Find(f => f.Members.Contains(character.Id, StringComparer.Ordinal))?.Disposition ?? character.Disposition);
-
         string PlaceAtStart(string character) => ((AtPlace)companies.Find(c => c.Has(character))!.Position).Place;
     }
 
@@ -78,10 +75,11 @@ public static partial class ScenarioFile
         int dominated = characters.FindIndex(c => c.DominatedBy is not null);
         return templates with
         {
-            DominationEnds = data.DominationEnds is { } text
-                ? At("templates.dominationEnds", () => ChronicleTemplate.Parse(text, ChronicleSlots.Date, ChronicleSlots.Character, ChronicleSlots.Dominator, ChronicleSlots.Place).As("dominationEnds"))
-                : dominated >= 0 ? throw new FormatException($"templates.dominationEnds is needed, because characters[{dominated}] starts dominated.")
-                : null,
+            DominationEnds = NeededTemplate(
+                "dominationEnds",
+                data.DominationEnds,
+                dominated >= 0 ? $"characters[{dominated}].dominatedBy" : null,
+                ChronicleSlots.Date, ChronicleSlots.Character, ChronicleSlots.Dominator, ChronicleSlots.Place),
         };
     }
 }

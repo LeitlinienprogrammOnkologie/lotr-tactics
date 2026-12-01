@@ -46,8 +46,16 @@ public static partial class ScenarioFile
 
     /// <summary>Whether any character starts on a side, so that encounters and changes of state can happen.</summary>
     private static bool HasSides(List<Character> characters, List<Faction> factions) =>
-        characters.Any(c =>
-            Dispositions.SideOf(factions.Find(f => f.Members.Contains(c.Id, StringComparer.Ordinal))?.Disposition ?? c.Disposition) != Side.Neutral);
+        characters.Any(c => StartingSideOf(c, factions) != Side.Neutral);
+
+    /// <summary>
+    /// The side <paramref name="character"/> starts a run on: their faction's (<see cref="Faction.StartingSide"/>), or
+    /// for a factionless character, the one their own disposition gives.
+    /// </summary>
+    private static Side StartingSideOf(Character character, List<Faction> factions) =>
+        factions.Find(f => f.Members.Contains(character.Id, StringComparer.Ordinal)) is { } faction
+            ? faction.StartingSide
+            : Dispositions.SideOf(character.Disposition);
 
     private static ScenarioTemplates WithEncounterTemplates(ScenarioTemplates templates, TemplatesData data, bool hasSides)
     {

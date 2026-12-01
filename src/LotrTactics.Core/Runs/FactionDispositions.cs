@@ -20,7 +20,7 @@ internal sealed class FactionDispositions
     {
         foreach (var faction in scenario.Factions)
         {
-            _factions[faction.Id] = new Standing(faction.Disposition, faction.Side, faction.Fixed);
+            _factions[faction.Id] = new Standing(faction.Disposition, faction.StartingSide, faction.Fixed);
         }
     }
 

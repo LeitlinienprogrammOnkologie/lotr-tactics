@@ -67,7 +67,7 @@ public class DominationFileTests
     [InlineData(KingsDomination, "\"dominatedBy\": \"guard\"", "characters[0].dominatedBy", "'guard', who is on the good side, as 'king' is")]
     [InlineData(KingsDomination, "\"dominatedBy\": \"warden\"", "characters[0].dominatedBy", "'warden', who starts at 'dunmere', not at 'ashford' where 'king' does")]
     [InlineData("\"name\": \"The counsellor\"", "\"name\": \"The counsellor\", \"dominatedBy\": \"guard\"", "characters[0].dominatedBy", "'counsellor', who starts dominated themselves")]
-    [InlineData(DominationEndsTemplate + ",", "", "templates.dominationEnds", "characters[0] starts dominated")]
+    [InlineData(DominationEndsTemplate + ",", "", "templates.dominationEnds", "is needed, because of characters[0].dominatedBy")]
     [InlineData("hold of {dominator}", "hold of {company}", "templates.dominationEnds", "{company}")]
     [InlineData(KingsDomination, "\"dominatedBy\": 3", "characters[0].dominatedBy", "")]
     public void InvalidDominationsAndDominationTemplatesAreRejectedWithTheirLocation(string valid, string invalid, string expectedLocation, string expectedReason)

@@ -63,7 +63,7 @@ internal sealed class FactionLeaders
     /// on, or if it started neutral, the side it is on now, which is their own (<see cref="CharacterStates.SideOf"/>).
     /// </summary>
     private Side ActiveLeaderPullsToward(string faction, string leader, CharacterStates states) =>
-        _scenario.Faction(faction).Side is var started and not Side.Neutral ? started : states.SideOf(leader);
+        _scenario.Faction(faction).StartingSide is var started and not Side.Neutral ? started : states.SideOf(leader);
 
     /// <summary>
     /// Hands the leadership of every faction, in the scenario's order, whose leader has been killed or has left
@@ -82,7 +82,7 @@ internal sealed class FactionLeaders
                 continue;
             }
 
-            string? successor = faction.Succession
+            string? successor = faction.LineOfSuccession
                 .Prepend(faction.Leader!)
                 .SkipWhile(s => !string.Equals(s, leader, StringComparison.Ordinal))
                 .Skip(1)

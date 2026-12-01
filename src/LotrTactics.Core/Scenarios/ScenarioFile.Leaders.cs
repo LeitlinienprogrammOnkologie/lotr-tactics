@@ -34,9 +34,9 @@ public static partial class ScenarioFile
         foreach (var (army, where) in LedArmies(anchors, armies))
         {
             string leader = army.Leader!;
-            var armySide = SideOf(factions.Find(f => string.Equals(f.Id, army.Faction, StringComparison.Ordinal))!.Disposition);
+            var armySide = factions.Find(f => string.Equals(f.Id, army.Faction, StringComparison.Ordinal))!.StartingSide;
             var faction = factions.Find(f => f.Members.Contains(leader, StringComparer.Ordinal));
-            var side = SideOf(faction?.Disposition ?? characters.Find(c => string.Equals(c.Id, leader, StringComparison.Ordinal))!.Disposition);
+            var side = StartingSideOf(characters.Find(c => string.Equals(c.Id, leader, StringComparison.Ordinal))!, factions);
             bool addedLater = !armies.Contains(army);
             if (side != armySide && !(addedLater && SidesCanChange(faction?.Id, army.Faction, factions, movedBy)))
             {
@@ -73,8 +73,6 @@ public static partial class ScenarioFile
                     $"{where}.leader names '{leader}', who travels in the company '{company.Id}' with '{other.Leader}', the leader of the army '{other.Id}'.");
             }
         }
-
-        static Side SideOf(int disposition) => Dispositions.SideOf(disposition);
 
         static string Name(Side side) => side.ToString().ToLowerInvariant();
 

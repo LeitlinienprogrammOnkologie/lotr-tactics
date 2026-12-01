@@ -44,7 +44,7 @@ public sealed partial class Run
         int shift = Scenario.Sway.EnvoyShift;
         foreach (var win in wins)
         {
-            Sway(win.Faction, win.Toward == Side.Good ? shift : -shift);
+            Sway(win.Faction, win.Toward.Signed(shift));
         }
     }
 
@@ -63,12 +63,7 @@ public sealed partial class Run
 
         foreach (var faction in Scenario.Factions)
         {
-            int by = _leaders.PullsToward(faction.Id, _states) switch
-            {
-                Side.Good => pull,
-                Side.Evil => -pull,
-                _ => 0,
-            };
+            int by = _leaders.PullsToward(faction.Id, _states).Signed(pull);
             if (by != 0)
             {
                 Sway(faction.Id, by);

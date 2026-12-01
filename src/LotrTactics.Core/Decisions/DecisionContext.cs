@@ -44,7 +44,7 @@ internal sealed record DecisionContext(Scenario Scenario, int Tick, KeyedRandom 
     /// deciding on beliefs that ADR-0002's first amendment records in its part on sides. The side each faction starts on,
     /// unless the run says otherwise, as after a faction's disposition has moved.
     /// </summary>
-    public Func<string, Side> SideOf { get; init; } = faction => Scenario.Faction(faction).Side;
+    public Func<string, Side> SideOf { get; init; } = faction => Scenario.Faction(faction).StartingSide;
 
     /// <summary>
     /// Who leads a faction and where they are, as at the start of the tick (<see cref="LeaderWhereabouts"/>), or null if
