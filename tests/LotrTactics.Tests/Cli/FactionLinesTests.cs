@@ -23,7 +23,8 @@ public sealed class FactionLinesTests : IDisposable
     [Fact]
     public void RunClosesWithEachFactionThatHasALeaderOrWhoseDispositionMovedWithItsDispositionSideAndLeader()
     {
-        // The realm has no leader here, but its disposition moves; the woods are roused onto the good side.
+        // The realm has no leader here, but its disposition moves; the woods are roused onto the good side on 25 September,
+        // and from then on the warden, on it with them, pulls them 5 further each day, to 94 by the deadline.
         string path = Write(
             "",
             On("24 September 3018", "unrest", SwayScenario.Shift(Realm, -50)),
@@ -37,7 +38,7 @@ public sealed class FactionLinesTests : IDisposable
             "\n" +
             "The realm: disposition 50, good side, no leader.\n" +
             "The horde: disposition -100, evil side, led by The villain.\n" +
-            "The woods: disposition 64, good side, led by The warden.\n",
+            "The woods: disposition 94, good side, led by The warden.\n",
             output,
             StringComparison.Ordinal);
     }
@@ -97,7 +98,7 @@ public sealed class FactionLinesTests : IDisposable
 
         var (_, output, _) = Invoke("run", path, "--faction", Woods);
 
-        Assert.EndsWith("\n\nThe woods: disposition 64, good side, led by The warden.\n", output, StringComparison.Ordinal);
+        Assert.EndsWith("\n\nThe woods: disposition 94, good side, led by The warden.\n", output, StringComparison.Ordinal);
         Assert.DoesNotContain("The realm:", output, StringComparison.Ordinal);
         Assert.DoesNotContain("The horde:", output, StringComparison.Ordinal);
     }

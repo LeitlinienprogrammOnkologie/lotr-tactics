@@ -205,7 +205,7 @@ internal sealed class AnchorEngine
                 SkipForItem(destroy, destroy.Item, firing);
                 break;
             case AddArmy add:
-                var added = ArmyLeaders.Joining(add.Army, companies, firing.States, _scenario);
+                var added = ArmyLeaders.Joining(add.Army, companies, firing.States, firing.Context.Dispositions);
                 firing.Armies.Add(added);
                 firing.Outcomes.Add(new ArmyAdded(added));
                 break;

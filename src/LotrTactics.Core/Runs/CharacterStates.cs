@@ -8,20 +8,26 @@ namespace LotrTactics.Core.Runs;
 /// The state of every character in a run (design §5), and <see cref="Change"/>, the one way any of them changes. Every
 /// character starts active, but those who start dominated (<see cref="DominatorOf"/>). Whatever changes a state (an
 /// encounter, an escape, an anchor, a drained pool, later the lure of an item) goes through <see cref="Change"/>, so the
-/// rules of the states table, where the character goes and the record of changes are kept in one place.
+/// rules of the states table, where the character goes and the record of changes are kept in one place. It also says
+/// which side each character is on now, and which faction they serve.
 /// </summary>
 internal sealed partial class CharacterStates
 {
     private readonly Scenario _scenario;
+    private readonly FactionDispositions _sides;
+    private readonly Dictionary<string, string?> _factions = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Standing> _standings = new(StringComparer.Ordinal);
     private readonly List<StateChange> _changes = [];
 
-    public CharacterStates(Scenario scenario)
+    /// <param name="sides">Each faction's side as it is now, which its members are on unless they have switched side.</param>
+    public CharacterStates(Scenario scenario, FactionDispositions sides)
     {
         _scenario = scenario;
+        _sides = sides;
         foreach (var character in scenario.Characters)
         {
-            _standings.Add(character.Id, new Standing(CharacterState.Active, ForGood: false, Since: 0, Switched: false, By: null));
+            _factions.Add(character.Id, scenario.FactionOf(character.Id));
+            _standings.Add(character.Id, new Standing(CharacterState.Active, ForGood: false, Since: 0, SwitchedTo: null, By: null));
         }
 
         StartDominated();
@@ -50,33 +56,31 @@ internal sealed partial class CharacterStates
     public bool Acts(string character) => StateRules.Acts(Of(character));
 
     /// <summary>
-    /// The side <paramref name="character"/> is on now: the side they start on, or the other side once they are
-    /// corrupted (design §5). A corrupted character stays on the other side if they are then subdued, give up or are
-    /// killed, and only an active character is back on the side they started on.
+    /// The side <paramref name="character"/> is on now: their faction's side as it is now, or for a factionless
+    /// character, the one their own disposition gives; or, once they are corrupted, the side they switched to, recorded
+    /// when they were corrupted as the other side from the one they were on then (design §5). A corrupted character stays
+    /// on that side if they are then subdued, give up or are killed, whatever their faction does later, and only an
+    /// active character is back on their faction's side, as it is then.
     /// </summary>
-    public Side SideOf(string character)
-    {
-        var side = _scenario.SideOf(character);
-        return StandingOf(character).Switched ? side.Opposite() : side;
-    }
+    /// <exception cref="KeyNotFoundException">The scenario has no character with this id.</exception>
+    public Side SideOf(string character) => StandingOf(character).SwitchedTo ?? OwnSideOf(character);
 
     /// <summary>
     /// The faction <paramref name="character"/> is in now, which they search for, tell what they see and decide by: the
-    /// one they start in, or once they have switched side, the first faction in the scenario's order on the side they
-    /// switched to, since a corrupted character serves that side (design §5). A character who switches to a side no
-    /// faction is on, or who starts in no faction, is in none.
+    /// one they start in, or once they have switched side, the first faction in the scenario's order that is on the side
+    /// they switched to now, since a corrupted character serves that side (design §5). A character who switches to a side
+    /// no faction is on, or who starts in no faction, is in none.
     /// </summary>
     /// <exception cref="KeyNotFoundException">The scenario has no character with this id.</exception>
     public string? FactionOf(string character)
     {
-        string? faction = _scenario.FactionOf(character);
-        if (!StandingOf(character).Switched || faction is null)
+        string? faction = OwnFactionOf(character);
+        if (StandingOf(character).SwitchedTo is not { } side || faction is null)
         {
             return faction;
         }
 
-        var side = SideOf(character);
-        return _scenario.Factions.FirstOrDefault(f => f.Side == side)?.Id;
+        return _scenario.Factions.FirstOrDefault(f => _sides.SideOf(f.Id) == side)?.Id;
     }
 
     /// <summary>
@@ -89,7 +93,7 @@ internal sealed partial class CharacterStates
     /// The state a subdued <paramref name="character"/> goes back to when they get free: corrupted if they were
     /// corrupted when they were taken, otherwise active.
     /// </summary>
-    public CharacterState Freed(string character) => StandingOf(character).Switched ? CharacterState.Corrupted : CharacterState.Active;
+    public CharacterState Freed(string character) => StandingOf(character).SwitchedTo is not null ? CharacterState.Corrupted : CharacterState.Active;
 
     /// <summary>
     /// Changes <paramref name="character"/> to <paramref name="to"/> on <paramref name="tick"/>, if the states table allows
@@ -148,8 +152,8 @@ internal sealed partial class CharacterStates
         }
 
         var change = new StateChange(tick, character, from.State, to, by, forGood || StateRules.IsAlwaysForGood(to));
-        bool switched = to == CharacterState.Corrupted || (from.Switched && to != CharacterState.Active);
-        _standings[character] = new Standing(to, change.ForGood, tick, switched, by);
+        var switchedTo = to == CharacterState.Active ? null : from.SwitchedTo ?? (to == CharacterState.Corrupted ? OwnSideOf(character).Opposite() : null);
+        _standings[character] = new Standing(to, change.ForGood, tick, switchedTo, by);
         _changes.Add(change);
         return change;
     }
@@ -159,7 +163,23 @@ internal sealed partial class CharacterStates
             ? standing
             : throw new KeyNotFoundException($"The scenario has no character '{character}'.");
 
-    /// <param name="Switched">Whether the character is on the other side from the one they started on.</param>
+    /// <summary>The id of the faction <paramref name="character"/> is a member of, or null if they are factionless.</summary>
+    private string? OwnFactionOf(string character) =>
+        _factions.TryGetValue(character, out string? faction)
+            ? faction
+            : throw new KeyNotFoundException($"The scenario has no character '{character}'.");
+
+    /// <summary>
+    /// The side <paramref name="character"/> is on unless they have switched side: their faction's as it is now, or for a
+    /// factionless character, the one their own disposition gives.
+    /// </summary>
+    private Side OwnSideOf(string character) =>
+        OwnFactionOf(character) is { } faction ? _sides.SideOf(faction) : _scenario.SideOf(character);
+
+    /// <param name="SwitchedTo">
+    /// The side the character switched to when they were corrupted, which they are on until they are active again, or null
+    /// if they have not switched side.
+    /// </param>
     /// <param name="By">The id of the company or army on the other side of the change that put them in their state, or null.</param>
-    private sealed record Standing(CharacterState State, bool ForGood, int Since, bool Switched, string? By);
+    private sealed record Standing(CharacterState State, bool ForGood, int Since, Side? SwitchedTo, string? By);
 }

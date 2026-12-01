@@ -16,7 +16,10 @@ public sealed partial class Run
     /// <exception cref="KeyNotFoundException">The scenario has no character with this id.</exception>
     public CharacterState StateOf(string character) => _states.Of(character);
 
-    /// <summary>The side <paramref name="character"/> is on now: the one they start on, or the other once corrupted.</summary>
+    /// <summary>
+    /// The side <paramref name="character"/> is on now: their faction's side as it is now, or once they are corrupted, the
+    /// side they switched to, recorded when they were corrupted.
+    /// </summary>
     /// <exception cref="KeyNotFoundException">The scenario has no character with this id.</exception>
     public Side SideOf(string character) => _states.SideOf(character);
 

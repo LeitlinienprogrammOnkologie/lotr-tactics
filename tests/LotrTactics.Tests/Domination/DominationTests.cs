@@ -15,11 +15,20 @@ namespace LotrTactics.Tests.Domination;
 /// </summary>
 public class DominationTests
 {
-    [Fact]
-    public void ADominatedCharacterDoesNotActAndMakesNoEscapeContest()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ADominatedCharacterDoesNotActMakesNoEscapeContestAndDoesNotWalkFreeForWantOfCaptors(bool counsellorInTheCourt)
     {
-        // The king would make for Coldwell, and would win any escape contest against the guard or the counsellor.
+        // The king would make for Coldwell. A captive in the court would walk free, with no captor of the opposed side
+        // there, or with the counsellor travelling in it, would win any escape contest against him.
         string json = WithGoal(Json(), "king", "coldwell");
+        if (counsellorInTheCourt)
+        {
+            json = Replace(json, "\"members\": [\"king\", \"guard\"], \"at\"", "\"members\": [\"king\", \"guard\", \"counsellor\"], \"at\"");
+            json = Replace(json, "{ \"id\": \"counsel\", \"name\": \"The counsel\", \"members\": [\"counsellor\"], \"at\": \"ashford\" },", "");
+        }
+
         json = Replace(json, "\"start\": \"23 September 3018\",", "\"start\": \"23 September 3018\",\n  \"contests\": { \"steepness\": 5 },");
         json = Replace(json, "{ \"id\": \"king\", \"name\": \"The king\"", "{ \"id\": \"king\", \"name\": \"The king\", \"ratings\": { \"stealth\": 10 }");
         json = Replace(json, "{ \"id\": \"guard\", \"name\": \"The guard\"", "{ \"id\": \"guard\", \"name\": \"The guard\", \"ratings\": { \"perception\": 1 }");

@@ -95,7 +95,7 @@ The daily move a faction's leader gives its disposition, at the end of each day,
 _Avoid_: Drag, drift, leader effect, influence
 
 **Side**:
-Good or evil: the two allegiances whose survival decides a run. A faction joins one when its disposition reaches +60 or −60, and stays on it until its disposition comes back inside ±30.
+Good or evil: the two allegiances whose survival decides a run. A faction joins one when its disposition reaches +60 or −60, and stays on it until its disposition comes back inside ±30. Its members, armies and places are on its side as it is now, and sides are open to see.
 _Avoid_: Team, alliance, alignment
 
 **Neutral**:
@@ -110,13 +110,21 @@ _Avoid_: Loyalty, alignment, attitude, reputation
 Said of a faction's disposition that nothing in a run can move, as marked in scenario data.
 _Avoid_: Locked, frozen, unswayable, immovable
 
+**Cares**:
+The places a faction cares about, such as its land or its forests, listed in scenario data. A side it isn't on harming one of them, by an army standing, fighting or capturing there, sways the faction away from that side.
+_Avoid_: Interests, homeland, territory, holdings
+
 **Sway**:
-To move a disposition, either through an envoy or through events.
+To move a faction's disposition towards a side, either through an envoy winning persuasion contests with it or through events. A fixed disposition can't be swayed.
 _Avoid_: Recruit, convince, convert
 
 **Envoy**:
-A character who travels to a faction or neutral character to sway them.
+A character striving to sway a faction: they make for wherever its leader is, and each day they stand there, argue for their side in a persuasion contest. A faction with no leader can't be reached by envoys, and a neutral envoy argues for no side.
 _Avoid_: Diplomat, ambassador, emissary
+
+**Resistance**:
+How hard a faction is to sway, from 1 to 10 like a rating: what an envoy's persuasion is set against at the leader's place when no one of the side opposed to the envoy is there to argue back.
+_Avoid_: Stubbornness, defiance, will (which is a character's pool)
 
 ### Characters and their condition
 
@@ -153,7 +161,7 @@ In play for their side.
 _Avoid_: Alive, free
 
 **Corrupted**:
-Will broken, so the character has switched to the other side and is in play for it.
+Will broken, so the character has switched to the other side from the one they were on then, and is in play for it, whatever their faction does later.
 _Avoid_: Turned, fallen, evil
 
 **Subdued**:

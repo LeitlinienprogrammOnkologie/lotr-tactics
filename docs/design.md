@@ -71,17 +71,25 @@ A graph of named **places** (about 80–150 in the full map) joined by **routes*
   - Reaching **±60** joins that side.
   - Coming back inside **±30** (below +30 from the good side, above −30 from the evil side) returns to **neutral**. The gap between the two thresholds stops flip-flopping.
 - Dispositions move during a run, so the gap is real. A run keeps each faction's disposition and side, starting from the scenario's: a faction starts on the side its disposition gives at ±60, and neutral otherwise. As its disposition moves, kept between −100 and +100, its side follows the thresholds, so a faction at +45 is good if it has been at +60 since it was last inside ±30, and neutral if it hasn't. A move that takes a faction from one side straight past the other's threshold joins that side, and one that passes inside ±30 on the way but stops short of it leaves the faction neutral.
-  - So far an anchor's effect (§4) and the leader's pull (below) move a disposition.
+  - An anchor's effect moves a disposition when it fires (§4), and the sway phase at the end of each day (§8) moves it by what the day brought: harm to the places a faction cares about, envoys' won persuasion contests, and the leader's pull (below).
   - A change of side is a chronicle entry known to every faction, since sides are open to see.
+- Everything that depends on side reads the faction's side as it is now, so a change of side takes effect everywhere at once, and a change made at the end of a day holds the next day:
+  - **Armies** become hostile, or stop being hostile, to the other side's armies: they sight them, fight them and take their places. A battle ends once one side has no army left at the place, through a change of side as through anything else.
+  - **Places** go with their owner, so a place is on its owner's side as it is now. A capture goal on a place the striver's own side now owns counts as holding it.
+  - **Companions** on opposite sides part ways at the end of the day their side changed: the newly opposed one leaves alone, as a corrupted character does. Neutrals may travel with either side.
+  - **Captives** whose captors are no longer of the side opposed to them walk free, as an escape.
+  - **Army leaders** lead only an army of their own side, so a leader whose faction leaves the army's side no longer leads it, as when a leader switches side. A leader whose faction changes side with the army's leads it still.
+  - **The ending rule** counts the sides as they are now (§10).
+  - **Beliefs** are kept as they are.
 - Some dispositions are **fixed** in data, such as Mordor's and the Nazgûl's. Nothing in a run moves a fixed disposition: an anchor's shift on one is skipped and noted. Fixed is a plain flag for now: a disposition fixed only while a named leader leads, as Isengard's is while Saruman leads it, waits for a later milestone.
 - Characters inherit their faction's side. Characters without a faction (Beorn, Bombadil, Radagast, Gollum) carry their own disposition.
 - A faction's **leader** drives it. At the end of each day the leader **pulls** the faction's disposition toward the side they're in play for, by the scenario's rate (`sway.leaderPull`), stopping at ±100, and the side follows the thresholds.
-  - An active leader pulls toward their own side, so a faction that drifted comes back once its leader is free.
+  - An active leader pulls toward their own side, their faction's as it is now, so a faction that drifted comes back once its leader is free, and one that has joined a side is drawn further onto it. A neutral faction's active leader is neutral, and pulls nowhere.
   - A corrupted leader pulls toward the side they switched to.
   - A dominated leader drags the faction toward the dominator's side. Théoden dominated by Gríma means a Rohan sliding out of the war.
   - A captured leader, a leader who has given up, a neutral leader and a faction with no leader pull nowhere, and a fixed faction never moves.
   - Left long enough under a corrupted or dominated leader, a faction crosses the thresholds. Rohan could leave the war, and in a long enough run join Isengard.
-  - The pull comes after the day's battles, anchors, captures, freeings of the dominated (below) and successions, so a leader who took over or went free that day pulls that evening, and before the end conditions. A change of side it brings takes effect from the next day: anchors see it at their next roll.
+  - The pull is the sway phase's last step (§8). It comes after the day's battles, anchors, captures, freeings of the dominated (below) and successions, so a leader who took over or went free that day pulls that evening, and before the end conditions. A change of side it brings takes effect from the next day: anchors see it at their next roll.
   - A leader who has given up stalling the faction, as with Denethor's Gondor, comes later.
 - A faction may name its leader and a **line of succession** in scenario data, all members of the faction. The leader changes only when they're killed or leave Middle-earth. At the end of that day, the next character in line who is alive and still in Middle-earth takes over, skipping any who aren't, with a chronicle entry known to every faction. With no one left in line, the faction has no leader. A leader who is captured, dominated, corrupted or has given up stays the leader.
 
@@ -118,8 +126,9 @@ Hope reacts to **beliefs**, not the truth. A faction that believes the Ring-bear
 
 Individual corruption pulls one character out of their faction's side. Boromir breaking doesn't take Gondor with him.
 
-- A corrupted character is in play for the side they switched to: they act for it and count for it in the ending rule (§10). They leave companions of their old side and go on alone, and they search for, report to and decide by the first faction in the scenario on the side they switched to (none if no faction is on it).
-- They stay on that side if they're then subdued or killed. A corrupted character who escapes is corrupted again, and only redemption back to active returns them to their old side.
+- A corrupted character is in play for the side they switched to: they act for it and count for it in the ending rule (§10). They leave companions of their old side and go on alone, and they search for, report to and decide by the first faction in the scenario that is on the side they switched to (none if no faction is on it).
+- The side they switched to is recorded when they're corrupted: the other side from the one they were on then. Their faction changing side later doesn't change theirs.
+- They stay on that side if they're then subdued or killed. A corrupted character who escapes is corrupted again, and only redemption back to active returns them to their faction's side, as it is then.
 
 **Domination** is a kind of subdued: the character is held by a named character, their **dominator**, at the same place, as Théoden is by Gríma. It isn't corruption: a corrupted Théoden would switch side and ride off to serve Isengard, while a dominated one sits passive at Edoras and his people drift.
 
@@ -175,22 +184,47 @@ Each faction acts on its own **beliefs**, not the true state of the world ([ADR-
   - capture a place
   - sway a faction
 - Scenario data gives each character and faction a weighted goal list. Anchors can rewrite goals.
-- **Armies** have weighted goals too: reach, hold, capture or protect a place. They decide where to march the same way, scoring each way against their goals and their faction's beliefs. Hostile armies the faction believes outnumber an army count as danger at and near where they're believed to be, in proportion to their strength advantage and less at a fortified place the army's side owns. So an outnumbered army tends to make for fortifications, and one that hasn't seen the enemy marches on. Staying counts the time lost, a day or less where the army's quickest route is shorter, so an army with goals close together settles at one of them rather than swinging between them. Who owns a place is open to see, like the map: an exception to deciding on beliefs that [ADR-0002](adr/0002-utility-ai-on-faction-beliefs.md) records. Factions at a battle learn that an army routed or destroyed there is gone, and stop fearing it.
+- A goal to sway a faction makes its **envoy** go wherever the faction's leader is, scored like a goal to reach that place: the place the leader stands at the start of the day, or the place they're making for if they're on a route, so the envoy follows a leader who moves. Where a faction's leader is, is open to see, like who owns a place: another exception to deciding on beliefs that [ADR-0002](adr/0002-utility-ai-on-faction-beliefs.md)'s amendments record. A faction with no leader can't be reached, so the goal leads nowhere. It leads nowhere either for an envoy who travels with the leader already, who goes wherever their company goes. A fixed faction can't be the goal of an envoy at all: the scenario fails to load.
+- **Armies** have weighted goals too: reach, hold, capture or protect a place. They decide where to march the same way, scoring each way against their goals and their faction's beliefs. Hostile armies the faction believes outnumber an army count as danger at and near where they're believed to be, in proportion to their strength advantage and less at a fortified place the army's side owns. So an outnumbered army tends to make for fortifications, and one that hasn't seen the enemy marches on. Staying counts the time lost, a day or less where the army's quickest route is shorter, so an army with goals close together settles at one of them rather than swinging between them. Who owns a place, and which side each faction is on now, are open to see, like the map: exceptions to deciding on beliefs that [ADR-0002](adr/0002-utility-ai-on-faction-beliefs.md)'s amendments record. Factions at a battle learn that an army routed or destroyed there is gone, and stop fearing it.
 
 ## 8. Swaying neutrals
 
 Neutrals are in play, and either side can win them over. That's a major source of different outcomes.
 
-- **Envoys**: a character travels to a neutral and wins a persuasion **contest**. Examples are Gandalf at Edoras and Saruman's agents in Dunland.
+- **Envoys**: a character travels to a faction's leader (§7) and wins persuasion **contests**. Examples are Gandalf at Edoras and Saruman's agents in Dunland.
+  - At the end of each day, an envoy who acts and is on a side, standing at the place where the leader of a faction they strive to sway stands, makes one persuasion contest for that faction. It's set against the best persuasion among the characters there who act and are on the side opposed to the envoy's, as Gandalf argues against Gríma at Edoras. With no such rival there, it's set against the faction's **resistance**, from 1 to 10 in scenario data.
+  - A win moves the faction's disposition towards the envoy's side by the scenario's envoy shift. Two envoys of one side there both contest, and either can win.
+  - A neutral envoy argues for no side and makes no contest. A subdued envoy, or one on a route or at another place, makes none. A faction with no leader, or a fixed one, can't be reached by envoys.
+  - Envoys contest in the scenario's order of characters, and each contest draws from the keyed random source at (envoy, faction, day).
+  - Contests aren't chronicle entries. A change of side they bring is.
 - **Events**: something a neutral cares about is helped or harmed. What they care about is tagged in data: forests, their land, their people, an oath. Isengard felling Fangorn pushes the Ents towards good. Orcs raiding Beorn's land does the same for Beorn.
+  - So far a faction **cares** about places, listed in scenario data (`cares`), and only harm counts. Helping, and caring about characters or oaths, come later.
+  - At the end of each day, for each place a faction cares about, each side that had an army standing there at the end of the day, fighting a battle there or capturing it that day harms it, once per side per place. Each harm moves the faction away from that side by the **harm shift** (`sway.harmShift`, §16).
+  - Only a side the faction isn't on harms it, and neutral armies harm no one. A neutral faction is harmed by both sides, so a battle at one of its places, where both sides fight, leaves it where it was. A faction on a side is harmed only by the other side, which binds it closer to its own, and its own side's armies in its land, as Rohan's garrisons in the Westfold, harm nothing.
+  - An army that marches off from a place or through it, or is on a route at the end of the day, doesn't harm it. A side whose armies were destroyed or fled in a battle there that day still fought there.
+  - A faction's harm from all its places is added up into one move a day. Fixed factions never move.
+  - Harm isn't a chronicle entry: what shows is the change of side it leads to.
 - Swaying acts on a faction as a whole: win over Théoden, and Rohan rides. Characters without a faction are swayed individually.
 - Allies can drift back to neutral when their disposition falls inside ±30, as the Dunlendings might once Saruman abandons them.
+
+### The sway phase
+
+Everything that moves dispositions day by day does it in one phase at the end of the day: after the day's battles, the anchor roll, the captures and the successions, and before the end conditions and the ending rule. Its steps come in a fixed order:
+
+1. Harm to the places factions care about.
+2. Envoys' persuasion contests.
+3. Leaders' pull (§5).
+
+- Each step visits the factions, or the envoys, in scenario order, and a change of side is a chronicle entry, known to every faction, when it happens.
+- A change of side made in the phase takes effect from the next day. So the pull uses a leader who took over that day, harm sees that day's captures, and anchors' side preconditions see the new side from the next day's roll.
+- Harm and the envoys' contests read the day as it stood before the phase, sides included: an army whose faction changes side in the phase harms as its new side only from the next day, and an envoy, or a rival, whose faction changes side in it argues for its new side only from the next day.
+- An anchor's shift (§4) is the one move outside the phase: it applies when its anchor fires, so a later anchor in the same roll sees it.
 
 ## 9. Conflict
 
 - A **contest** sets one rating against another. The chance of success is a logistic curve of the rating difference, adjusted for terrain, a worn item, fortifications and so on, and drawn from the deterministic randomness source.
 - **Detection** is a daily contest between the hunters' perception and the weakest stealth in the target company, with a large bonus to the hunters if the Ring is worn. Companies at the same place or on the same route search each other, and a company at a place also sees along the routes from it, as far as the scenario's reach in travel days, so the hunted can see their hunters coming, or riding on along the way they meant to take, and turn aside before they meet. Only companies that meet can fall upon each other.
-- **Encounters**: a company that spots a company of the other side falls upon it if it wants to: one of its characters hunts someone in it, or an item their faction believes someone in it holds, or is lured by such an item. A company that spots an enemy it wants nothing of, such as its hunters, only learns where they are. Each active character of the spotted company makes a prowess contest against the enemy's best prowess, with the difference in the two companies' best leadership as a bonus. Winning, they escape. Losing, a second contest decides whether they're overpowered and taken (subdued, travelling with their captors) or killed, so the outmatched are mostly taken alive and even contests are the deadliest. A character takes part in at most one encounter a day. The winners take what those they overcame carried; when none of them is left to take a killed holder's items, a companion takes them up. A holder at risk may first put on an item with the worn effect and try to slip away, their stealth plus its bonus against the enemy's best perception, though the eyes of the faction its signal goes to are not fooled and see the wearer better; they do when the chance it adds outweighs its signal and extra drain. A subdued character makes a daily escape contest of stealth against their captors' best perception, and walks free if no captor is left. Only active characters act: travel, search, hide, fight and pursue goals.
+- **Encounters**: a company that spots a company of the other side falls upon it if it wants to: one of its characters hunts someone in it, or an item their faction believes someone in it holds, or is lured by such an item. A company that spots an enemy it wants nothing of, such as its hunters, only learns where they are. Each active character of the spotted company makes a prowess contest against the enemy's best prowess, with the difference in the two companies' best leadership as a bonus. Winning, they escape. Losing, a second contest decides whether they're overpowered and taken (subdued, travelling with their captors) or killed, so the outmatched are mostly taken alive and even contests are the deadliest. A character takes part in at most one encounter a day. The winners take what those they overcame carried; when none of them is left to take a killed holder's items, a companion takes them up. A holder at risk may first put on an item with the worn effect and try to slip away, their stealth plus its bonus against the enemy's best perception, though the eyes of the faction its signal goes to are not fooled and see the wearer better; they do when the chance it adds outweighs its signal and extra drain. A subdued character makes a daily escape contest of stealth against their captors' best perception, and walks free if no captor is left, or none is of the side opposed to theirs any more (§5). Only active characters act: travel, search, hide, fight and pursue goals.
 - **Battles**: hostile armies at the same place fight one **round** per day.
   - Casualties come from strength, modified by fortifications, terrain, leaders and morale, plus seeded noise.
   - When morale breaks, the army retreats along a route or routs.
@@ -210,6 +244,7 @@ The war plays out until one side has fallen ([ADR-0003](adr/0003-run-until-one-s
   - If the last stand closes with the side still empty, the other side wins.
   - If both sides are empty in the same tick, the run is a draw. More generally, a last stand that closes while the other side has no active characters either ends the run as a draw.
   - A side that has never had an active character can't fall, so a scenario with no one on a side never opens a last stand.
+  - Sides are counted as they are at the end of each tick (§5). A side that gains its first character during a run, as a faction is swayed to it, can fall from then on, and a faction swayed to a side in its last stand revives it. A side whose characters' faction falls back to neutral loses them, and can fall.
 - **Who counts**: named characters on a side who are in play: active ones, and corrupted ones for the side they switched to (§5). Neutrals count for neither side, and a neutral who stays neutral never holds a last stand open.
 - **Stall rule**: if no character changes state for 365 days, counted from the last change or the start, the run ends as **undecided**, with a summary of where things stand.
 - Each tick checks the scenario's end conditions first, then the last stands, then the stall rule. The lengths of the last stand and the stall rule are scenario data.
@@ -304,6 +339,9 @@ Every number below is a starting value. Batch runs will settle them.
 | Fate cost | 1 point per 10 percentage points |
 | Disposition join / revert thresholds | ±60 / ±30 |
 | Leader's pull (disposition points a day a faction's leader moves it toward the side they're in play for) | 5, in scenario data (`sway.leaderPull`) |
+| Envoy shift (how far an envoy's won persuasion contest moves the faction's disposition) | 5, in scenario data (`sway.envoyShift`) |
+| Resistance (what an envoy's persuasion is set against with no rival there) | 5, the same as an unrated rating, unless a faction sets its own from 1 to 10 in scenario data (`factions[].resistance`) |
+| Harm shift (disposition points a faction moves away from a side, each day, for each place it cares about that the side harmed that day) | 5, in scenario data (`sway.harmShift`): an evil army standing in one place that a neutral at 0 cares about takes it to the good side in 12 days |
 | Last stand | 90 days |
 | Stall rule | 365 days without a change of state |
 | Ratings / pools | 1–10 / 0–100 |

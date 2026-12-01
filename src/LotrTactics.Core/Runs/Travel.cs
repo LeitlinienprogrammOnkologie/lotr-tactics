@@ -33,8 +33,8 @@ internal static class Travel
     /// </param>
     /// <param name="settingOut">
     /// Given the company as it is about to set out from a place, returns it as it sets out: without those who stay where
-    /// they are, the dominated, whom the run leaves behind (<see cref="Domination.LeaveBehind"/>). It always keeps those
-    /// who act.
+    /// they are, the dominated, whom the run leaves behind (<see cref="CharacterStates.LeaveDominatedBehind"/>). It always
+    /// keeps those who act.
     /// </param>
     /// <returns>The company where it stands at the end of the tick, or null if it is gone.</returns>
     public static Company? OneTick(

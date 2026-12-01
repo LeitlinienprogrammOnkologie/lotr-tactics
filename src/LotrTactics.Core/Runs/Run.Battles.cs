@@ -28,7 +28,7 @@ public sealed partial class Run
         var perils = BattleRisk.OneTick(Now);
         var knowers = perils.Select(p => p.Place).Distinct(StringComparer.Ordinal)
             .ToDictionary(place => place, place => Scenario.InFactionOrder([.. ArmyFactionsAt(place), .. CharacterFactionsAt(place)]), StringComparer.Ordinal);
-        var events = _battles.OneTick(_armies, _owners, Scenario, _random, Tick, BestLeadership, CharacterFactionsAt);
+        var events = _battles.OneTick(_armies, _owners, _dispositions, Scenario, _random, Tick, BestLeadership, CharacterFactionsAt);
         foreach (var place in Scenario.Map.Places)
         {
             bool AtPlace(BattleEvent e) => string.Equals(e.Battle.Place, place.Id, StringComparison.Ordinal);

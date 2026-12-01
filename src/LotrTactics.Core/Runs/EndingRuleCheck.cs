@@ -9,8 +9,11 @@ namespace LotrTactics.Core.Runs;
 /// rule. Only named characters on a side count, and only while they are in play for it (<see cref="StateRules.Acts"/>):
 /// active, or corrupted and so on the side they switched to. Neutrals never hold a last stand open. A side's last stand
 /// opens on the first tick it has no character in play, after having had one; a side no character has stood for never
-/// falls. Whatever gives it a character in play again, such as an escape or a corruption, closes its last stand, and it
-/// can fall again later.
+/// falls. Whatever gives it a character in play again, such as an escape, a corruption or a faction swayed to it, closes
+/// its last stand, and it can fall again later. Sides are counted as they are at the end of each tick
+/// (<see cref="CharacterStates.SideOf"/>), so a side that gains its first character during a run, as a faction joins it,
+/// can fall from then on, and one whose characters' faction falls back to neutral can fall (spec "What a change of side
+/// does").
 /// </summary>
 internal sealed class EndingRuleCheck
 {

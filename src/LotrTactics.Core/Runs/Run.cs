@@ -37,7 +37,7 @@ namespace LotrTactics.Core.Runs;
 /// their faction and their dominator's (<see cref="SettleDominations"/>).
 /// A company's factions are those of its members who act. A faction's leader being succeeded is known to every faction
 /// (<see cref="SettleSuccessions"/>), and so is a faction changing side as it is swayed at the end of the day
-/// (<see cref="SettleSway"/>). The ending rule's closing entries are known to every faction.
+/// (<see cref="SettleSway"/>), which has no entries of its own. The ending rule's closing entries are known to every faction.
 /// </remarks>
 public sealed partial class Run
 {
@@ -63,9 +63,9 @@ public sealed partial class Run
         _random = new KeyedRandom(seed);
         Fate = new FateAccount(scenario, fate);
         _dispositions = new FactionDispositions(scenario);
-        _states = new CharacterStates(scenario);
+        _states = new CharacterStates(scenario, _dispositions);
         _items = new ItemHolders(scenario);
-        _owners = new PlaceOwners(scenario);
+        _owners = new PlaceOwners(scenario, _dispositions);
         _leaders = new FactionLeaders(scenario);
         _pools = new CharacterPools(scenario);
         _goals = new CharacterGoals(scenario);
@@ -221,14 +221,18 @@ public sealed partial class Run
     /// the leaders of armies that broke and retreated going with them, then settling the encounters those detections
     /// bring, in which no one at risk in a battle that day takes part, and the escapes of subdued characters, then the attempts of those in the grip of an item's lure to take it from a companion, then the day's
     /// item effects and the wills they spend, then rolling every anchor that is due, then ending every battle an anchor has
-    /// left without one side's armies, then taking the leader from every
+    /// left without one side's armies, or a change of side has, then taking the leader from every
     /// army whose leader no longer leads it, at a cost in morale, then giving each place where only the other side's
     /// armies stand to their faction (<see cref="Captures"/>), then freeing every dominated character whose dominator is no
     /// longer at their place (<see cref="SettleDominations"/>), then handing the leadership of every faction whose leader
     /// was killed or left Middle-earth that day to the next in its line of succession (<see cref="Successions"/>), once
-    /// every change of state the day brings is settled, then swaying the factions, each faction's leader pulling its
-    /// disposition toward the side they are in play for (<see cref="SettleSway"/>), so that a change of side takes effect
-    /// from the next day, then checking the end conditions, then the ending rule (design §10). If one of them ends the run, it ends on this tick with that ending's closing
+    /// every change of state the day brings is settled, then swaying the factions (<see cref="SettleSway"/>): moving their
+    /// dispositions by the day's harm to the places they care about, then by the envoys' persuasion contests, then each
+    /// faction's leader pulling its disposition toward the side they are in play for, so that a change of side takes effect
+    /// from the next day, then parting the companions the day's changes of side have put on opposite sides
+    /// (<see cref="PartOpposedCompanions"/>), then checking the end conditions, then the ending rule (design §10). If one
+    /// of them ends the
+    /// run, it ends on this tick with that ending's closing
     /// entry. Otherwise the run moves on to the next day.
     /// </summary>
     /// <remarks>
@@ -262,9 +266,9 @@ public sealed partial class Run
         }
 
         var marches = MarchArmies(decisions);
-        ArmyLeaders.Follow(_companies, _armies, _states, Scenario);
+        ArmyLeaders.Follow(_companies, _armies, _states, _dispositions);
         var searches = Detection.OneTick(_companies, Scenario, _random, Tick, Date, _states);
-        var (armiesSaw, armySightings) = ArmyDetection.OneTick(_companies, _armies, Scenario, _random, Tick, Date, _states);
+        var (armiesSaw, armySightings) = ArmyDetection.OneTick(_companies, _armies, Scenario, _random, Tick, Date, _states, _dispositions);
         List<Sighting> sightings = [.. searches, .. armiesSaw];
         var news = sightings.Where(s => BeliefsOf(s.Faction).IsNews(s)).DistinctBy(s => (s.Faction, s.Company)).ToList();
         var armyNews = armySightings.Where(s => BeliefsOf(s.Faction).IsNews(s)).DistinctBy(s => (s.Faction, s.Army)).ToList();
@@ -310,7 +314,7 @@ public sealed partial class Run
         }
 
         var inBattle = FightBattles();
-        ArmyLeaders.Follow(_companies, _armies, _states, Scenario);
+        ArmyLeaders.Follow(_companies, _armies, _states, _dispositions);
         SettleEncountersAndEscapes(searches, inBattle);
         SettleLures();
         SettleItemEffects();
@@ -320,7 +324,7 @@ public sealed partial class Run
             Write(firing);
         }
 
-        foreach (var ended in _battles.EndOver(_armies, Scenario))
+        foreach (var ended in _battles.EndOver(_armies, _dispositions, Scenario))
         {
             Write(ended);
         }
@@ -330,6 +334,7 @@ public sealed partial class Run
         SettleDominations();
         SettleSuccessions();
         SettleSway();
+        PartOpposedCompanions();
 
         foreach (var condition in Scenario.EndConditions)
         {
@@ -363,7 +368,7 @@ public sealed partial class Run
         Company SettingOut(Company company)
         {
             _companies[_companies.IndexWithId(company.Id)] = company;
-            Domination.LeaveBehind(_companies, company.Id, _states, Scenario);
+            _states.LeaveDominatedBehind(_companies, company.Id);
             return _companies.WithId(company.Id)!;
         }
     }
@@ -431,7 +436,7 @@ public sealed partial class Run
     private List<string> EveryFaction => [.. Scenario.Factions.Select(f => f.Id)];
 
     /// <summary>What the parts of the current tick work on: the run as it stands now.</summary>
-    private TickContext Now => new(Scenario, Tick, Date, _random, _companies, _states, _items, _pools, _goals, _beliefs, _armies, _owners, _battles, _dispositions);
+    private TickContext Now => new(Scenario, Tick, Date, _random, _companies, _states, _items, _pools, _goals, _beliefs, _armies, _owners, _battles, _dispositions, _leaders);
 
     /// <summary>
     /// Writes the closing entry. Reaching a place is known to those who know where the character's company is this
@@ -538,4 +543,4 @@ public sealed partial class Run
         string date = Scenario.Calendar.Format(Date);
         Chronicle.Add(new ChronicleEntry(Tick, date, template.Render([(ChronicleSlots.Date, date), .. values])) { KnownTo = knownTo, Kind = template.Kind });
     }
-}
+}
