@@ -1,0 +1,5 @@
+node_modules/
+dist/
+# Copied in by `npm run engine`: the published engine and the data files the page reads.
+public/_framework/
+public/data/
