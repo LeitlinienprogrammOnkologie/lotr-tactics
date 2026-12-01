@@ -76,9 +76,17 @@ internal sealed class Battles
     private static readonly RandomStream CasualtyStream = RandomStream.Named("battle casualties");
 
     private readonly List<Battle> _ongoing = [];
+    private readonly Dictionary<string, int> _lastRounds = new(StringComparer.Ordinal);
 
     /// <summary>The battle being fought at <paramref name="place"/>, or null if there is none.</summary>
     public Battle? At(string place) => _ongoing.Find(b => string.Equals(b.Place, place, StringComparison.Ordinal));
+
+    /// <summary>
+    /// Whether a battle is being fought at <paramref name="place"/> on <paramref name="tick"/>: one is going on there, or
+    /// a round was fought there on that tick, even if it ended the battle.
+    /// </summary>
+    public bool IsFoughtAt(string place, int tick) =>
+        At(place) is not null || (_lastRounds.TryGetValue(place, out int last) && last == tick);
 
     /// <summary>
     /// Fights the tick's rounds: every place where armies of opposite sides stand fights one, beginning a battle there if
@@ -118,6 +126,7 @@ internal sealed class Battles
                 events.Add(new BattleBegan(battle with { Factions = FactionsOf(present) }));
             }
 
+            _lastRounds[place.Id] = tick;
             battle = Round(battle, present, armies, GarrisonSideOf(place.Id, owners, scenario), scenario, random, tick, events, leadership);
             Break(battle, armies, owners, scenario, events);
             _ongoing[_ongoing.FindIndex(b => string.Equals(b.Place, place.Id, StringComparison.Ordinal))] = battle;

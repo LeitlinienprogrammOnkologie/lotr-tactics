@@ -23,13 +23,7 @@ public static partial class ScenarioFile
     private static OwnedByEndCondition OwnedBy(OwnedByEndConditionData data, string where, IReadOnlyList<Faction> factions, Map map, IReadOnlyList<ScenarioPlace> places)
     {
         string place = PlaceOn(map, data.Place, $"{where}.place");
-        var (faction, side) = (data.Faction, data.Side) switch
-        {
-            ({ } named, null) => (FactionIn([.. factions.Select(f => f.Id)], named, $"{where}.faction"), (Side?)null),
-            (null, { } sideName) => (null, SideNamed(sideName, $"{where}.side")),
-            (null, null) => throw new FormatException($"{where} must name a faction or a side."),
-            _ => throw new FormatException($"{where} names both a faction and a side, but must name only one."),
-        };
+        var (faction, side) = FactionOrSide(data.Faction, data.Side, where, factions);
         string? owner = places.FirstOrDefault(p => string.Equals(p.Place, place, StringComparison.Ordinal))?.Owner;
         bool holdsAtStart = owner is not null
             && (faction is null
@@ -63,6 +57,19 @@ public static partial class ScenarioFile
             faction,
             At($"{where}.template", () => ChronicleTemplate.Parse(data.Template, ChronicleSlots.Date, ChronicleSlots.Faction)));
     }
+
+    /// <summary>
+    /// The faction or the side an owner must be, read from <paramref name="faction"/> and <paramref name="side"/>, of
+    /// which exactly one must be given.
+    /// </summary>
+    private static (string? Faction, Side? Side) FactionOrSide(string? faction, string? side, string where, IReadOnlyList<Faction> factions) =>
+        (faction, side) switch
+        {
+            ({ } named, null) => (FactionIn([.. factions.Select(f => f.Id)], named, $"{where}.faction"), null),
+            (null, { } sideName) => (null, SideNamed(sideName, $"{where}.side")),
+            (null, null) => throw new FormatException($"{where} must name a faction or a side."),
+            _ => throw new FormatException($"{where} names both a faction and a side, but must name only one."),
+        };
 
     private static Side SideNamed(string side, string where) =>
         side switch

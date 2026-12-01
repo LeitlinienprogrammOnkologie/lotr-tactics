@@ -95,6 +95,7 @@ public static partial class ScenarioFile
             var places = Places(data.Places ?? [], factionIds, map);
             var armies = Armies(data.Armies ?? [], factionIds, [.. characters.Select(c => c.Id)], companies.Select(c => c.Id), map);
             CheckArmyEffects(anchors, armies, companies.Select(c => c.Id));
+            CheckArmyPreconditions(anchors, armies);
             CheckArmyLeaders(anchors, armies, characters, companies, factions);
             templates = WithArmyTemplates(templates, data.Templates, armies.Count > 0 || AddsArmies(anchors));
             templates = WithBattleTemplates(templates, data.Templates, armies.Count > 0 || AddsArmies(anchors));
