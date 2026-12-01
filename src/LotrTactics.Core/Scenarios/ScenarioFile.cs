@@ -30,6 +30,7 @@ namespace LotrTactics.Core.Scenarios;
 ///     // and one for sieges, required when there are armies and a fortified place: see ScenarioFile.Battles.cs
 ///     // and one for a place changing owner, required when there are armies: see ScenarioFile.Captures.cs
 ///     // and one for a faction's leader being succeeded, required when a faction has a leader: see ScenarioFile.Succession.cs
+///     // and one for a dominated character going free, required when a character starts dominated: see ScenarioFile.Domination.cs
 ///   },
 ///   "characters": [ {
 ///     "id": "...", "name": "...",
@@ -42,7 +43,8 @@ namespace LotrTactics.Core.Scenarios;
 ///     "ratings": { "prowess": 1-10, "stealth": ..., "perception": ..., "leadership": ..., "persuasion": ... },  // optional, each defaults to 5
 ///     "caution": { ... }, "routePreferences": [ ... ],  // optional, see ScenarioFile.Caution.cs
 ///     "disposition": -100 to 100,                       // optional, 0 by default; only for a character in no faction
-///     "pools": { "will": 0-100, "hope": 0-100 }         // optional, each starts at 100 by default; see ScenarioFile.Pools.cs
+///     "pools": { "will": 0-100, "hope": 0-100 },        // optional, each starts at 100 by default; see ScenarioFile.Pools.cs
+///     "dominatedBy": "character-id"                     // optional: starts the run dominated; see ScenarioFile.Domination.cs
 ///   } ],
 ///   "companies": [ { "id": "...", "name": "...", "members": [ "character-id", ... ], "at": "place-id" } ],
 ///   "factions": [ { "id": "...", "name": "...", "members": [ "character-id", ... ], "disposition": -100 to 100,  // optional; disposition 0 by default
@@ -114,8 +116,10 @@ public static partial class ScenarioFile
             var companies = Companies(data.Companies ?? [], characters, map);
             var factions = Factions(data.Factions ?? [], characters);
             CheckOwnDispositions(data.Characters ?? [], factions);
+            CheckDominators(characters, companies, factions);
             var templates = WithEncounterTemplates(
                 Templates(data.Templates, companies.Count > 0, factions.Count > 0), data.Templates, HasSides(characters, factions));
+            templates = WithDominationTemplate(templates, data.Templates, characters);
             var items = Items(data.Items ?? [], characters);
             CheckHuntedItems(characters, items);
             templates = WithItemTemplates(templates, data.Templates, items.Count > 0);
@@ -247,6 +251,7 @@ public static partial class ScenarioFile
                 RoutePreferences = ToRoutePreferences(character.RoutePreferences, $"{where}.routePreferences", map),
                 Disposition = Disposition(character.Disposition, $"{where}.disposition"),
                 Pools = ToPools(character.Pools, $"{where}.pools"),
+                DominatedBy = character.DominatedBy,
             });
         }
 
@@ -471,6 +476,7 @@ public static partial class ScenarioFile
         string? LureAttempt = null,
         string? GaveUp = null,
         string? Restored = null,
+        string? DominationEnds = null,
         string? EffectSkipped = null,
         string? ArmyAppears = null,
         string? ArmyRemoved = null,
@@ -505,7 +511,8 @@ public static partial class ScenarioFile
         CautionData? Caution = null,
         IReadOnlyList<RoutePreferenceData>? RoutePreferences = null,
         int? Disposition = null,
-        PoolsData? Pools = null);
+        PoolsData? Pools = null,
+        string? DominatedBy = null);
 
     private sealed record RatingsData(int? Prowess = null, int? Stealth = null, int? Perception = null, int? Leadership = null, int? Persuasion = null);
 

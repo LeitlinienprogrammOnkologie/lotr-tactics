@@ -30,6 +30,9 @@ internal sealed record Escape(StateChange Change, string HeldBy, IReadOnlyList<s
 /// Such an escape is known to the escaper's faction and the army's; one from a company, to the factions of those in it.
 /// </para>
 /// <para>
+/// A dominated character makes no escape contest: they go free as <see cref="Domination"/> says.
+/// </para>
+/// <para>
 /// Characters try in the scenario's order. Each contest draws from the stream "escape" at (the character's id, the tick,
 /// the holding company's or army's id).
 /// </para>
@@ -43,7 +46,7 @@ internal static class Captivity
     {
         var (scenario, states, companies, tick) = (context.Scenario, context.States, context.Companies, context.Tick);
         var escapes = new List<Escape>();
-        foreach (var character in scenario.Characters)
+        foreach (var character in scenario.Characters.Where(c => states.DominatorOf(c.Id) is null))
         {
             if (states.Of(character.Id) != CharacterState.Subdued || states.Since(character.Id) >= tick
                 || companies.CompanyOf(character.Id) is not { } holding)

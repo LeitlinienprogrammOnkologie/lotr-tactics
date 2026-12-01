@@ -157,8 +157,16 @@ Will broken, so the character has switched to the other side and is in play for 
 _Avoid_: Turned, fallen, evil
 
 **Subdued**:
-Captured, imprisoned or dominated, and able to come back through rescue or escape.
+Captured, imprisoned or dominated, and able to come back through rescue or escape, or for the dominated, once their dominator leaves them.
 _Avoid_: Captured (too narrow), defeated
+
+**Dominated**:
+Subdued by a named character, their dominator, at the same place, as Théoden is by Gríma. A dominated character doesn't act and stays where they are, and goes free when their dominator is no longer at their place or an anchor frees them. Not corrupted: they don't switch side.
+_Avoid_: Bewitched, enthralled, spellbound, possessed
+
+**Dominator**:
+The character who holds a dominated character, at the same place. A faction leader they dominate pulls the faction toward the dominator's side.
+_Avoid_: Master, captor (which belongs to captives), controller
 
 **Gave up**:
 Hope gone, either in despair or by leaving Middle-earth.

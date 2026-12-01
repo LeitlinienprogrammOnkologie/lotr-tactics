@@ -239,6 +239,13 @@ public sealed record ScenarioTemplates(
     public ChronicleTemplate? Restored { get; init; }
 
     /// <summary>
+    /// A dominated character going free (design §5): their dominator is no longer at their place at the end of a day, or
+    /// an anchor makes them active. Slots: <c>{date}</c>, <c>{character}</c> and <c>{dominator}</c>, the character who
+    /// held them. Required when a character starts dominated.
+    /// </summary>
+    public ChronicleTemplate? DominationEnds { get; init; }
+
+    /// <summary>
     /// An anchor's effect skipped because it could no longer apply when the anchor fired (<see cref="Anchors.SkippedEffect"/>).
     /// Slots: <c>{date}</c>, <c>{anchor}</c> for the anchor's name and <c>{subject}</c> for the name of the character or
     /// item the effect could not apply to: a character, an item or an army. Required when an anchor has effects.

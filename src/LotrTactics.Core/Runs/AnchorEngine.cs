@@ -161,6 +161,9 @@ internal sealed class AnchorEngine
             case MoveCharacter or JoinCompany or LeaveCompany:
                 SkipForCharacter(effect, effect.Involved.First(c => !IsInACompany(c, companies)), firing);
                 break;
+            case ChangeState { To: CharacterState.Active } change when firing.States.DominatorOf(change.Character) is not null:
+                firing.Outcomes.Add(new DominationEnded(Domination.Free(change.Character, firing.Tick, companies, firing.States)));
+                break;
             case ChangeState change:
                 Apply(change, firing);
                 break;

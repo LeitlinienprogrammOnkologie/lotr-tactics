@@ -33,7 +33,8 @@ namespace LotrTactics.Core.Runs;
 /// failing and a claim are known to the factions of those travelling with the character (<see cref="SettleItemEffects"/>),
 /// and so is an attempt to take an item from a companion and the item changing hands (<see cref="SettleLures"/>).
 /// An item being put on is known to the factions of those travelling with its holder and, through its signal, to the
-/// faction the signal goes to.
+/// faction the signal goes to. A dominated character going free, at the end of the day or through an anchor, is known to
+/// their faction and their dominator's (<see cref="SettleDominations"/>).
 /// A company's factions are those of its members who act. A faction's leader being succeeded is known to every faction
 /// (<see cref="SettleSuccessions"/>), and so is a faction changing side as it is swayed at the end of the day
 /// (<see cref="SettleSway"/>). The ending rule's closing entries are known to every faction.
@@ -222,7 +223,8 @@ public sealed partial class Run
     /// item effects and the wills they spend, then rolling every anchor that is due, then ending every battle an anchor has
     /// left without one side's armies, then taking the leader from every
     /// army whose leader no longer leads it, at a cost in morale, then giving each place where only the other side's
-    /// armies stand to their faction (<see cref="Captures"/>), then handing the leadership of every faction whose leader
+    /// armies stand to their faction (<see cref="Captures"/>), then freeing every dominated character whose dominator is no
+    /// longer at their place (<see cref="SettleDominations"/>), then handing the leadership of every faction whose leader
     /// was killed or left Middle-earth that day to the next in its line of succession (<see cref="Successions"/>), once
     /// every change of state the day brings is settled, then swaying the factions, each faction's leader pulling its
     /// disposition toward the side they are in play for (<see cref="SettleSway"/>), so that a change of side takes effect
@@ -253,7 +255,7 @@ public sealed partial class Run
         foreach (string id in _companies.Select(c => c.Id).ToList())
         {
             if (_companies.WithId(id) is { } company && !MarchesWithAnArmy(company)
-                && Travel.OneTick(company, decisions, movements, AtPlace) is { } moved)
+                && Travel.OneTick(company, decisions, movements, AtPlace, SettingOut) is { } moved)
             {
                 _companies[_companies.IndexWithId(id)] = moved;
             }
@@ -325,6 +327,7 @@ public sealed partial class Run
 
         SettleLeaderless();
         SettleCaptures();
+        SettleDominations();
         SettleSuccessions();
         SettleSway();
 
@@ -354,6 +357,14 @@ public sealed partial class Run
             _companies[_companies.IndexWithId(company.Id)] = company;
             travelling.AddRange(_anchors.Roll(Now, company).Select(firing => (movements.Count, firing)));
             return _companies.WithId(company.Id);
+        }
+
+        // A company sets out from a place: the dominated in it stay behind.
+        Company SettingOut(Company company)
+        {
+            _companies[_companies.IndexWithId(company.Id)] = company;
+            Domination.LeaveBehind(_companies, company.Id, _states, Scenario);
+            return _companies.WithId(company.Id)!;
         }
     }
 

@@ -39,6 +39,9 @@ public static class ChronicleSlots
     /// <summary>The name of the character who holds the item the event happened to.</summary>
     public const string Holder = "holder";
 
+    /// <summary>The name of the character who dominated the character the event happened to.</summary>
+    public const string Dominator = "dominator";
+
     /// <summary>The name of the anchor the event belongs to.</summary>
     public const string Anchor = "anchor";
 

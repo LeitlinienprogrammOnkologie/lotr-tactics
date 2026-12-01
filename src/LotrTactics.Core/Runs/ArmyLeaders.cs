@@ -13,7 +13,7 @@ internal sealed record LeaderLost(Army Army, string Leader);
 /// Army leaders (spec "World model additions"; design §5, §9). A leader leads their army while they act for the army's
 /// side. Every character who is not killed stays in exactly one company, so the leader marches with the army by their
 /// company marching with it: it makes no way of its own and stands wherever the army stands, and anyone travelling with
-/// the leader, a captive among them, goes too. Once the leader no longer leads (killed, subdued, given up or switched
+/// the leader, a captive among them, goes too, but for the dominated, who stay where they are. Once the leader no longer leads (killed, subdued, given up or switched
 /// side), the army loses <see cref="BattleRules.LeaderlessMoraleLoss"/> and goes on without a leader, and their company,
 /// if any is left, travels by its own goals again from where it stands.
 /// </summary>
@@ -45,8 +45,7 @@ internal static class ArmyLeaders
         {
             if (IsLed(army, armies, companies, states, scenario))
             {
-                int index = companies.IndexOfCompanyOf(army.Leader!);
-                companies[index] = companies[index] with { Position = army.PositionInTravelDays() };
+                BringTo(army, companies, states, scenario);
             }
         }
     }
@@ -68,9 +67,25 @@ internal static class ArmyLeaders
             return army with { Leader = null };
         }
 
-        int index = companies.IndexOfCompanyOf(army.Leader);
-        companies[index] = companies[index] with { Position = army.PositionInTravelDays() };
+        BringTo(army, companies, states, scenario);
         return army;
+    }
+
+    /// <summary>
+    /// Puts the company of <paramref name="army"/>'s leader where the army stands. If that moves it, the dominated in it
+    /// stay behind where it stood (<see cref="Domination.LeaveBehind"/>).
+    /// </summary>
+    private static void BringTo(Army army, List<Company> companies, CharacterStates states, Scenario scenario)
+    {
+        var position = army.PositionInTravelDays();
+        int index = companies.IndexOfCompanyOf(army.Leader!);
+        if (companies[index].Position != position)
+        {
+            Domination.LeaveBehind(companies, companies[index].Id, states, scenario);
+            index = companies.IndexOfCompanyOf(army.Leader!);
+        }
+
+        companies[index] = companies[index] with { Position = position };
     }
 
     /// <summary>
