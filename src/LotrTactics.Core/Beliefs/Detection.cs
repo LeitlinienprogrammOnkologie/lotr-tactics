@@ -9,7 +9,8 @@ using LotrTactics.Core.Scenarios;
 namespace LotrTactics.Core.Beliefs;
 
 /// <summary>
-/// Detection (design §9): the one place where true positions become beliefs. Each day, every company searches every
+/// Detection (design §9): the one place where true positions become beliefs, with <see cref="ArmyDetection"/> for
+/// armies. Each day, every company searches every
 /// other company that is at the same place or on the same route, or, for a company at a place, on a route from it
 /// within the scenario's reach (<see cref="Scenario.DetectionReach"/>), and for a company on a route, at a place it
 /// leads to within that reach. The search is a contest of its members' best perception against the other's weakest
@@ -95,7 +96,7 @@ internal static class Detection
     /// Whether companies at these positions can detect each other: they meet, or one stands at a place and the other is
     /// on a route from it, no more than <paramref name="reach"/> travel days out.
     /// </summary>
-    private static bool InSight(Position a, Position b, Map map, decimal reach) =>
+    internal static bool InSight(Position a, Position b, Map map, decimal reach) =>
         Meet(a, b)
         || (a, b) switch
         {
@@ -110,11 +111,11 @@ internal static class Detection
         : string.Equals(on.To, place, StringComparison.Ordinal) ? map.Route(on.Route).TravelDays - on.DaysTravelled
         : null;
 
-    private static int BestPerception(Company company, Scenario scenario, Func<string, bool> acts) =>
+    internal static int BestPerception(Company company, Scenario scenario, Func<string, bool> acts) =>
         ActingMembers.Best(company, scenario, acts, r => r.Perception);
 
     /// <summary>The weakest stealth among those who act, or among everyone in a company where no one does.</summary>
-    private static int WeakestStealth(Company company, Scenario scenario, Func<string, bool> acts)
+    internal static int WeakestStealth(Company company, Scenario scenario, Func<string, bool> acts)
     {
         var hiding = company.Members.Where(acts).ToList();
         return (hiding.Count > 0 ? hiding : company.Members).Min(m => scenario.Character(m).Ratings.Stealth);
