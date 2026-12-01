@@ -10,7 +10,12 @@ namespace LotrTactics.Core.Scenarios;
 /// and names no character. Their shapes:
 /// <code>
 /// { "kind": "adjustPool", "pool": "will" or "hope", "by": -5, "who": "all" or "one" }   // a number other than 0
+/// { "kind": "adjustArmy",
+///   "strengthBy": -0.05,   // optional, a fraction of the army's strength from -0.1 to 0.1, other than 0
+///   "moraleBy": 5 }        // optional, a number other than 0; one of the two is needed
 /// </code>
+/// adjustPool acts only on a company, so an incident only an army can meet cannot have it; adjustArmy acts only on an
+/// army, so an incident a company could meet cannot have it.
 /// Any other kind, such as one only anchors have, is an error: an incident only nudges a run (ADR-0007).
 /// </summary>
 public static partial class ScenarioFile
@@ -45,6 +50,7 @@ public static partial class ScenarioFile
         return data switch
         {
             AdjustPoolIncidentData adjust => AdjustCompanyPoolOf(adjust, where),
+            AdjustArmyIncidentData adjust => AdjustArmyByOf(adjust, where),
             DelayIncidentData delay => DelayOf(delay, where),
             GiveAwayIncidentData => new GiveAway(),
             LearnIncidentData learn => LearnOf(learn, where),
@@ -66,12 +72,32 @@ public static partial class ScenarioFile
             : throw new FormatException(string.Create(CultureInfo.InvariantCulture, $"{where}.by must be a number other than 0, but is {data.By}."));
     }
 
+    private static AdjustArmyBy AdjustArmyByOf(AdjustArmyIncidentData data, string where)
+    {
+        if (data.StrengthBy is null && data.MoraleBy is null)
+        {
+            throw new FormatException($"{where} needs a \"strengthBy\", a \"moraleBy\" or both.");
+        }
+
+        return new AdjustArmyBy(
+            data.StrengthBy is not { } strength || (strength is >= -AdjustArmyBy.MostStrengthBy and <= AdjustArmyBy.MostStrengthBy && strength != 0)
+                ? data.StrengthBy ?? 0
+                : throw new FormatException(string.Create(
+                    CultureInfo.InvariantCulture, $"{where}.strengthBy must be a fraction from -0.1 to 0.1 other than 0, but is {data.StrengthBy}.")),
+            data.MoraleBy is not { } morale || (double.IsFinite(morale) && morale != 0)
+                ? data.MoraleBy ?? 0
+                : throw new FormatException(string.Create(CultureInfo.InvariantCulture, $"{where}.moraleBy must be a number other than 0, but is {data.MoraleBy}.")));
+    }
+
     [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
     [JsonDerivedType(typeof(AdjustPoolIncidentData), "adjustPool")]
+    [JsonDerivedType(typeof(AdjustArmyIncidentData), "adjustArmy")]
     [JsonDerivedType(typeof(DelayIncidentData), "delay")]
     [JsonDerivedType(typeof(GiveAwayIncidentData), "giveAway")]
     [JsonDerivedType(typeof(LearnIncidentData), "learn")]
     private abstract record IncidentEffectData;
 
     private sealed record AdjustPoolIncidentData(string Pool, double By, string Who) : IncidentEffectData;
+
+    private sealed record AdjustArmyIncidentData(double? StrengthBy = null, double? MoraleBy = null) : IncidentEffectData;
 }

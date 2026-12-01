@@ -10,7 +10,10 @@ public sealed record Delay(decimal Days) : IncidentEffect;
 /// Gives the company away: every faction of the other side gains a sighting of it where it stands, as detection would
 /// give, and knows of the incident. Only a company can be given away.
 /// </summary>
-public sealed record GiveAway : IncidentEffect;
+public sealed record GiveAway : IncidentEffect
+{
+    internal override SubjectKind? ActsOnlyOn => SubjectKind.Company;
+}
 
 /// <summary>
 /// Tells the subject's factions where the nearest hostile company or army within <paramref name="Reach"/> travel days

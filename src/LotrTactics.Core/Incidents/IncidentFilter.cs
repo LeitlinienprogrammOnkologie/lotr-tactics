@@ -50,3 +50,19 @@ public sealed record OnSide(Side Side) : IncidentFilter
 {
     internal override bool Admits(IncidentSubject subject, Map map) => subject.Sides.Contains(Side);
 }
+
+/// <summary>What kind of subject meets an incident.</summary>
+public enum SubjectKind
+{
+    /// <summary>A company with a member who acts.</summary>
+    Company,
+
+    /// <summary>An army.</summary>
+    Army,
+}
+
+/// <summary>Only a subject of <paramref name="Kind"/> can meet the incident: the incidents file's <c>subject</c>.</summary>
+public sealed record MetBy(SubjectKind Kind) : IncidentFilter
+{
+    internal override bool Admits(IncidentSubject subject, Map map) => subject.Kind == Kind;
+}

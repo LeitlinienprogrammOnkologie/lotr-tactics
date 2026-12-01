@@ -27,15 +27,15 @@ public sealed partial class Run
     private decimal DelayOf(string id) => _delays.GetValueOrDefault(id);
 
     /// <summary>
-    /// Gives <paramref name="company"/> away: every faction on the other side from one of its own gains a sighting of it
-    /// where it stands, as detection would give. The sighting's searcher is the company itself.
+    /// Gives <paramref name="company"/>, the incident's <paramref name="subject"/>, away: every faction other than its own
+    /// on the other side from one of the sides it is on gains a sighting of it where it stands, as detection would give.
+    /// The sighting's searcher is the company itself.
     /// </summary>
     /// <returns>The factions that gained the sighting, in the scenario's faction order.</returns>
-    private List<string> GiveAwayToTheOtherSide(Company company)
+    private List<string> GiveAwayToTheOtherSide(IncidentSubject subject, Company company)
     {
-        var own = Detection.FactionsOf(company, Scenario, _states);
         var told = Scenario.Factions
-            .Where(f => !own.Contains(f.Id, StringComparer.Ordinal) && Opposes(own, f.Id))
+            .Where(f => !subject.Factions.Contains(f.Id, StringComparer.Ordinal) && Opposes(subject.Sides, f.Side))
             .Select(f => f.Id)
             .ToList();
         foreach (string faction in told)
@@ -57,10 +57,10 @@ public sealed partial class Run
     {
         var companies = _companies
             .Where(c => !string.Equals(c.Id, subject.Id, StringComparison.Ordinal) && c.Members.Any(_states.Acts))
-            .Where(c => Detection.FactionsOf(c, Scenario, _states).Exists(f => Opposes(subject.Factions, f)))
+            .Where(c => Detection.FactionsOf(c, Scenario, _states).Exists(f => Opposes(subject.Sides, Scenario.Faction(f).Side)))
             .Select(c => (Company: (Company?)c, Army: (Army?)null, c.Position));
         var armies = _armies
-            .Where(a => !string.Equals(a.Id, subject.Id, StringComparison.Ordinal) && Opposes(subject.Factions, a.Faction))
+            .Where(a => !string.Equals(a.Id, subject.Id, StringComparison.Ordinal) && Opposes(subject.Sides, Scenario.SideOf(a)))
             .Select(a => (Company: (Company?)null, Army: (Army?)a, Position: a.PositionInTravelDays()));
 
         (Company? Company, Army? Army) nearest = (null, null);
@@ -88,7 +88,6 @@ public sealed partial class Run
         }
     }
 
-    /// <summary>Whether <paramref name="faction"/> is on the other side from one of <paramref name="factions"/>.</summary>
-    private bool Opposes(IEnumerable<string> factions, string faction) =>
-        factions.Any(f => Scenario.Faction(f).Side.Opposes(Scenario.Faction(faction).Side));
+    /// <summary>Whether <paramref name="side"/> is the other side from one of <paramref name="sides"/>.</summary>
+    private static bool Opposes(IReadOnlyList<Side> sides, Side side) => sides.Any(s => s.Opposes(side));
 }

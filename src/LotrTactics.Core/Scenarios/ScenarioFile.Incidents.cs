@@ -28,6 +28,7 @@ namespace LotrTactics.Core.Scenarios;
 ///       "weight": 1,                   // optional, 1 by default; more than 0
 ///       "side": "good",                // optional: "good", "evil" or "either" (by default); a company is on the side
 ///                                      // of each of its members who act
+///       "subject": "army",             // optional: "company", "army" or "either" (by default)
 ///       "effects": [ ... ],            // see ScenarioFile.IncidentEffects.cs
 ///       "template": "{date}: {subject} ... {place}."   // and {character} where an effect picks one member
 ///     } ]
@@ -219,9 +220,39 @@ public static partial class ScenarioFile
             data.Name,
             place,
             data.Weight,
-            [.. filters, .. SideFilter(data.Side, $"{where}.side")],
+            [.. filters, .. SideFilter(data.Side, $"{where}.side"), .. SubjectFilter(data.Subject, effects, where)],
             effects,
             At($"{where}.template", () => ChronicleTemplate.Parse(data.Template, [.. slots]).As(IncidentKind)));
+    }
+
+    /// <summary>
+    /// The filter for who can meet an incident whose <c>subject</c> is <paramref name="subject"/>: a company, an army, or
+    /// either if it has none or says "either". An effect that acts only on an army needs an incident only an army can
+    /// meet, and one that acts only on a company needs an incident a company can meet.
+    /// </summary>
+    private static List<IncidentFilter> SubjectFilter(string? subject, List<IncidentEffect> effects, string where)
+    {
+        SubjectKind? kind = subject switch
+        {
+            null or "either" => null,
+            "company" => SubjectKind.Company,
+            "army" => SubjectKind.Army,
+            _ => throw new FormatException($"{where}.subject must be \"company\", \"army\" or \"either\", but is '{subject}'."),
+        };
+
+        for (int e = 0; e < effects.Count; e++)
+        {
+            string written = subject is null ? "is left out" : $"is '{subject}'";
+            switch (effects[e].ActsOnlyOn)
+            {
+                case SubjectKind.Army when kind != SubjectKind.Army:
+                    throw new FormatException($"{where}.subject must be \"army\" for its effects[{e}], which acts only on an army, but {written}.");
+                case SubjectKind.Company when kind == SubjectKind.Army:
+                    throw new FormatException($"{where}.subject must be \"company\" for its effects[{e}], which acts only on a company, but {written}.");
+            }
+        }
+
+        return kind is { } only ? [new MetBy(only)] : [];
     }
 
     /// <summary>The kind of every incident's chronicle entry.</summary>
@@ -237,6 +268,7 @@ public static partial class ScenarioFile
     /// <param name="Side">The side whose subjects alone can meet the incident: "good", "evil" or "either" (by default).</param>
     /// <param name="Where">A common incident's "place", "route" or "either" (by default).</param>
     /// <param name="Terrain">The route terrains a common incident is limited to, or null for any.</param>
+    /// <param name="Subject">Who can meet it: "company", "army" or "either" (by default).</param>
     private sealed record IncidentData(
         string Id,
         string Name,
@@ -245,7 +277,8 @@ public static partial class ScenarioFile
         double Weight = 1,
         string? Side = null,
         string? Where = null,
-        IReadOnlyList<string>? Terrain = null);
+        IReadOnlyList<string>? Terrain = null,
+        string? Subject = null);
 
     /// <summary>
     /// The source-generated metadata for reading an incidents file, used with <see cref="DataFile.NewOptions"/>: the file

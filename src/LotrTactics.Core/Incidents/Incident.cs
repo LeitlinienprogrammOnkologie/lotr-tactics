@@ -29,8 +29,12 @@ public sealed record Incident(
     IReadOnlyList<IncidentEffect> Effects,
     ChronicleTemplate Template)
 {
-    /// <summary>Whether <paramref name="subject"/> can meet this incident where it stands: every filter admits it.</summary>
-    internal bool Fits(IncidentSubject subject, Map map) => Filters.All(f => f.Admits(subject, map));
+    /// <summary>
+    /// Whether <paramref name="subject"/> can meet this incident where it stands: every filter admits it, and, for an army,
+    /// no effect picks one member, whom the template would name.
+    /// </summary>
+    internal bool Fits(IncidentSubject subject, Map map) =>
+        Filters.All(f => f.Admits(subject, map)) && (subject.Kind == SubjectKind.Company || !Effects.Any(e => e.PicksAMember));
 }
 
 /// <summary>
@@ -58,11 +62,14 @@ public sealed record IncidentRules(double DailyChance, IReadOnlyList<Incident> I
 public sealed record IncidentMet(string Incident, int Tick, string Subject);
 
 /// <summary>
-/// Who meets an incident, and where: a company with a member who acts. Its factions know the incident's entry.
+/// Who meets an incident, and where: a company with a member who acts, or an army. Its factions know the incident's entry.
 /// </summary>
 /// <param name="Factions">The ids of the subject's factions, in the scenario's faction order.</param>
 internal sealed record IncidentSubject(string Id, string Name, Position Position, IReadOnlyList<string> Factions)
 {
+    /// <summary>Whether the subject is a company or an army.</summary>
+    public SubjectKind Kind { get; init; } = SubjectKind.Company;
+
     /// <summary>The sides the subject is on: for a company, those of its members who act.</summary>
     public IReadOnlyList<Side> Sides { get; init; } = [];
 }
