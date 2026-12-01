@@ -32,4 +32,10 @@ public sealed record BattleRules
     /// share of this. 0 or more.
     /// </summary>
     public double MoraleLoss { get; init; } = 100;
+
+    /// <summary>
+    /// How much each point of a place's fortifications protects its garrison (design §9): the garrison's losses in a
+    /// round are divided by 1 plus this times the fortifications. 0 or more; 0 makes fortifications worth nothing.
+    /// </summary>
+    public double FortificationsFactor { get; init; } = 0.5;
 }
