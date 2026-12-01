@@ -29,6 +29,7 @@ namespace LotrTactics.Core.Scenarios;
 ///     // and five templates for battles, required when there are armies: see ScenarioFile.Battles.cs
 ///     // and one for sieges, required when there are armies and a fortified place: see ScenarioFile.Battles.cs
 ///     // and one for a place changing owner, required when there are armies: see ScenarioFile.Captures.cs
+///     // and one for a faction's leader being succeeded, required when a faction has a leader: see ScenarioFile.Succession.cs
 ///   },
 ///   "characters": [ {
 ///     "id": "...", "name": "...",
@@ -45,6 +46,7 @@ namespace LotrTactics.Core.Scenarios;
 ///   } ],
 ///   "companies": [ { "id": "...", "name": "...", "members": [ "character-id", ... ], "at": "place-id" } ],
 ///   "factions": [ { "id": "...", "name": "...", "members": [ "character-id", ... ], "disposition": -100 to 100 } ],  // optional; disposition 0 by default
+///                                                       // and an optional "leader" and "succession": see ScenarioFile.Succession.cs
 ///   "endConditions": [                                  // optional: the ending rule ends every run in any case
 ///     { "kind": "date", "id": "...", "date": "30 October 3018", "template": "{date}: ..." },
 ///     { "kind": "reaches", "id": "...", "character": "...", "place": "...", "template": "{date}: {character} ... {place}." },
@@ -120,6 +122,8 @@ public static partial class ScenarioFile
             CheckSignalledFactions(items, factions);
             templates = WithLureTemplates(templates, data.Templates, items);
             factions = WithBelievedHolders(factions, data.Factions ?? [], items, characters);
+            factions = WithLeaders(factions, data.Factions ?? [], characters);
+            templates = WithSuccessionTemplate(templates, data.Templates, factions);
             var anchors = Anchors(data.Anchors ?? [], calendar, characters, map, items, factions);
             templates = WithAnchorTemplates(templates, data.Templates, anchors);
             List<string> factionIds = [.. factions.Select(f => f.Id)];
@@ -467,6 +471,7 @@ public static partial class ScenarioFile
         string? ArmyDeparture = null,
         string? ArmyArrival = null,
         string? ArmyLeaderless = null,
+        string? Succession = null,
         string? BattleBegins = null,
         string? SiegeBegins = null,
         string? BattleEnds = null,
@@ -480,7 +485,8 @@ public static partial class ScenarioFile
         string? PlaceCaptured = null);
 
     private sealed record FactionData(
-        string Id, string Name, IReadOnlyList<string> Members, int? Disposition = null, FactionBeliefsData? Beliefs = null);
+        string Id, string Name, IReadOnlyList<string> Members, int? Disposition = null, FactionBeliefsData? Beliefs = null,
+        string? Leader = null, IReadOnlyList<string>? Succession = null);
 
     private sealed record CharacterData(
         string Id,

@@ -274,6 +274,13 @@ public sealed record ScenarioTemplates(
     public ChronicleTemplate? ArmyLeaderless { get; init; }
 
     /// <summary>
+    /// A faction's leader succeeded, once they were killed or left Middle-earth, by the next character in its line of
+    /// succession who is alive and still in Middle-earth (design §5). Slots: <c>{date}</c>, <c>{faction}</c> and
+    /// <c>{character}</c> for the new leader. Required when a faction has a leader.
+    /// </summary>
+    public ChronicleTemplate? Succession { get; init; }
+
+    /// <summary>
     /// Armies of the two sides joining battle at a place (design §9). Slots: <c>{date}</c> and <c>{place}</c>. Required
     /// when the scenario has armies.
     /// </summary>

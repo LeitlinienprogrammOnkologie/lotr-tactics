@@ -75,6 +75,7 @@ A graph of named **places** (about 80–150 in the full map) joined by **routes*
 - A faction's **leader** drives it:
   - A corrupted or dominated leader drags the faction's disposition towards the corrupter. Théoden under Saruman means a passive Rohan.
   - A leader who has given up stalls the faction, as with Denethor's Gondor.
+- A faction may name its leader and a **line of succession** in scenario data, all members of the faction. The leader changes only when they're killed or leave Middle-earth. At the end of that day, the next character in line who is alive and still in Middle-earth takes over, skipping any who aren't, with a chronicle entry known to every faction. With no one left in line, the faction has no leader. A leader who is captured, dominated, corrupted or has given up stays the leader.
 
 ### Characters
 
@@ -197,7 +198,7 @@ The war plays out until one side has fallen ([ADR-0003](adr/0003-run-until-one-s
 
 ## 11. Chronicle and viewer
 
-- Every notable event produces a **chronicle entry** from a template in data: anchors firing, battles, changes of state, sightings, sides changing. Templates have slots for names, places and dates.
+- Every notable event produces a **chronicle entry** from a template in data: anchors firing, battles, changes of state, sightings, sides changing, leaders succeeded. Templates have slots for names, places and dates.
 - Each entry records **which factions know about it**, so the viewer can show the true history or one side's picture of events.
 - No LLM narration for now. A post-run "retell this chronicle as prose" feature using the local Ollama setup is a possible later addition.
 - The viewer is a web app that runs the core in the browser, so Fate can act while a run plays ([ADR-0004](adr/0004-deterministic-headless-core.md), amended December 2026). It has four parts:
