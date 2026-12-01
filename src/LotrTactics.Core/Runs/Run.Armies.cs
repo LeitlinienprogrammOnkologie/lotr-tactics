@@ -1,6 +1,7 @@
 using System.Globalization;
 using LotrTactics.Core.Armies;
 using LotrTactics.Core.Beliefs;
+using LotrTactics.Core.Characters;
 using LotrTactics.Core.Chronicles;
 using LotrTactics.Core.Decisions;
 using LotrTactics.Core.Maps;
@@ -24,6 +25,28 @@ public sealed partial class Run
         }
 
         return movements;
+    }
+
+    /// <summary>
+    /// Whether <paramref name="company"/> marches with an army, its leader travelling in it (<see cref="ArmyLeaders"/>),
+    /// and so makes no way of its own.
+    /// </summary>
+    private bool MarchesWithAnArmy(Company company) => ArmyLeaders.MarchedWith(company, _armies, _states, Scenario) is not null;
+
+    /// <summary>
+    /// Takes the leader from every army whose leader no longer leads it, which costs it morale
+    /// (<see cref="ArmyLeaders.SettleLeaderless"/>), and writes each, known to the army's faction and the leader's.
+    /// </summary>
+    private void SettleLeaderless()
+    {
+        foreach (var lost in ArmyLeaders.SettleLeaderless(_armies, _states, Scenario))
+        {
+            Write(
+                Scenario.Templates.ArmyLeaderless!,
+                Scenario.InFactionOrder([lost.Army.Faction, .. _states.FactionOf(lost.Leader) is { } faction ? [faction] : Array.Empty<string>()]),
+                (ChronicleSlots.Army, lost.Army.Name),
+                (ChronicleSlots.Character, Scenario.Character(lost.Leader).Name));
+        }
     }
 
     /// <summary>Writes an army's departure or arrival, known to the army's own faction.</summary>

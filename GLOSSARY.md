@@ -79,7 +79,7 @@ A people or power with its own leader and disposition, such as Gondor, Mordor or
 _Avoid_: Nation, kingdom, team, player
 
 **Leader**:
-The character whose state drives a faction's disposition and conduct.
+The character whose state drives a faction's disposition and conduct. Not an army leader.
 _Avoid_: Ruler, commander, king
 
 **Side**:
@@ -221,6 +221,10 @@ _Avoid_: Size, troop count, power, health
 **Morale**:
 An army's will to fight, from 0 to 100. When it breaks, the army retreats or routs.
 _Avoid_: Hope (which belongs to characters), spirit, cohesion
+
+**Army leader**:
+The character who leads an army. Their company marches with the army, and losing them costs the army morale. Not a faction's leader.
+_Avoid_: Commander, general, captain
 
 **March pace**:
 How many days an army takes for each travel day of a route: below 1 for riders, above 1 for slow troops.

@@ -38,7 +38,8 @@ internal sealed record BattleEnded(Battle Battle) : BattleEvent(Battle);
 /// <remarks>
 /// <para>
 /// In a round, each side's effective strength is its armies' strength, each scaled by its morale (out of
-/// <see cref="Army.HighestMorale"/>). Each side loses the other side's effective strength times
+/// <see cref="Army.HighestMorale"/>), times 1 plus <see cref="BattleRules.LeadershipBonus"/> times the best leadership
+/// among the side's active characters at the place, its army leaders among them (0 with none). Each side loses the other side's effective strength times
 /// <see cref="BattleRules.CasualtyRate"/> in troops, shared among its armies by their strength; each army's share is
 /// scaled by 1 plus <see cref="BattleRules.Noise"/> times a standard normal draw (never below 0), rounded to a whole
 /// number, and capped at its strength. Both sides' losses are settled against the armies as they stood before the round.
@@ -66,8 +67,12 @@ internal sealed class Battles
     /// because its armies have marched away. Changes <paramref name="armies"/>' strength and morale, and takes the
     /// destroyed out of it.
     /// </summary>
+    /// <param name="leadership">
+    /// The best leadership among the active characters of a side at a place, its army leaders among them, or 0 if it has
+    /// none there.
+    /// </param>
     /// <returns>What happened, place by place in map order.</returns>
-    public List<BattleEvent> OneTick(List<Army> armies, Scenario scenario, KeyedRandom random, int tick)
+    public List<BattleEvent> OneTick(List<Army> armies, Scenario scenario, KeyedRandom random, int tick, Func<string, Side, int> leadership)
     {
         var events = new List<BattleEvent>();
         foreach (var place in scenario.Map.Places)
@@ -91,7 +96,7 @@ internal sealed class Battles
                 events.Add(new BattleBegan(battle with { Factions = FactionsOf(present) }));
             }
 
-            battle = Round(battle, present, armies, scenario, random, tick, events);
+            battle = Round(battle, present, armies, scenario, random, tick, events, leadership);
             _ongoing[_ongoing.FindIndex(b => string.Equals(b.Place, place.Id, StringComparison.Ordinal))] = battle;
             if (!AreAtBattle(ArmiesAt(place.Id, armies), scenario))
             {
@@ -108,7 +113,14 @@ internal sealed class Battles
     /// </summary>
     /// <returns>The battle after the round.</returns>
     private static Battle Round(
-        Battle battle, List<Army> present, List<Army> armies, Scenario scenario, KeyedRandom random, int tick, List<BattleEvent> events)
+        Battle battle,
+        List<Army> present,
+        List<Army> armies,
+        Scenario scenario,
+        KeyedRandom random,
+        int tick,
+        List<BattleEvent> events,
+        Func<string, Side, int> leadership)
     {
         var rules = scenario.Battles;
         var sides = new Dictionary<Side, List<Army>>
@@ -121,7 +133,9 @@ internal sealed class Battles
         foreach (var side in (Side[])[Side.Good, Side.Evil])
         {
             var own = sides[side];
-            double inflicted = EffectiveStrength(sides[side.Opposite()]) * rules.CasualtyRate;
+            var enemy = side.Opposite();
+            double led = 1 + (rules.LeadershipBonus * leadership(battle.Place, enemy));
+            double inflicted = EffectiveStrength(sides[enemy]) * led * rules.CasualtyRate;
             int strength = own.Sum(a => a.Strength);
             foreach (var army in own)
             {

@@ -7,6 +7,8 @@ namespace LotrTactics.Core.Scenarios;
 /// <code>
 /// "battles": {
 ///   "armyDetectionBonus": 20,  // optional, 0 or more, 20 if left out: rating points added to detecting an army
+///   "leadershipBonus": 0.05,   // optional, 0 or more: a side's strength is scaled by 1 + this x its best leadership present
+///   "leaderlessMoraleLoss": 20, // optional, 0 or more: morale an army loses when its leader is killed, subdued or gives up
 ///   "casualtyRate": 0.1,       // optional, more than 0: share of the enemy's strength, scaled by morale, a side loses each round
 ///   "noise": 0.2,              // optional, 0 or more: how much each army's losses vary from round to round
 ///   "moraleLoss": 100          // optional, 0 or more: morale an army loses for losing its whole strength, in proportion for less
@@ -35,6 +37,8 @@ public static partial class ScenarioFile
         return rules with
         {
             ArmyDetectionBonus = NotNegative(data.ArmyDetectionBonus, rules.ArmyDetectionBonus, "battles.armyDetectionBonus"),
+            LeadershipBonus = NotNegative(data.LeadershipBonus, rules.LeadershipBonus, "battles.leadershipBonus"),
+            LeaderlessMoraleLoss = NotNegative(data.LeaderlessMoraleLoss, rules.LeaderlessMoraleLoss, "battles.leaderlessMoraleLoss"),
             CasualtyRate = data.CasualtyRate switch
             {
                 null => rules.CasualtyRate,
@@ -66,5 +70,8 @@ public static partial class ScenarioFile
         };
 
     private sealed record BattlesData(
-        double? ArmyDetectionBonus = null, double? CasualtyRate = null, double? Noise = null, double? MoraleLoss = null);
+        double? ArmyDetectionBonus = null,
+        double? LeadershipBonus = null,
+        double? LeaderlessMoraleLoss = null,
+        double? CasualtyRate = null, double? Noise = null, double? MoraleLoss = null);
 }
