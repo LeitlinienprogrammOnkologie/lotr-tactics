@@ -166,7 +166,8 @@ public sealed partial class Run
     /// same place, with the characters at those battles, and those overrun by a hostile army, at risk, the companies of
     /// the leaders of armies that broke and retreated going with them, then settling the encounters those detections
     /// bring, in which no one at risk in a battle that day takes part, and the escapes of subdued characters, then the attempts of those in the grip of an item's lure to take it from a companion, then the day's
-    /// item effects and the wills they spend, then rolling every anchor that is due, then taking the leader from every
+    /// item effects and the wills they spend, then rolling every anchor that is due, then ending every battle an anchor has
+    /// left without one side's armies, then taking the leader from every
     /// army whose leader no longer leads it, at a cost in morale, then giving each place where only the other side's
     /// armies stand to their faction (<see cref="Captures"/>), then checking the end conditions,
     /// then the ending rule (design §10). If one of them ends the run, it ends on this tick with that ending's closing

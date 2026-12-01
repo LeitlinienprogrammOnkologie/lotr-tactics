@@ -17,16 +17,18 @@ namespace LotrTactics.Core.Beliefs;
 /// faction is the one it fights for; a company's are those of its members who act (<see cref="Detection.FactionsOf"/>).
 /// </summary>
 /// <remarks>
+/// <para>
 /// The search is the usual contest: the searcher's perception against the other's stealth. An army has no ratings of
 /// its own, so it searches and hides as a character with every rating at <see cref="Ratings.Unrated"/> would. A search
 /// for an army adds the scenario's army detection bonus (<see cref="BattleRules.ArmyDetectionBonus"/>), so an army within
 /// reach is in practice always seen; an army searching a company does not, and has to beat the company's weakest
 /// stealth like anyone else. How far an army on a route is from a place is counted in the route's travel days, whatever
 /// its march pace.
-/// </remarks>
-/// <remarks>
+/// </para>
+/// <para>
 /// Each contest draws from the "detection" stream at (searcher id, tick, searched id), keyed by <see cref="EntityKey"/>,
 /// as <see cref="Detection"/> does. Army ids differ from company ids, so these draws never meet a company's.
+/// </para>
 /// </remarks>
 internal static class ArmyDetection
 {

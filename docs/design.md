@@ -114,7 +114,7 @@ Individual corruption pulls one character out of their faction's side. Boromir b
 ### Companies, armies, places, items
 
 - A **company** is a group of characters travelling together and moving as one. A member whose own best action differs strongly from the company's leaves it, and the leader's leadership holds the group together. The Fellowship can therefore break up on its own, not only through the Amon Hen anchor.
-- An **army** has strength, morale, a faction and an optional leader. Armies and nameless troops never count towards the ending. An army's leader stays in their company, which marches with the army instead of going its own way, so whoever travels with the leader goes too. When the leader is killed, subdued, gives up or switches side, the army loses morale and goes on without a leader.
+- An **army** has strength, morale, a faction and an optional leader. Armies and nameless troops never count towards the ending. An army's leader stays in their company, which marches with the army instead of going its own way, so whoever travels with the leader goes too. When the leader is killed, subdued, gives up or switches side, the army loses morale and goes on without a leader. A company can march with only one army: one that comes to hold the leaders of two, which only an anchor can bring about, marches with the army that joined the run last, and the other goes on without a leader.
 - A **place** has an owner, fortifications and a garrison.
 - An **item** has a holder and effects defined in data. The effect types are:
 
@@ -153,7 +153,7 @@ Each faction acts on its own **beliefs**, not the true state of the world ([ADR-
   - capture a place
   - sway a faction
 - Scenario data gives each character and faction a weighted goal list. Anchors can rewrite goals.
-- **Armies** have weighted goals too: reach, hold, capture or protect a place. They decide where to march the same way, scoring each way against their goals and their faction's beliefs. Hostile armies the faction believes outnumber an army count as danger at and near where they're believed to be, in proportion to their strength advantage and less at a fortified place the army's side owns. So an outnumbered army tends to fall back on fortifications, and one that hasn't seen the enemy marches on. Who owns a place is open to see, like the map. Factions at a battle learn that an army routed or destroyed there is gone, and stop fearing it.
+- **Armies** have weighted goals too: reach, hold, capture or protect a place. They decide where to march the same way, scoring each way against their goals and their faction's beliefs. Hostile armies the faction believes outnumber an army count as danger at and near where they're believed to be, in proportion to their strength advantage and less at a fortified place the army's side owns. So an outnumbered army tends to make for fortifications, and one that hasn't seen the enemy marches on. Staying counts the time lost, a day or less where the army's quickest route is shorter, so an army with goals close together settles at one of them rather than swinging between them. Who owns a place is open to see, like the map: an exception to deciding on beliefs that [ADR-0002](adr/0002-utility-ai-on-faction-beliefs.md) records. Factions at a battle learn that an army routed or destroyed there is gone, and stop fearing it.
 
 ## 8. Swaying neutrals
 
@@ -172,6 +172,7 @@ Neutrals are in play, and either side can win them over. That's a major source o
 - **Battles**: hostile armies at the same place fight one **round** per day.
   - Casualties come from strength, modified by fortifications, terrain, leaders and morale, plus seeded noise.
   - When morale breaks, the army retreats along a route or routs.
+  - A battle ends once one side has no army left at the place: through a round, by marching away, or because an anchor removed its last army there, which ends the battle that same day.
   - A **siege** is a battle at a fortified place that lasts several days.
   - A place is **captured** at the end of a day when no army of its owner's side is there and an army of the other side is: it passes to that army's faction. A place no one owns goes to the first army of either side to stand there alone. A place a neutral owns is taken by no one.
   - Characters present add their leadership. Each active character at a battle whose side has an army there makes a daily risk contest of their prowess against the battle danger, scaled by the enemy's share of the strength there. The walls shelter the garrison's characters as they shelter its armies: for characters of the owner's side the danger is divided by the same factor as the garrison's casualties. Losing, a second contest decides whether they're taken (held by the enemy army's leader, travelling with them, or by the army itself where it stands) or killed, as in an encounter. There are no wounds yet. A character in a battle that day takes part in no encounter.
@@ -211,7 +212,7 @@ The war plays out until one side has fallen ([ADR-0003](adr/0003-run-until-one-s
 The project follows the layout of the sibling `new-tellus` repo ([ADR-0004](adr/0004-deterministic-headless-core.md)):
 
 - **Core**: a .NET 10 class library with no user interface. All state in a run is a pure function of (scenario, seed, fate placements, engine version).
-- **CLI**: single runs that print the chronicle, plus **batch** runs across many seeds that report how often each anchor fired, how runs ended and, with armies, how often each place changed owner and each army was broken. Both take the same fate placements. Batch runs are how anchor probabilities, goal weights and the fate budget get tuned.
+- **CLI**: single runs that print the chronicle, plus **batch** runs across many seeds that report how often each anchor fired, how runs ended and, with armies, how often each place changed owner and each army was broken (retreated, routed or was destroyed in a battle, or was removed by an anchor, which is also counted apart). A single run ends with how every army it fielded stood, or how, where and when it left the run. Both take the same fate placements. Batch runs are how anchor probabilities, goal weights and the fate budget get tuned.
 - **Tests**: xUnit.
 - **Viewer**: still open. It's either Godot 4.7 in C#, or a web app that plays back runs the CLI writes as JSON. Either way it only reads the core's state and event stream, and the core never references it.
 - **Data**: the map and scenarios are JSON files.
