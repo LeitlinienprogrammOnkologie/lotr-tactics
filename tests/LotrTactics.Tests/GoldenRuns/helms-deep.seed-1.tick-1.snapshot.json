@@ -1,0 +1,306 @@
+{
+  "tick": 1,
+  "date": "3 March 3019",
+  "endedBy": null,
+  "companies": [
+    {
+      "id": "kings-company",
+      "name": "Théoden's company",
+      "members": [
+        "theoden",
+        "eomer",
+        "aragorn",
+        "legolas",
+        "gimli",
+        "hama",
+        "gandalf"
+      ],
+      "position": {
+        "kind": "onRoute",
+        "route": "edoras-westfold",
+        "from": "edoras",
+        "to": "westfold",
+        "daysTravelled": 1.3333333333333333333333333333,
+        "routeDays": 1.7
+      }
+    },
+    {
+      "id": "gamlings-company",
+      "name": "Gamling",
+      "members": [
+        "gamling"
+      ],
+      "position": {
+        "kind": "atPlace",
+        "place": "hornburg"
+      }
+    },
+    {
+      "id": "erkenbrands-company",
+      "name": "Erkenbrand",
+      "members": [
+        "erkenbrand"
+      ],
+      "position": {
+        "kind": "atPlace",
+        "place": "westfold"
+      }
+    },
+    {
+      "id": "sarumans-company",
+      "name": "Saruman",
+      "members": [
+        "saruman"
+      ],
+      "position": {
+        "kind": "atPlace",
+        "place": "isengard"
+      }
+    }
+  ],
+  "armies": [
+    {
+      "id": "uruk-hai",
+      "name": "Saruman's Uruk-hai",
+      "faction": "isengard",
+      "strength": 6921,
+      "morale": 88.87142857142857,
+      "leader": null,
+      "position": {
+        "kind": "atPlace",
+        "place": "fords-of-isen"
+      }
+    },
+    {
+      "id": "dunlendings",
+      "name": "Saruman's Dunlendings",
+      "faction": "isengard",
+      "strength": 2967,
+      "morale": 73.9,
+      "leader": null,
+      "position": {
+        "kind": "atPlace",
+        "place": "fords-of-isen"
+      }
+    },
+    {
+      "id": "eoreds",
+      "name": "Théoden's éoreds",
+      "faction": "rohan",
+      "strength": 1000,
+      "morale": 90,
+      "leader": "theoden",
+      "position": {
+        "kind": "onRoute",
+        "route": "edoras-westfold",
+        "from": "edoras",
+        "to": "westfold",
+        "daysTravelled": 1,
+        "routeDays": 1.275
+      }
+    },
+    {
+      "id": "hornburg-garrison",
+      "name": "The Hornburg's garrison",
+      "faction": "rohan",
+      "strength": 1000,
+      "morale": 75,
+      "leader": "gamling",
+      "position": {
+        "kind": "atPlace",
+        "place": "hornburg"
+      }
+    }
+  ],
+  "places": [
+    {
+      "id": "edge-of-fangorn",
+      "owner": null
+    },
+    {
+      "id": "edoras",
+      "owner": "rohan"
+    },
+    {
+      "id": "westfold",
+      "owner": "rohan"
+    },
+    {
+      "id": "helms-dike",
+      "owner": "rohan"
+    },
+    {
+      "id": "hornburg",
+      "owner": "rohan"
+    },
+    {
+      "id": "helms-deep",
+      "owner": "rohan"
+    },
+    {
+      "id": "fords-of-isen",
+      "owner": "isengard"
+    },
+    {
+      "id": "nan-curunir",
+      "owner": "isengard"
+    },
+    {
+      "id": "isengard",
+      "owner": "isengard"
+    }
+  ],
+  "characters": [
+    {
+      "id": "theoden",
+      "name": "Théoden",
+      "state": "active",
+      "will": 80,
+      "hope": 75
+    },
+    {
+      "id": "eomer",
+      "name": "Éomer",
+      "state": "active",
+      "will": 85,
+      "hope": 85
+    },
+    {
+      "id": "aragorn",
+      "name": "Aragorn",
+      "state": "active",
+      "will": 95,
+      "hope": 90
+    },
+    {
+      "id": "legolas",
+      "name": "Legolas",
+      "state": "active",
+      "will": 95,
+      "hope": 95
+    },
+    {
+      "id": "gimli",
+      "name": "Gimli",
+      "state": "active",
+      "will": 90,
+      "hope": 90
+    },
+    {
+      "id": "gamling",
+      "name": "Gamling",
+      "state": "active",
+      "will": 80,
+      "hope": 70
+    },
+    {
+      "id": "hama",
+      "name": "Háma",
+      "state": "active",
+      "will": 85,
+      "hope": 80
+    },
+    {
+      "id": "erkenbrand",
+      "name": "Erkenbrand",
+      "state": "active",
+      "will": 85,
+      "hope": 70
+    },
+    {
+      "id": "gandalf",
+      "name": "Gandalf",
+      "state": "active",
+      "will": 100,
+      "hope": 100
+    },
+    {
+      "id": "saruman",
+      "name": "Saruman",
+      "state": "active",
+      "will": 90,
+      "hope": 90
+    }
+  ],
+  "anchors": [
+    {
+      "id": "second-battle-of-the-fords",
+      "name": "The second battle of the Fords of Isen",
+      "rolledOn": 0,
+      "fired": true,
+      "probability": 0.95,
+      "placements": []
+    },
+    {
+      "id": "gandalf-seeks-erkenbrand",
+      "name": "Gandalf leaves the king to seek Erkenbrand",
+      "rolledOn": null,
+      "fired": false,
+      "probability": 0.95,
+      "placements": []
+    },
+    {
+      "id": "huorns-gather",
+      "name": "The Huorns gather at the mouth of the Deeping-coomb",
+      "rolledOn": null,
+      "fired": false,
+      "probability": 0.45,
+      "placements": [
+        {
+          "shift": -50,
+          "tick": 1,
+          "cost": 5,
+          "state": "standing",
+          "settledOn": null
+        }
+      ]
+    },
+    {
+      "id": "dawn-at-the-hornburg",
+      "name": "Gandalf and Erkenbrand come at dawn",
+      "rolledOn": null,
+      "fired": false,
+      "probability": 0.95,
+      "placements": [
+        {
+          "shift": 10,
+          "tick": 3,
+          "cost": 1,
+          "state": "pending",
+          "settledOn": null
+        }
+      ]
+    },
+    {
+      "id": "huorns-swallow-the-host",
+      "name": "The Huorns swallow the broken host",
+      "rolledOn": null,
+      "fired": false,
+      "probability": 0.95,
+      "placements": []
+    },
+    {
+      "id": "hornburg-stormed",
+      "name": "The Hornburg is stormed in the night",
+      "rolledOn": null,
+      "fired": false,
+      "probability": 0.02,
+      "placements": [
+        {
+          "shift": 30,
+          "tick": 0,
+          "cost": 3,
+          "state": "refunded",
+          "settledOn": 1
+        }
+      ]
+    }
+  ],
+  "fate": {
+    "budget": 12,
+    "free": 7,
+    "spent": 0,
+    "refunded": 3,
+    "locked": 0
+  }
+}
