@@ -28,8 +28,12 @@ public sealed record Incident(
     IReadOnlyList<IncidentEffect> Effects,
     ChronicleTemplate Template)
 {
-    /// <summary>Whether <paramref name="subject"/> can meet this incident where it stands: every filter admits it.</summary>
-    internal bool Fits(IncidentSubject subject, Map map) => Filters.All(f => f.Admits(subject, map));
+    /// <summary>
+    /// Whether <paramref name="subject"/> can meet this incident where it stands: every filter admits it, and, for an army,
+    /// no effect picks one member, whom the template would name.
+    /// </summary>
+    internal bool Fits(IncidentSubject subject, Map map) =>
+        Filters.All(f => f.Admits(subject, map)) && (subject.Kind == SubjectKind.Company || !Effects.Any(e => e.PicksAMember));
 }
 
 /// <summary>

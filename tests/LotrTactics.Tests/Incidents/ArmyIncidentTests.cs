@@ -98,4 +98,19 @@ public class ArmyIncidentTests
             "23 September 3018: The host meet the rain at Ashford.",
             Assert.Single(run.Chronicle.Entries, e => string.Equals(e.Kind, "incident", StringComparison.Ordinal)).Text);
     }
+
+    [Fact]
+    public void AnArmyNeverMeetsAnIncidentThatNamesOneOfItsMembers()
+    {
+        string letter = IncidentScenario.Incident(
+            "letter", IncidentScenario.AdjustPool("hope", 5, who: "one"), template: "{date}: {character} of {subject} gets a letter at {place}.");
+        var scenario = ArmyIncidentScenario.Load(
+            ArmyScenario.Json(armies: [ArmyScenario.Army("host", "west", "ashford")]),
+            IncidentScenario.File(("ashford", letter)));
+        var run = Run.Start(scenario, seed: 1);
+
+        run.SimulateTick();
+
+        Assert.Empty(run.Incidents);
+    }
 }
