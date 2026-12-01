@@ -20,10 +20,11 @@ namespace LotrTactics.Core.Runs;
 /// Each chronicle entry records which factions know about it. The start and a date ending are known to every
 /// faction. A company's movements, and its member reaching a place, are known to its members' factions and to any
 /// faction that sighted it that day. An army's movements are known to its own faction, and so is the army losing its
-/// leader, which is also known to the leader's faction. A battle beginning and ending,
-/// and an army destroyed, retreating or routing in it, are known to the factions that have had an army at the place while it lasted
-/// (<see cref="FightBattles"/>). A place changing owner is known to its old and new owners. A sighting, of a company
-/// or an army and by a company or an army, is known to the
+/// leader, which is also known to the leader's faction. A battle beginning and ending, an army destroyed, retreating
+/// or routing in it, and a character killed or taken in it, are known to the factions that have had an army or an active
+/// character at the place while it lasted, and a character falling in an overrun to the factions with an army or an
+/// active character at the place (<see cref="FightBattles"/>). A place changing owner is known to its old and new owners. A
+/// sighting, of a company or an army and by a company or an army, is known to the
 /// factions that made it. An anchor firing, and what its effects bring about, is known to the factions of the
 /// characters it names, those it plants a belief in and those of the armies it acts on, or to every faction if it
 /// names none (<see cref="Write(AnchorFiring)"/>). Encounters, changes of state and escapes are known as
@@ -162,8 +163,9 @@ public sealed partial class Run
     /// each deciding on what its faction believed at the start of the day, with the company of each army's leader going
     /// where its army goes instead of its own way (<see cref="ArmyLeaders"/>), then letting companies detect each other where
     /// they stand at the end of the day, then fighting a round of battle wherever armies of opposite sides stand at the
-    /// same place, the companies of the leaders of armies that broke and retreated going with them, then settling the
-    /// encounters those detections bring and the escapes of subdued characters, then the attempts of those in the grip of an item's lure to take it from a companion, then the day's
+    /// same place, with the characters at those battles, and those overrun by a hostile army, at risk, the companies of
+    /// the leaders of armies that broke and retreated going with them, then settling the encounters those detections
+    /// bring, in which no one at risk in a battle that day takes part, and the escapes of subdued characters, then the attempts of those in the grip of an item's lure to take it from a companion, then the day's
     /// item effects and the wills they spend, then rolling every anchor that is due, then taking the leader from every
     /// army whose leader no longer leads it, at a cost in morale, then giving each place where only the other side's
     /// armies stand to their faction (<see cref="Captures"/>), then checking the end conditions,
@@ -248,9 +250,9 @@ public sealed partial class Run
             Write(detection.First(), Scenario.InFactionOrder(detection.Select(s => s.Faction)));
         }
 
-        FightBattles();
+        var inBattle = FightBattles();
         ArmyLeaders.Follow(_companies, _armies, _states, Scenario);
-        SettleEncountersAndEscapes(searches);
+        SettleEncountersAndEscapes(searches, inBattle);
         SettleLures();
         SettleItemEffects();
 
@@ -353,7 +355,7 @@ public sealed partial class Run
     private List<string> EveryFaction => [.. Scenario.Factions.Select(f => f.Id)];
 
     /// <summary>What the parts of the current tick work on: the run as it stands now.</summary>
-    private TickContext Now => new(Scenario, Tick, Date, _random, _companies, _states, _items, _pools, _goals, _beliefs, _armies);
+    private TickContext Now => new(Scenario, Tick, Date, _random, _companies, _states, _items, _pools, _goals, _beliefs, _armies, _owners, _battles);
 
     /// <summary>
     /// Writes the closing entry. Reaching a place is known to those who know where the character's company is this

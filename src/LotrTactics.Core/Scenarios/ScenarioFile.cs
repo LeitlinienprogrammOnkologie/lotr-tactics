@@ -97,10 +97,12 @@ public static partial class ScenarioFile
             var armies = Armies(data.Armies ?? [], factionIds, [.. characters.Select(c => c.Id)], companies.Select(c => c.Id), map);
             CheckArmyEffects(anchors, armies, companies.Select(c => c.Id));
             CheckCaptureGoals(characters, armies, anchors, places, factions);
+            CheckArmyPreconditions(anchors, armies);
             CheckArmyLeaders(anchors, armies, characters, companies, factions);
             templates = WithArmyTemplates(templates, data.Templates, armies.Count > 0 || AddsArmies(anchors));
             templates = WithBattleTemplates(templates, data.Templates, armies.Count > 0 || AddsArmies(anchors));
             templates = WithSiegeTemplate(templates, data.Templates, armies.Count > 0 || AddsArmies(anchors), places);
+            templates = WithBattleRiskTemplates(templates, data.Templates, armies.Count > 0 || AddsArmies(anchors), HasSides(characters, factions));
             templates = WithArmyEffectTemplates(templates, data.Templates, anchors);
             templates = WithLeaderTemplate(templates, data.Templates, anchors, armies);
             templates = WithCaptureTemplate(templates, data.Templates, armies.Count > 0 || AddsArmies(anchors));
@@ -441,6 +443,8 @@ public static partial class ScenarioFile
         string? ArmyDestroyed = null,
         string? ArmyRetreats = null,
         string? ArmyRouts = null,
+        string? KilledInBattle = null,
+        string? TakenInBattle = null,
         string? ArmySightingAtPlace = null,
         string? ArmySightingOnRoute = null,
         string? PlaceCaptured = null);

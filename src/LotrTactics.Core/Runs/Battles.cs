@@ -9,9 +9,9 @@ namespace LotrTactics.Core.Runs;
 
 /// <summary>
 /// A battle being fought at <paramref name="Place"/> (design §9): how many rounds it has lasted, the troops each side
-/// has lost in it, and the factions that have had an army there while it lasted, who know of it.
+/// has lost in it, and the factions that have had an army or an active character there while it lasted, who know of it.
 /// </summary>
-/// <param name="Factions">The ids of the factions that have had an army at the place during the battle.</param>
+/// <param name="Factions">The ids of the factions that have had an army or an active character at the place during the battle.</param>
 internal sealed record Battle(string Place, int Rounds, int GoodLosses, int EvilLosses, ImmutableSortedSet<string> Factions)
 {
     /// <summary>The troops <paramref name="side"/> has lost in the battle.</summary>
@@ -76,9 +76,17 @@ internal sealed class Battles
     private static readonly RandomStream CasualtyStream = RandomStream.Named("battle casualties");
 
     private readonly List<Battle> _ongoing = [];
+    private readonly Dictionary<string, int> _lastRounds = new(StringComparer.Ordinal);
 
     /// <summary>The battle being fought at <paramref name="place"/>, or null if there is none.</summary>
     public Battle? At(string place) => _ongoing.Find(b => string.Equals(b.Place, place, StringComparison.Ordinal));
+
+    /// <summary>
+    /// Whether a battle is being fought at <paramref name="place"/> on <paramref name="tick"/>: one is going on there, or
+    /// a round was fought there on that tick, even if it ended the battle.
+    /// </summary>
+    public bool IsFoughtAt(string place, int tick) =>
+        At(place) is not null || (_lastRounds.TryGetValue(place, out int last) && last == tick);
 
     /// <summary>
     /// Fights the tick's rounds: every place where armies of opposite sides stand fights one, beginning a battle there if
@@ -92,9 +100,16 @@ internal sealed class Battles
     /// The best leadership among the active characters of a side at a place, its army leaders among them, or 0 if it has
     /// none there.
     /// </param>
+    /// <param name="witnesses">The factions of the active characters at a place, who know of a battle there too.</param>
     /// <returns>What happened, place by place in map order.</returns>
     public List<BattleEvent> OneTick(
-        List<Army> armies, PlaceOwners owners, Scenario scenario, KeyedRandom random, int tick, Func<string, Side, int> leadership)
+        List<Army> armies,
+        PlaceOwners owners,
+        Scenario scenario,
+        KeyedRandom random,
+        int tick,
+        Func<string, Side, int> leadership,
+        Func<string, IEnumerable<string>> witnesses)
     {
         var events = new List<BattleEvent>();
         foreach (var place in scenario.Map.Places)
@@ -115,8 +130,11 @@ internal sealed class Battles
             {
                 battle = new Battle(place.Id, 0, 0, 0, ImmutableSortedSet.Create<string>(StringComparer.Ordinal));
                 _ongoing.Add(battle);
-                events.Add(new BattleBegan(battle with { Factions = FactionsOf(present) }));
+                events.Add(new BattleBegan(battle with { Factions = FactionsOf(present).Union(witnesses(place.Id)) }));
             }
+
+            _lastRounds[place.Id] = tick;
+            battle = battle with { Factions = battle.Factions.Union(witnesses(place.Id)) };
 
             battle = Round(battle, present, armies, GarrisonSideOf(place.Id, owners, scenario), scenario, random, tick, events, leadership);
             Break(battle, armies, owners, scenario, events);
@@ -234,7 +252,7 @@ internal sealed class Battles
     }
 
     /// <summary>How hard <paramref name="side"/>, one side's armies at a battle, strike: their strength, each scaled by its morale.</summary>
-    private static double EffectiveStrength(List<Army> side) =>
+    internal static double EffectiveStrength(List<Army> side) =>
         side.Sum(a => a.Strength * a.Morale / Army.HighestMorale);
 
     /// <summary>

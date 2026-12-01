@@ -63,14 +63,23 @@ public sealed record Scenario(
     public IReadOnlyList<Army> Armies { get; init; } = [];
 
     /// <summary>
+    /// Every army the scenario can field in a run: <see cref="Armies"/>, then those anchors add
+    /// (<see cref="Anchors.AddArmy"/>), in anchor order.
+    /// </summary>
+    internal IEnumerable<Army> FieldedArmies =>
+        Armies.Concat(Anchors.SelectMany(a => a.Effects.OfType<AddArmy>().Select(add => add.Army)));
+
+    /// <summary>
     /// The army with id <paramref name="id"/> as the scenario fields it: one of <see cref="Armies"/>, or one an anchor
     /// adds (<see cref="Anchors.AddArmy"/>). Army ids are unique among both.
     /// </summary>
     /// <exception cref="KeyNotFoundException">Neither the scenario nor any anchor fields an army with this id.</exception>
     internal Army FieldedArmy(string id) =>
-        Armies.Concat(Anchors.SelectMany(a => a.Effects.OfType<AddArmy>().Select(add => add.Army)))
-            .FirstOrDefault(a => string.Equals(a.Id, id, StringComparison.Ordinal))
-        ?? throw new KeyNotFoundException($"The scenario fields no army '{id}'.");
+        FieldedArmyOrNull(id) ?? throw new KeyNotFoundException($"The scenario fields no army '{id}'.");
+
+    /// <summary>The army with id <paramref name="id"/> as the scenario fields it, as <see cref="FieldedArmy"/>, or null if it fields none.</summary>
+    internal Army? FieldedArmyOrNull(string id) =>
+        FieldedArmies.FirstOrDefault(a => string.Equals(a.Id, id, StringComparison.Ordinal));
 
     /// <exception cref="KeyNotFoundException">The scenario has no character with this id.</exception>
     public Character Character(string id) =>
@@ -286,6 +295,20 @@ public sealed record ScenarioTemplates(
     /// has armies.
     /// </summary>
     public ChronicleTemplate? ArmyRouts { get; init; }
+
+    /// <summary>
+    /// A character killed at a battle or in an overrun (design §9). Slots: <c>{date}</c>, <c>{character}</c>,
+    /// <c>{army}</c> for the first of the enemy's armies at the place, and <c>{place}</c>. Required when the scenario has
+    /// armies and characters on sides.
+    /// </summary>
+    public ChronicleTemplate? KilledInBattle { get; init; }
+
+    /// <summary>
+    /// A character taken alive at a battle or in an overrun, and so subdued (design §9). Slots: <c>{date}</c>,
+    /// <c>{character}</c>, <c>{army}</c> for the enemy's army that took them, and <c>{place}</c>. Required when the
+    /// scenario has armies and characters on sides.
+    /// </summary>
+    public ChronicleTemplate? TakenInBattle { get; init; }
 
     /// <summary>
     /// A company or army sighting a hostile army at a place. Slots: <c>{date}</c>, <c>{searcher}</c> for the name of the

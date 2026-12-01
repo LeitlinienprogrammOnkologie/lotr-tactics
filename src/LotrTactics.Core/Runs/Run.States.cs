@@ -24,18 +24,19 @@ public sealed partial class Run
     /// Settles the day's encounters, then the escapes of characters subdued before today, and writes their entries. An
     /// encounter, the changes of state it brings and the items the winners take (each written after the change of state
     /// of the character it was taken from) are known to the factions of both companies' active characters. An
-    /// escape is known to the escaper's faction and to the factions of the captors they got away from.
+    /// escape is known to the escaper's faction and to the factions of the captors, or the army, they got away from.
     /// </summary>
-    private void SettleEncountersAndEscapes(List<Sighting> sightings)
+    /// <param name="inBattle">The characters who made a risk contest at a battle or in an overrun today, who take part in no encounter.</param>
+    private void SettleEncountersAndEscapes(List<Sighting> sightings, IReadOnlySet<string> inBattle)
     {
-        foreach (var encounter in Encounters.OneTick(sightings, Now))
+        foreach (var encounter in Encounters.OneTick(sightings, Now, inBattle))
         {
             Write(encounter);
         }
 
         foreach (var escape in Captivity.OneTick(Now))
         {
-            Write(escape.Change, escape.HeldBy.Name, Detection.FactionsOf(escape.HeldBy, Scenario, _states));
+            Write(escape.Change, escape.HeldBy, [.. escape.KnownTo]);
         }
     }
 

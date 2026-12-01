@@ -348,6 +348,11 @@ internal sealed class AnchorEngine
             DateWindow window => (window.From is not { } from || context.Date >= from) && (window.To is not { } to || context.Date <= to),
             AnchorFired fired => HasFired(fired.Anchor),
             AnchorNotFired notFired => !HasFired(notFired.Anchor),
+            BattleAt battle => context.Battles.IsFoughtAt(battle.Place, context.Tick),
+            PlaceOwned owned => context.Owners.IsOwnedBy(owned.Place, owned.Faction, owned.Side),
+            ArmyAt army => context.Armies.Exists(
+                a => string.Equals(a.Id, army.Army, StringComparison.Ordinal)
+                    && a.Position is AtPlace at && string.Equals(at.Place, army.Place, StringComparison.Ordinal)),
             _ => throw new NotSupportedException($"A {precondition.GetType().Name} cannot be checked yet."),
         };
 
