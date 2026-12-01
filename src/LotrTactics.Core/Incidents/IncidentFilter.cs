@@ -18,3 +18,25 @@ public sealed record StandsAt(string Place) : IncidentFilter
     internal override bool Admits(IncidentSubject subject, Map map) =>
         subject.Position is AtPlace at && string.Equals(at.Place, Place, StringComparison.Ordinal);
 }
+
+/// <summary>Only a subject standing at a place, any place, can meet the incident: a common incident's <c>"where": "place"</c>.</summary>
+public sealed record AtAPlace : IncidentFilter
+{
+    internal override bool Admits(IncidentSubject subject, Map map) => subject.Position is AtPlace;
+}
+
+/// <summary>Only a subject on a route, any route, can meet the incident: a common incident's <c>"where": "route"</c>.</summary>
+public sealed record OnARoute : IncidentFilter
+{
+    internal override bool Admits(IncidentSubject subject, Map map) => subject.Position is OnRoute;
+}
+
+/// <summary>
+/// A subject on a route can meet the incident only if the route's terrain is one of <paramref name="Terrains"/>, names from
+/// the map's own vocabulary. It does not keep the incident from a subject at a place.
+/// </summary>
+public sealed record OnTerrain(IReadOnlyList<string> Terrains) : IncidentFilter
+{
+    internal override bool Admits(IncidentSubject subject, Map map) =>
+        subject.Position is not OnRoute on || Terrains.Contains(map.Route(on.Route).Terrain, StringComparer.Ordinal);
+}

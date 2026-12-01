@@ -51,7 +51,8 @@ public static partial class ScenarioFile
         var data = DataFile.Parse(path, DataFile.Text(read, path, "incidents"), "incidents", IncidentsContext.IncidentsData);
         try
         {
-            return PlaceIncidents(data, map);
+            var ids = new HashSet<string>(StringComparer.Ordinal);
+            return [.. PlaceIncidents(data, map, ids), .. CommonIncidents(data, map, ids)];
         }
         catch (FormatException e)
         {
@@ -65,7 +66,7 @@ public static partial class ScenarioFile
         : throw new FormatException($"incidents.dailyChance must be from 0 to 1, but is {section.DailyChance}.");
 
     /// <summary>The place incidents of <paramref name="data"/>, in the map's place order and each place's in file order.</summary>
-    private static List<Incident> PlaceIncidents(IncidentsData data, Map map)
+    private static List<Incident> PlaceIncidents(IncidentsData data, Map map, HashSet<string> ids)
     {
         var places = data.Places ?? new Dictionary<string, IReadOnlyList<IncidentData>>(StringComparer.Ordinal);
         foreach (string place in places.Keys.Order(StringComparer.Ordinal))
@@ -73,7 +74,6 @@ public static partial class ScenarioFile
             _ = PlaceOn(map, place, "places");
         }
 
-        var ids = new HashSet<string>(StringComparer.Ordinal);
         var incidents = new List<Incident>();
         foreach (var place in map.Places.Where(p => places.ContainsKey(p.Id)))
         {
@@ -95,13 +95,97 @@ public static partial class ScenarioFile
 
     private static Incident PlaceIncident(IncidentData data, string where, string place)
     {
+        if (data.Where is not null || data.Terrain is not null)
+        {
+            throw new FormatException($"{where} has \"where\" or \"terrain\", which only a common incident may have: a place incident happens at its place.");
+        }
+
+        return IncidentOf(data, where, place, [new StandsAt(place)], [ChronicleSlots.Place]);
+    }
+
+    /// <summary>The common incidents of <paramref name="data"/>, in file order.</summary>
+    private static List<Incident> CommonIncidents(IncidentsData data, Map map, HashSet<string> ids)
+    {
+        var incidents = new List<Incident>();
+        var common = data.Common ?? [];
+        for (int i = 0; i < common.Count; i++)
+        {
+            string where = $"common[{i}]";
+            if (UniqueIds.Problem(common[i].Id, where, ids.Add) is { } problem)
+            {
+                throw new FormatException(problem);
+            }
+
+            incidents.Add(CommonIncident(common[i], where, map));
+        }
+
+        return incidents;
+    }
+
+    /// <summary>
+    /// A common incident: one that can happen at any place, on any route or both (its "where"), and on a route only on
+    /// the terrains it lists, if it lists any. Its template can name where the subject stands only if "where" says.
+    /// </summary>
+    private static Incident CommonIncident(IncidentData data, string where, Map map)
+    {
+        List<IncidentFilter> filters = [];
+        List<string> slots = [];
+        switch (data.Where)
+        {
+            case "place":
+                filters.Add(new AtAPlace());
+                slots.Add(ChronicleSlots.Place);
+                break;
+            case "route":
+                filters.Add(new OnARoute());
+                slots.AddRange([ChronicleSlots.From, ChronicleSlots.To]);
+                break;
+            case null or "either":
+                break;
+            default:
+                throw new FormatException($"{where}.where must be \"place\", \"route\" or \"either\", but is '{data.Where}'.");
+        }
+
+        if (data.Terrain is { } terrains)
+        {
+            filters.Add(new OnTerrain(TerrainsOn(map, terrains, $"{where}.terrain")));
+        }
+
+        return IncidentOf(data, where, place: null, filters, slots);
+    }
+
+    /// <summary><paramref name="terrains"/>, each the terrain of some route on <paramref name="map"/>.</summary>
+    private static List<string> TerrainsOn(Map map, IReadOnlyList<string> terrains, string where)
+    {
+        if (terrains.Count == 0)
+        {
+            throw new FormatException($"{where} must list at least one terrain.");
+        }
+
+        for (int t = 0; t < terrains.Count; t++)
+        {
+            if (!map.Routes.Any(r => string.Equals(r.Terrain, terrains[t], StringComparison.Ordinal)))
+            {
+                throw new FormatException($"{where}[{t}] names '{terrains[t]}', which is not the terrain of any route on the map '{map.Name}'.");
+            }
+        }
+
+        return [.. terrains];
+    }
+
+    /// <summary>
+    /// The incident <paramref name="data"/> at <paramref name="where"/>, with <paramref name="filters"/>, and a template
+    /// that may use <paramref name="whereSlots"/> besides the date, the subject and the member an effect picks.
+    /// </summary>
+    private static Incident IncidentOf(IncidentData data, string where, string? place, List<IncidentFilter> filters, List<string> whereSlots)
+    {
         if (!double.IsFinite(data.Weight) || data.Weight <= 0)
         {
             throw new FormatException($"{where}.weight must be more than 0, but is {data.Weight}.");
         }
 
         var effects = data.Effects.Select((effect, e) => IncidentEffectOf(effect, $"{where}.effects[{e}]")).ToList();
-        List<string> slots = [ChronicleSlots.Date, ChronicleSlots.Subject, ChronicleSlots.Place];
+        List<string> slots = [ChronicleSlots.Date, ChronicleSlots.Subject, .. whereSlots];
         if (effects.Exists(e => e.PicksAMember))
         {
             slots.Add(ChronicleSlots.Character);
@@ -112,7 +196,7 @@ public static partial class ScenarioFile
             data.Name,
             place,
             data.Weight,
-            [new StandsAt(place)],
+            filters,
             effects,
             At($"{where}.template", () => ChronicleTemplate.Parse(data.Template, [.. slots]).As(IncidentKind)));
     }
@@ -122,10 +206,21 @@ public static partial class ScenarioFile
 
     private sealed record IncidentsSectionData(string File, double DailyChance);
 
-    private sealed record IncidentsData(IReadOnlyDictionary<string, IReadOnlyList<IncidentData>>? Places = null);
+    private sealed record IncidentsData(
+        IReadOnlyDictionary<string, IReadOnlyList<IncidentData>>? Places = null,
+        IReadOnlyList<IncidentData>? Common = null);
 
     /// <param name="Effects">Each effect as written, read by its kind (<see cref="IncidentEffectOf"/>).</param>
-    private sealed record IncidentData(string Id, string Name, IReadOnlyList<JsonElement> Effects, string Template, double Weight = 1);
+    /// <param name="Where">A common incident's "place", "route" or "either" (by default).</param>
+    /// <param name="Terrain">The route terrains a common incident is limited to, or null for any.</param>
+    private sealed record IncidentData(
+        string Id,
+        string Name,
+        IReadOnlyList<JsonElement> Effects,
+        string Template,
+        double Weight = 1,
+        string? Where = null,
+        IReadOnlyList<string>? Terrain = null);
 
     /// <summary>
     /// The source-generated metadata for reading an incidents file, used with <see cref="DataFile.NewOptions"/>: the file
