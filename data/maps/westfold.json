@@ -1,0 +1,26 @@
+{
+  "name": "The Westfold, imported from ME-GIS",
+  "places": [
+    { "id": "edge-of-fangorn", "name": "Edge of Fangorn" },
+    { "id": "edoras", "name": "Edoras" },
+    { "id": "westfold", "name": "Westfold" },
+    { "id": "helms-dike", "name": "Helm\u0027s Dike" },
+    { "id": "hornburg", "name": "Hornburg" },
+    { "id": "helms-deep", "name": "Helm\u0027s Deep" },
+    { "id": "fords-of-isen", "name": "Fords of Isen" },
+    { "id": "nan-curunir", "name": "Nan Curun\u00EDr" },
+    { "id": "isengard", "name": "Isengard" }
+  ],
+  "routes": [
+    { "id": "edge-of-fangorn-edoras", "between": ["edge-of-fangorn", "edoras"], "travelDays": 2.0, "terrain": "plains", "danger": 2 },
+    { "id": "edoras-westfold", "between": ["edoras", "westfold"], "travelDays": 0.8, "terrain": "road", "danger": 1 },
+    { "id": "westfold-helms-dike", "between": ["westfold", "helms-dike"], "travelDays": 0.1, "terrain": "road", "danger": 1 },
+    { "id": "helms-dike-hornburg", "between": ["helms-dike", "hornburg"], "travelDays": 0.1, "terrain": "road", "danger": 1 },
+    { "id": "helms-dike-helms-deep", "between": ["helms-dike", "helms-deep"], "travelDays": 0.2, "terrain": "road", "danger": 1 },
+    { "id": "hornburg-helms-deep", "between": ["hornburg", "helms-deep"], "travelDays": 0.1, "terrain": "road", "danger": 0 },
+    { "id": "westfold-fords-of-isen", "between": ["westfold", "fords-of-isen"], "travelDays": 0.8, "terrain": "road", "danger": 2 },
+    { "id": "fords-of-isen-nan-curunir", "between": ["fords-of-isen", "nan-curunir"], "travelDays": 0.8, "terrain": "road", "danger": 3 },
+    { "id": "nan-curunir-isengard", "between": ["nan-curunir", "isengard"], "travelDays": 0.2, "terrain": "road", "danger": 3 },
+    { "id": "isengard-edge-of-fangorn", "between": ["isengard", "edge-of-fangorn"], "travelDays": 1.5, "terrain": "plains", "danger": 3 }
+  ]
+}

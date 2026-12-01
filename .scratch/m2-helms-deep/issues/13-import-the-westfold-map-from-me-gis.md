@@ -4,9 +4,17 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] An import recipe names the places and routes, with each dated stop in its calibration verified against Appendix B or the story and its source noted.
-- [ ] Running the import tool on the pinned ME-GIS layers writes the committed map and the local positions file. A test, which skips without the layers, shows the committed map is what the recipe imports.
-- [ ] The calibration tests show the dated journeys arrive by their dates, and routes off them go at the pace their terrain sets.
-- [ ] No coordinates or geometry derived from ME-GIS are committed.
+- [x] An import recipe names the places and routes, with each dated stop in its calibration verified against Appendix B or the story and its source noted.
+- [x] Running the import tool on the pinned ME-GIS layers writes the committed map and the local positions file. A test, which skips without the layers, shows the committed map is what the recipe imports.
+- [x] The calibration tests show the dated journeys arrive by their dates, and routes off them go at the pace their terrain sets.
+- [x] No coordinates or geometry derived from ME-GIS are committed.
+
+## Comments
+
+- **Map**: `data/maps/westfold.json`, imported by `data/maps/westfold.import.json` (`dotnet run --project tools/LotrTactics.MapImport -- data/maps/westfold.import.json`). It has 9 places, slightly under the "roughly 10–15" the ticket suggests. ME-GIS has only Edoras, Helm's Deep, the Fords of Isen, Isengard, Nan Curunír and Fangorn here, and the 1-day leg from Edoras to the Hornburg can't be split over more than three routes without one rounding to 0 days. So there is no separate Deeping-coomb.
+- **Place ids for tickets 14 and 15**: `edoras`, `westfold` (where the road to the Deep leaves the great road), `helms-dike` (the mouth of the Deeping-coomb, where the Huorns should gather), `hornburg`, `helms-deep` (the Deep behind the Deeping Wall), `fords-of-isen`, `nan-curunir`, `isengard` and `edge-of-fangorn`. Westfold, Helm's Dike and the Hornburg are added by hand along the roads. From Edoras or the Fords, the only way to the Hornburg or the Deep is over Helm's Dike. The Hornburg and the Deep are joined directly (0.1 days), and each is joined to the Dike.
+- **Calibration**: the recipe now holds several dated journeys (`calibration.journeys[]`, each with `travellers` and `stops`), which the tool calibrates in order. A route an earlier journey set keeps its days, and the rest of a later leg's days go to its other routes. Milestone 1's recipe moved to the new format, and its map is unchanged. The Westfold journeys are: (1) edge of Fangorn on 1 March, Edoras on 2 March, then by the Westfold and Helm's Dike to the Hornburg on 3 March; (2) Isengard's host from Isengard on 2 March, by Nan Curunír, the Fords of Isen, the Westfold and Helm's Dike, to the Hornburg on 3 March; (3) Théoden from the Hornburg on 4 March to Isengard on 5 March, which only checks the routes the first two set. Sources are in each stop's `event`.
+- **For ticket 14, march pace**: travel days are calibrated so that **both** the riders from Edoras and Isengard's host arrive on their dates at march pace 1. Edoras to the Hornburg is 1.0 day, and Isengard to the Hornburg is 2.0 days (0.2 + 0.8 + 0.8 + 0.1 + 0.1). Give Théoden's éoreds and Isengard's host march pace 1 to keep the canonical arrivals: leave Edoras on 2 March and reach the Hornburg on 3 March, leave Isengard on 2 March and reach it on 3 March. A host at march pace 1 reaches the Fords on the evening of 2 March, the day Appendix B gives for the second battle of the Fords. Any other pace changes the canonical timing.
+- Terrains are `road` (52.4 km a day in the layers) and `plains` (58.9 km a day: the night ride from Fangorn to Edoras). Route danger runs from 0 inside the defences to 3 on the roads near Isengard.
