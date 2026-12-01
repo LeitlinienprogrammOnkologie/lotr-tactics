@@ -1,6 +1,6 @@
 # Milestone 3: Rohan and the Ents (faction leaders and swaying)
 
-**Status:** ready-for-agent
+**Status:** done
 
 ## Problem Statement
 
