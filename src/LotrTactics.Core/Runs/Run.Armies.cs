@@ -40,7 +40,7 @@ public sealed partial class Run
     /// </summary>
     private void SettleLeaderless()
     {
-        foreach (var lost in ArmyLeaders.SettleLeaderless(_armies, _states, Scenario))
+        foreach (var lost in ArmyLeaders.SettleLeaderless(_armies, _companies, _states, Scenario))
         {
             Write(
                 Scenario.Templates.ArmyLeaderless!,

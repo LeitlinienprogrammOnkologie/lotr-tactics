@@ -99,8 +99,9 @@ internal static class BattleRisk
 
                     double danger = scenario.Battles.BattleDanger * 2 * EnemyShare(Battles.EffectiveStrength(enemies), Battles.EffectiveStrength(own))
                         / (own.Count > 0 ? Battles.ProtectionOf(place.Id, side, context.Owners, scenario) : 1);
-                    var taker = enemies.FirstOrDefault(a => ArmyLeaders.IsLed(a, states, scenario)) ?? enemies[0];
-                    string captor = ArmyLeaders.IsLed(taker, states, scenario) ? companies.CompanyOf(taker.Leader!)!.Id : taker.Id;
+                    bool IsLed(Army army) => ArmyLeaders.IsLed(army, context.Armies, companies, states, scenario);
+                    var taker = enemies.FirstOrDefault(IsLed) ?? enemies[0];
+                    string captor = IsLed(taker) ? companies.CompanyOf(taker.Leader!)!.Id : taker.Id;
                     foreach (string character in atRisk)
                     {
                         var outcome = Outcome(character, place.Id, danger, context);
