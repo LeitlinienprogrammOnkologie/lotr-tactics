@@ -1,5 +1,5 @@
-// The viewer's page: start a run of a slice scenario and watch it play, on the map, in its chronicle and in Fate's
-// panel, where Fate can place or withdraw while it plays. The core runs in a Web Worker (ADR-0004).
+// The viewer's page: start a run of a slice scenario and watch it play, on the map, in its chronicle, in the faction
+// panel and in Fate's panel, where Fate can place or withdraw while it plays. The core runs in a Web Worker (ADR-0004).
 //
 // The page keeps the clock (watch/pacing.ts): it asks the worker for one day at a time and holds on each as long as it
 // deserves, longer for a sighting, longer still for a turning point, and longer while a foe is close or the coming days
@@ -14,6 +14,7 @@ import { defaultFocus, nearestFoe, placesPassed } from './map/travel.ts';
 import { CardView, endingOf, PlaceCard, Summary, type Card } from './watch/Cards.tsx';
 import { Cast, CharacterCard } from './watch/CharacterCard.tsx';
 import { Chronicle, type Detail } from './watch/Chronicle.tsx';
+import { FactionPanel } from './watch/FactionPanel.tsx';
 import { FatePanel } from './watch/FatePanel.tsx';
 import { Hud } from './watch/Hud.tsx';
 import { beatOf, glideMs, holdMs, speeds, stopsFor, type Severity } from './watch/pacing.ts';
@@ -306,7 +307,7 @@ export function App() {
             </button>
           ))}
         </span>
-        <label title="Stop the clock when an anchor is about to roll or rolls, and at deaths, captures and battles">
+        <label title="Stop the clock when an anchor is about to roll or rolls, and at deaths, captures, battles, changes of side and successions">
           <input type="checkbox" checked={stopAtTurns} onChange={(e) => setStopAtTurns(e.target.checked)} /> Stop at turning points
         </label>
         {status !== null && (
@@ -389,6 +390,10 @@ export function App() {
                   </span>
                 </div>
                 <Chronicle entries={chronicle} detail={detail} />
+              </section>
+              <section className="factions-section">
+                <h2>Factions</h2>
+                <FactionPanel snapshot={snapshot} />
               </section>
               <section className="fate-section">
                 <FatePanel snapshot={snapshot} ahead={ahead} over={over} send={send} />
