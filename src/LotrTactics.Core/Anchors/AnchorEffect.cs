@@ -141,21 +141,24 @@ public sealed record AddArmy(Army Army) : AnchorEffect
 }
 
 /// <summary>
-/// The army <paramref name="Army"/> leaves the run, wherever it is, as a host lost to the war. Skipped if it is not in
-/// the run: not added yet, or gone already.
+/// An effect on <paramref name="Army"/>, the id of an army the scenario or an anchor fields. Skipped if the army is not in
+/// the run when the anchor fires: not added yet, or gone already. The army's faction comes to know the anchor fired.
 /// </summary>
-public sealed record RemoveArmy(string Army) : AnchorEffect
+public abstract record ArmyEffect(string Army) : AnchorEffect
 {
     public override IReadOnlyList<string> Involved => [];
 }
 
 /// <summary>
+/// The army <paramref name="Army"/> leaves the run, wherever it is, as an army lost to the war. Skipped if it is not in
+/// the run: not added yet, or gone already.
+/// </summary>
+public sealed record RemoveArmy(string Army) : ArmyEffect(Army);
+
+/// <summary>
 /// The army <paramref name="Army"/>'s strength moves by <paramref name="StrengthBy"/> troops, staying 0 or more, and its
 /// morale by <paramref name="MoraleBy"/>, staying from <see cref="Armies.Army.LowestMorale"/> to
-/// <see cref="Armies.Army.HighestMorale"/> (design §5), as an event heartens or shakes a host. Skipped if it is not in the
+/// <see cref="Armies.Army.HighestMorale"/> (design §5), as an event heartens or shakes an army. Skipped if it is not in the
 /// run: not added yet, or gone already.
 /// </summary>
-public sealed record AdjustArmy(string Army, int StrengthBy, double MoraleBy) : AnchorEffect
-{
-    public override IReadOnlyList<string> Involved => [];
-}
+public sealed record AdjustArmy(string Army, int StrengthBy, double MoraleBy) : ArmyEffect(Army);

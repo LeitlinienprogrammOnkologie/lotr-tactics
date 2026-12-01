@@ -26,6 +26,44 @@ public class ArmyGoalTests
         Assert.Equal(new AtPlace("brookend"), Assert.Single(run.Armies).Position);
     }
 
+    [Theory]
+    [InlineData("brookend")]
+    [InlineData("coldwell")]
+    public void AnArmyHoldingOneOfTwoNearbyPlacesItHoldsStaysThereInsteadOfSwingingBetweenThem(string at)
+    {
+        // At a march pace of 0.1 the road between Brookend and Coldwell takes the guard a tenth of a day, and both goals
+        // weigh the same.
+        var run = Run.Start(
+            Load(Json(armies: [
+                Army("guard", "west", at, 500, Goal("holdPlace", "brookend"), Goal("holdPlace", "coldwell")).Replace(
+                    "\"goals\"", "\"marchPace\": 0.1, \"goals\"", StringComparison.Ordinal)])),
+            seed: 1);
+
+        run.SimulateTicks(5);
+
+        Assert.Equal(new AtPlace(at), Assert.Single(run.Armies).Position);
+        Assert.DoesNotContain(run.Chronicle.Entries, e => e.Text.Contains("march from", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void AnArmyMarchingOnTwoNearbyPlacesItHoldsSettlesAtTheFirstItReachesInsteadOfSwingingBetweenThem()
+    {
+        // From Ashford the guard, at a march pace of 0.1, come to Brookend in less than a day, with Coldwell a tenth of a
+        // day beyond.
+        var run = Run.Start(
+            Load(Json(armies: [
+                Army("guard", "west", "ashford", 500, Goal("holdPlace", "brookend"), Goal("holdPlace", "coldwell")).Replace(
+                    "\"goals\"", "\"marchPace\": 0.1, \"goals\"", StringComparison.Ordinal)])),
+            seed: 1);
+
+        run.SimulateTicks(5);
+
+        Assert.Equal(new AtPlace("brookend"), Assert.Single(run.Armies).Position);
+        Assert.Equal(
+            ["23 September 3018: The guard march from Ashford for Brookend."],
+            run.Chronicle.Entries.Select(e => e.Text).Where(t => t.Contains("march from", StringComparison.Ordinal)));
+    }
+
     [Fact]
     public void AnArmyWithACaptureGoalMarchesOnThePlaceAndAfterWinningItHoldsIt()
     {
@@ -39,8 +77,8 @@ public class ArmyGoalTests
         Assert.Equal("west", run.OwnerOf("coldwell"));
 
         run.SimulateTicks(4);
-        var host = Assert.Single(run.Armies);
-        Assert.Equal(new AtPlace("coldwell"), host.Position);
+        var army = Assert.Single(run.Armies);
+        Assert.Equal(new AtPlace("coldwell"), army.Position);
         Assert.Equal("west", run.OwnerOf("coldwell"));
         Assert.Contains("25 September 3018: The pickets are destroyed at Coldwell.", run.Chronicle.Entries.Select(e => e.Text));
     }
@@ -48,7 +86,7 @@ public class ArmyGoalTests
     [Fact]
     public void AnArmyThatBelievesAMuchStrongerArmyLiesAheadFallsBackOnAFortifiedPlaceItsSideOwns()
     {
-        // The west's scouts at Coldwell sight the east's great host there on the first day. The west's army, marching
+        // The west's scouts at Coldwell sight the east's great army there on the first day. The west's army, marching
         // from Ashford to take Coldwell, learns of it when it reaches Brookend on the second day, and turns back.
         var run = Run.Start(Load(Outnumbered(new Scouts("west", "coldwell"))), seed: 1);
 
@@ -63,7 +101,7 @@ public class ArmyGoalTests
     [Fact]
     public void AnArmyThatHasNotSeenTheStrongerArmyAheadMarchesOn()
     {
-        // The same march with no scouts: the great host at Coldwell is unseen, so the west's army marches into it.
+        // The same march with no scouts: the great army at Coldwell is unseen, so the west's army marches into it.
         var run = Run.Start(Load(Outnumbered(scouts: null)), seed: 1);
 
         run.SimulateTicks(2);
@@ -109,7 +147,7 @@ public class ArmyGoalTests
 
     /// <summary>
     /// The west's vanguard, 100 strong, sets out from Ashford, a fortified place the west owns, to capture Coldwell, where
-    /// the east's host of 1,000 stands. With the scenario's detection reach of 0, armies see only what is at their own
+    /// the east's army of 1,000 stands. With the scenario's detection reach of 0, armies see only what is at their own
     /// place or on their own route.
     /// </summary>
     private static string Outnumbered(Scouts? scouts, string? battles = null) =>

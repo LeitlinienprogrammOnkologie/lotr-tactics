@@ -62,7 +62,7 @@ public class ArmyEndConditionTests
         run.SimulateTick();
 
         Assert.Equal(("east-broken", 0), (run.EndedBy, run.Tick));
-        Assert.Equal([new BrokenArmy("raiders", "east", "brookend", how, 0)], run.BrokenArmies);
+        Assert.Equal([("raiders", "east", "brookend", how, 0)], run.BrokenArmies.Select(b => (b.Army, b.Faction, b.Place, b.How, b.Tick)));
         Assert.Contains($"23 September 3018: {gone} [west, east]", run.Chronicle.Entries.Select(Known));
         Assert.Equal("23 September 3018: The East have no army left. [west, east, hillfolk]", Known(run.Chronicle.Entries[^1]));
     }
@@ -70,7 +70,7 @@ public class ArmyEndConditionTests
     [Fact]
     public void AFactionIsNotBrokenWhileAnyOfItsArmiesRemainsEvenOneThatRetreated()
     {
-        // The raiders break and fall back towards Coldwell, and the reserve stand at Dunmere.
+        // The raiders break and retreat towards Coldwell, and the reserve stand at Dunmere.
         var withReserve = Run.Start(
             Load(Json(
                 armies:
@@ -94,7 +94,7 @@ public class ArmyEndConditionTests
 
         Assert.Equal(["guard", "reserve"], withReserve.Armies.Select(a => a.Id));
         Assert.Equal(["guard", "raiders"], retreating.Armies.Select(a => a.Id));
-        Assert.Equal([new BrokenArmy("raiders", "east", "brookend", Broken.Retreated, 0)], retreating.BrokenArmies);
+        Assert.Equal([("raiders", "east", "brookend", Broken.Retreated, 0)], retreating.BrokenArmies.Select(b => (b.Army, b.Faction, b.Place, b.How, b.Tick)));
         Assert.False(withReserve.IsOver);
         Assert.False(retreating.IsOver);
     }
@@ -137,7 +137,7 @@ public class ArmyEndConditionTests
     [Fact]
     public void ASideWithArmiesButNoActiveCharacterStillFalls()
     {
-        // The rider takes the hopelessly outfought walker at Ashford nearly always (EndingRuleTests), while a host of the
+        // The rider takes the hopelessly outfought walker at Ashford nearly always (EndingRuleTests), while an army of the
         // travellers, far stronger than anything the hunters field, stands at Dunmere throughout.
         string json = EndingScenario.Json(
             walker: new Stats(Prowess: 1, Stealth: 1, Perception: 1),

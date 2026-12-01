@@ -25,8 +25,8 @@ public class ArmyEndConditionFileTests
 
         Assert.Equal(
             [
-                new OwnedByEndCondition("falls", "brookend", "east", null, scenario.EndConditions[0].Template),
-                new OwnedByEndCondition("held", "coldwell", null, Side.Good, scenario.EndConditions[1].Template),
+                new OwnedByEndCondition("falls", new OwnerTest("brookend", "east", null), scenario.EndConditions[0].Template),
+                new OwnedByEndCondition("held", new OwnerTest("coldwell", null, Side.Good), scenario.EndConditions[1].Template),
             ],
             scenario.EndConditions.OfType<OwnedByEndCondition>());
         Assert.Equal("east", Assert.Single(scenario.EndConditions.OfType<ArmiesBrokenEndCondition>()).Faction);

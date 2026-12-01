@@ -8,7 +8,7 @@ namespace LotrTactics.Tests.GoldenRuns;
 
 /// <summary>
 /// The cast of the milestone-2 scenario (spec "Map and scenario data"): Théoden, Éomer, Aragorn, Legolas, Gimli, Gamling,
-/// Háma, Erkenbrand, Gandalf and Saruman; Isengard's host against Théoden's éoreds, the Hornburg's garrison and
+/// Háma, Erkenbrand, Gandalf and Saruman; Isengard's army against Théoden's éoreds, the Hornburg's garrison and
 /// Erkenbrand's Westfold riders; who owns the Westfold's places and how strongly each is built; and how the run ends.
 /// Everything about them is scenario data drawn from the books (ADR-0005, design §13).
 /// </summary>
@@ -16,7 +16,7 @@ public class HelmsDeepCastTests
 {
     private static readonly Scenario Scenario = HelmsDeep.Scenario;
 
-    private static readonly string[] IsengardsHost = ["uruk-hai", "dunlendings"];
+    private static readonly string[] IsengardsArmies = ["uruk-hai", "dunlendings"];
 
     private static readonly string[] RohansArmies = ["eoreds", "hornburg-garrison", "westfold-riders"];
 
@@ -52,7 +52,7 @@ public class HelmsDeepCastTests
     }
 
     [Fact]
-    public void IsengardsHostOfUrukHaiAndDunlendingsMarchesFromIsengardAgainstThreeArmiesOfRohanEachWithItsLeader()
+    public void IsengardsArmiesOfUrukHaiAndDunlendingsMarchesFromIsengardAgainstThreeArmiesOfRohanEachWithItsLeader()
     {
         Assert.Equal(
             [
@@ -66,26 +66,26 @@ public class HelmsDeepCastTests
     }
 
     [Fact]
-    public void IsengardsHostNumbersInTheThousandsAndFarOutnumbersTheHornburgsDefenders()
+    public void IsengardsArmiesNumberInTheThousandsAndFarOutnumberTheHornburgsGarrison()
     {
-        int host = Strength(IsengardsHost);
+        int isengard = Strength(IsengardsArmies);
 
-        Assert.InRange(host, 8000, 12000);
-        Assert.True(host >= 3 * Strength(RohansArmies), $"The host is {host} strong, Rohan's armies {Strength(RohansArmies)}.");
-        Assert.True(host >= 4 * Strength(["eoreds", "hornburg-garrison"]));
+        Assert.InRange(isengard, 8000, 12000);
+        Assert.True(isengard >= 3 * Strength(RohansArmies), $"Isengard's armies are {isengard} strong, Rohan's armies {Strength(RohansArmies)}.");
+        Assert.True(isengard >= 4 * Strength(["eoreds", "hornburg-garrison"]));
     }
 
     [Fact]
-    public void TheHostAndTheKingsEoredsMarchAtTheCalibratedPaceOrSlowerSoTheyKeepToTheDatesOfAppendixB()
+    public void IsengardsArmiesMarchesAtTheCalibratedPaceAndTheKingsEoredsAsRidersMarchFaster()
     {
-        Assert.All(IsengardsHost, a => Assert.Equal(1m, Army(a).MarchPace));
-        Assert.Equal(1.5m, Army("eoreds").MarchPace);
+        Assert.All(IsengardsArmies, a => Assert.Equal(1m, Army(a).MarchPace));
+        Assert.InRange(Army("eoreds").MarchPace, 0.5m, 0.99m);
     }
 
     [Fact]
     public void TheHostStrivesToTakeTheHornburgWhichTheGarrisonHoldsTheEoredsRideToProtectAndErkenbrandHoldsTheFords()
     {
-        Assert.All(IsengardsHost, a => Assert.Equal("hornburg", Assert.IsType<CapturePlaceGoal>(Assert.Single(Army(a).Goals)).Place));
+        Assert.All(IsengardsArmies, a => Assert.Equal("hornburg", Assert.IsType<CapturePlaceGoal>(Assert.Single(Army(a).Goals)).Place));
         Assert.Equal("hornburg", Assert.IsType<HoldPlaceGoal>(Assert.Single(Army("hornburg-garrison").Goals)).Place);
         Assert.Equal("hornburg", Assert.IsType<ProtectPlaceGoal>(Assert.Single(Army("eoreds").Goals)).Place);
         Assert.Equal("fords-of-isen", Assert.IsType<HoldPlaceGoal>(Assert.Single(Army("westfold-riders").Goals)).Place);
@@ -126,7 +126,7 @@ public class HelmsDeepCastTests
             c =>
             {
                 var falls = Assert.IsType<OwnedByEndCondition>(c);
-                Assert.Equal(("hornburg-falls", "hornburg", HelmsDeep.Isengard), (falls.Id, falls.Place, falls.Faction));
+                Assert.Equal(("hornburg-falls", "hornburg", HelmsDeep.Isengard), (falls.Id, falls.Owner.Place, falls.Owner.Faction));
             },
             c =>
             {

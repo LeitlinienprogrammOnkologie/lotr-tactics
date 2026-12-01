@@ -72,7 +72,7 @@ internal static class BattleRisk
         var perils = new List<Peril>();
         foreach (var place in scenario.Map.Places)
         {
-            var present = context.Armies.Where(a => a.Position is AtPlace at && string.Equals(at.Place, place.Id, StringComparison.Ordinal)).ToList();
+            var present = context.Armies.At(place.Id).ToList();
             if (present.Count == 0)
             {
                 continue;
@@ -83,13 +83,13 @@ internal static class BattleRisk
                 foreach (var side in (Side[])[Side.Good, Side.Evil])
                 {
                     var atRisk = company.Members.Where(m => states.Acts(m) && states.SideOf(m) == side).ToList();
-                    var enemies = present.Where(a => Battles.SideOf(a, scenario) == side.Opposite()).ToList();
+                    var enemies = present.Where(a => scenario.SideOf(a) == side.Opposite()).ToList();
                     if (atRisk.Count == 0 || enemies.Count == 0)
                     {
                         continue;
                     }
 
-                    var own = present.Where(a => Battles.SideOf(a, scenario) == side).ToList();
+                    var own = present.Where(a => scenario.SideOf(a) == side).ToList();
                     var slip = new DrawKey(SlipStream, EntityKey.Of(company.Id), (ulong)tick, EntityKey.Of(place.Id));
                     if (own.Count == 0
                         && scenario.ContestCurve.Succeeds(random, slip, Detection.WeakestStealth(company, scenario, states.Acts), Ratings.Unrated))
@@ -99,8 +99,9 @@ internal static class BattleRisk
 
                     double danger = scenario.Battles.BattleDanger * 2 * EnemyShare(Battles.EffectiveStrength(enemies), Battles.EffectiveStrength(own))
                         / (own.Count > 0 ? Battles.ProtectionOf(place.Id, side, context.Owners, scenario) : 1);
-                    var taker = enemies.FirstOrDefault(a => ArmyLeaders.IsLed(a, states, scenario)) ?? enemies[0];
-                    string captor = ArmyLeaders.IsLed(taker, states, scenario) ? companies.CompanyOf(taker.Leader!)!.Id : taker.Id;
+                    bool IsLed(Army army) => ArmyLeaders.IsLed(army, context.Armies, companies, states, scenario);
+                    var taker = enemies.FirstOrDefault(IsLed) ?? enemies[0];
+                    string captor = IsLed(taker) ? companies.CompanyOf(taker.Leader!)!.Id : taker.Id;
                     foreach (string character in atRisk)
                     {
                         var outcome = Outcome(character, place.Id, danger, context);

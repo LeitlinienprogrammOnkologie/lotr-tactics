@@ -47,7 +47,7 @@ public sealed partial class Run
                     Write(failed.Failure);
                     break;
                 case ArmyAdded added:
-                    _fielded.Add(added.Army.Faction);
+                    _fielded.Add(added.Army);
                     Write(
                         Scenario.Templates.ArmyAppears!,
                         knownTo,
@@ -55,6 +55,7 @@ public sealed partial class Run
                         (ChronicleSlots.Place, Scenario.Map.Place(((AtPlace)added.Army.Position).Place).Name));
                     break;
                 case ArmyRemoved removed:
+                    NoteRemoved(removed.Army);
                     Write(Scenario.Templates.ArmyRemoved!, knownTo, (ChronicleSlots.Army, removed.Army.Name));
                     break;
                 case Skipped skipped:

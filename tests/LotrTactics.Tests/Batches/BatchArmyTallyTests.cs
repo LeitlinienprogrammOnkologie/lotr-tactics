@@ -71,6 +71,38 @@ public class BatchArmyTallyTests
     }
 
     [Fact]
+    public void AnArmyAnAnchorRemovesCountsAsBrokenAndIsAlsoCountedApartAsRemoved()
+    {
+        // The forest takes the raiders on the first day of every run, while they stand at Coldwell.
+        var scenario = Load(TestScenario.WithAnchors(
+            Json(armies: [Army("guard", "west", "ashford"), Army("raiders", "east", "coldwell")]).Replace(
+                "\"templates\": {",
+                """
+                "templates": {
+                    "armyRemoved": "{date}: {army} are gone.",
+                    "effectSkipped": "{date}: {anchor} passes {subject} by.",
+                """,
+                StringComparison.Ordinal),
+            """
+            {
+              "id": "forest", "name": "The forest", "probability": 1,
+              "preconditions": [ { "kind": "dateWindow", "from": "23 September 3018" } ],
+              "effects": [ { "kind": "removeArmy", "army": "raiders" } ],
+              "template": "{date}: the forest."
+            }
+            """));
+
+        var report = Batch.Complete(scenario, new SeedRange(First: 5, Count: 3));
+
+        Assert.Equal(
+            [
+                new BrokenArmyTally("guard", "The guard", Runs: 0, FirstSeed: null),
+                new BrokenArmyTally("raiders", "The raiders", Runs: 3, FirstSeed: 5) { Removed = 3 },
+            ],
+            report.BrokenArmies);
+    }
+
+    [Fact]
     public void AnArmyAnAnchorAddsIsTalliedAfterTheScenariosArmies()
     {
         // The anchor adds the reinforcements at Coldwell on the first day; nobody fights.

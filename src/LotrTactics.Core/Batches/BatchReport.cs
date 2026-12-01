@@ -27,7 +27,8 @@ public sealed record BatchReport(
 
     /// <summary>
     /// Every army the scenario fields, in scenario order and then those anchors add, in anchor order, with the number of
-    /// runs in which it retreated, routed or was destroyed in a battle at least once.
+    /// runs in which it was broken at least once: it retreated, routed or was destroyed in a battle, or an anchor removed
+    /// it. Removal is also counted apart.
     /// </summary>
     public IReadOnlyList<BrokenArmyTally> BrokenArmies { get; init; } = [];
 
@@ -66,8 +67,8 @@ public sealed record BatchReport(
             text.Append('\n');
             AppendTable(
                 text,
-                ["Army", "Broken", "First seed", "Name"],
-                BrokenArmies.Select(b => new[] { b.Army, Share(b.Runs), Seed(b.FirstSeed), b.Name }));
+                ["Army", "Broken", "Removed", "First seed", "Name"],
+                BrokenArmies.Select(b => new[] { b.Army, Share(b.Runs), Share(b.Removed), Seed(b.FirstSeed), b.Name }));
         }
 
         return text.ToString();
@@ -104,11 +105,18 @@ public sealed record AnchorTally(string Anchor, string Name, int Rolled, int Fir
 /// <param name="FirstSeed">The lowest seed in the batch whose run saw the place change owner, to replay it; null if none did.</param>
 public sealed record PlaceCaptureTally(string Place, string Name, int Runs, ulong? FirstSeed);
 
-/// <summary>In how many runs of a batch an army retreated, routed or was destroyed in a battle, once or more (design §9).</summary>
+/// <summary>
+/// In how many runs of a batch an army was broken, once or more: it retreated, routed or was destroyed in a battle
+/// (design §9), or an anchor removed it (design §4).
+/// </summary>
 /// <param name="Army">The army's id.</param>
 /// <param name="Name">The army's name.</param>
 /// <param name="FirstSeed">The lowest seed in the batch whose run saw the army broken, to replay it; null if none did.</param>
-public sealed record BrokenArmyTally(string Army, string Name, int Runs, ulong? FirstSeed);
+public sealed record BrokenArmyTally(string Army, string Name, int Runs, ulong? FirstSeed)
+{
+    /// <summary>Of <see cref="Runs"/>, those in which an anchor removed the army, kept apart from those it was broken in battle.</summary>
+    public int Removed { get; init; }
+}
 
 /// <summary>How many runs of a batch ended one way.</summary>
 /// <param name="Ending">

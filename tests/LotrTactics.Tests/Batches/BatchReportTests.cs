@@ -58,7 +58,7 @@ public class BatchReportTests
             BrokenArmies =
             [
                 new BrokenArmyTally("garrison", "The garrison", Runs: 412, FirstSeed: 3),
-                new BrokenArmyTally("host", "The host", Runs: 75, FirstSeed: 18),
+                new BrokenArmyTally("host", "The host", Runs: 75, FirstSeed: 18) { Removed = 60 },
             ],
         };
 
@@ -77,9 +77,9 @@ public class BatchReportTests
             ford    1000 (100.0%)   1            The Ford
             hill    0 (0.0%)                     The Hill
 
-            Army       Broken        First seed   Name
-            garrison   412 (41.2%)   3            The garrison
-            host       75 (7.5%)     18           The host
+            Army       Broken        Removed     First seed   Name
+            garrison   412 (41.2%)   0 (0.0%)    3            The garrison
+            host       75 (7.5%)     60 (6.0%)   18           The host
 
             """.ReplaceLineEndings("\n"),
             report.ToText());

@@ -13,13 +13,10 @@
     "calendar": "../calendars/shire-reckoning.json",
     "journeys": [
       {
-        "travellers": "Aragorn, Legolas and Gimli with Gandalf, then with Théoden's riders from Edoras",
+        "travellers": "Aragorn, Legolas and Gimli with Gandalf, from the edge of Fangorn to Edoras",
         "stops": [
           { "place": "edge-of-fangorn", "date": "1 March 3019", "event": "In the eaves of Fangorn the three hunters find Gandalf come back as the White Rider, and they ride with him for Edoras. Appendix B, 1 March." },
-          { "place": "edoras", "date": "2 March 3019", "event": "Gandalf reaches Edoras and heals Théoden, and that afternoon the Rohirrim ride west against Saruman. Appendix B, 2 March." },
-          { "place": "westfold" },
-          { "place": "helms-dike" },
-          { "place": "hornburg", "date": "3 March 3019", "event": "Hearing that the Fords are lost, the king turns aside to Helm's Deep and is in the Hornburg when the battle begins that night. Appendix B, 3 March." }
+          { "place": "edoras", "date": "2 March 3019", "event": "Gandalf reaches Edoras and heals Théoden. Appendix B, 2 March." }
         ]
       },
       {
@@ -31,6 +28,15 @@
           { "place": "westfold" },
           { "place": "helms-dike" },
           { "place": "hornburg", "date": "3 March 3019", "event": "The host storms Helm's Dike and assaults the Hornburg and the Deeping Wall through the night. Appendix B, 3 March." }
+        ]
+      },
+      {
+        "travellers": "Théoden's riders from Edoras, setting out on the day the scenario starts. A journey of its own, so that it starts on 2 March rather than at the end of the ride from Fangorn.",
+        "stops": [
+          { "place": "edoras", "date": "2 March 3019", "event": "That afternoon the Rohirrim ride west from Edoras against Saruman. Appendix B, 2 March." },
+          { "place": "westfold" },
+          { "place": "helms-dike" },
+          { "place": "hornburg", "date": "3 March 3019", "event": "Hearing that the Fords are lost, the king turns aside to Helm's Deep and is in the Hornburg when the battle begins that night. Appendix B, 3 March." }
         ]
       },
       {

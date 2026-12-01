@@ -59,6 +59,8 @@
 Saruman's Uruk-hai (Isengard): strength 6285, morale 59.3, at Hornburg.
 Saruman's Dunlendings (Isengard): strength 2677, morale 43.7, at Hornburg.
 Théoden's éoreds (Rohan): strength 560, morale 35.8, at Hornburg.
+The Hornburg's garrison (Rohan): strength 510, morale 0, routed at Hornburg on 7 March 3019.
+Erkenbrand's Westfold riders (Rohan): strength 204, morale 0, routed at Fords of Isen on 2 March 3019.
 Erkenbrand's footmen (Rohan): strength 795, morale 68, at Hornburg.
 
 Fate points: budget 12, spent 5, refunded 3, locked 0, unused 7.

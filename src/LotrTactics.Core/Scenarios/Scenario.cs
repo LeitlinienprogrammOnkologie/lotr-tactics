@@ -66,8 +66,11 @@ public sealed record Scenario(
     /// Every army the scenario can field in a run: <see cref="Armies"/>, then those anchors add
     /// (<see cref="Anchors.AddArmy"/>), in anchor order.
     /// </summary>
-    internal IEnumerable<Army> FieldedArmies =>
-        Armies.Concat(Anchors.SelectMany(a => a.Effects.OfType<AddArmy>().Select(add => add.Army)));
+    internal IEnumerable<Army> FieldedArmies => Fielded(Armies, Anchors);
+
+    /// <summary><paramref name="armies"/>, then those <paramref name="anchors"/> add, in anchor order.</summary>
+    internal static IEnumerable<Army> Fielded(IEnumerable<Army> armies, IEnumerable<Anchor> anchors) =>
+        armies.Concat(anchors.SelectMany(a => a.Effects.OfType<AddArmy>().Select(add => add.Army)));
 
     /// <summary>
     /// The army with id <paramref name="id"/> as the scenario fields it: one of <see cref="Armies"/>, or one an anchor
@@ -80,6 +83,11 @@ public sealed record Scenario(
     /// <summary>The army with id <paramref name="id"/> as the scenario fields it, as <see cref="FieldedArmy"/>, or null if it fields none.</summary>
     internal Army? FieldedArmyOrNull(string id) =>
         FieldedArmies.FirstOrDefault(a => string.Equals(a.Id, id, StringComparison.Ordinal));
+
+    /// <exception cref="KeyNotFoundException">The scenario has no faction with this id.</exception>
+    public Faction Faction(string id) =>
+        Factions.FirstOrDefault(f => string.Equals(f.Id, id, StringComparison.Ordinal))
+        ?? throw new KeyNotFoundException($"The scenario has no faction '{id}'.");
 
     /// <exception cref="KeyNotFoundException">The scenario has no character with this id.</exception>
     public Character Character(string id) =>
@@ -94,6 +102,15 @@ public sealed record Scenario(
     /// <summary>How strongly <paramref name="place"/> is built for defence: 0 for an open place (design §5).</summary>
     public int FortificationsOf(string place) =>
         Places.FirstOrDefault(p => string.Equals(p.Place, place, StringComparison.Ordinal))?.Fortifications ?? 0;
+
+    /// <summary>
+    /// What <paramref name="place"/>'s fortifications divide its garrison's harm by: 1 plus the fortifications factor
+    /// (<see cref="BattleRules.FortificationsFactor"/>) times its fortifications, so 1 at an open place.
+    /// </summary>
+    internal double ProtectionAt(string place) => 1 + (Battles.FortificationsFactor * FortificationsOf(place));
+
+    /// <summary>The side <paramref name="army"/> fights for: its faction's.</summary>
+    internal Side SideOf(Army army) => Faction(army.Faction).Side;
 
     /// <summary>The id of the faction <paramref name="character"/> is in, or null if they are factionless.</summary>
     public string? FactionOf(string character) =>
@@ -284,7 +301,7 @@ public sealed record ScenarioTemplates(
 
     /// <summary>
     /// An army whose morale broke in a battle leaving it along a route (design §9). Slots: <c>{date}</c>, <c>{army}</c>,
-    /// <c>{from}</c> for the battle's place and <c>{to}</c> for the place it falls back to. Required when the scenario has
+    /// <c>{from}</c> for the battle's place and <c>{to}</c> for the place it retreats to. Required when the scenario has
     /// armies.
     /// </summary>
     public ChronicleTemplate? ArmyRetreats { get; init; }

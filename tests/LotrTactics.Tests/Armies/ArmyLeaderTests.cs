@@ -40,7 +40,7 @@ public class ArmyLeaderTests
     public void TheLeadersCompanyRetreatsWithTheArmyOnTheDayItBreaks()
     {
         // The riders, at 50 morale, lose about 300 of their 1000 to the far stronger raiders at Brookend, and so about 30
-        // morale, breaking below the default threshold of 30 without routing: they fall back along a route to a place
+        // morale, breaking below the default threshold of 30 without routing: they retreat along a route to a place
         // without enemies, and the king with them.
         var run = Run.Start(
             Load(JsonWithPeople(
@@ -157,6 +157,37 @@ public class ArmyLeaderTests
 
         Assert.Equal("marshal", run.Armies.Single(a => a.Id == "guard").Leader);
         Assert.Equal(new AtPlace("brookend"), Assert.Single(run.Companies).Position);
+    }
+
+    [Fact]
+    public void ACompanyWithTheLeadersOfTwoArmiesMarchesWithTheOneThatJoinedLastAndTheOtherGoesOnWithoutALeader()
+    {
+        // The marshal leads the riders at Ashford. The anchor sends the steward to the marshal's company and raises the
+        // guard at Brookend under the steward, so the company holds both leaders.
+        var run = Run.Start(
+            Load(
+                WithArmyAppears(JsonWithPeople(
+                    [Led(Army("riders", "west", "ashford", morale: 70), "marshal")],
+                    [new Person("marshal", "west", "ashford", Company: "household"), new Person("steward", "west", "dunmere")],
+                    battles: """{ "leaderlessMoraleLoss": 25 }""")),
+                Runs.EffectScenario.Anchor(
+                    "muster",
+                    $$"""
+                    { "kind": "joinCompany", "character": "steward", "companyOf": "marshal" },
+                    { "kind": "addArmy", "army": {{Led(Army("guard", "west", "brookend"), "steward")}} }
+                    """)),
+            seed: 1);
+
+        run.SimulateTick();
+
+        Assert.Equal([("riders", null, 45.0), ("guard", "steward", 80.0)], run.Armies.Select(a => (a.Id, a.Leader, a.Morale)));
+        Assert.Contains("23 September 3018: The riders lose The marshal and fight on without a leader.", run.Chronicle.Entries.Select(e => e.Text));
+
+        run.SimulateTicks(2);
+        var household = Assert.Single(run.Companies);
+        Assert.Equal(["marshal", "steward"], household.Members);
+        Assert.Equal(new AtPlace("brookend"), household.Position);
+        Assert.Equal(new AtPlace("ashford"), run.Armies.Single(a => a.Id == "riders").Position);
     }
 
     [Fact]

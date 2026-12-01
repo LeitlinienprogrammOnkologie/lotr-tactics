@@ -30,7 +30,7 @@ public static class Batch
 
         var rolled = new int[scenario.Anchors.Count];
         var fired = new int[scenario.Anchors.Count];
-        var endings = scenario.EndConditions.Select(c => new Ending(c.Id)).ToList();
+        var endings = scenario.EndConditions.Select(c => new Tally(c.Id)).ToList();
         var brokenArmies = scenario.FieldedArmies.Select(a => new Tally(a.Id, a.Name)).ToList();
         // Only armies take places, so a scenario that fields none has no captures to tally, and reports as it always did.
         var captures = brokenArmies.Count > 0 ? scenario.Map.Places.Select(p => new Tally(p.Id, p.Name)).ToList() : [];
@@ -57,12 +57,11 @@ public static class Batch
             var ending = endings.Find(e => string.Equals(e.Id, endedBy, StringComparison.Ordinal));
             if (ending is null)
             {
-                ending = new Ending(endedBy);
+                ending = new Tally(endedBy);
                 endings.Add(ending);
             }
 
-            ending.Runs++;
-            ending.FirstSeed ??= seed;
+            ending.Saw(seed);
 
             foreach (var place in captures)
             {
@@ -74,9 +73,15 @@ public static class Batch
 
             foreach (var army in brokenArmies)
             {
-                if (run.BrokenArmies.Any(b => string.Equals(b.Army, army.Id, StringComparison.Ordinal)))
+                var broken = run.BrokenArmies.Where(b => string.Equals(b.Army, army.Id, StringComparison.Ordinal)).ToList();
+                if (broken.Count > 0)
                 {
                     army.Saw(seed);
+                }
+
+                if (broken.Exists(b => b.How == Broken.Removed))
+                {
+                    army.Removed++;
                 }
             }
         }
@@ -88,7 +93,7 @@ public static class Batch
             [.. endings.Select(e => new EndingTally(e.Id, e.Runs, e.FirstSeed))])
         {
             Captures = [.. captures.Select(t => new PlaceCaptureTally(t.Id, t.Name, t.Runs, t.FirstSeed))],
-            BrokenArmies = [.. brokenArmies.Select(t => new BrokenArmyTally(t.Id, t.Name, t.Runs, t.FirstSeed))],
+            BrokenArmies = [.. brokenArmies.Select(t => new BrokenArmyTally(t.Id, t.Name, t.Runs, t.FirstSeed) { Removed = t.Removed })],
         };
     }
 
@@ -105,17 +110,9 @@ public static class Batch
         throw new KeyNotFoundException($"The scenario has no anchor '{anchor}'.");
     }
 
-    private sealed class Ending(string id)
-    {
-        public string Id { get; } = id;
-
-        public int Runs { get; set; }
-
-        public ulong? FirstSeed { get; set; }
-    }
-
-    /// <summary>The runs, so far, that saw something happen to one place or army.</summary>
-    private sealed class Tally(string id, string name)
+    /// <summary>The runs, so far, that ended one way, or saw something happen to one place or army.</summary>
+    /// <param name="name">The place's or army's name; an ending has none.</param>
+    private sealed class Tally(string id, string name = "")
     {
         public string Id { get; } = id;
 
@@ -124,6 +121,9 @@ public static class Batch
         public int Runs { get; private set; }
 
         public ulong? FirstSeed { get; private set; }
+
+        /// <summary>For an army, the runs, so far, in which an anchor removed it.</summary>
+        public int Removed { get; set; }
 
         /// <summary>Counts the run of <paramref name="seed"/>, played after every run counted so far.</summary>
         public void Saw(ulong seed)

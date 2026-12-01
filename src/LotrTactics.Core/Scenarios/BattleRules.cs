@@ -11,14 +11,14 @@ public sealed record BattleRules
 
     /// <summary>
     /// The rating points added to a detection contest against an army (design §9): armies are much easier to see than
-    /// companies, so with the default of 20 a host within reach is in practice always seen. 0 or more.
+    /// companies, so with the default of 20 an army within reach is in practice always seen. 0 or more.
     /// </summary>
     public double ArmyDetectionBonus { get; init; } = 20;
 
     /// <summary>
     /// How much an army weighs the danger of hostile armies its faction believes outnumber it against its goals when it
     /// decides where to march (design §7, <see cref="Decisions.ArmyDecisions"/>). 0 or more; 0 makes armies heed no
-    /// danger. With the default of 0.1, a host believed ten times as strong at the place an action leads to costs the
+    /// danger. With the default of 0.1, an army believed ten times as strong at the place an action leads to costs the
     /// action 0.9, nearly a whole goal of weight 1.
     /// </summary>
     public double ArmyCaution { get; init; } = 0.1;

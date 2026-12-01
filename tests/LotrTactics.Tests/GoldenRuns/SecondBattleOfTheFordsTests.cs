@@ -6,7 +6,7 @@ using LotrTactics.Core.Maps;
 namespace LotrTactics.Tests.GoldenRuns;
 
 /// <summary>
-/// The second battle of the Fords of Isen, on 2 March 3019 (Appendix B): Isengard's host scatters the Westfold's riders,
+/// The second battle of the Fords of Isen, on 2 March 3019 (Appendix B): Isengard's army scatters the Westfold's riders,
 /// and Erkenbrand, cut off from the Deep, gathers what men he can in the Westfold instead of riding on to the Hornburg.
 /// </summary>
 public class SecondBattleOfTheFordsTests
@@ -25,7 +25,7 @@ public class SecondBattleOfTheFordsTests
             var run = HelmsDeep.PlayUntilRolled(AnchorId, seed);
             if (run.AnchorRolls.SingleOrDefault(r => r.Anchor == AnchorId) is not { } roll)
             {
-                // Erkenbrand fell at the Fords, or fell back from them with his riders, so he was not there to be cut off.
+                // Erkenbrand fell at the Fords, or retreated from them with his riders, so he was not there to be cut off.
                 var lastOf2March = HelmsDeep.PlayUntilTick(seed, 1);
                 Assert.False(
                     lastOf2March.StateOf("erkenbrand") == CharacterState.Active

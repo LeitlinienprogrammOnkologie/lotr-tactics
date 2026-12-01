@@ -6,7 +6,7 @@ using static LotrTactics.Tests.Armies.LeaderScenario;
 namespace LotrTactics.Tests.Battles;
 
 /// <summary>
-/// Characters can't shelter beside an enemy host for free (spec "Battles"; design §9). A company with no army of its side
+/// Characters can't shelter beside a hostile army for free (spec "Battles"; design §9). A company with no army of its side
 /// at a place where a hostile army stands is overrun: unless it first slips away, its weakest stealth against the army's
 /// perception (5, as an army has no ratings), each of its active characters makes the battle risk contest against twice
 /// the battle danger.

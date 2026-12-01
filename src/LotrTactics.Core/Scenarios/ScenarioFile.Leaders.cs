@@ -93,9 +93,6 @@ public static partial class ScenarioFile
     /// <summary>Every army with a leader, the scenario's first and then those the anchors add, with where it is written.</summary>
     private static IEnumerable<(Army Army, string Where)> LedArmies(List<Anchor> anchors, List<Army> armies) =>
         armies.Select((army, i) => (Army: army, Where: $"armies[{i}]"))
-            .Concat(anchors.SelectMany((anchor, i) => anchor.Effects
-                .Select((effect, n) => (Effect: effect, Where: $"anchors[{i}].effects[{n}].army"))
-                .Where(e => e.Effect is AddArmy)
-                .Select(e => (((AddArmy)e.Effect).Army, e.Where))))
+            .Concat(EffectsOf(anchors).Where(e => e.Effect is AddArmy).Select(e => (((AddArmy)e.Effect).Army, $"{e.Where}.army")))
             .Where(a => a.Army.Leader is not null);
 }

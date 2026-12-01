@@ -1,6 +1,5 @@
 using LotrTactics.Core.Armies;
 using LotrTactics.Core.Characters;
-using LotrTactics.Core.Maps;
 using LotrTactics.Core.Scenarios;
 
 namespace LotrTactics.Core.Runs;
@@ -19,40 +18,43 @@ internal sealed record LeaderLost(Army Army, string Leader);
 /// if any is left, travels by its own goals again from where it stands.
 /// </summary>
 /// <remarks>
-/// A company with the leaders of two armies, which only an anchor bringing them together can make, marches with the
-/// first of the armies in the order they stand.
+/// A company can march with only one army. One with the leaders of two armies, which only an anchor bringing them
+/// together can make, marches with the army that joined the run last, the last in the order they stand, as when an
+/// anchor raises a new army under someone travelling with another army's leader. The other army's leader no longer leads
+/// it, so it goes on without a leader.
 /// </remarks>
 internal static class ArmyLeaders
 {
-    /// <summary>Whether <paramref name="army"/>'s leader leads it now: it has one, and they act for its side.</summary>
-    public static bool IsLed(Army army, CharacterStates states, Scenario scenario) =>
-        army.Leader is { } leader && states.Acts(leader) && states.SideOf(leader) == Battles.SideOf(army, scenario);
+    /// <summary>
+    /// Whether <paramref name="army"/>, one of <paramref name="armies"/>, is led now: it has a leader, who acts for its
+    /// side, and whose company marches with it.
+    /// </summary>
+    public static bool IsLed(Army army, IReadOnlyList<Army> armies, IReadOnlyList<Company> companies, CharacterStates states, Scenario scenario) =>
+        CanLead(army, states, scenario)
+        && companies.CompanyOf(army.Leader!) is { } company
+        && string.Equals(MarchedWith(company, armies, states, scenario)?.Id, army.Id, StringComparison.Ordinal);
 
     /// <summary>The army <paramref name="company"/> marches with, its leader travelling in it, or null if none.</summary>
     public static Army? MarchedWith(Company company, IReadOnlyList<Army> armies, CharacterStates states, Scenario scenario) =>
-        armies.FirstOrDefault(a => IsLed(a, states, scenario) && company.Has(a.Leader!));
+        armies.LastOrDefault(a => CanLead(a, states, scenario) && company.Has(a.Leader!));
 
     /// <summary>Puts the company of every army's leader where the army stands now.</summary>
     public static void Follow(List<Company> companies, IReadOnlyList<Army> armies, CharacterStates states, Scenario scenario)
     {
         foreach (var army in armies)
         {
-            if (!IsLed(army, states, scenario))
+            if (IsLed(army, armies, companies, states, scenario))
             {
-                continue;
-            }
-
-            int index = companies.IndexOfCompanyOf(army.Leader!);
-            if (string.Equals(MarchedWith(companies[index], armies, states, scenario)?.Id, army.Id, StringComparison.Ordinal))
-            {
-                companies[index] = companies[index] with { Position = PositionOf(army) };
+                int index = companies.IndexOfCompanyOf(army.Leader!);
+                companies[index] = companies[index] with { Position = army.PositionInTravelDays() };
             }
         }
     }
 
     /// <summary>
-    /// <paramref name="army"/>, which an anchor adds, as it joins the run: led by its leader if they lead it now, whose
-    /// company then comes to the army's place, or otherwise with no leader.
+    /// <paramref name="army"/>, which an anchor adds, as it joins the run: led by its leader if they act for its side, whose
+    /// company then comes to the army's place and marches with it from then on, it being the last to join, or otherwise
+    /// with no leader.
     /// </summary>
     public static Army Joining(Army army, List<Company> companies, CharacterStates states, Scenario scenario)
     {
@@ -61,13 +63,13 @@ internal static class ArmyLeaders
             return army;
         }
 
-        if (!IsLed(army, states, scenario))
+        if (!CanLead(army, states, scenario))
         {
             return army with { Leader = null };
         }
 
         int index = companies.IndexOfCompanyOf(army.Leader);
-        companies[index] = companies[index] with { Position = PositionOf(army) };
+        companies[index] = companies[index] with { Position = army.PositionInTravelDays() };
         return army;
     }
 
@@ -76,13 +78,13 @@ internal static class ArmyLeaders
     /// <see cref="BattleRules.LeaderlessMoraleLoss"/> morale, never below <see cref="Army.LowestMorale"/>.
     /// </summary>
     /// <returns>The armies that lost their leader, in the order they stand.</returns>
-    public static List<LeaderLost> SettleLeaderless(List<Army> armies, CharacterStates states, Scenario scenario)
+    public static List<LeaderLost> SettleLeaderless(List<Army> armies, IReadOnlyList<Company> companies, CharacterStates states, Scenario scenario)
     {
         var lost = new List<LeaderLost>();
         for (int i = 0; i < armies.Count; i++)
         {
             var army = armies[i];
-            if (army.Leader is not { } leader || IsLed(army, states, scenario))
+            if (army.Leader is not { } leader || IsLed(army, armies, companies, states, scenario))
             {
                 continue;
             }
@@ -98,10 +100,7 @@ internal static class ArmyLeaders
         return lost;
     }
 
-    /// <summary>
-    /// Where a company marching with <paramref name="army"/> stands: where the army does, counting the days on a route
-    /// in the route's travel days, as a company does, rather than in days marched.
-    /// </summary>
-    private static Position PositionOf(Army army) =>
-        army.Position is OnRoute on ? on with { DaysTravelled = on.DaysTravelled / army.MarchPace } : army.Position;
+    /// <summary>Whether <paramref name="army"/> has a leader who acts for its side, and so can lead it.</summary>
+    private static bool CanLead(Army army, CharacterStates states, Scenario scenario) =>
+        army.Leader is { } leader && states.Acts(leader) && states.SideOf(leader) == scenario.SideOf(army);
 }

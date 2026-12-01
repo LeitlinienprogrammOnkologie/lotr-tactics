@@ -3,12 +3,13 @@ using LotrTactics.Core.Characters;
 using LotrTactics.Core.Decisions;
 using LotrTactics.Core.Factions;
 using LotrTactics.Core.Maps;
+using LotrTactics.Core.Runs;
 
 namespace LotrTactics.Tests.GoldenRuns;
 
 /// <summary>
 /// The Huorns of Fangorn: in the night after the siege of the Hornburg begins, a wood that was not there before stands
-/// at the mouth of the Deeping-coomb, by Helm's Dike, and once help has come at dawn, the broken host flees into it and
+/// at the mouth of the Deeping-coomb, by Helm's Dike, and once help has come at dawn, the broken army flees into it and
 /// is never seen again.
 /// </summary>
 public class HuornsTests
@@ -61,7 +62,7 @@ public class HuornsTests
     [Fact]
     public void WithoutASiegeOfTheHornburgTheHuornsNeverGather()
     {
-        // Isengard's host keeps to its own walls, so the Hornburg is never besieged.
+        // Isengard's army keeps to its own walls, so the Hornburg is never besieged.
         var stayingHome = HelmsDeep.Scenario with
         {
             Armies = [.. HelmsDeep.Scenario.Armies.Select(a => a.Faction == HelmsDeep.Isengard
@@ -117,7 +118,10 @@ public class HuornsTests
             swallowed++;
             Assert.Equal(("hornburg-holds", roll.Tick), (run.EndedBy, run.Tick));
             Assert.DoesNotContain(run.Armies, a => a.Faction == HelmsDeep.Isengard);
-            Assert.DoesNotContain(run.BrokenArmies, b => b.Faction == HelmsDeep.Isengard);
+            Assert.Equal(
+                [("uruk-hai", Broken.Removed, roll.Tick), ("dunlendings", Broken.Removed, roll.Tick)],
+                run.BrokenArmies.Where(b => b.Faction == HelmsDeep.Isengard).Select(b => (b.Army, b.How, b.Tick)));
+            Assert.Contains(run.Chronicle.Entries, e => e.Tick == roll.Tick && e.Text.Contains("The fighting at Hornburg is over", StringComparison.Ordinal));
             if (run.StateOf("theoden") == CharacterState.Active)
             {
                 Assert.Equal("isengard", Assert.IsType<ReachPlaceGoal>(Assert.Single(run.GoalsOf("theoden"))).Place);
@@ -147,7 +151,7 @@ public class HuornsTests
     [Fact]
     public void FatePlacementsOnTheHuornsMoveHowOftenTheHornburgHolds()
     {
-        // User story 3: raising or lowering the Huorns makes it more or less likely that the host is caught.
+        // User story 3: raising or lowering the Huorns makes it more or less likely that Isengard's army is caught.
         double Held(params (string Anchor, bool Fires)[] settled) =>
             Enumerable.Range(1, 200).Count(seed => HelmsDeep.Play((ulong)seed, settled).EndedBy == "hornburg-holds") / 200.0;
 

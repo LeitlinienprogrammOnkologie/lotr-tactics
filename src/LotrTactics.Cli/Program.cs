@@ -32,7 +32,8 @@ public static partial class Program
                   points, such as some-anchor:-30@2, from the tick given (0, the start, if left out),
                   and --withdraw takes back the placements on an anchor on a tick, refunding them if
                   it has not rolled yet. A run with armies ends with each army's strength, morale and
-                  place (only the faction's own armies in its view), and a run with placements with an
+                  place, or, for an army gone from the run, how it stood then and how, where and when it
+                  left (only the faction's own armies in its view), and a run with placements with an
                   account of Fate's points.
           batch <scenario.json> [--runs <n>] [--first-seed <n>]
               [--place <anchor>:<shift>[@<tick>]]... [--withdraw <anchor>@<tick>]...
@@ -41,8 +42,9 @@ public static partial class Program
                   runs ended each way: on each end condition, or by the ending rule, with a side
                   winning, a draw or undecided. Fate makes the placements and withdrawals in every
                   run, as for run. With armies, also print how many runs saw each place
-                  change owner, and each army retreat, rout or be destroyed. The same seeds and
-                  placements always give the same report.
+                  change owner, and each army broken: retreat, rout or be destroyed in battle, or be
+                  removed by an anchor, which is also counted apart. The same seeds and placements
+                  always give the same report.
           help    Print this usage. Also -h and --help, or no command at all.
 
         """;

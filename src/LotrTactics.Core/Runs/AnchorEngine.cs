@@ -214,11 +214,8 @@ internal sealed class AnchorEngine
                     Morale = Math.Clamp(army.Morale + adjust.MoraleBy, Army.LowestMorale, Army.HighestMorale),
                 };
                 break;
-            case RemoveArmy remove:
-                SkipForArmy(remove, remove.Army, firing);
-                break;
-            case AdjustArmy adjust:
-                SkipForArmy(adjust, adjust.Army, firing);
+            case ArmyEffect onArmy:
+                SkipForArmy(onArmy, onArmy.Army, firing);
                 break;
             default:
                 throw new NotSupportedException($"A {effect.GetType().Name} cannot be applied yet.");
@@ -349,10 +346,8 @@ internal sealed class AnchorEngine
             AnchorFired fired => HasFired(fired.Anchor),
             AnchorNotFired notFired => !HasFired(notFired.Anchor),
             BattleAt battle => context.Battles.IsFoughtAt(battle.Place, context.Tick),
-            PlaceOwned owned => context.Owners.IsOwnedBy(owned.Place, owned.Faction, owned.Side),
-            ArmyAt army => context.Armies.Exists(
-                a => string.Equals(a.Id, army.Army, StringComparison.Ordinal)
-                    && a.Position is AtPlace at && string.Equals(at.Place, army.Place, StringComparison.Ordinal)),
+            PlaceOwned owned => context.Owners.Pass(owned.Owner),
+            ArmyAt army => context.Armies.At(army.Place).Any(a => string.Equals(a.Id, army.Army, StringComparison.Ordinal)),
             _ => throw new NotSupportedException($"A {precondition.GetType().Name} cannot be checked yet."),
         };
 

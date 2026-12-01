@@ -62,7 +62,7 @@ public class HelmsDeepTargetTests
     [Fact]
     public void LoweringTheDawnArrivalWithinTheFateBudgetRaisesHowOftenTheHornburgFalls()
     {
-        // Without help at dawn the host is never caught between the walls and the ridge, and the siege goes its way.
+        // Without help at dawn Isengard's army is never caught between the walls and the ridge, and the siege goes its way.
         var lowered = WithPlacement(new Placement(DawnArrival, Shift: -50, Tick: 0));
 
         double asItStands = Share(AsItStands.Value, Falls);
@@ -73,7 +73,7 @@ public class HelmsDeepTargetTests
     [Fact]
     public void LoweringTheHuornsWithinTheFateBudgetLowersHowOftenTheHornburgHolds()
     {
-        // Without the Huorns no one swallows the host, so help at dawn only draws the siege out.
+        // Without the Huorns no one swallows Isengard's army, so help at dawn only draws the siege out.
         var lowered = WithPlacement(new Placement(HuornsGather, Shift: -50, Tick: 0));
 
         double asItStands = Share(AsItStands.Value, Holds);

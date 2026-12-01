@@ -67,7 +67,7 @@ internal sealed class CharacterStates
         }
 
         var side = SideOf(character);
-        return _scenario.Factions.FirstOrDefault(f => Dispositions.SideOf(f.Disposition) == side)?.Id;
+        return _scenario.Factions.FirstOrDefault(f => f.Side == side)?.Id;
     }
 
     /// <summary>

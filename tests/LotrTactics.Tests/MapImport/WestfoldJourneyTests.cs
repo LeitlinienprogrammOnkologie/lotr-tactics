@@ -9,21 +9,24 @@ namespace LotrTactics.Tests.MapImport;
 
 /// <summary>
 /// The Westfold map's travel days are calibrated against journeys that Appendix B dates (design §5): the road from
-/// the edge of Fangorn by Edoras to the Hornburg, Isengard's host marching by the Fords of Isen to the Hornburg, and
-/// Théoden's ride from the Hornburg to Isengard. The dated journeys are part of the import recipe beside the map.
+/// the edge of Fangorn to Edoras, Isengard's army marching by the Fords of Isen to the Hornburg, Théoden's riders setting
+/// out from Edoras for the Hornburg on the day the scenario starts, and Théoden's ride from the Hornburg to Isengard. The
+/// dated journeys are part of the import recipe beside the map.
 /// </summary>
 public class WestfoldJourneyTests
 {
-    private const int FromFangornByEdoras = 0;
-    private const int IsengardsHost = 1;
-    private const int TheodenToIsengard = 2;
+    private const int FromFangornToEdoras = 0;
+    private const int IsengardsArmy = 1;
+    private const int TheodenFromEdoras = 2;
+    private const int TheodenToIsengard = 3;
 
     [Theory]
-    [InlineData(FromFangornByEdoras, "edge-of-fangorn", "1 March 3019")] // Aragorn meets Gandalf; they set out for Edoras
-    [InlineData(FromFangornByEdoras, "edoras", "2 March 3019")] // Théoden is healed, and the Rohirrim ride west
-    [InlineData(FromFangornByEdoras, "hornburg", "3 March 3019")] // Théoden retreats to Helm's Deep; the battle begins
-    [InlineData(IsengardsHost, "isengard", "2 March 3019")] // the host marches out of Isengard as the Ents come
-    [InlineData(IsengardsHost, "hornburg", "3 March 3019")] // the battle of the Hornburg begins
+    [InlineData(FromFangornToEdoras, "edge-of-fangorn", "1 March 3019")] // Aragorn meets Gandalf; they set out for Edoras
+    [InlineData(FromFangornToEdoras, "edoras", "2 March 3019")] // Théoden is healed
+    [InlineData(TheodenFromEdoras, "edoras", "2 March 3019")] // the Rohirrim ride west
+    [InlineData(TheodenFromEdoras, "hornburg", "3 March 3019")] // Théoden retreats to Helm's Deep; the battle begins
+    [InlineData(IsengardsArmy, "isengard", "2 March 3019")] // Isengard's army marches out as the Ents come
+    [InlineData(IsengardsArmy, "hornburg", "3 March 3019")] // the battle of the Hornburg begins
     [InlineData(TheodenToIsengard, "hornburg", "4 March 3019")] // Théoden and Gandalf set out for Isengard
     [InlineData(TheodenToIsengard, "isengard", "5 March 3019")] // Théoden reaches Isengard at noon
     public void TheJourneysHaveTheDatesOfAppendixB(int journey, string place, string date)
@@ -32,14 +35,26 @@ public class WestfoldJourneyTests
     }
 
     [Fact]
-    public void IsengardsHostMarchesByTheFordsOfIsen()
+    public void IsengardsArmyMarchesByTheFordsOfIsen()
     {
-        Assert.Contains(Journeys()[IsengardsHost], stop => stop.Place == "fords-of-isen");
+        Assert.Contains(Journeys()[IsengardsArmy], stop => stop.Place == "fords-of-isen");
+    }
+
+    [Fact]
+    public void TheodensRideFromEdorasIsDatedFromTheDayItSetsOutNotFromTheRideThatBroughtGandalfThere()
+    {
+        var map = MapFile.Load(WestfoldMapTests.MapPath);
+        var ride = Journeys()[TheodenFromEdoras];
+        decimal days = ride.Zip(ride.Skip(1)).Sum(leg => map.RoutesFrom(leg.First.Place).Single(r => r.OtherEnd(leg.First.Place) == leg.Second.Place).TravelDays);
+
+        Assert.Equal(("edoras", "2 March 3019"), ride[0]);
+        Assert.Equal(2m, days); // from the start of 2 March to the end of 3 March
     }
 
     [Theory]
-    [InlineData(FromFangornByEdoras)]
-    [InlineData(IsengardsHost)]
+    [InlineData(FromFangornToEdoras)]
+    [InlineData(IsengardsArmy)]
+    [InlineData(TheodenFromEdoras)]
     [InlineData(TheodenToIsengard)]
     public void TravellersTakingADatedJourneyWithNoOneElseAboutArriveOnEachDate(int index)
     {

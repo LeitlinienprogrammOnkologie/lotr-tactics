@@ -11,6 +11,9 @@ public sealed record Faction(string Id, string Name, IReadOnlyList<string> Membe
     /// <summary>How far the faction leans towards good or evil, which puts its members on a side (<see cref="Dispositions"/>).</summary>
     public int Disposition { get; init; }
 
+    /// <summary>The side the faction is on, from its disposition.</summary>
+    public Side Side => Dispositions.SideOf(Disposition);
+
     /// <summary>
     /// Who the faction believes holds which item when a run starts, besides what its own members hold, which it always
     /// knows. Each item is listed once. Like any belief, these may be false.

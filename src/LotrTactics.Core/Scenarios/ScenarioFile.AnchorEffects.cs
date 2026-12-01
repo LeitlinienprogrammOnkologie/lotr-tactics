@@ -162,15 +162,13 @@ public static partial class ScenarioFile
     /// <summary>Reads the templates the scenario's anchor effects need, and checks those they share with other events.</summary>
     private static ScenarioTemplates WithAnchorTemplates(ScenarioTemplates templates, TemplatesData data, List<Anchor> anchors)
     {
-        var effects = anchors
-            .SelectMany((anchor, i) => anchor.Effects.Select((effect, n) => (Effect: effect, Where: $"anchors[{i}].effects[{n}]")))
-            .ToList();
+        var effects = EffectsOf(anchors);
 
         templates = templates with
         {
-            GaveUp = Template("gaveUp", data.GaveUp, NeededBy(e => e is ChangeState { To: CharacterState.GaveUp }), ChronicleSlots.Date, ChronicleSlots.Character),
-            Restored = Template("restored", data.Restored, NeededBy(e => e is ChangeState { To: CharacterState.Active }), ChronicleSlots.Date, ChronicleSlots.Character),
-            EffectSkipped = Template(
+            GaveUp = NeededTemplate("gaveUp", data.GaveUp, NeededBy(e => e is ChangeState { To: CharacterState.GaveUp }), ChronicleSlots.Date, ChronicleSlots.Character),
+            Restored = NeededTemplate("restored", data.Restored, NeededBy(e => e is ChangeState { To: CharacterState.Active }), ChronicleSlots.Date, ChronicleSlots.Character),
+            EffectSkipped = NeededTemplate(
                 "effectSkipped", data.EffectSkipped, NeededBy(_ => true), ChronicleSlots.Date, ChronicleSlots.Anchor, ChronicleSlots.Subject),
         };
 
@@ -182,11 +180,6 @@ public static partial class ScenarioFile
 
         string? NeededBy(Func<AnchorEffect, bool> needs) => effects.Where(e => needs(e.Effect)).Select(e => e.Where).FirstOrDefault();
 
-        static ChronicleTemplate? Template(string key, string? text, string? neededBy, params string[] slots) =>
-            text is not null ? At($"templates.{key}", () => ChronicleTemplate.Parse(text, slots))
-            : neededBy is not null ? throw new FormatException($"templates.{key} is needed, because of {neededBy}.")
-            : null;
-
         static void Check(string key, ChronicleTemplate? template, string? neededBy)
         {
             if (template is null && neededBy is not null)
@@ -195,6 +188,19 @@ public static partial class ScenarioFile
             }
         }
     }
+
+    /// <summary>Every effect of <paramref name="anchors"/>, in order, with where it is written, such as "anchors[2].effects[0]".</summary>
+    private static List<(AnchorEffect Effect, string Where)> EffectsOf(List<Anchor> anchors) =>
+        anchors.SelectMany((anchor, i) => anchor.Effects.Select((effect, n) => (Effect: effect, Where: $"anchors[{i}].effects[{n}]"))).ToList();
+
+    /// <summary>
+    /// Reads the template <paramref name="key"/> from <paramref name="text"/>, with <paramref name="slots"/>; if it is
+    /// missing, fails when <paramref name="neededBy"/> names an effect that needs it, and is null otherwise.
+    /// </summary>
+    private static ChronicleTemplate? NeededTemplate(string key, string? text, string? neededBy, params string[] slots) =>
+        text is not null ? At($"templates.{key}", () => ChronicleTemplate.Parse(text, slots))
+        : neededBy is not null ? throw new FormatException($"templates.{key} is needed, because of {neededBy}.")
+        : null;
 
     private sealed record ChangeStateData(string Character, string State, string? ByCompanyOf = null, bool ForGood = false) : EffectData;
 

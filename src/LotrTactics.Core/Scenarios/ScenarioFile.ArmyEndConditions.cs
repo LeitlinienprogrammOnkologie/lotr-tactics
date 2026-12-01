@@ -22,23 +22,16 @@ public static partial class ScenarioFile
 {
     private static OwnedByEndCondition OwnedBy(OwnedByEndConditionData data, string where, IReadOnlyList<Faction> factions, Map map, IReadOnlyList<ScenarioPlace> places)
     {
-        string place = PlaceOn(map, data.Place, $"{where}.place");
-        var (faction, side) = FactionOrSide(data.Faction, data.Side, where, factions);
-        string? owner = places.FirstOrDefault(p => string.Equals(p.Place, place, StringComparison.Ordinal))?.Owner;
-        bool holdsAtStart = owner is not null
-            && (faction is null
-                ? Dispositions.SideOf(factions.First(f => string.Equals(f.Id, owner, StringComparison.Ordinal)).Disposition) == side
-                : string.Equals(owner, faction, StringComparison.Ordinal));
-        if (holdsAtStart)
+        var test = OwnerTestOf(data.Place, data.Faction, data.Side, where, map, factions);
+        string? owner = places.FirstOrDefault(p => string.Equals(p.Place, test.Place, StringComparison.Ordinal))?.Owner;
+        if (test.IsMetBy(owner, factions))
         {
-            throw new FormatException($"{where}.place names '{place}', which '{owner}' owns when a run starts, so every run would end on its first day.");
+            throw new FormatException($"{where}.place names '{test.Place}', which '{owner}' owns when a run starts, so every run would end on its first day.");
         }
 
         return new OwnedByEndCondition(
             data.Id,
-            place,
-            faction,
-            side,
+            test,
             At($"{where}.template", () => ChronicleTemplate.Parse(data.Template, ChronicleSlots.Date, ChronicleSlots.Place, ChronicleSlots.Faction)));
     }
 
@@ -46,7 +39,7 @@ public static partial class ScenarioFile
         ArmiesBrokenEndConditionData data, string where, IReadOnlyList<Faction> factions, IReadOnlyList<Army> armies, IReadOnlyList<Anchor> anchors)
     {
         string faction = FactionIn([.. factions.Select(f => f.Id)], data.Faction, $"{where}.faction");
-        var fielded = armies.Concat(anchors.SelectMany(a => a.Effects.OfType<AddArmy>().Select(add => add.Army)));
+        var fielded = Scenario.Fielded(armies, anchors);
         if (!fielded.Any(a => string.Equals(a.Faction, faction, StringComparison.Ordinal)))
         {
             throw new FormatException($"{where}.faction names '{faction}', which fields no army, so its armies could never be broken.");
@@ -59,17 +52,20 @@ public static partial class ScenarioFile
     }
 
     /// <summary>
-    /// The faction or the side an owner must be, read from <paramref name="faction"/> and <paramref name="side"/>, of
-    /// which exactly one must be given.
+    /// The test of who owns <paramref name="place"/>: by the faction <paramref name="faction"/> names or a faction on the
+    /// side <paramref name="side"/> names, of which exactly one must be given.
     /// </summary>
-    private static (string? Faction, Side? Side) FactionOrSide(string? faction, string? side, string where, IReadOnlyList<Faction> factions) =>
-        (faction, side) switch
-        {
-            ({ } named, null) => (FactionIn([.. factions.Select(f => f.Id)], named, $"{where}.faction"), null),
-            (null, { } sideName) => (null, SideNamed(sideName, $"{where}.side")),
-            (null, null) => throw new FormatException($"{where} must name a faction or a side."),
-            _ => throw new FormatException($"{where} names both a faction and a side, but must name only one."),
-        };
+    private static OwnerTest OwnerTestOf(string place, string? faction, string? side, string where, Map map, IReadOnlyList<Faction> factions) =>
+        new(
+            PlaceOn(map, place, $"{where}.place"),
+            (faction, side) switch
+            {
+                ({ } named, null) => FactionIn([.. factions.Select(f => f.Id)], named, $"{where}.faction"),
+                (null, { }) => null,
+                (null, null) => throw new FormatException($"{where} must name a faction or a side."),
+                _ => throw new FormatException($"{where} names both a faction and a side, but must name only one."),
+            },
+            side is { } sideName && faction is null ? SideNamed(sideName, $"{where}.side") : null);
 
     private static Side SideNamed(string side, string where) =>
         side switch

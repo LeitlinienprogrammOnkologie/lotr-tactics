@@ -18,25 +18,25 @@ public class HelmsDeepMarchTests
     [Fact]
     public void InMostRunsIsengardsHostMarchesOnTheWestfoldAndTheKingsCompanyMakesForTheHornburg()
     {
-        int hostInTheWestfold = 0, kingAtTheHornburg = 0, both = 0;
+        int isengardInTheWestfold = 0, kingAtTheHornburg = 0, both = 0;
 
         for (ulong seed = 1; seed <= Runs; seed++)
         {
             var run = Run.Start(HelmsDeep.Scenario, seed);
-            bool host = false, king = false;
+            bool isengard = false, king = false;
             while (!run.IsOver)
             {
                 run.SimulateTick();
-                host |= run.Armies.Any(a => a.Faction == HelmsDeep.Isengard && a.Position is AtPlace at && Westfold.Contains(at.Place));
+                isengard |= run.Armies.Any(a => a.Faction == HelmsDeep.Isengard && a.Position is AtPlace at && Westfold.Contains(at.Place));
                 king |= run.Companies.Any(c => c.Members.Contains("theoden") && c.Position == new AtPlace("hornburg"));
             }
 
-            hostInTheWestfold += host ? 1 : 0;
+            isengardInTheWestfold += isengard ? 1 : 0;
             kingAtTheHornburg += king ? 1 : 0;
-            both += host && king ? 1 : 0;
+            both += isengard && king ? 1 : 0;
         }
 
-        Assert.True(both >= Runs * 0.8, $"Of {Runs} runs, the host reached the Westfold in {hostInTheWestfold}, the king the Hornburg in {kingAtTheHornburg}, both in {both}.");
+        Assert.True(both >= Runs * 0.8, $"Of {Runs} runs, Isengard's armies reached the Westfold in {isengardInTheWestfold}, the king the Hornburg in {kingAtTheHornburg}, both in {both}.");
     }
 
     [Fact]

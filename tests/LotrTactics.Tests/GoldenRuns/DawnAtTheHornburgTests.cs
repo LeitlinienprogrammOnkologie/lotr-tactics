@@ -4,8 +4,8 @@ using LotrTactics.Core.Maps;
 namespace LotrTactics.Tests.GoldenRuns;
 
 /// <summary>
-/// At dawn on 4 March 3019, while the host still lies about the Hornburg, Gandalf comes back with Erkenbrand and a
-/// thousand men of the Westfold on foot, and the host, caught between them and the walls, loses heart.
+/// At dawn on 4 March 3019, while Isengard's army still lies about the Hornburg, Gandalf comes back with Erkenbrand and a
+/// thousand men of the Westfold on foot, and the army, caught between them and the walls, loses heart.
 /// </summary>
 public class DawnAtTheHornburgTests
 {
@@ -13,7 +13,7 @@ public class DawnAtTheHornburgTests
 
     private const string AnchorId = "dawn-at-the-hornburg";
 
-    // The Huorns are kept from swallowing the host, which would take it from the run the same day.
+    // The Huorns are kept from swallowing Isengard's army, which would take it from the run the same day.
     private static readonly (string, bool)[] GandalfRidesOff = [("second-battle-of-the-fords", true), (Seeks, true), ("huorns-swallow-the-host", false)];
 
     [Fact]
@@ -63,11 +63,11 @@ public class DawnAtTheHornburgTests
                 Assert.True(gandalfs.Has("erkenbrand") || helped.StateOf("erkenbrand") != Core.Characters.CharacterState.Active);
             }
 
-            foreach (string host in new[] { "uruk-hai", "dunlendings" })
+            foreach (string army in new[] { "uruk-hai", "dunlendings" })
             {
                 Assert.Equal(
-                    Assert.Single(alone.Armies, a => a.Id == host).Morale - 20,
-                    Assert.Single(helped.Armies, a => a.Id == host).Morale,
+                    Assert.Single(alone.Armies, a => a.Id == army).Morale - 20,
+                    Assert.Single(helped.Armies, a => a.Id == army).Morale,
                     precision: 9);
             }
 

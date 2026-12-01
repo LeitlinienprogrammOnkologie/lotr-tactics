@@ -6,8 +6,9 @@ using static LotrTactics.Tests.Armies.ArmyScenario;
 namespace LotrTactics.Tests.Cli;
 
 /// <summary>
-/// <c>run</c> closes a scenario with armies with one line per army, after the chronicle and a blank line: its strength,
-/// its morale and where it stands. A faction's view closes only with that faction's own armies.
+/// <c>run</c> closes a scenario with armies with one line per army it fielded, after the chronicle and a blank line: its
+/// strength, its morale and where it stands, or, for one that left the run, how it stood then and how, where and when it
+/// left. A faction's view closes only with that faction's own armies.
 /// </summary>
 public sealed class ArmyLinesTests : IDisposable
 {
@@ -51,6 +52,31 @@ public sealed class ArmyLinesTests : IDisposable
             output,
             StringComparison.Ordinal);
         Assert.DoesNotContain("raiders", output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RunClosesWithTheArmiesThatLeftTheRunTooSayingHowAndWhenAndHowTheyStoodThen()
+    {
+        // Without noise, at a casualty rate of 0.5, the guard's 1000 destroy the raiders' 300 on the first day, and lose
+        // 150 and 15 morale doing it.
+        string path = Write(Json(
+            armies: [Army("guard", "west", "brookend", morale: 100), Army("raiders", "east", "brookend", strength: 300, morale: 100)],
+            battles: BattleSection(casualtyRate: 0.5, noise: 0)));
+
+        var (_, all, _) = Invoke("run", path);
+        var (_, east, _) = Invoke("run", path, "--faction", "east");
+
+        Assert.EndsWith(
+            "30 September 3018: the deadline passes.\n" +
+            "\n" +
+            "The guard (The West): strength 850, morale 85, at Brookend.\n" +
+            "The raiders (The East): strength 0, morale 0, destroyed at Brookend on 23 September 3018.\n",
+            all,
+            StringComparison.Ordinal);
+        Assert.EndsWith(
+            "\n\nThe raiders (The East): strength 0, morale 0, destroyed at Brookend on 23 September 3018.\n",
+            east,
+            StringComparison.Ordinal);
     }
 
     [Fact]
