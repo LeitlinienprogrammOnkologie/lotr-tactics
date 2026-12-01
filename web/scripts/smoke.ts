@@ -12,7 +12,7 @@
 //
 // Then it picks Rohan and the Ents, seed 1, from the scenario list. On day 0 it checks that the map drew Fangorn and
 // the Westfold's places, Derndingle and the Western Eaves among them, that picking Derndingle describes it, that the
-// faction panel shows Fangorn neutral at +40 and Rohan led by Théoden, dominated by Gríma, that Théoden alone reads as
+// faction panel shows Fangorn neutral at +42 and Rohan led by Théoden, dominated by Gríma, that Théoden alone reads as
 // dominated by Gríma in the cast and on his card, and that Treebeard and Gríma, who have no portrait yet, show their
 // initials. Fate raises Gandalf healing Théoden by 20 on day 0, so that it comes to pass, and the run plays to its end
 // while the faction panel and the cast are read on every animation frame. It checks that Fangorn's disposition moved
@@ -242,7 +242,7 @@ try {
     check(/Derndingle.*Ents gather here.*Ways on: /.test(derndingle), 'picking Derndingle on the map describes it');
     check(
       dayZeroFactions ===
-        'Rohan good side +80 Led by Théoden, dominated by Gríma The Free Peoples good side +100 No leader Isengard evil side −100 Led by Saruman Fangorn neutral +40 Led by Treebeard' &&
+        'Rohan good side +80 Led by Théoden, dominated by Gríma The Free Peoples good side +100 No leader Isengard evil side −100 Led by Saruman Fangorn neutral +42 Led by Treebeard' &&
         dayZeroNeedles === 4,
       `on day 0 the faction panel shows Fangorn neutral and Rohan led by a dominated Théoden (${dayZeroFactions})`,
     );
@@ -256,7 +256,7 @@ try {
     );
     check(days[0]?.day === 0 && days.length >= 3, `each day of the run was seen (${days.map((d) => d.day).join(', ')})`);
     check(
-      days[0]?.fangorn === '+40 neutral' && joined > 0 && days.slice(0, joined).every((d) => d.fangorn.endsWith('neutral')) && fangornMoved >= 3,
+      days[0]?.fangorn === '+42 neutral' && joined > 0 && days.slice(0, joined).every((d) => d.fangorn.endsWith('neutral')) && fangornMoved >= 3,
       `the faction panel showed Fangorn's disposition moving through the Entmoot until it joined the good side (on day ${days[joined]?.day})`,
     );
     check(

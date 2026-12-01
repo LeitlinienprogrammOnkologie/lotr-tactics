@@ -38,9 +38,6 @@
 2 March 3019: Théoden's éoreds take the field at Edoras.
 2 March 3019: The riders of the Westfold are scattered at the Fords of Isen. Erkenbrand rallies what men he can and turns for the Deep, but the host is already between him and the Hornburg, so he draws aside into the Westfold and waits there.
 2 March 3019: Saruman's Uruk-hai take Fords of Isen, and it now belongs to Isengard.
-2 March 3019: Fangorn will stand aside no longer, and comes into the war against Isengard.
-3 March 3019: The Entmoot is over, and the Ents have made up their minds at last. With a great booming cry they stride down from Derndingle behind Treebeard and march on Isengard, too fast and too fierce for hobbits to keep up. Merry and Pippin come on behind them as best they can.
-3 March 3019: The Ents take the field at Derndingle.
 3 March 3019: Gríma set out from Edoras, making for Westfold.
 3 March 3019: Hearing that the Fords are lost, Gandalf bids the king ride for Helm's Deep and not wait for him. He leaves the company and rides away alone across the Westfold, and finds Erkenbrand and the men he has gathered there.
 3 March 3019: Saruman's Uruk-hai march out of Fords of Isen towards Westfold.
@@ -56,35 +53,17 @@
 3 March 3019: Saruman's Dunlendings march out of Helm's Dike towards Hornburg.
 3 March 3019: Saruman's Dunlendings come to Hornburg.
 3 March 3019: Théoden's éoreds march out of Edoras towards Westfold.
-3 March 3019: The Ents march out of Derndingle towards Western Eaves of Fangorn.
-3 March 3019: The Ents come to Western Eaves of Fangorn.
-3 March 3019: The Ents march out of Western Eaves of Fangorn towards Isengard.
-3 March 3019: The Ents come to Isengard.
 3 March 3019: From Gríma comes word of Théoden's company on the way from Edoras to Westfold.
 3 March 3019: From Gríma comes word of Erkenbrand at Westfold.
-3 March 3019: From Saruman comes word of Treebeard at Isengard.
-3 March 3019: From Treebeard comes word of Saruman at Isengard.
 3 March 3019: From Saruman's Uruk-hai comes word of Gamling at Hornburg.
 3 March 3019: From Théoden's éoreds comes word of Gríma on the way from Edoras to Westfold.
 3 March 3019: Théoden's éoreds, some 1000 strong, are seen on the road from Edoras to Westfold, and word of them goes back from Gríma.
 3 March 3019: Saruman's Uruk-hai, some 6924 strong, are seen at Hornburg, and word of them goes back from Gamling.
 3 March 3019: Saruman's Dunlendings, some 2971 strong, are seen at Hornburg, and word of them goes back from Gamling.
-3 March 3019: The Ents, some 3000 strong, are seen at Isengard, and word of them goes back from Saruman.
-3 March 3019: The garrison of Isengard, some 500 strong, are seen at Isengard, and word of them goes back from Treebeard.
 3 March 3019: The Hornburg's garrison, some 1000 strong, are seen at Hornburg, and word of them goes back from Saruman's Uruk-hai.
 3 March 3019: The enemy closes about Hornburg, and the siege begins.
-3 March 3019: The enemy closes about Isengard, and the siege begins.
-3 March 3019: The Ents fall on Isengard in their wrath. They break its walls as roots break stone, and let in the river to drown its pits and forges. The Orcs left to guard it are crushed or flee to their deaths, and those who were felling trees at the forest's eaves were trodden down as the Ents passed. Of all Saruman's strength nothing is left standing in Isengard but the tower of Orthanc, which even the Ents cannot break, and Treebeard sets a watch about it.
-3 March 3019: The garrison of Isengard are lost to the war, and will fight no more.
-3 March 3019: Saruman's tree-fellers are lost to the war, and will fight no more.
-3 March 3019: The fighting at Isengard is over after 1 day(s). Those who stand against Saruman have lost 54, and Isengard 146.
-3 March 3019: The Ents take Isengard, and it now belongs to Fangorn.
 4 March 3019: Westfold is reached by Gríma.
 4 March 3019: Gríma set out from Westfold, making for Fords of Isen.
-4 March 3019: Merry set out from Derndingle, making for Western Eaves of Fangorn.
-4 March 3019: Western Eaves of Fangorn is reached by Merry.
-4 March 3019: Merry set out from Western Eaves of Fangorn, making for Isengard.
-4 March 3019: Isengard is reached by Merry.
 4 March 3019: Théoden's éoreds come to Westfold.
 4 March 3019: Théoden's éoreds march out of Westfold towards Helm's Dike.
 4 March 3019: Théoden's éoreds come to Helm's Dike.
@@ -92,9 +71,6 @@
 4 March 3019: Théoden's éoreds come to Hornburg.
 4 March 3019: From Théoden's company comes word of Gamling at Hornburg.
 4 March 3019: From Erkenbrand comes word of Gríma on the way from Westfold to Fords of Isen.
-4 March 3019: From Saruman comes word of Merry at Isengard.
-4 March 3019: From Treebeard comes word of Merry at Isengard.
-4 March 3019: From Merry comes word of Treebeard at Isengard.
 4 March 3019: From Saruman's Dunlendings comes word of Théoden's company at Hornburg.
 4 March 3019: Saruman's Uruk-hai, some 6862 strong, are seen at Hornburg, and word of them goes back from Théoden's company.
 4 March 3019: Saruman's Dunlendings, some 2943 strong, are seen at Hornburg, and word of them goes back from Théoden's company.
@@ -104,39 +80,61 @@
 4 March 3019: At dawn Gandalf, all in white, stands on the ridge above the coomb, and Erkenbrand is beside him with a thousand men of the Westfold on foot. They come down upon the host from behind, and Saruman's soldiers, caught between them and the walls, begin to waver.
 4 March 3019: Erkenbrand's footmen take the field at Hornburg.
 4 March 3019: The Hornburg's garrison have lost Gamling, and fight on without a leader.
+4 March 3019: Fangorn will stand aside no longer, and comes into the war against Isengard.
+5 March 3019: The Entmoot is over, and the Ents have made up their minds at last. With a great booming cry they stride down from Derndingle behind Treebeard and march on Isengard, too fast and too fierce for hobbits to keep up. Merry and Pippin come on behind them as best they can.
+5 March 3019: The Ents take the field at Derndingle.
 5 March 3019: Fords of Isen is reached by Gríma.
 5 March 3019: Gríma set out from Fords of Isen, making for Nan Curunír.
 5 March 3019: The Hornburg's garrison come to Helm's Dike.
 5 March 3019: The Hornburg's garrison march out of Helm's Dike towards Hornburg.
 5 March 3019: The Hornburg's garrison come to Hornburg.
+5 March 3019: The Ents march out of Derndingle towards Western Eaves of Fangorn.
+5 March 3019: The Ents come to Western Eaves of Fangorn.
+5 March 3019: The Ents march out of Western Eaves of Fangorn towards Isengard.
+5 March 3019: The Ents come to Isengard.
+5 March 3019: From Saruman comes word of Treebeard at Isengard.
 5 March 3019: From Treebeard comes word of Saruman at Isengard.
-5 March 3019: From Merry comes word of Saruman at Isengard.
 5 March 3019: From Saruman's Uruk-hai comes word of Erkenbrand at Hornburg.
+5 March 3019: The Ents, some 3000 strong, are seen at Isengard, and word of them goes back from Saruman.
+5 March 3019: The garrison of Isengard, some 500 strong, are seen at Isengard, and word of them goes back from Treebeard.
 5 March 3019: Erkenbrand's footmen, some 1000 strong, are seen at Hornburg, and word of them goes back from Saruman's Uruk-hai.
 5 March 3019: The Hornburg's garrison break at Hornburg and scatter in flight.
+5 March 3019: The enemy closes about Isengard, and the siege begins.
+5 March 3019: The Ents fall on Isengard in their wrath. They break its walls as roots break stone, and let in the river to drown its pits and forges. The Orcs left to guard it are crushed or flee to their deaths, and those who were felling trees at the forest's eaves were trodden down as the Ents passed. Of all Saruman's strength nothing is left standing in Isengard but the tower of Orthanc, which even the Ents cannot break, and Treebeard sets a watch about it.
+5 March 3019: The garrison of Isengard are lost to the war, and will fight no more.
+5 March 3019: Saruman's tree-fellers are lost to the war, and will fight no more.
+5 March 3019: The fighting at Isengard is over after 1 day(s). Those who stand against Saruman have lost 55, and Isengard 138.
+5 March 3019: The Ents take Isengard, and it now belongs to Fangorn.
 6 March 3019: Nan Curunír is reached by Gríma.
 6 March 3019: Gríma set out from Nan Curunír, making for Isengard.
 6 March 3019: Isengard is reached by Gríma.
+6 March 3019: Merry set out from Derndingle, making for Western Eaves of Fangorn.
+6 March 3019: Western Eaves of Fangorn is reached by Merry.
+6 March 3019: Merry set out from Western Eaves of Fangorn, making for Isengard.
+6 March 3019: Isengard is reached by Merry.
+6 March 3019: From Saruman comes word of Merry at Isengard.
 6 March 3019: From Treebeard comes word of Gríma at Isengard.
+6 March 3019: From Treebeard comes word of Merry at Isengard.
+6 March 3019: From Merry comes word of Treebeard at Isengard.
 7 March 3019: From Merry comes word of Saruman at Isengard.
 7 March 3019: Time runs out for this chronicle, and the war of Rohan and the Ents is left undecided.
 
 Saruman's Uruk-hai (Isengard): strength 6360, morale 60.5, at Hornburg.
 Saruman's Dunlendings (Isengard): strength 2683, morale 44, at Hornburg.
-The garrison of Isengard (Isengard): strength 354, morale 40.8, removed by an anchor at Isengard on 3 March 3019.
-Saruman's tree-fellers (Isengard): strength 500, morale 60, removed by an anchor at Western Eaves of Fangorn on 3 March 3019.
+The garrison of Isengard (Isengard): strength 362, morale 42.4, removed by an anchor at Isengard on 5 March 3019.
+Saruman's tree-fellers (Isengard): strength 500, morale 60, removed by an anchor at Western Eaves of Fangorn on 5 March 3019.
 The Hornburg's garrison (Rohan): strength 499, morale 0, routed at Hornburg on 5 March 3019.
 Erkenbrand's Westfold riders (Rohan): strength 161, morale 0, routed at Fords of Isen on 2 March 3019.
 Théoden's éoreds (Rohan): strength 589, morale 40.6, at Hornburg.
-The Ents (Fangorn): strength 2946, morale 98.2, at Isengard.
 Erkenbrand's footmen (Rohan): strength 729, morale 60.4, at Hornburg.
+The Ents (Fangorn): strength 2945, morale 98.2, at Isengard.
 
-Rohan: disposition 100, good side, led by Théoden.
+Rohan: disposition 70, good side, led by Théoden.
 Isengard: disposition -100, evil side, led by Saruman.
-Fangorn: disposition 82, good side, led by Treebeard.
+Fangorn: disposition 75, good side, led by Treebeard.
 
 Fate points: budget 12, spent 6, refunded 3, locked 0, unused 6.
 gandalf-heals-theoden:+10@0 spent 1 on 2 March 3019 (tick 2), when the anchor rolled at 100% and fired.
 entmoot-turns-away:+30@0 refunded 3 on 1 March 3019 (tick 1).
-huorns-gather:-50@2 spent 5 on 3 March 3019 (tick 3), when the anchor rolled at 45% and missed.
-ents-march:+10@4 came too late and cost nothing: the anchor rolled on 3 March 3019 (tick 3).
+huorns-gather:-50@2 spent 5 on 5 March 3019 (tick 5), when the anchor rolled at 49% and missed.
+ents-march:+10@6 came too late and cost nothing: the anchor rolled on 5 March 3019 (tick 5).

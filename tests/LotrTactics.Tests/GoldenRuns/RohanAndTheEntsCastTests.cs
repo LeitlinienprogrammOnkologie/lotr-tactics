@@ -33,7 +33,7 @@ public class RohanAndTheEntsCastTests
                 (RohanAndTheEnts.Rohan, "Rohan", 80, false, Side.Good),
                 (RohanAndTheEnts.FreePeoples, "The Free Peoples", 100, true, Side.Good),
                 (RohanAndTheEnts.Isengard, "Isengard", -100, true, Side.Evil),
-                (RohanAndTheEnts.Fangorn, "Fangorn", 40, false, Side.Neutral),
+                (RohanAndTheEnts.Fangorn, "Fangorn", 42, false, Side.Neutral),
             ],
             Scenario.Factions.Select(f => (f.Id, f.Name, f.Disposition, f.Fixed, f.Side)));
     }
@@ -58,11 +58,18 @@ public class RohanAndTheEntsCastTests
     public void RohanAndFangornResistEnvoysFangornTheHarderAndEachCaresAboutItsOwnLands()
     {
         Assert.Equal(
-            [(RohanAndTheEnts.Rohan, 5), (RohanAndTheEnts.Fangorn, 6)],
+            [(RohanAndTheEnts.Rohan, 5), (RohanAndTheEnts.Fangorn, 9)],
             Scenario.Factions.Where(f => !f.Fixed).Select(f => (f.Id, f.Resistance)));
         Assert.Equal(RohansPlaces, Scenario.Faction(RohanAndTheEnts.Rohan).Cares);
         Assert.Equal(FangornsPlaces, Scenario.Faction(RohanAndTheEnts.Fangorn).Cares);
         Assert.All(Scenario.Factions.Where(f => f.Fixed), f => Assert.Empty(f.Cares));
+    }
+
+    /// <summary>The sway values ticket 14 tuned (docs/m3-tuning.md): a won argument moves a faction three times the engine's default, the felling at the eaves two-fifths of it, and the leader's pull stays at ticket 10's 2.</summary>
+    [Fact]
+    public void AWonArgumentMovesAFactionFifteenPointsADaysHarmTwoAndALeaderPullsTwo()
+    {
+        Assert.Equal((2, 15, 2), (Scenario.Sway.LeaderPull, Scenario.Sway.EnvoyShift, Scenario.Sway.HarmShift));
     }
 
     [Fact]

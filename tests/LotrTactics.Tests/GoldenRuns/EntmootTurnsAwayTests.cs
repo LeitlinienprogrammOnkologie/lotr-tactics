@@ -45,16 +45,28 @@ public class EntmootTurnsAwayTests
     }
 
     [Fact]
-    public void WhereItFiresTheEntsDoNotMarchBefore5March()
+    public void WhereItFiresTheEntsSeldomMarchAndHardlyEverBefore6March()
     {
-        for (ulong seed = 1; seed <= 100; seed++)
+        // Forty points back, the hobbits need three or four winning arguments to bring Fangorn into the war again.
+        int fired = 0, marched = 0, early = 0;
+        for (ulong seed = 1; seed <= 200; seed++)
         {
             var run = RohanAndTheEnts.Play(seed, (AnchorId, true), ("ents-march", true));
+            if (!run.AnchorRolls.Any(r => r.Anchor == AnchorId && r.Fired))
+            {
+                continue;
+            }
 
+            fired++;
             if (run.AnchorRolls.SingleOrDefault(r => r.Anchor == "ents-march") is { } march)
             {
-                Assert.True(march.Tick >= 5, $"Seed {seed}: the Ents marched on {RohanAndTheEnts.DateOf(march.Tick)}.");
+                marched++;
+                early += march.Tick < 6 ? 1 : 0;
             }
         }
+
+        Assert.True(fired >= 190, $"It fired in {fired} of 200 runs.");
+        Assert.True(marched <= fired / 5, $"Where it fired, the Ents marched in {marched} of {fired} runs.");
+        Assert.True(early <= fired / 20, $"Where it fired, the Ents marched before 6 March in {early} of {fired} runs.");
     }
 }

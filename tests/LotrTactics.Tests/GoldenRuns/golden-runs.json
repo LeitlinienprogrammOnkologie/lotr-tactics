@@ -48,7 +48,7 @@
       { "place": "entmoot-turns-away", "shift": 30, "tick": 0 },
       { "withdraw": "entmoot-turns-away", "tick": 1 },
       { "place": "huorns-gather", "shift": -50, "tick": 2 },
-      { "place": "ents-march", "shift": 10, "tick": 4 }
+      { "place": "ents-march", "shift": 10, "tick": 6 }
     ]
   }
 ]

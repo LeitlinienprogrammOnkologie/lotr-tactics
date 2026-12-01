@@ -48,9 +48,9 @@
     { "id": "isengard", "name": "Isengard", "disposition": -100, "fixed": true,
       "members": ["saruman", "grima"],
       "leader": "saruman" },
-    { "id": "fangorn", "name": "Fangorn", "disposition": 40,
+    { "id": "fangorn", "name": "Fangorn", "disposition": 42,
       "members": ["treebeard"],
-      "leader": "treebeard", "resistance": 6,
+      "leader": "treebeard", "resistance": 9,
       "cares": ["edge-of-fangorn", "derndingle", "western-eaves"] }
   ],
   "characters": [
@@ -162,7 +162,7 @@
     {
       "id": "three-hunters-meet-gandalf",
       "name": "Aragorn, Legolas and Gimli meet Gandalf in Fangorn",
-      "probability": 0.95,
+      "probability": 0.98,
       "preconditions": [
         { "kind": "atPlace", "characters": ["gandalf", "aragorn", "legolas", "gimli"], "place": "edge-of-fangorn" },
         { "kind": "dateWindow", "from": "1 March 3019" }
@@ -194,7 +194,7 @@
     {
       "id": "sarumans-host-marches",
       "name": "Saruman's host marches from Isengard",
-      "probability": 0.95,
+      "probability": 0.98,
       "preconditions": [
         { "kind": "armyAt", "army": "uruk-hai", "place": "isengard" },
         { "kind": "dateWindow", "from": "1 March 3019" }
@@ -208,7 +208,7 @@
     {
       "id": "gandalf-heals-theoden",
       "name": "Gandalf heals Théoden at Edoras",
-      "probability": 0.9,
+      "probability": 0.95,
       "preconditions": [
         { "kind": "atPlace", "characters": ["gandalf"], "place": "edoras" }
       ],
@@ -239,7 +239,7 @@
     {
       "id": "ents-march",
       "name": "The Ents march on Isengard",
-      "probability": 0.9,
+      "probability": 0.99,
       "preconditions": [
         { "kind": "onSide", "faction": "fangorn", "side": "good" },
         { "kind": "atPlace", "characters": ["treebeard"], "place": "derndingle" },
@@ -258,7 +258,7 @@
     {
       "id": "second-battle-of-the-fords",
       "name": "The second battle of the Fords of Isen",
-      "probability": 0.95,
+      "probability": 0.97,
       "preconditions": [
         { "kind": "battleAt", "place": "fords-of-isen" },
         { "kind": "atPlace", "characters": ["erkenbrand"], "place": "fords-of-isen" },
@@ -273,7 +273,7 @@
     {
       "id": "gandalf-seeks-erkenbrand",
       "name": "Gandalf leaves the king to seek Erkenbrand",
-      "probability": 0.95,
+      "probability": 0.97,
       "preconditions": [
         { "kind": "fired", "anchor": "gandalf-heals-theoden" },
         { "kind": "fired", "anchor": "second-battle-of-the-fords" },
@@ -289,7 +289,7 @@
     {
       "id": "ents-break-isengard",
       "name": "The Ents break Isengard",
-      "probability": 0.95,
+      "probability": 0.99,
       "preconditions": [
         { "kind": "fired", "anchor": "sarumans-host-marches" },
         { "kind": "armyAt", "army": "ents", "place": "isengard" },
@@ -305,7 +305,7 @@
     {
       "id": "huorns-gather",
       "name": "The Huorns gather at the mouth of the Deeping-coomb",
-      "probability": 0.95,
+      "probability": 0.99,
       "preconditions": [
         { "kind": "battleAt", "place": "hornburg" },
         { "kind": "onSide", "faction": "fangorn", "side": "good" }
@@ -320,7 +320,7 @@
     {
       "id": "dawn-at-the-hornburg",
       "name": "Gandalf and Erkenbrand come at dawn",
-      "probability": 0.95,
+      "probability": 0.97,
       "preconditions": [
         { "kind": "fired", "anchor": "gandalf-seeks-erkenbrand" },
         { "kind": "battleAt", "place": "hornburg" },
@@ -342,7 +342,7 @@
     {
       "id": "huorns-swallow-the-host",
       "name": "The Huorns swallow the broken host",
-      "probability": 0.95,
+      "probability": 0.99,
       "preconditions": [
         { "kind": "fired", "anchor": "huorns-gather" },
         { "kind": "fired", "anchor": "dawn-at-the-hornburg" },
@@ -403,8 +403,8 @@
   },
   "sway": {
     "leaderPull": 2,
-    "envoyShift": 5,
-    "harmShift": 5
+    "envoyShift": 15,
+    "harmShift": 2
   },
   "fate": { "budget": 12, "costPer10Points": 1 },
   "endConditions": [
