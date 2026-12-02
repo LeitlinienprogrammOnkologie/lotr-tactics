@@ -35,7 +35,7 @@ public class IncidentPoolTests
     {
         var scenario = IncidentScenario.Load(
             HalfHope,
-            IncidentScenario.File(("ashford", IncidentScenario.Incident("letter", IncidentScenario.AdjustPool("hope", 10, who: "one")))));
+            IncidentScenario.Here(IncidentScenario.Incident("letter", IncidentScenario.AdjustPool("hope", 10, who: "one"))));
 
         var drawn = Enumerable.Range(1, 20).Select(seed => Met(scenario, (ulong)seed).PoolsOf("walker").Hope == 60 ? "walker" : "friend").ToList();
 
@@ -72,7 +72,7 @@ public class IncidentPoolTests
 
     private static Run MeetAtAshford(string json, string incident)
     {
-        var run = Run.Start(IncidentScenario.Load(json, IncidentScenario.File(("ashford", incident))), seed: 1);
+        var run = Run.Start(IncidentScenario.Load(json, IncidentScenario.Here(incident)), seed: 1);
         run.SimulateTick();
         return run;
     }

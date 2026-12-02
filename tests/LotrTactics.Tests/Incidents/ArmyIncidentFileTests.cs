@@ -22,10 +22,10 @@ public class ArmyIncidentFileTests
     {
         var incidents = Load(File).Incidents.Incidents;
 
-        Assert.Equal([new StandsAt("ashford"), new MetBy(SubjectKind.Army)], incidents[0].Filters);
+        Assert.Equal([new ComesTo("ashford"), new MetBy(SubjectKind.Army)], incidents[0].Filters);
         Assert.Equal([new AdjustArmyBy(-0.05, 5)], incidents[0].Effects);
-        Assert.Equal([new StandsAt("ashford"), new MetBy(SubjectKind.Company)], incidents[1].Filters);
-        Assert.Equal([new StandsAt("dunmere")], incidents[2].Filters);
+        Assert.Equal([new ComesTo("ashford"), new MetBy(SubjectKind.Company)], incidents[1].Filters);
+        Assert.Equal([new ComesTo("dunmere")], incidents[2].Filters);
     }
 
     [Fact]

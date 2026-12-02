@@ -43,6 +43,14 @@ internal static class IncidentScenario
         }
         """;
 
+    /// <summary>
+    /// An incidents file whose only incidents are <paramref name="incidents"/> (each an <see cref="Incident"/>), as common
+    /// incidents for subjects at a place. A company or army waiting at a place meets them there, as it never meets that
+    /// place's own incidents (design §4.1): what tests of an incident's effects use. Each subject meets each at most once.
+    /// </summary>
+    public static string Here(params string[] incidents) =>
+        FileWithCommon(string.Join(", ", incidents.Select(i => With(i, "\"where\": \"place\""))));
+
     /// <summary>The incident <paramref name="incident"/> (an <see cref="Incident"/>) with the filters <paramref name="filters"/>, such as <c>"side": "good"</c>.</summary>
     public static string With(string incident, string filters) => incident.Insert(incident.IndexOf('{', StringComparison.Ordinal) + 1, $" {filters},");
 

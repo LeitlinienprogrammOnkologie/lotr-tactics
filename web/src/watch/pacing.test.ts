@@ -23,7 +23,7 @@ const snapshot = (anchors: AnchorSnapshot[], endedBy: string | null = null): Run
   characters: [],
   anchors,
   fate: { budget: 0, free: 0, spent: 0, refunded: 0, locked: 0 },
-  incidents: { spent: [], cooldowns: [], delays: [] },
+  incidents: { spent: [], cooldowns: [], commonsMet: [], delays: [] },
 });
 
 test('travel is routine, a sighting worth noticing, and anchors, encounters and deaths are turning points', () => {

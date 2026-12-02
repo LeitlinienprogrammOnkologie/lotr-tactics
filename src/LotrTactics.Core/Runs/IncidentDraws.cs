@@ -6,10 +6,11 @@ namespace LotrTactics.Core.Runs;
 
 /// <summary>
 /// Draws a run's incidents (design §4.1). Once a day, a subject draws against the scenario's daily chance. On a hit, one
-/// of the incidents that fit it where it stands is drawn by weight: the incidents of the place it stands at that have
-/// not happened yet in the run, and the common incidents that fit it there and are not resting. If none fits, nothing
-/// happens. A place incident that happens is spent for the run, whoever met it. A common incident that happens rests for
-/// the scenario's cooldown, for everyone.
+/// of the incidents that fit it is drawn by weight: the incidents of the place it came to that day that have not
+/// happened yet in the run, and the common incidents that fit it where it stands, that are not resting and that it has
+/// not met before. If none fits, nothing happens. A place incident that happens is spent for the run, whoever met it. A
+/// common incident that happens rests for the scenario's cooldown, for everyone, and never comes to the same subject
+/// again.
 /// </summary>
 /// <remarks>
 /// Every draw is on the "incidents" stream, keyed by the tick and the subject's id, so incidents never shift another
@@ -29,6 +30,7 @@ internal sealed class IncidentDraws
     private readonly Scenario _scenario;
     private readonly HashSet<string> _spent = new(StringComparer.Ordinal);
     private readonly Dictionary<string, int> _lastMet = new(StringComparer.Ordinal);
+    private readonly HashSet<(string Incident, string Subject)> _commonsMet = [];
     private readonly List<IncidentMet> _met = [];
 
     public IncidentDraws(Scenario scenario) => _scenario = scenario;
@@ -46,6 +48,10 @@ internal sealed class IncidentDraws
     public IReadOnlyList<(string Incident, int Tick)> LastMet =>
         [.. _scenario.Incidents.Incidents.Where(i => _lastMet.ContainsKey(i.Id)).Select(i => (i.Id, _lastMet[i.Id]))];
 
+    /// <summary>Every common incident each subject has met, and so never meets again, in the order they happened.</summary>
+    public IReadOnlyList<(string Incident, string Subject)> CommonsMet =>
+        [.. _met.Where(m => _commonsMet.Contains((m.Incident, m.Subject))).Select(m => (m.Incident, m.Subject))];
+
     /// <summary>
     /// Draws whether <paramref name="subject"/> meets an incident on <paramref name="tick"/>, and which. The one it meets
     /// is recorded as having happened, and a place incident is spent.
@@ -59,7 +65,9 @@ internal sealed class IncidentDraws
             return null;
         }
 
-        var fitting = rules.Incidents.Where(i => !_spent.Contains(i.Id) && !Resting(i, tick) && i.Fits(subject, _scenario.Map)).ToList();
+        var fitting = rules.Incidents
+            .Where(i => !_spent.Contains(i.Id) && !Resting(i, tick) && !_commonsMet.Contains((i.Id, subject.Id)) && i.Fits(subject, _scenario.Map))
+            .ToList();
         if (fitting.Count == 0)
         {
             return null;
@@ -73,6 +81,7 @@ internal sealed class IncidentDraws
         else
         {
             _lastMet[incident.Id] = tick;
+            _commonsMet.Add((incident.Id, subject.Id));
         }
 
         _met.Add(new IncidentMet(incident.Id, tick, subject.Id));

@@ -21,7 +21,7 @@ public sealed class BatchIncidentLinesTests : IDisposable
         File.WriteAllText(Path.Combine(_directory.FullName, "map.json"), TestScenario.TravelMap);
         File.WriteAllText(
             Path.Combine(_directory.FullName, "incidents.json"),
-            IncidentScenario.File(("ashford", IncidentScenario.Incident("rain")), ("brookend", IncidentScenario.Incident("fog"))));
+            IncidentScenario.FileWithCommon(IncidentScenario.With(IncidentScenario.Incident("rain"), "\"where\": \"place\""), ("brookend", IncidentScenario.Incident("fog"))));
         string path = Path.Combine(_directory.FullName, "scenario.json");
         File.WriteAllText(path, IncidentScenario.Json());
 
@@ -40,8 +40,8 @@ public sealed class BatchIncidentLinesTests : IDisposable
             deadline   3 (100.0%)   5
 
             Incident   Runs         First seed   Name
-            rain       3 (100.0%)   5            the rain
             fog        0 (0.0%)                  the fog
+            rain       3 (100.0%)   5            the rain
 
             """.ReplaceLineEndings("\n"),
             output.ToString());

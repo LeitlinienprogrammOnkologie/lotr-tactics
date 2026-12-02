@@ -10,14 +10,14 @@ Today the only things that happen in a run besides travel, detection, encounters
 
 Add **incidents**: small, non-canonical events drawn at random for a company or an army where it stands or travels. Each day, every company and army has a small chance of meeting one. If it does, one is drawn from what fits where it is:
 
-- **Place incidents** belong to one place. Every place has at least three, and each can happen at most once per run.
-- **Common incidents** can happen anywhere: at any place or on any route, optionally limited to some terrains, sides or kinds of subject. They can recur after a cooldown.
+- **Place incidents** belong to one place. Every place has at least three, and each can happen at most once per run. A company or army meets them on a day it comes to the place, stopping there or passing through.
+- **Common incidents** can happen anywhere: at any place or on any route, optionally limited to some terrains, sides or kinds of subject. Each can happen to a company or army at most once per run, and after it happens nobody meets it for a cooldown.
 
 Incidents only nudge a run. They shift hope and will, cost a company or army part of a day, give away a company's whereabouts or tell it where an enemy is, and wear down or hearten an army. They never kill, capture, move characters or hand over items. Canon and the big turns stay with anchors.
 
 Incidents are outside Fate. Fate still acts only on anchors (design §3), so the fate budget keeps its meaning and the anchor panel isn't flooded.
 
-The decisions in this spec were agreed with the user on 1 December 2026: light nudges only, outside Fate, for companies and armies, and place incidents once per run while common incidents recur.
+The decisions in this spec were agreed with the user on 1 December 2026: light nudges only, outside Fate, for companies and armies, and place incidents once per run while common incidents recur. On 2 December 2026, after reading the first tuned chronicles, the user changed two of those rules: place incidents go to those who come to a place, not to those waiting there, and a common incident recurs for others but never comes to the same company or army twice.
 
 ## Term
 
@@ -71,12 +71,13 @@ _Avoid_: Random event, encounter (that's a fight between companies), happening, 
 
 - At the end of each day, after the anchors' end-of-day roll and before captures and the ending checks, each company with an acting member and each army in the run draws once against `dailyChance`. Companies go in run order, then armies. A company marching with an army draws nothing of its own, and its army draws instead.
 - On a hit, one incident is drawn, by weight, from those that fit:
-  - at a place: that place's incidents that haven't happened yet in the run, plus common incidents that allow `place`
-  - on a route: common incidents that allow `route` and the route's terrain
-  - in both cases, only incidents whose subject and side filters pass, and only common incidents that aren't on cooldown
+  - the incidents, not yet happened in the run, of the place the subject came to that day, stopping there or passing through (the last, if several); a subject that stayed where it was all day came to no place
+  - where it stands at the end of the day: at a place, common incidents that allow `place`; on a route, common incidents that allow `route` and the route's terrain
+  - in both cases, only incidents whose subject and side filters pass, and only common incidents that aren't on cooldown and that the subject hasn't met before
 - If nothing fits, nothing happens. That's the "if any" case.
 - Draws are keyed by (tick, subject id) on a new `incidents` stream. Picking a member for a one-character effect uses the same key and a different draw.
-- Once a place incident happens, it's spent for the run, whoever met it. A common incident's cooldown is per run, not per subject.
+- Once a place incident happens, it's spent for the run, whoever met it. A common incident's cooldown is per run, not per subject, and a subject never meets the same common incident twice.
+- No template a company can meet makes the company's name the subject of a verb: a company can be one character or several.
 
 ### Effects (the light set)
 
@@ -101,7 +102,7 @@ No incident kills, subdues, moves a character, changes a goal or disposition, or
 ### Run, snapshot, batch and CLI
 
 - The run exposes the incidents that have happened, as (incident id, tick, subject).
-- The snapshot carries the spent place incidents and the common-incident cooldowns.
+- The snapshot carries the spent place incidents, the common-incident cooldowns and which common incidents each subject has met.
 - The batch report gains an incidents tally: how many runs saw each incident, and the first seed that did. `run` prints incidents in the chronicle as usual.
 
 ### Content

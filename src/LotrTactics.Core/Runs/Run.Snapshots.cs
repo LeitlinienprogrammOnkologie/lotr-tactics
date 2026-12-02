@@ -24,6 +24,7 @@ public sealed partial class Run
             new IncidentsSnapshot(
                 _incidents.Spent,
                 [.. _incidents.LastMet.Select(m => new CooldownSnapshot(m.Incident, m.Tick))],
+                [.. _incidents.CommonsMet.Select(m => new CommonMetSnapshot(m.Incident, m.Subject))],
                 [.. _delays.OrderBy(d => d.Key, StringComparer.Ordinal).Select(d => new DelaySnapshot(d.Key, d.Value))]));
 
     /// <param name="marchPace">How many days the company or army takes for each travel day of a route: 1 for a company.</param>

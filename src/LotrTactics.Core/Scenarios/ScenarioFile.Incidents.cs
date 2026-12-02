@@ -114,7 +114,7 @@ public static partial class ScenarioFile
             throw new FormatException($"{where} has \"where\" or \"terrain\", which only a common incident may have: a place incident happens at its place.");
         }
 
-        return IncidentOf(data, where, place, [new StandsAt(place)], [ChronicleSlots.Place]);
+        return IncidentOf(data, where, place, [new ComesTo(place)], [ChronicleSlots.Place]);
     }
 
     /// <summary>The common incidents of <paramref name="data"/>, in file order.</summary>

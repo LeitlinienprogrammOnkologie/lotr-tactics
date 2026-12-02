@@ -13,22 +13,24 @@ public class IncidentBatchTests
     [Fact]
     public void ABatchCountsTheRunsThatSawEachIncidentInTheScenariosOrder()
     {
-        // Every day brings an incident to whoever has one to meet: the walkers meet the rain on the first day, and the
-        // riders the crows, which only the evil meet. Nobody ever stands at Brookend for its fog.
+        // Every day brings an incident to whoever has one to meet: the walkers meet the rain, which only the good meet, on
+        // the first day, and the riders the crows, which only the evil meet. Nobody ever comes to Brookend for its fog.
         var scenario = IncidentScenario.Load(
             IncidentScenario.Json(),
             IncidentScenario.FileWithCommon(
-                IncidentScenario.With(IncidentScenario.Incident("crows", template: "{date}: crows over {subject}."), """ "side": "evil" """),
-                ("ashford", IncidentScenario.Incident("rain")),
+                string.Join(
+                    ", ",
+                    IncidentScenario.With(IncidentScenario.Incident("crows", template: "{date}: crows over {subject}."), """ "side": "evil" """),
+                    IncidentScenario.With(IncidentScenario.Incident("rain"), """ "side": "good", "where": "place" """)),
                 ("brookend", IncidentScenario.Incident("fog"))));
 
         var report = Batch.Complete(scenario, new SeedRange(First: 4, Count: 6));
 
         Assert.Equal(
             [
-                new IncidentTally("rain", "the rain", Runs: 6, FirstSeed: 4),
                 new IncidentTally("fog", "the fog", Runs: 0, FirstSeed: null),
                 new IncidentTally("crows", "the crows", Runs: 6, FirstSeed: 4),
+                new IncidentTally("rain", "the rain", Runs: 6, FirstSeed: 4),
             ],
             report.Incidents);
     }
@@ -38,7 +40,7 @@ public class IncidentBatchTests
     {
         // The walkers wait at Ashford for the rain, which comes on few days, so only some runs see it.
         var scenario = IncidentScenario.Load(
-            IncidentScenario.Json(dailyChance: "0.02"), IncidentScenario.File(("ashford", IncidentScenario.Incident("rain"))));
+            IncidentScenario.Json(dailyChance: "0.02"), IncidentScenario.Here(IncidentScenario.Incident("rain")));
         var seeds = new SeedRange(First: 11, Count: 30);
 
         var report = Batch.Complete(scenario, seeds);

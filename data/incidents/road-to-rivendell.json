@@ -6,7 +6,7 @@
         "template": "{date}: Neighbours in {place} send {subject} off with a basket of apples and a round of good wishes." },
       { "id": "hobbiton-talkative-neighbour", "name": "A talkative neighbour", "weight": 0.5, "side": "good", "subject": "company",
         "effects": [ { "kind": "giveAway" } ],
-        "template": "{date}: A talkative neighbour in {place} tells all who will listen which way {subject} were bound, and the tale goes further than anyone meant." },
+        "template": "{date}: A talkative neighbour in {place} tells all who will listen which road was taken by {subject}, and the tale goes further than anyone meant." },
       { "id": "hobbiton-barred-doors", "name": "Barred doors", "side": "evil", "subject": "company",
         "effects": [ { "kind": "delay", "days": 0.25 } ],
         "template": "{date}: Every dog in {place} howls at {subject}, and the hobbits bar their round doors, so asking after anyone takes them the morning." }
@@ -20,7 +20,7 @@
         "template": "{date}: At {place} a carter just in from the east tells {subject} what he saw of strangers on the road, for whatever it is worth." },
       { "id": "frogmorton-shirriff", "name": "A curious shirriff", "side": "good", "subject": "company",
         "effects": [ { "kind": "delay", "days": 0.25 } ],
-        "template": "{date}: A shirriff at {place} wants to know where {subject} are going and why, and the questions take up the morning." }
+        "template": "{date}: A shirriff at {place} questions {subject} closely about where they are going and why, and the questions take up the morning." }
     ],
     "woodhall": [
       { "id": "woodhall-quiet-lanes", "name": "Quiet lanes", "side": "good", "subject": "company",
@@ -36,10 +36,10 @@
     "stock": [
       { "id": "stock-good-beer", "name": "Good beer", "side": "good", "subject": "company",
         "effects": [ { "kind": "adjustPool", "pool": "hope", "by": 5, "who": "all" }, { "kind": "delay", "days": 0.25 } ],
-        "template": "{date}: The beer at the inn in {place} is as good as folk say, and {subject} linger over it longer than they should." },
+        "template": "{date}: The beer at the inn in {place} is as good as folk say, and it keeps {subject} there longer than it should." },
       { "id": "stock-marsh-mist", "name": "Mist off the Marish", "subject": "company",
         "effects": [ { "kind": "delay", "days": 0.25 } ],
-        "template": "{date}: A mist rises off the wet fields around {place}, and {subject} wait for it to lift before going on." },
+        "template": "{date}: A mist rising off the wet fields around {place} keeps {subject} waiting for it to lift before going on." },
       { "id": "stock-millers-boy", "name": "The miller's boy", "side": "good", "subject": "company",
         "effects": [ { "kind": "learn", "reach": 2 } ],
         "template": "{date}: The miller's boy at {place} has news for {subject} of any strangers on the lanes, and is glad to share it." }
@@ -47,10 +47,10 @@
     "bucklebury-ferry": [
       { "id": "ferry-far-bank", "name": "The ferry on the far bank", "side": "good", "subject": "company",
         "effects": [ { "kind": "delay", "days": 0.25 } ],
-        "template": "{date}: The ferry at {place} is tied up on the far bank, and {subject} wait a long while on the landing for it to come back." },
+        "template": "{date}: The ferry at {place} is tied up on the far bank, and it is a long wait on the landing for {subject} before it comes back." },
       { "id": "ferry-river-mist", "name": "Mist on the river", "side": "good", "subject": "company",
         "effects": [ { "kind": "adjustPool", "pool": "hope", "by": -3, "who": "all" } ],
-        "template": "{date}: Cold mist hangs over the river at {place}, and {subject} feel the Shire falling away behind them." },
+        "template": "{date}: Cold mist hangs over the river at {place}, and to {subject} the Shire seems to fall away behind." },
       { "id": "ferry-poled-away", "name": "The ferry poled away", "side": "evil", "subject": "company",
         "effects": [ { "kind": "delay", "days": 0.5 } ],
         "template": "{date}: At {place} the ferry is poled out into the stream at the sight of {subject}, who are left on the bank to find another way over." }
@@ -69,18 +69,18 @@
     "crickhollow": [
       { "id": "crickhollow-quiet-night", "name": "A quiet night", "side": "good", "subject": "company",
         "effects": [ { "kind": "adjustPool", "pool": "will", "by": 3, "who": "all" } ],
-        "template": "{date}: A quiet night behind closed doors at {place} lets {subject} rest at last." },
+        "template": "{date}: A quiet hour behind closed doors at {place} lets {subject} rest at last." },
       { "id": "crickhollow-hedge-rustling", "name": "Rustling by the hedge", "side": "good", "subject": "company",
         "effects": [ { "kind": "adjustPool", "pool": "hope", "by": -4, "who": "all" } ],
-        "template": "{date}: Rustling along the great hedge keeps {subject} awake at {place}, and none of them can say what made it." },
+        "template": "{date}: Something rustles along the great hedge at {place}, keeping close to {subject}, and what made it is never seen." },
       { "id": "crickhollow-winding-lanes", "name": "Winding lanes", "side": "evil", "subject": "company",
         "effects": [ { "kind": "delay", "days": 0.25 } ],
-        "template": "{date}: The lanes around {place} wind between high hedges and dead ends, and {subject} lose time finding their way." }
+        "template": "{date}: The lanes around {place} wind between high hedges and dead ends, and finding the way through them costs {subject} time." }
     ],
     "brandywine-bridge": [
       { "id": "bridge-gatekeepers", "name": "Slow gatekeepers", "side": "good", "subject": "company",
         "effects": [ { "kind": "delay", "days": 0.25 } ],
-        "template": "{date}: The gatekeepers at {place} take their time over who {subject} are and where they are going." },
+        "template": "{date}: The gatekeepers at {place} take their time questioning {subject} about who they are and where they are going." },
       { "id": "bridge-travellers-news", "name": "News at the bridge", "subject": "company",
         "effects": [ { "kind": "learn", "reach": 2 } ],
         "template": "{date}: Travellers waiting at {place} trade news with {subject} of who has crossed the river lately." },
@@ -91,24 +91,24 @@
     "old-forest": [
       { "id": "forest-shifting-paths", "name": "Shifting paths", "subject": "company",
         "effects": [ { "kind": "delay", "days": 0.5 } ],
-        "template": "{date}: The paths in {place} seem to turn of their own accord, and {subject} walk in circles for half the day." },
+        "template": "{date}: The paths in {place} seem to turn of their own accord, and lead {subject} in circles for half the day." },
       { "id": "forest-leaning-trees", "name": "Leaning trees", "side": "good", "subject": "company",
         "effects": [ { "kind": "adjustPool", "pool": "hope", "by": -5, "who": "all" } ],
-        "template": "{date}: The trees of {place} creak and lean as {subject} pass, and every shadow seems to watch them." },
+        "template": "{date}: The trees of {place} creak and lean over {subject}, and every shadow seems to watch." },
       { "id": "forest-sunlit-glade", "name": "A sunlit glade", "side": "good", "subject": "company",
         "effects": [ { "kind": "adjustPool", "pool": "hope", "by": 5, "who": "all" } ],
-        "template": "{date}: Deep in {place}, {subject} come upon a sunlit glade where the trees stand back, and rest there gladly." }
+        "template": "{date}: Deep in {place}, a sunlit glade where the trees stand back gives {subject} a glad rest." }
     ],
     "barrow-downs": [
       { "id": "downs-cold-wind", "name": "A cold wind", "side": "good", "subject": "company",
         "effects": [ { "kind": "adjustPool", "pool": "hope", "by": -4, "who": "all" } ],
-        "template": "{date}: A cold wind blows over {place} all day, and {subject} cannot get warm." },
+        "template": "{date}: A cold wind blows over {place}, and nothing keeps it from chilling {subject} to the bone." },
       { "id": "downs-lost-among-mounds", "name": "Lost among the mounds", "subject": "company",
         "effects": [ { "kind": "delay", "days": 0.25 } ],
-        "template": "{date}: The grave-mounds of {place} all look alike, and {subject} lose their bearings among them for a while." },
+        "template": "{date}: The grave-mounds of {place} all look alike, and it takes {subject} a while to find the way among them." },
       { "id": "downs-high-crest", "name": "A high crest", "subject": "company",
         "effects": [ { "kind": "learn", "reach": 3 } ],
-        "template": "{date}: From a high crest on {place}, {subject} look out over the country for any sign of others on the move." }
+        "template": "{date}: A high crest on {place} gives {subject} a long view over the country, to watch for anyone else on the move." }
     ],
     "bree": [
       { "id": "bree-common-room-talk", "name": "Talk in the common room", "weight": 0.5, "side": "good", "subject": "company",
@@ -122,26 +122,26 @@
         "template": "{date}: Soft beds and a good breakfast at the inn in {place} set {subject} up for the road." },
       { "id": "bree-shutters", "name": "Shutters closing", "side": "evil", "subject": "company",
         "effects": [ { "kind": "delay", "days": 0.25 } ],
-        "template": "{date}: Shutters bang closed all along the street as {subject} come into {place}, and nobody will open to them." }
+        "template": "{date}: At the coming of {subject}, shutters bang closed all along the street in {place}, and nobody will open." }
     ],
     "midgewater-marshes": [
       { "id": "marshes-midges", "name": "Midges", "side": "good", "subject": "company",
         "effects": [ { "kind": "adjustPool", "pool": "hope", "by": -5, "who": "all" } ],
-        "template": "{date}: Midges rise in clouds from the reeds of {place}, and {subject} get no rest from them all night." },
+        "template": "{date}: Midges rise in clouds from the reeds of {place} and give {subject} no rest." },
       { "id": "marshes-deep-bog", "name": "Deep bog", "subject": "company",
         "effects": [ { "kind": "delay", "days": 0.5 } ],
-        "template": "{date}: {subject} blunder into deep bog in {place} and spend half the day dragging themselves out." },
+        "template": "{date}: Deep bog in {place} catches {subject}, and getting free of it takes half the day." },
       { "id": "marshes-dry-hummock", "name": "A dry hummock", "side": "good", "subject": "company",
         "effects": [ { "kind": "adjustPool", "pool": "hope", "by": 4, "who": "all" } ],
-        "template": "{date}: {subject} find a dry hummock in {place}, out of the wind, and sleep better than they have in days." }
+        "template": "{date}: A dry hummock in {place}, out of the wind, gives {subject} the best rest in days." }
     ],
     "weathertop": [
       { "id": "weathertop-far-view", "name": "A far view", "side": "good", "subject": "company",
         "effects": [ { "kind": "learn", "reach": 4 } ],
-        "template": "{date}: From the crown of {place}, {subject} can see for miles, and watch the land below for anyone moving on it." },
+        "template": "{date}: The crown of {place} gives {subject} a view for miles, to watch the land below for anyone moving on it." },
       { "id": "weathertop-storm", "name": "A storm on the hill", "side": "evil", "subject": "company",
         "effects": [ { "kind": "delay", "days": 0.25 } ],
-        "template": "{date}: {subject} wait out a storm among the broken stones of {place} before riding on." },
+        "template": "{date}: A storm keeps {subject} among the broken stones of {place} before they can ride on." },
       { "id": "weathertop-spring", "name": "A spring on the slope", "side": "good", "subject": "company",
         "effects": [ { "kind": "adjustPool", "pool": "hope", "by": 4, "who": "one" } ],
         "template": "{date}: On the slopes of {place}, {character} finds a spring of clean, cold water and drinks deep." }
@@ -149,10 +149,10 @@
     "last-bridge": [
       { "id": "last-bridge-high-water", "name": "High water", "subject": "company",
         "effects": [ { "kind": "delay", "days": 0.25 } ],
-        "template": "{date}: The river runs high and loud under {place}, and {subject} wait for the worst of the rain to pass before going on." },
+        "template": "{date}: The river runs high and loud under {place}, and the worst of the rain keeps {subject} waiting before going on." },
       { "id": "last-bridge-empty-land", "name": "Empty land ahead", "side": "good", "subject": "company",
         "effects": [ { "kind": "adjustPool", "pool": "hope", "by": -4, "who": "all" } ],
-        "template": "{date}: Beyond {place} the land grows wilder and emptier, and {subject} feel very far from home." },
+        "template": "{date}: Beyond {place} the land grows wilder and emptier, and home seems very far away to {subject}." },
       { "id": "last-bridge-fisher", "name": "A lone fisher", "subject": "company",
         "effects": [ { "kind": "learn", "reach": 3 } ],
         "template": "{date}: A lone fisher under {place} tells {subject} who, if anyone, has crossed in the last few days." }
@@ -160,24 +160,24 @@
     "trollshaws": [
       { "id": "trollshaws-cold-rain", "name": "Cold rain in the hills", "subject": "company",
         "effects": [ { "kind": "delay", "days": 0.5 } ],
-        "template": "{date}: Cold rain sets in over {place}, and {subject} make poor time through the dripping trees." },
+        "template": "{date}: Cold rain sets in over {place}, and the dripping trees make slow going for {subject}." },
       { "id": "trollshaws-ruined-tower", "name": "A ruined tower", "side": "good", "subject": "company",
         "effects": [ { "kind": "learn", "reach": 2 } ],
-        "template": "{date}: From an old ruined tower in {place}, {subject} look out across the hills for anyone on their track." },
+        "template": "{date}: An old ruined tower in {place} gives {subject} a lookout across the hills, for anyone on their track." },
       { "id": "trollshaws-short-rations", "name": "Short rations", "side": "good", "subject": "company",
         "effects": [ { "kind": "adjustPool", "pool": "hope", "by": -5, "who": "all" } ],
-        "template": "{date}: Food runs short in {place}, and {subject} go to sleep hungry." }
+        "template": "{date}: Food runs short in {place}, and there is only a meagre supper for {subject}." }
     ],
     "ford-of-bruinen": [
       { "id": "ford-cold-water", "name": "Cold water", "subject": "company",
         "effects": [ { "kind": "delay", "days": 0.25 } ],
-        "template": "{date}: The water at {place} is cold and quick, and {subject} take their time finding the shallows." },
+        "template": "{date}: The water at {place} is cold and quick, and finding the shallows takes {subject} time." },
       { "id": "ford-distant-singing", "name": "Distant singing", "side": "good", "subject": "company",
         "effects": [ { "kind": "adjustPool", "pool": "hope", "by": 5, "who": "all" } ],
-        "template": "{date}: Faint singing drifts down from the valley beyond {place}, and {subject} take heart." },
+        "template": "{date}: Faint singing drifts down to {subject} from the valley beyond {place}, and lifts their hearts." },
       { "id": "ford-searching-the-banks", "name": "Searching the banks", "side": "evil", "subject": "company",
         "effects": [ { "kind": "learn", "reach": 2 } ],
-        "template": "{date}: {subject} search the banks at {place} for any sign of who has crossed before them." }
+        "template": "{date}: The banks at {place} are searched by {subject} for any sign of who has crossed before them." }
     ],
     "rivendell": [
       { "id": "rivendell-rest", "name": "Rest in the valley", "side": "good", "subject": "company",
@@ -188,28 +188,28 @@
         "template": "{date}: Scouts coming back to {place} tell {subject} what they have seen in the wild lands, if anything." },
       { "id": "rivendell-long-supper", "name": "A long supper", "side": "good", "subject": "company",
         "effects": [ { "kind": "adjustPool", "pool": "hope", "by": 5, "who": "all" } ],
-        "template": "{date}: There is music and a long supper in the hall at {place}, and {subject} are made welcome at it." }
+        "template": "{date}: There is music and a long supper in the hall at {place}, and a welcome at it for {subject}." }
     ]
   },
   "common": [
     { "id": "rain-on-the-road", "name": "Rain on the road", "weight": 2, "subject": "company", "where": "route", "terrain": [ "road", "lane" ],
       "effects": [ { "kind": "delay", "days": 0.25 } ],
-      "template": "{date}: Rain sets in on the way from {from} to {to}, and {subject} trudge on soaked to the skin." },
+      "template": "{date}: Rain sets in on the way from {from} to {to}, and soaks {subject} to the skin." },
     { "id": "fine-weather", "name": "Fine weather", "side": "good", "subject": "company", "where": "route",
       "effects": [ { "kind": "adjustPool", "pool": "hope", "by": 3, "who": "all" } ],
-      "template": "{date}: The sun comes out on the way from {from} to {to}, and {subject} walk the easier for it." },
+      "template": "{date}: The sun comes out on the way from {from} to {to}, and the walking is easier for {subject}." },
     { "id": "blistered-feet", "name": "Blistered feet", "side": "good", "subject": "company", "where": "route",
       "effects": [ { "kind": "adjustPool", "pool": "hope", "by": -3, "who": "one" } ],
       "template": "{date}: Blisters trouble {character}, and every mile of the day's walking is a misery." },
     { "id": "dark-trees", "name": "Under dark trees", "side": "good", "subject": "company", "where": "route", "terrain": [ "forest" ],
       "effects": [ { "kind": "adjustPool", "pool": "hope", "by": -4, "who": "all" } ],
-      "template": "{date}: The way from {from} to {to} runs under dark trees, and {subject} start at every sound." },
+      "template": "{date}: The way from {from} to {to} runs under dark trees, where every sound makes {subject} start." },
     { "id": "campfire-smoke", "name": "Campfire smoke", "weight": 0.1, "side": "good", "subject": "company", "where": "route",
       "effects": [ { "kind": "giveAway" } ],
       "template": "{date}: Smoke from the campfire of {subject} between {from} and {to} rises high in the still air, for anyone to see." },
     { "id": "passing-traveller", "name": "A passing traveller", "subject": "company",
       "effects": [ { "kind": "learn", "reach": 2 } ],
-      "template": "{date}: A traveller passing {subject} has a word to spare about who else is abroad, if anyone." },
+      "template": "{date}: A passing traveller has a word to spare for {subject} about who else is abroad, if anyone." },
     { "id": "bad-dreams", "name": "Bad dreams", "side": "good", "subject": "company", "where": "place",
       "effects": [ { "kind": "adjustPool", "pool": "will", "by": -3, "who": "one" } ],
       "template": "{date}: At {place}, bad dreams trouble {character} all night." },

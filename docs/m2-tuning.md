@@ -154,13 +154,13 @@ Ticket 07 of the incidents effort ([spec](../.scratch/random-events/spec.md), de
 | Ending | Seeds 1–1,000 | Seeds 1,001–2,000 |
 | --- | --- | --- |
 | The Hornburg holds | 65.0% (65.0% without incidents) | 67.1% (67.1%) |
-| The Hornburg falls | 25.7% (26.2%) | 26.1% (26.5%) |
-| Time runs out | 9.3% (8.8%) | 6.8% (6.4%) |
+| The Hornburg falls | 25.9% (26.2%) | 26.2% (26.5%) |
+| Time runs out | 9.1% (8.8%) | 6.7% (6.4%) |
 
-The daily chance was tried at 0.15, 0.3 and 0.4, and the shares were within a point of these each time.
+Under the first rules (place incidents for whoever stood at a place, common ones able to come back to the same army), the daily chance was tried at 0.15, 0.3 and 0.4, and the shares were within a point of these each time. They still are under the rules the user settled on 2 December 2026, where place incidents go to those who come to a place and each common incident comes to an army or company at most once.
 
-Fate's levers, over seeds 1–1,000: lowering the dawn arrival by 50 points raises the share of falls to 64.0% (65.0% without incidents), and lowering the Huorns by 50 lowers the share that holds to 30.4% (30.4%).
+Fate's levers, over seeds 1–1,000: lowering the dawn arrival by 50 points raises the share of falls to 64.4% (65.0% without incidents), and lowering the Huorns by 50 lowers the share that holds to 30.4% (30.4%).
 
-The run is short, about four days, so a run sees 6.6 incidents on average (1 to 15), most of them by the armies and Saruman: each meets about two a week. The king's and Gamling's companies march with their armies and so meet none of their own. 1,000 runs take 2.5 s through the `batch` command in a Release build, against 2.2 s without incidents.
+The run is short, about four days, and much of it is spent standing at the Hornburg, where nobody meets its place incidents, so a run sees 4.0 incidents on average (1 to 9). Each army or company meets about one to one and a half a week; the king's and Gamling's companies march with their armies and so meet none of their own. 1,000 runs take 2.7 s through the `batch` command in a Release build, against 2.2 s without incidents.
 
-Seed 1, with and without placements, was re-pinned from the CLI. Without placements nothing but the incidents changes: the éoreds' riders go ahead for news, Erkenbrand spends a cold night in the Westfold, and the Hornburg's lookouts search the valley, and the Hornburg holds on 4 March as before. With placements, eight incidents come, three of which nudge the armies' strength or morale (the Uruk-hai lose heart before the walls, a crumbling wall hurts Erkenbrand's footmen, and full stores hearten the éoreds), so the closing strengths and morale move by a few points, and the run still runs out of time on 7 March. `HelmsDeep.Play`, which the anchor stories use, holds incidents off, as `Milestone.Play` does.
+Seed 1, with and without placements, was re-pinned from the CLI. Without placements nothing but the incidents changes: the éoreds' riders go ahead for news and Erkenbrand spends a cold night in the Westfold, and the Hornburg holds on 4 March as before. With placements, wolf-riders also range ahead of the Uruk-hai; no incident touches an army's strength or morale, so the closing army lines are unchanged, and the run still runs out of time on 7 March. `HelmsDeep.Play`, which the anchor stories use, holds incidents off, as `Milestone.Play` does.

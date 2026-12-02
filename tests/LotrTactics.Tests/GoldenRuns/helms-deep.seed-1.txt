@@ -53,7 +53,6 @@
 4 March 3019: Saruman's Uruk-hai are gone from the war.
 4 March 3019: Saruman's Dunlendings are gone from the war.
 4 March 3019: The fighting at Hornburg is over after 2 day(s). The Rohirrim and their friends have lost 610, and Isengard 387.
-4 March 3019: From the tower of Hornburg, lookouts search the valley for any foe of The Hornburg's garrison on the move.
 4 March 3019: The host of Isengard is broken and gone from the field. The Hornburg has held, and this stretch of the chronicle closes.
 
 Saruman's Uruk-hai (Isengard): strength 6638, morale 64.7, removed by an anchor at Hornburg on 4 March 3019.

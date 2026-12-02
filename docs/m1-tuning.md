@@ -130,15 +130,17 @@ No fate placements:
 
 | | Seeds 1–1,000 | Seeds 1,001–2,000 |
 | --- | --- | --- |
-| Frodo reaches Rivendell | 70.6% (69.7% without incidents) | 70.0% (70.1%) |
-| The Ring is lost | 29.4% (30.3%) | 30.0% (29.9%) |
+| Frodo reaches Rivendell | 69.0% (69.7% without incidents) | 70.3% (70.1%) |
+| The Ring is lost | 31.0% (30.3%) | 29.7% (29.9%) |
 | Time runs out | 0.0% | 0.0% |
 
-Fate's levers, over seeds 1–1,000: raising the Nine by 50 points raises the share lost by 7.3 points (7.2 without incidents), and lowering Weathertop by 70 lowers it by 2.4 points (3.0). Over five seed ranges, 1 to 5,000, the Weathertop lever averages 2.0 points, against 2.2 without incidents.
+Fate's levers, over seeds 1–1,000: raising the Nine by 50 points raises the share lost by 7.0 points (7.2 without incidents), and lowering Weathertop by 70 lowers it by 2.4 points (3.0). Over five seed ranges, 1 to 5,000, the Weathertop lever averages 2.0 points, against 2.2 without incidents.
 
-A run sees 24 incidents on average (1 to 38). Per week in the run, the hobbits meet 2.1, Strider 1.9, Glorfindel 1.7, and the two companies of riders 1.5 and 1.3: fewer, because fewer incidents are written for the riders, and the ones there are go on cooldown. 1,000 runs take 6.1 s through the `batch` command in a Release build, against 5.0 s without incidents.
+A run sees 18 incidents on average (1 to 32). Per week in the run, the hobbits meet 1.8, the two companies of riders 1.4 and 1.2, and Strider and Glorfindel, who mostly wait, 0.8 and 0.6: a company that waits meets only common incidents for places, each once. 1,000 runs take 6.8 s through the `batch` command in a Release build, against 5.0 s without incidents.
 
 ### What was tried
+
+Under the first rules, when place incidents went to whoever stood at a place at the end of the day and a common incident could come to the same company again:
 
 | Tried (seeds 1–1,000 / 1,001–2,000) | Ring lost | Weathertop lever | Verdict |
 | --- | --- | --- | --- |
@@ -150,14 +152,23 @@ A run sees 24 incidents on average (1 to 38). Per week in the run, the hobbits m
 | 0.3, without learning for the riders | 36.1% / 35.6% | | Learning moves the share by about two points. |
 | 0.3, *campfire smoke* at weight 0.1, not 0.5 | 32.0% / 30.6% | 1.8 | The common incident that gives the hobbits away on any route, every few days. Back near the baseline, but Fate's Weathertop lever falls below the two points the targets ask. |
 | …and *blistered feet* without its delay | 32.6% / 30.8% | 3.0 | The lever is back. Over five seed ranges it averages 2.4, against 1.3 with the delay. Taking every other delay of the good side away, the place incidents' among them, moved it far less (1.4); halving the half-day delays, or shortening the rain's, hardly moved it. |
-| …and *blistered feet* only on a route | 29.4% / 30.0% | 2.4 | Settled. Blisters at a place made no sense (Glorfindel got them resting in Rivendell), and the shares come back to the baseline. |
+| …and *blistered feet* only on a route | 29.4% / 30.0% | 2.4 | Kept. Blisters at a place made no sense (Glorfindel got them resting in Rivendell), and the shares came back to the baseline. |
 | Daily chance 0.35 with the giveAways softened | 35.2% / 35.3% | | Too many sightings again. |
 | Cooldown | | | Left at 5: with 9 common incidents it keeps the commonest ones, such as rain, from recurring every day. |
 
 A delay of any size usually costs a company a whole day's arrival, because companies move a day at a time and most routes are a whole number of days long. That is likely why a delay that can strike every few days moved the Weathertop lever, and why smaller delays didn't help.
 
+After the user read those chronicles, on 2 December 2026, place incidents went to those who come to a place instead, and common incidents to each company at most once ([docs/incidents.md](incidents.md), "Changed after your first review"). With the data as settled above:
+
+| Tried (seeds 1–1,000 / 1,001–2,000) | Ring lost | Weathertop lever | Verdict |
+| --- | --- | --- | --- |
+| Daily chance 0.3 | 31.0% / 29.7% | 2.4 (2.0 over 5,000 seeds) | Settled. |
+| Daily chance 0.35 | 34.0% / 32.1% | 3.1 (2.1) | More incidents, but the Ring is lost more often, further from the baseline. |
+
+Under the new rules nobody meets the same incident twice, and place incidents go only to companies on the move: 4.9 a run, against 1.8 under the first rules, while companies that waited all day had met 4.7.
+
 ### Golden runs
 
-Seed 1, with and without placements, was re-pinned from the CLI. Without placements the hobbits take the same way as before: the Bridge, Bree, where Strider joins them, the marshes, Weathertop on 6 October and the Last Bridge on 13 October. Rain on the first day costs them a day, so they reach Rivendell on 22 October, not the 21st. Between the old entries come 27 incident entries: weather and blisters for the hobbits, a pedlar's news for Strider in Bree, Glorfindel's rest and suppers in Rivendell, and frightened folk, barred doors and lame horses for the riders.
+Seed 1, with and without placements, was re-pinned from the CLI. Without placements the hobbits take the same way as before: the Bridge, Bree, where Strider joins them, the marshes, Weathertop, the Last Bridge and the Ford. Rain on the first day puts them a day behind in the Shire and in the marshes, but they come to Bree on 29 September, Weathertop on 6 October and Rivendell on 21 October, as before. Between the old entries come 17 incident entries: rain, sun and blisters for the hobbits, a passing traveller's news for each company, a night of bad dreams for Glorfindel in Rivendell, and for the riders frightened folk, shutters closing in Bree, lame horses, rain, and news from a carter at Frogmorton, travellers at the Bridge and a pedlar in Bree.
 
 The anchor stories (`WeathertopTests`, `StriderAtBreeTests` and the like) play the scenario with incidents held off (`Milestone.Play`), so that what an anchor does isn't muddied by incidents drawn at random. The targets, Fate's levers in `MilestoneTargetTests`, the golden runs and the snapshot tests play it with incidents on.

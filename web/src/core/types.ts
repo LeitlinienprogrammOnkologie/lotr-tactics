@@ -109,6 +109,8 @@ export interface IncidentsSnapshot {
   spent: string[];
   /** Every common incident that has happened, with the tick it last happened on, from which its cooldown runs. */
   cooldowns: { incident: string; lastMet: number }[];
+  /** Every common incident each company or army has met, which it never meets again, in the order they happened. */
+  commonsMet: { incident: string; subject: string }[];
   /** The part of the next day's travel or march each company or army lost to incidents today, by id. */
   delays: { subject: string; days: number }[];
 }

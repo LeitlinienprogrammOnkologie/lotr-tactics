@@ -13,11 +13,13 @@ public abstract record IncidentFilter
     internal abstract bool Admits(IncidentSubject subject, Map map);
 }
 
-/// <summary>Only a subject standing at <paramref name="Place"/> can meet the incident: what makes a place incident its place's.</summary>
-public sealed record StandsAt(string Place) : IncidentFilter
+/// <summary>
+/// Only a subject that came to <paramref name="Place"/> that day, stopping there or passing through, can meet the
+/// incident: what makes a place incident its place's. A subject that stayed at the place all day did not come to it.
+/// </summary>
+public sealed record ComesTo(string Place) : IncidentFilter
 {
-    internal override bool Admits(IncidentSubject subject, Map map) =>
-        subject.Position is AtPlace at && string.Equals(at.Place, Place, StringComparison.Ordinal);
+    internal override bool Admits(IncidentSubject subject, Map map) => string.Equals(subject.CameTo, Place, StringComparison.Ordinal);
 }
 
 /// <summary>Only a subject standing at a place, any place, can meet the incident: a common incident's <c>"where": "place"</c>.</summary>

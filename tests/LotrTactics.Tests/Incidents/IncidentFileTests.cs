@@ -27,7 +27,7 @@ public class IncidentFileTests
         Assert.Equal(["letter", "mist"], rules.Incidents.Select(i => i.Id));
         var letter = rules.Incidents[0];
         Assert.Equal(("the letter", "ashford", 2.0), (letter.Name, letter.Place, letter.Weight));
-        Assert.Equal([new StandsAt("ashford")], letter.Filters);
+        Assert.Equal([new ComesTo("ashford")], letter.Filters);
         Assert.Equal(
             [new AdjustCompanyPool(Pool.Hope, 5, IncidentMembers.All), new AdjustCompanyPool(Pool.Will, -2.5, IncidentMembers.One)],
             letter.Effects);

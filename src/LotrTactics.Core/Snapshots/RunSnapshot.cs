@@ -116,17 +116,24 @@ public sealed record FateSnapshot(decimal Budget, decimal Free, decimal Spent, d
 /// </summary>
 /// <param name="Spent">The ids of the place incidents that have happened, and so never happen again in the run, in the scenario's order.</param>
 /// <param name="Cooldowns">Every common incident that has happened, in the scenario's order, with the tick it last happened on.</param>
+/// <param name="CommonsMet">
+/// Every common incident each company or army has met, and so never meets again, in the order they happened.
+/// </param>
 /// <param name="Delays">
 /// The part of the next day's travel or march each company or army has lost to incidents today, in the ordinal order of
 /// their ids. Empty between days on which no incident delayed anyone.
 /// </param>
-public sealed record IncidentsSnapshot(IReadOnlyList<string> Spent, IReadOnlyList<CooldownSnapshot> Cooldowns, IReadOnlyList<DelaySnapshot> Delays);
+public sealed record IncidentsSnapshot(
+    IReadOnlyList<string> Spent, IReadOnlyList<CooldownSnapshot> Cooldowns, IReadOnlyList<CommonMetSnapshot> CommonsMet, IReadOnlyList<DelaySnapshot> Delays);
 
 /// <summary>
 /// A common incident that has happened, and the tick it last happened on. It rests, for everyone, until the scenario's
 /// cooldown has passed since then.
 /// </summary>
 public sealed record CooldownSnapshot(string Incident, int LastMet);
+
+/// <summary>The company or army <paramref name="Subject"/> has met the common incident <paramref name="Incident"/>, and never meets it again.</summary>
+public sealed record CommonMetSnapshot(string Incident, string Subject);
 
 /// <summary>The company or army <paramref name="Subject"/> will travel or march <paramref name="Days"/> less on the next day, from 0 to 1.</summary>
 public sealed record DelaySnapshot(string Subject, decimal Days);

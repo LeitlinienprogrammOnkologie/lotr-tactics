@@ -335,7 +335,7 @@ public sealed partial class Run
         }
 
         SettleLeaderless();
-        MeetIncidents();
+        MeetIncidents(movements, marches);
         SettleCaptures();
         SettleDominations();
         SettleSuccessions();

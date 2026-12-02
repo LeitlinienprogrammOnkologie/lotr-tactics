@@ -67,12 +67,12 @@
         "template": "{date}: The gorge of {place} is so narrow that {subject} can only move through it slowly, a few abreast." },
       { "id": "deep-cold-stream", "name": "A cold stream", "subject": "company",
         "effects": [ { "kind": "adjustPool", "pool": "hope", "by": 3, "who": "all" } ],
-        "template": "{date}: {subject} drink from the cold stream running down {place}, and feel the better for it." }
+        "template": "{date}: A drink from the cold stream running down {place} does {subject} good." }
     ],
     "fords-of-isen": [
       { "id": "fords-high-water", "name": "High water at the fords", "subject": "either",
         "effects": [ { "kind": "delay", "days": 0.25 } ],
-        "template": "{date}: The river runs high at {place}, and {subject} wait for the water to fall before crossing." },
+        "template": "{date}: The river runs high at {place}, and keeps {subject} waiting for the water to fall before crossing." },
       { "id": "fords-deserters", "name": "Deserters in the night", "side": "evil", "subject": "army",
         "effects": [ { "kind": "adjustArmy", "strengthBy": -0.02 } ],
         "template": "{date}: Some of {subject} slip away from the camp at {place} in the night and make for home." },
@@ -106,16 +106,16 @@
         "template": "{date}: Watchers high on the tower at {place} send {subject} word of whatever moves on the plains, if they see anything." },
       { "id": "isengard-high-chambers", "name": "The high chambers", "side": "evil", "subject": "company",
         "effects": [ { "kind": "adjustPool", "pool": "will", "by": 3, "who": "all" } ],
-        "template": "{date}: {subject} spend the day in the high chambers at {place}, and come away surer of their designs." }
+        "template": "{date}: Time in the high chambers at {place} leaves {subject} surer of their designs." }
     ]
   },
   "common": [
     { "id": "wind-on-the-plain", "name": "Wind on the plain", "subject": "either", "where": "route", "terrain": [ "plains" ],
       "effects": [ { "kind": "delay", "days": 0.25 } ],
-      "template": "{date}: A hard wind blows across the open plain between {from} and {to}, and {subject} make slow headway against it." },
+      "template": "{date}: A hard wind blows across the open plain between {from} and {to}, and holds {subject} back." },
     { "id": "mud-on-the-road", "name": "Mud on the road", "subject": "either", "where": "route", "terrain": [ "road" ],
       "effects": [ { "kind": "delay", "days": 0.25 } ],
-      "template": "{date}: Rain turns the road from {from} to {to} to mud, and {subject} slog on slowly." },
+      "template": "{date}: Rain turns the road from {from} to {to} to mud, and slows {subject} to a slog." },
     { "id": "stragglers", "name": "Stragglers", "subject": "army", "where": "route",
       "effects": [ { "kind": "adjustArmy", "strengthBy": -0.01 } ],
       "template": "{date}: Stragglers fall behind {subject} on the way from {from} to {to}, and are left behind." },

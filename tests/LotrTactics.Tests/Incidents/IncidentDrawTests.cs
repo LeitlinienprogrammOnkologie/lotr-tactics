@@ -5,12 +5,12 @@ namespace LotrTactics.Tests.Incidents;
 /// <summary>
 /// Whether a company meets an incident on a day is drawn against the scenario's daily chance, on the "incidents" stream
 /// keyed by the tick and the company (design §4.1, ADR-0004). The scenarios are <see cref="IncidentScenario"/>s: the
-/// walkers wait at Ashford, which has more incidents than the run has days.
+/// walkers wait at Ashford, and there are more incidents for those waiting at places than the run has days.
 /// </summary>
 public class IncidentDrawTests
 {
     private static string Ashford =>
-        IncidentScenario.File(("ashford", string.Join(", ", Enumerable.Range(1, 40).Select(i => IncidentScenario.Incident($"omen-{i}")))));
+        IncidentScenario.Here([.. Enumerable.Range(1, 40).Select(i => IncidentScenario.Incident($"omen-{i}"))]);
 
     [Fact]
     public void TwoRunsOnTheSameSeedMeetTheSameIncidents()

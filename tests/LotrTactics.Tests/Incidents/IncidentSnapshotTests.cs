@@ -8,52 +8,59 @@ namespace LotrTactics.Tests.Incidents;
 
 /// <summary>
 /// A run's snapshot carries its incident state (spec, "Run, snapshot, batch and CLI"): the place incidents that have
-/// happened, when each common incident last happened, and the delays waiting for the next day. The scenarios are
-/// <see cref="IncidentScenario"/>s: the walkers wait at Ashford, the riders at Coldwell and the guard at Dunmere.
+/// happened, when each common incident last happened and who has met it, and the delays waiting for the next day. Most
+/// scenarios are <see cref="IncidentScenario"/>s: the walkers wait at Ashford, the riders at Coldwell and the guard at
+/// Dunmere.
 /// </summary>
 public class IncidentSnapshotTests
 {
     [Fact]
     public void TheSnapshotNamesThePlaceIncidentsThatHaveHappenedInTheMapsOrder()
     {
+        // The walkers set out from Coldwell for Ashford: they come to Brookend on the first day and Ashford on the third,
+        // the other way round from the map's order.
+        string json = TestScenario.Replace(TestScenario.TravelJson(walkerGoes: "ashford", friendGoes: "ashford"), "\"at\": \"ashford\"", "\"at\": \"coldwell\"");
         var scenario = IncidentScenario.Load(
-            IncidentScenario.Json(),
-            IncidentScenario.File(("ashford", IncidentScenario.Incident("rain")), ("dunmere", IncidentScenario.Incident("mist"))));
+            IncidentScenario.Section(json, """{ "file": "incidents.json", "dailyChance": 1 }"""),
+            IncidentScenario.File(("ashford", IncidentScenario.Incident("rain")), ("brookend", IncidentScenario.Incident("mist"))));
         var run = Run.Start(scenario, seed: 1);
         Assert.Empty(run.Snapshot().Incidents.Spent);
 
-        run.SimulateTick();
+        run.SimulateTicks(3);
 
+        Assert.Equal([new IncidentMet("mist", 0, "walkers"), new IncidentMet("rain", 2, "walkers")], run.Incidents);
         Assert.Equal(["rain", "mist"], run.Snapshot().Incidents.Spent);
     }
 
     [Fact]
-    public void TheSnapshotGivesTheTickEachCommonIncidentLastHappenedOnFromWhichItsCooldownRuns()
+    public void TheSnapshotGivesTheTickEachCommonIncidentLastHappenedOnAndWhoHasMetIt()
     {
-        // Each day the walkers draw first; the crows rest two days after they happen, the rain is a place incident.
+        // Each day the walkers draw first, then the riders; the crows rest two days after they happen.
         var scenario = IncidentScenario.Load(
             IncidentScenario.Section(EffectScenario.Json(), """{ "file": "incidents.json", "dailyChance": 1, "cooldown": 2 }"""),
-            IncidentScenario.FileWithCommon(IncidentScenario.Incident("crows", template: "{date}: crows over {subject}."), ("coldwell", IncidentScenario.Incident("rain"))));
+            IncidentScenario.FileWithCommon(IncidentScenario.Incident("crows", template: "{date}: crows over {subject}.")));
         var run = Run.Start(scenario, seed: 1);
 
         run.SimulateTicks(4);
 
-        Assert.Equal([new IncidentMet("crows", 0, "walkers"), new IncidentMet("rain", 0, "riders"), new IncidentMet("crows", 3, "walkers")], run.Incidents);
+        Assert.Equal([new IncidentMet("crows", 0, "walkers"), new IncidentMet("crows", 3, "riders")], run.Incidents);
         Assert.Equal([new CooldownSnapshot("crows", LastMet: 3)], run.Snapshot().Incidents.Cooldowns);
+        Assert.Equal([new CommonMetSnapshot("crows", "walkers"), new CommonMetSnapshot("crows", "riders")], run.Snapshot().Incidents.CommonsMet);
     }
 
     [Fact]
     public void TheSnapshotGivesTheDelaysWaitingForTheNextDayByTheIdOfWhoMetThem()
     {
+        // The walkers meet the storm, the riders the fog, and both rest five days, so the guard meets neither.
         var scenario = IncidentScenario.Load(
-            IncidentScenario.Json(),
-            IncidentScenario.File(
-                ("ashford", IncidentScenario.Incident("storm", LightEffects.Delay(0.5))),
-                ("dunmere", IncidentScenario.Incident("fog", LightEffects.Delay(0.75)))));
+            IncidentScenario.Section(EffectScenario.Json(), """{ "file": "incidents.json", "dailyChance": 1, "cooldown": 5 }"""),
+            IncidentScenario.Here(
+                IncidentScenario.With(IncidentScenario.Incident("storm", LightEffects.Delay(0.5)), "\"side\": \"good\""),
+                IncidentScenario.With(IncidentScenario.Incident("fog", LightEffects.Delay(0.75)), "\"side\": \"evil\"")));
         var run = Run.Start(scenario, seed: 1);
 
         run.SimulateTick();
-        Assert.Equal([new DelaySnapshot("guard", 0.75m), new DelaySnapshot("walkers", 0.5m)], run.Snapshot().Incidents.Delays);
+        Assert.Equal([new DelaySnapshot("riders", 0.75m), new DelaySnapshot("walkers", 0.5m)], run.Snapshot().Incidents.Delays);
 
         run.SimulateTick();
         Assert.Empty(run.Snapshot().Incidents.Delays);

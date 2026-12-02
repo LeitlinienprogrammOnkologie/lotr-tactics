@@ -25,17 +25,44 @@ public class IncidentContentTests
 
     [Theory]
     [MemberData(nameof(Maps))]
-    public void EveryPlaceOnTheMapHasAtLeastThreePlaceIncidentsSomeoneInTheScenarioCouldMeet(string scenarioFile, string incidentsFile)
+    public void EveryPlaceOnTheMapHasAtLeastThreePlaceIncidentsSomeoneComingThereCouldMeet(string scenarioFile, string incidentsFile)
     {
         var scenario = Load(scenarioFile, incidentsFile);
         var subjects = SubjectsOf(scenario);
 
         Assert.All(scenario.Map.Places, place =>
         {
-            var here = subjects.Select(s => s with { Position = new AtPlace(place.Id) }).ToList();
+            var here = subjects.Select(s => s with { Position = new AtPlace(place.Id), CameTo = place.Id }).ToList();
             int count = scenario.Incidents.Incidents.Count(i =>
                 string.Equals(i.Place, place.Id, StringComparison.Ordinal) && here.Exists(s => i.Fits(s, scenario.Map)));
             Assert.True(count >= 3, $"{place.Id} has {count} place incidents someone could meet.");
+        });
+    }
+
+    /// <summary>
+    /// A company can be one character, such as Strider or Saruman, or several, such as Frodo and his companions, so no
+    /// verb may agree with its name: in a template a company can meet, <c>{subject}</c> never begins a clause. It comes
+    /// after a preposition or a verb whose object it is, as in "Rain soaks {subject}", never after the date, a comma, or
+    /// a word that opens a clause, as in "and {subject} trudge on", and never before a form of "to be" or "to have". Armies'
+    /// names are all plural or collective.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Maps))]
+    public void NoVerbAgreesWithTheNameOfACompanyThatMeetsAnIncident(string scenarioFile, string incidentsFile)
+    {
+        string[] clauseOpeners = ["", ",", "and", "as", "but", "so", "that", "until", "when", "where", "which", "while", "who"];
+        string[] agreeing = ["are", "is", "were", "was", "have", "has"];
+        var forCompanies = Load(scenarioFile, incidentsFile).Incidents.Incidents.Where(i => !i.Filters.Contains(new MetBy(SubjectKind.Army)));
+
+        Assert.All(forCompanies, incident =>
+        {
+            string text = incident.Template.Text["{date}:".Length..];
+            int at = text.IndexOf("{subject}", StringComparison.Ordinal);
+            string before = at < 0 ? "-" : text[..at].TrimEnd();
+            string word = before.EndsWith(',') ? "," : before.Split(' ')[^1];
+            string after = at < 0 ? "" : text[(at + "{subject}".Length)..].TrimStart().Split(' ')[0];
+            Assert.False(clauseOpeners.Contains(word, StringComparer.Ordinal), $"{incident.Id}: {incident.Template.Text}");
+            Assert.False(agreeing.Contains(after, StringComparer.Ordinal), $"{incident.Id}: {incident.Template.Text}");
         });
     }
 

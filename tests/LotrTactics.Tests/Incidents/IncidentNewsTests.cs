@@ -62,7 +62,7 @@ public class IncidentNewsTests
     public void ALearnTellsTheSubjectsFactionsWhereTheNearestHostileCompanyWithinReachTrulyIs()
     {
         // The walkers at Ashford: the riders at Coldwell are two and a half days away.
-        var run = Met(EffectScenario.Json(), "ashford", LightEffects.Learn(2.5));
+        var run = Met(EffectScenario.Json(), "good", LightEffects.Learn(2.5));
 
         var belief = run.BeliefsOf(EncounterScenario.Travellers).WhereIs("rider");
         Assert.Equal((new AtPlace("coldwell"), 0), (belief?.Position, belief?.Tick));
@@ -74,7 +74,7 @@ public class IncidentNewsTests
     public void ALearnFindsTheNearestOfTheHostileCompanies()
     {
         // The riders at Coldwell: the guard at Dunmere is two days away, the walkers at Ashford two and a half.
-        var run = Met(EffectScenario.Json(), "coldwell", LightEffects.Learn(5));
+        var run = Met(EffectScenario.Json(), "evil", LightEffects.Learn(5));
 
         var hunters = run.BeliefsOf(EncounterScenario.Hunters);
         Assert.Equal(new AtPlace("dunmere"), hunters.WhereIs("champion")?.Position);
@@ -84,7 +84,7 @@ public class IncidentNewsTests
     [Fact]
     public void BeyondReachALearnFindsNoOneAndNothingIsNoted()
     {
-        var run = Met(EffectScenario.Json(), "ashford", LightEffects.Learn(2));
+        var run = Met(EffectScenario.Json(), "good", LightEffects.Learn(2));
 
         Assert.Null(run.BeliefsOf(EncounterScenario.Travellers).WhereIs("rider"));
         Assert.Equal(["23 September 3018: the run starts.", "23 September 3018: The walkers meet the spy at Ashford."], run.Chronicle.Entries.Select(e => e.Text));
@@ -103,13 +103,13 @@ public class IncidentNewsTests
             armies: [ArmyScenario.Army("raiders", "east", "coldwell", strength: 700, marchPace: marchPace, goes: "ashford")],
             scouts: new ArmyScenario.Scouts("west", "ashford"));
 
-        var run = Met(json, "ashford", LightEffects.Learn(reach));
+        var run = Met(json, "good", LightEffects.Learn(reach));
 
         var raiders = run.Armies.Single(a => a.Id == "raiders");
         var belief = run.BeliefsOf("west").WhereIsArmy("raiders");
         Assert.Equal((raiders.Position, 700, 0), (belief?.Position, belief?.Strength, belief?.Tick));
 
-        var tooFar = Met(json, "ashford", LightEffects.Learn(reach - 0.1));
+        var tooFar = Met(json, "good", LightEffects.Learn(reach - 0.1));
 
         Assert.Null(tooFar.BeliefsOf("west").WhereIsArmy("raiders"));
     }
@@ -120,7 +120,7 @@ public class IncidentNewsTests
         // The host of the West at Ashford; the scouts of the East at Coldwell, two and a half days away.
         string json = ArmyScenario.Json(armies: [ArmyScenario.Army("host", "west", "ashford")], scouts: new ArmyScenario.Scouts("east", "coldwell"));
 
-        var run = Met(json, "ashford", LightEffects.Learn(2.5));
+        var run = Met(json, "good", LightEffects.Learn(2.5));
 
         Assert.Equal([new Core.Incidents.IncidentMet("spy", 0, "host")], run.Incidents);
         Assert.Equal(new AtPlace("coldwell"), run.BeliefsOf("west").WhereIs("scout")?.Position);
@@ -132,7 +132,7 @@ public class IncidentNewsTests
     {
         string json = ArmyScenario.Json(armies: [ArmyScenario.Army("host", "west", "ashford"), ArmyScenario.Army("horde", "east", "coldwell")]);
 
-        var run = Met(json, "ashford", LightEffects.GiveAway);
+        var run = Met(json, "good", LightEffects.GiveAway);
 
         Assert.Null(run.BeliefsOf("east").WhereIsArmy("host"));
         Assert.Equal(["west"], Assert.Single(run.Chronicle.Entries, IsIncident).KnownTo);
@@ -141,15 +141,15 @@ public class IncidentNewsTests
     private static bool IsIncident(Core.Chronicles.ChronicleEntry entry) => string.Equals(entry.Kind, "incident", StringComparison.Ordinal);
 
     /// <summary>
-    /// <paramref name="json"/> on <see cref="TestScenario.TravelMap"/>, with one incident, at <paramref name="place"/>, of
-    /// <paramref name="effects"/>, after the first day.
+    /// <paramref name="json"/> on <see cref="TestScenario.TravelMap"/>, with one incident, for companies and armies of
+    /// <paramref name="side"/> waiting at a place, of <paramref name="effects"/>, after the first day.
     /// </summary>
-    private static Run Met(string json, string place, string effects)
+    private static Run Met(string json, string side, string effects)
     {
         var run = Run.Start(
             IncidentScenario.Load(
                 IncidentScenario.Section(json, """{ "file": "incidents.json", "dailyChance": 1 }"""),
-                IncidentScenario.File((place, IncidentScenario.Incident("spy", effects)))),
+                IncidentScenario.Here(IncidentScenario.With(IncidentScenario.Incident("spy", effects), $"\"side\": \"{side}\""))),
             seed: 1);
         run.SimulateTick();
         return run;
@@ -159,7 +159,7 @@ public class IncidentNewsTests
 
     /// <summary>
     /// A hunt with the walker at Eastmoor, whose sightings stay fresh for ten days, the travellers good and the hunters
-    /// evil, and Eastmoor's one incident with <paramref name="effects"/>.
+    /// evil, and one incident for the good side waiting at a place, with <paramref name="effects"/>.
     /// </summary>
     private static Scenario Hunt(string effects)
     {
@@ -170,7 +170,7 @@ public class IncidentNewsTests
         return TestScenario.LoadWithFiles(
             IncidentScenario.Section(json, """{ "file": "incidents.json", "dailyChance": 1 }"""),
             HuntScenario.Map,
-            ("incidents.json", IncidentScenario.File(("eastmoor", IncidentScenario.Incident("spy", effects)))));
+            ("incidents.json", IncidentScenario.Here(IncidentScenario.With(IncidentScenario.Incident("spy", effects), "\"side\": \"good\""))));
     }
 
     /// <summary>The templates a scenario with characters on sides needs, for when the riders fall upon the walker.</summary>

@@ -41,11 +41,11 @@ A small, non-canonical event drawn at random for a company or an army where it s
 _Avoid_: Random event, encounter (that's a fight between companies), happening, scripted event
 
 **Place incident**:
-An incident that belongs to one place and can happen at most once per run.
+An incident that belongs to one place. A company or army meets it on a day it comes to that place, stopping there or passing through, never while it waits there, and it can happen at most once per run.
 _Avoid_: Local event, place event
 
 **Common incident**:
-An incident that can happen at any place or on any route its filters allow, and can recur after a cooldown.
+An incident that can happen at any place or on any route its filters allow, to each company or army at most once per run. After it happens, nobody meets it for a cooldown.
 _Avoid_: Global event, generic incident
 
 **Fate**:

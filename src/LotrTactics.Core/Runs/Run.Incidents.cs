@@ -15,15 +15,30 @@ public sealed partial class Run
 
     /// <summary>
     /// Lets every company with a member who acts meet an incident, in the order they stand (<see cref="IncidentDraws"/>),
-    /// then every army. A company marching with an army meets none of its own: its army meets them. Each incident applies
-    /// its effects to the company or army at once, and its entry, written by its own template, is known to the company's
-    /// factions or the army's.
+    /// then every army. A company marching with an army meets none of its own: its army meets them. A company or army can
+    /// meet the incidents of the place it came to that day, by <paramref name="movements"/> or <paramref name="marches"/>.
+    /// Each incident applies its effects to the company or army at once, and its entry, written by its own template, is
+    /// known to the company's factions or the army's.
     /// </summary>
-    private void MeetIncidents()
+    /// <param name="movements">What the companies did this tick.</param>
+    /// <param name="marches">What the armies did this tick.</param>
+    private void MeetIncidents(List<Movement> movements, List<ArmyMovement> marches)
     {
         if (!_incidents.Any)
         {
             return;
+        }
+
+        // The last place each company or army came to today: ids are unique among both.
+        var cameTo = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var arrival in movements.OfType<Arrival>())
+        {
+            cameTo[arrival.Company.Id] = arrival.Place;
+        }
+
+        foreach (var arrival in marches.OfType<ArmyArrival>())
+        {
+            cameTo[arrival.Army.Id] = arrival.Place;
         }
 
         foreach (string id in _companies.Select(c => c.Id).ToList())
@@ -33,6 +48,7 @@ public sealed partial class Run
                 var subject = new IncidentSubject(company.Id, company.Name, company.Position, KnowersOf(company, []))
                 {
                     Sides = [.. company.Members.Where(_states.Acts).Select(_states.SideOf).Distinct()],
+                    CameTo = cameTo.GetValueOrDefault(company.Id),
                 };
                 Meet(subject, company);
             }
@@ -44,6 +60,7 @@ public sealed partial class Run
             {
                 Kind = SubjectKind.Army,
                 Sides = [_dispositions.SideOf(army)],
+                CameTo = cameTo.GetValueOrDefault(army.Id),
             };
             Meet(subject, company: null);
         }
@@ -63,7 +80,12 @@ public sealed partial class Run
             Apply(effect, meeting);
         }
 
-        List<(string Slot, string Value)> values = [(ChronicleSlots.Subject, subject.Name), .. WhereSlots(subject.Position)];
+        // A place incident happened at its place, which the subject may have passed through; a common one where it stands.
+        List<(string Slot, string Value)> values =
+        [
+            (ChronicleSlots.Subject, subject.Name),
+            .. incident.Place is { } place ? [(ChronicleSlots.Place, Scenario.Map.Place(place).Name)] : WhereSlots(subject.Position),
+        ];
         if (meeting.Member is { } member)
         {
             values.Add((ChronicleSlots.Character, member.Name));

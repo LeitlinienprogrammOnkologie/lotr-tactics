@@ -26,7 +26,7 @@ const snapshot = (characters: CharacterSnapshot[]): RunSnapshot => ({
   characters,
   anchors: [],
   fate: { budget: 0, free: 0, spent: 0, refunded: 0, locked: 0 },
-  incidents: { spent: [], cooldowns: [], delays: [] },
+  incidents: { spent: [], cooldowns: [], commonsMet: [], delays: [] },
 });
 
 test('a disposition sits along the bar from the evil end at -100 to the good end at +100, and no further', () => {

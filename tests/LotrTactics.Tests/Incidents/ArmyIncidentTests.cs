@@ -16,28 +16,30 @@ namespace LotrTactics.Tests.Incidents;
 public class ArmyIncidentTests
 {
     [Fact]
-    public void AnArmyAtAPlaceMeetsAnIncidentThereAndOnlyItsFactionKnows()
+    public void AnArmyPassingThroughAPlaceMeetsItsIncidentAndOnlyItsFactionKnows()
     {
+        // The host marches from Ashford for Coldwell and passes through Brookend on the second day; the horde waits at
+        // Dunmere, and never comes to Brookend.
         var scenario = ArmyIncidentScenario.Load(
-            ArmyScenario.Json(armies: [ArmyScenario.Army("host", "west", "ashford"), ArmyScenario.Army("horde", "east", "coldwell")]),
-            IncidentScenario.File(("ashford", ArmyIncidentScenario.Incident("drums", "army"))));
+            ArmyScenario.Json(armies: [ArmyScenario.Army("host", "west", "ashford", goes: "coldwell"), ArmyScenario.Army("horde", "east", "dunmere")]),
+            IncidentScenario.File(("brookend", ArmyIncidentScenario.Incident("drums", "army"))));
         var run = Run.Start(scenario, seed: 1);
 
-        run.SimulateTick();
+        run.SimulateTicks(2);
 
-        Assert.Equal([new IncidentMet("drums", 0, "host")], run.Incidents);
+        Assert.Equal([new IncidentMet("drums", 1, "host")], run.Incidents);
         var entry = Assert.Single(run.Chronicle.Entries, e => string.Equals(e.Kind, "incident", StringComparison.Ordinal));
-        Assert.Equal("23 September 3018: The host meet the drums at Ashford.", entry.Text);
+        Assert.Equal("24 September 3018: The host meet the drums at Brookend.", entry.Text);
         Assert.Equal(["west"], entry.KnownTo);
     }
 
     [Fact]
     public void CompaniesNeverMeetArmyIncidentsAndArmiesNeverMeetCompanyIncidents()
     {
-        // The scouts and the host both stand at Ashford, which has one incident for each.
+        // The scouts and the host both stand at Ashford, where there is one incident for each.
         var scenario = ArmyIncidentScenario.Load(
             ArmyScenario.Json(armies: [ArmyScenario.Army("host", "west", "ashford")], scouts: new ArmyScenario.Scouts("west", "ashford")),
-            IncidentScenario.File(("ashford", $"{ArmyIncidentScenario.Incident("drums", "army")}, {ArmyIncidentScenario.Incident("letter", "company")}")));
+            IncidentScenario.Here(ArmyIncidentScenario.Incident("drums", "army"), ArmyIncidentScenario.Incident("letter", "company")));
         var run = Run.Start(scenario, seed: 1);
 
         run.SimulateTicks(3);
@@ -53,7 +55,7 @@ public class ArmyIncidentTests
             LeaderScenario.JsonWithPeople(
                 [LeaderScenario.Led(ArmyScenario.Army("host", "west", "ashford"), "king")],
                 [new LeaderScenario.Person("king", "west", "ashford")]),
-            IncidentScenario.File(("ashford", $"{ArmyIncidentScenario.Incident("drums", null)}, {ArmyIncidentScenario.Incident("letter", null)}")));
+            IncidentScenario.Here(ArmyIncidentScenario.Incident("drums", null), ArmyIncidentScenario.Incident("letter", null)));
         var run = Run.Start(scenario, seed: 1);
 
         run.SimulateTicks(3);
@@ -77,7 +79,7 @@ public class ArmyIncidentTests
             ArmyScenario.Json(
                 armies: [ArmyScenario.Army("host", "west", "ashford", strength, morale)],
                 battles: ArmyScenario.BattleSection(breakThreshold: 30, routThreshold: 10)),
-            IncidentScenario.File(("ashford", ArmyIncidentScenario.Incident("drums", "army", ArmyIncidentScenario.AdjustArmy(strengthBy, moraleBy)))));
+            IncidentScenario.Here(ArmyIncidentScenario.Incident("drums", "army", ArmyIncidentScenario.AdjustArmy(strengthBy, moraleBy))));
         var run = Run.Start(scenario, seed: 1);
 
         run.SimulateTick();
@@ -91,7 +93,7 @@ public class ArmyIncidentTests
     {
         var scenario = ArmyIncidentScenario.Load(
             ArmyScenario.Json(armies: [ArmyScenario.Army("host", "west", "ashford")]),
-            IncidentScenario.File(("ashford", ArmyIncidentScenario.Incident("rain", null, IncidentScenario.AdjustPool("hope", -10)))));
+            IncidentScenario.Here(ArmyIncidentScenario.Incident("rain", null, IncidentScenario.AdjustPool("hope", -10))));
         var run = Run.Start(scenario, seed: 1);
 
         run.SimulateTick();
@@ -109,7 +111,7 @@ public class ArmyIncidentTests
             "letter", IncidentScenario.AdjustPool("hope", 5, who: "one"), template: "{date}: {character} of {subject} gets a letter at {place}.");
         var scenario = ArmyIncidentScenario.Load(
             ArmyScenario.Json(armies: [ArmyScenario.Army("host", "west", "ashford")]),
-            IncidentScenario.File(("ashford", letter)));
+            IncidentScenario.Here(letter));
         var run = Run.Start(scenario, seed: 1);
 
         run.SimulateTick();
