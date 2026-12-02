@@ -57,7 +57,7 @@ public class IncidentDelayTests
     public void ADelayedArmyMarchesLessTheNextDayAndThenMarchesAsBefore(double days, double secondDay, double thirdDay)
     {
         // The host of the West marches from Ashford for Coldwell, as the walkers do.
-        var scenario = TestScenario.Load(
+        var scenario = TestScenario.LoadWithFiles(
             ArmyIncidentScenario.WithIncidents(ArmyScenario.Json(armies: [ArmyScenario.Army("host", "west", "ashford", goes: "coldwell")])),
             Map,
             ("incidents.json", IncidentScenario.File(("brookend", IncidentScenario.Incident("mud", LightEffects.Delay(days))))));
@@ -84,7 +84,7 @@ public class IncidentDelayTests
 
     /// <summary>The walkers make for Coldwell, and Brookend has one incident with <paramref name="effects"/>.</summary>
     private static Core.Scenarios.Scenario Walk(string effects) =>
-        TestScenario.Load(
+        TestScenario.LoadWithFiles(
             IncidentScenario.Section(TestScenario.TravelJson(walkerGoes: "coldwell", friendGoes: "coldwell"), """{ "file": "incidents.json", "dailyChance": 1 }"""),
             Map,
             ("incidents.json", IncidentScenario.File(("brookend", IncidentScenario.Incident("mud", effects)))));

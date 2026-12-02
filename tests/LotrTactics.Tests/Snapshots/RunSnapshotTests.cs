@@ -6,6 +6,10 @@ using LotrTactics.Core.Placements;
 using LotrTactics.Core.Runs;
 using LotrTactics.Core.Snapshots;
 using LotrTactics.Tests.GoldenRuns;
+using LotrTactics.Tests.Runs;
+using LotrTactics.Tests.Scenarios;
+using DominationScenario = LotrTactics.Tests.Domination.DominationScenario;
+using SuccessionScenario = LotrTactics.Tests.Factions.SuccessionScenario;
 
 namespace LotrTactics.Tests.Snapshots;
 
@@ -106,18 +110,83 @@ public class RunSnapshotTests
     }
 
     [Fact]
-    public void ASnapshotHoldsEveryFactionWithItsSideInTheScenariosOrder()
+    public void ASnapshotHoldsEveryFactionWithItsSideDispositionAndLeaderInTheScenariosOrder()
     {
         var factions = AfterTheFirstDay().Snapshot().Factions;
 
+        // Helm's Deep names no leaders, and nothing in it moves a disposition.
         Assert.Equal(
             [
-                new FactionSnapshot("rohan", "Rohan", Side.Good),
-                new FactionSnapshot("free-peoples", "The Free Peoples", Side.Good),
-                new FactionSnapshot("isengard", "Isengard", Side.Evil),
-                new FactionSnapshot("fangorn", "Fangorn", Side.Good),
+                new FactionSnapshot("rohan", "Rohan", Side.Good, Disposition: 100, Leader: null),
+                new FactionSnapshot("free-peoples", "The Free Peoples", Side.Good, Disposition: 100, Leader: null),
+                new FactionSnapshot("isengard", "Isengard", Side.Evil, Disposition: -100, Leader: null),
+                new FactionSnapshot("fangorn", "Fangorn", Side.Good, Disposition: 100, Leader: null),
             ],
             factions);
+    }
+
+    [Fact]
+    public void ASnapshotHoldsEachFactionsDispositionAndSideAsTheRunMovesThem()
+    {
+        // The king, dominated by the counsellor of the evil horde, leads the realm (+80) and pulls it down by 10 a day:
+        // to +70 on the first evening, and inside ±30 on the sixth, where the realm falls back to neutral.
+        var run = Run.Start(DominationScenario.Load(DominationScenario.Led(DominationScenario.Json(), "realm", "king", pull: 10)), seed: 1);
+        Assert.Equal(new FactionSnapshot("realm", "The realm", Side.Good, Disposition: 80, Leader: "king"), run.Snapshot().Factions[0]);
+
+        run.SimulateTick();
+        Assert.Equal(new FactionSnapshot("realm", "The realm", Side.Good, Disposition: 70, Leader: "king"), run.Snapshot().Factions[0]);
+
+        run.SimulateTicks(5);
+        Assert.Equal(new FactionSnapshot("realm", "The realm", Side.Neutral, Disposition: 20, Leader: "king"), run.Snapshot().Factions[0]);
+        Assert.Equal(
+            [
+                new FactionSnapshot("horde", "The horde", Side.Evil, Disposition: -80, Leader: null),
+                new FactionSnapshot("woods", "The woods", Side.Neutral, Disposition: 40, Leader: null),
+            ],
+            run.Snapshot().Factions.Skip(1));
+    }
+
+    [Fact]
+    public void ASnapshotHoldsEachFactionsLeaderAsTheLineOfSuccessionGoesOn()
+    {
+        // The king is killed on 25 September and the heir takes over that evening.
+        var run = Run.Start(
+            SuccessionScenario.Load(
+                SuccessionScenario.Json(),
+                TestScenario.On("25 September 3018", "regicide", SuccessionScenario.Kill("king"))),
+            seed: 1);
+        run.SimulateTicks(2);
+        Assert.Equal(["king", "villain", "warden"], run.Snapshot().Factions.Select(f => f.Leader));
+
+        run.SimulateTick();
+
+        Assert.Equal(["heir", "villain", "warden"], run.Snapshot().Factions.Select(f => f.Leader));
+    }
+
+    [Fact]
+    public void ASnapshotNamesTheDominatorOfADominatedCharacterUntilTheyGoFree()
+    {
+        // The counsellor holds the king at Ashford until an anchor moves him away on 25 September, and the king goes free
+        // that evening.
+        var run = Run.Start(
+            DominationScenario.Load(
+                DominationScenario.Json(),
+                TestScenario.On("25 September 3018", "flight", DominationScenario.Move("counsellor", "coldwell"))),
+            seed: 1);
+        run.SimulateTicks(2);
+        Assert.Equal(
+            [
+                ("king", CharacterState.Subdued, (string?)"counsellor"),
+                ("guard", CharacterState.Active, null),
+                ("counsellor", CharacterState.Active, null),
+                ("warden", CharacterState.Active, null),
+            ],
+            run.Snapshot().Characters.Select(c => (c.Id, c.State, c.DominatedBy)));
+
+        run.SimulateTick();
+
+        var king = run.Snapshot().Characters[0];
+        Assert.Equal((CharacterState.Active, (string?)null), (king.State, king.DominatedBy));
     }
 
     [Fact]
@@ -160,6 +229,45 @@ public class RunSnapshotTests
         Assert.Equal(
             scenario.Characters.Select(c => (run.StateOf(c.Id), run.PoolsOf(c.Id).Will, run.PoolsOf(c.Id).Hope)),
             characters.Select(c => (c.State, c.Will, c.Hope)));
+    }
+
+    [Fact]
+    public void ASnapshotHoldsEveryCharactersRatings()
+    {
+        var characters = AfterTheFirstDay().Snapshot().Characters;
+
+        Assert.Equal(
+            HelmsDeep.Scenario.Characters.Select(c => c.Ratings),
+            characters.Select(c => new Ratings(c.Ratings.Prowess, c.Ratings.Stealth, c.Ratings.Perception, c.Ratings.Leadership, c.Ratings.Persuasion)));
+        Assert.Contains(characters, c => c.Ratings != new RatingsSnapshot(5, 5, 5, 5, 5));
+    }
+
+    [Fact]
+    public void ASnapshotHoldsTheNamesOfTheItemsEachCharacterHoldsNow()
+    {
+        // Frodo starts with the One Ring; at Crickhollow, by an anchor, Sam has it from him.
+        var scenario = Milestone.Scenario with
+        {
+            Anchors =
+            [
+                new Anchor(
+                    "sam-takes-it",
+                    "Sam takes the Ring",
+                    Probability: 1,
+                    [new DateWindow(From: null, To: null)],
+                    [new TransferItem("one-ring", "sam", ByForce: true)],
+                    ChronicleTemplate.Parse("{date}: Sam takes the Ring.", "date")),
+            ],
+        };
+        var run = Run.Start(scenario, seed: 1);
+
+        Assert.Equal(["the One Ring"], Assert.Single(run.Snapshot().Characters, c => c.Id == "frodo").Items);
+        Assert.Empty(Assert.Single(run.Snapshot().Characters, c => c.Id == "sam").Items);
+
+        run.SimulateTick();
+
+        Assert.Empty(Assert.Single(run.Snapshot().Characters, c => c.Id == "frodo").Items);
+        Assert.Equal(["the One Ring"], Assert.Single(run.Snapshot().Characters, c => c.Id == "sam").Items);
     }
 
     [Fact]

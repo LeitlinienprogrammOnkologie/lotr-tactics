@@ -9,7 +9,9 @@ namespace LotrTactics.Core.Scenarios;
 
 /// <summary>
 /// Army leaders (spec "World model additions"): an army's optional <c>"leader"</c>, in <c>"armies"</c> or in an
-/// <c>"addArmy"</c> effect (see ScenarioFile.Armies.cs), names a character on the army's side who leads no other army.
+/// <c>"addArmy"</c> effect (see ScenarioFile.Armies.cs), names a character on the army's side who leads no other army. For
+/// an army an anchor adds, the leader may start on another side if their faction's side and the army's can change against
+/// each other (ScenarioFile.SideChanges.cs): they lead it only if they are on its side when it joins the run.
 /// The leader of an army the scenario fields starts in a company at the army's place, and no two of those leaders start
 /// in the same company. A scenario where an army can have a leader needs the template:
 /// <code>
@@ -22,19 +24,21 @@ public static partial class ScenarioFile
 {
     /// <summary>
     /// Checks the leaders of the scenario's armies and of those its anchors add, which are read before the factions'
-    /// sides are known to the armies.
+    /// sides are known to the armies. <paramref name="movedBy"/> is where the scenario first says something that can move a
+    /// disposition, or null.
     /// </summary>
     private static void CheckArmyLeaders(
-        List<Anchor> anchors, List<Army> armies, List<Character> characters, List<Company> companies, List<Faction> factions)
+        List<Anchor> anchors, List<Army> armies, List<Character> characters, List<Company> companies, List<Faction> factions, string? movedBy)
     {
         var led = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var (army, where) in LedArmies(anchors, armies))
         {
             string leader = army.Leader!;
-            var armySide = SideOf(factions.Find(f => string.Equals(f.Id, army.Faction, StringComparison.Ordinal))!.Disposition);
-            var side = SideOf(factions.Find(f => f.Members.Contains(leader, StringComparer.Ordinal))?.Disposition
-                ?? characters.Find(c => string.Equals(c.Id, leader, StringComparison.Ordinal))!.Disposition);
-            if (side != armySide)
+            var armySide = factions.Find(f => string.Equals(f.Id, army.Faction, StringComparison.Ordinal))!.StartingSide;
+            var faction = factions.Find(f => f.Members.Contains(leader, StringComparer.Ordinal));
+            var side = StartingSideOf(characters.Find(c => string.Equals(c.Id, leader, StringComparison.Ordinal))!, factions);
+            bool addedLater = !armies.Contains(army);
+            if (side != armySide && !(addedLater && SidesCanChange(faction?.Id, army.Faction, factions, movedBy)))
             {
                 throw new FormatException(
                     $"{where}.leader names '{leader}', who is on the {Name(side)} side, but the army's faction '{army.Faction}' is on the {Name(armySide)} side.");
@@ -69,8 +73,6 @@ public static partial class ScenarioFile
                     $"{where}.leader names '{leader}', who travels in the company '{company.Id}' with '{other.Leader}', the leader of the army '{other.Id}'.");
             }
         }
-
-        static Side SideOf(int disposition) => Dispositions.SideOf(disposition);
 
         static string Name(Side side) => side.ToString().ToLowerInvariant();
 

@@ -1,0 +1,85 @@
+using LotrTactics.Core.Decisions;
+using LotrTactics.Core.Factions;
+using LotrTactics.Core.Maps;
+using LotrTactics.Core.Randomness;
+
+namespace LotrTactics.Core.Runs;
+
+/// <summary>
+/// <paramref name="Envoy"/> won a persuasion contest with the leader of <paramref name="Faction"/> on
+/// <paramref name="Tick"/>, moving the faction towards <paramref name="Toward"/>, the envoy's side.
+/// </summary>
+internal sealed record EnvoyWin(int Tick, string Envoy, string Faction, Side Toward);
+
+/// <summary>
+/// Envoys' persuasion contests (design §8). At the end of each day, every envoy who acts (active, or corrupted for the side
+/// they switched to) and is on a side, standing at the place where the leader of a faction they strive to sway
+/// (<see cref="SwayFactionGoal"/>) stands, makes one persuasion contest for that faction: their persuasion against the
+/// best persuasion among the characters there who act and are on the side opposed to theirs, or, with no such rival
+/// there, against the faction's resistance (<see cref="Factions.Faction.Resistance"/>). A neutral envoy argues for no
+/// side and makes no contest, and an envoy on a route, or at another place, makes none. A faction with no leader, or one
+/// whose leader is in no company, can't be argued with.
+/// </summary>
+/// <remarks>
+/// Every contest of the day is settled on the run as it stands when the sway phase begins (<see cref="Run"/>'s
+/// <c>SettleSway</c>), before any of the day's sway moves a disposition, so a change of side the phase brings changes whom
+/// envoys argue for or against only from the next day. Envoys contest in the scenario's order of characters,
+/// and each for the factions they would sway in the order of their goals, each faction once. Each contest draws from the
+/// stream "persuasion" at (the envoy's id, the tick, the faction's id).
+/// </remarks>
+internal static class Envoys
+{
+    private static readonly RandomStream Stream = RandomStream.Named("persuasion");
+
+    /// <summary>The envoys' won contests of the tick, in the order they were made.</summary>
+    public static List<EnvoyWin> OneTick(TickContext context)
+    {
+        var (scenario, states, companies) = (context.Scenario, context.States, context.Companies);
+        var wins = new List<EnvoyWin>();
+        foreach (var envoy in scenario.Characters)
+        {
+            var goals = context.Goals.Of(envoy.Id);
+            if (!goals.Any(g => g is SwayFactionGoal) || !states.Acts(envoy.Id) || companies.CompanyOf(envoy.Id) is not { Position: AtPlace here })
+            {
+                continue;
+            }
+
+            var side = states.SideOf(envoy.Id);
+            if (side == Side.Neutral)
+            {
+                continue;
+            }
+
+            foreach (string faction in goals.OfType<SwayFactionGoal>().Select(g => g.Faction).Distinct(StringComparer.Ordinal))
+            {
+                if (context.Leaders.Of(faction) is not { } leader
+                    || companies.CompanyOf(leader) is not { Position: AtPlace there }
+                    || !string.Equals(here.Place, there.Place, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                int opposing = BestRival(here.Place, side, context) ?? scenario.Faction(faction).Resistance;
+                var key = new DrawKey(Stream, EntityKey.Of(envoy.Id), (ulong)context.Tick, EntityKey.Of(faction));
+                if (scenario.ContestCurve.Succeeds(context.Random, key, envoy.Ratings.Persuasion, opposing))
+                {
+                    wins.Add(new EnvoyWin(context.Tick, envoy.Id, faction, side));
+                }
+            }
+        }
+
+        return wins;
+    }
+
+    /// <summary>
+    /// The best persuasion among the characters at <paramref name="place"/> who act and are on the side opposed to
+    /// <paramref name="side"/>, or null if there are none.
+    /// </summary>
+    private static int? BestRival(string place, Side side, TickContext context) =>
+        context.Companies
+            .Where(c => c.Position is AtPlace at && string.Equals(at.Place, place, StringComparison.Ordinal))
+            .SelectMany(c => c.Members)
+            .Where(m => context.States.Acts(m) && context.States.SideOf(m) == side.Opposite())
+            .Select(m => (int?)context.Scenario.Character(m).Ratings.Persuasion)
+            .Max();
+}

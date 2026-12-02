@@ -25,8 +25,10 @@ public sealed record HoldPlaceGoal(string Place, double Weight) : PlaceGoal(Plac
 
 /// <summary>
 /// To take <paramref name="Place"/> from the other side: to march on it and, once it is won, to stay there. It scores
-/// actions as a <see cref="ReachPlaceGoal"/> does; the place is taken by the capture rule, not by the goal. A place the
-/// striver's own side owns when the run starts can't be the goal of a capture.
+/// actions as a <see cref="ReachPlaceGoal"/> does; the place is taken by the capture rule, not by the goal. So while the
+/// striver's own side owns the place, as when a faction has changed side, the goal counts as holding it. A place the
+/// striver's own side owns when the run starts can't be the goal of a capture, unless their sides can change against each
+/// other.
 /// </summary>
 public sealed record CapturePlaceGoal(string Place, double Weight) : PlaceGoal(Place, Weight);
 
@@ -56,6 +58,13 @@ public sealed record HuntGoal(string Character, int StaleAfter, double SearchWid
 /// <param name="StaleAfter">As for a <see cref="HuntGoal"/>, for sightings of the holder.</param>
 /// <param name="SearchWidening">As for a <see cref="HuntGoal"/>.</param>
 public sealed record HuntItemGoal(string Item, int StaleAfter, double SearchWidening, double Weight) : Goal(Weight);
+
+/// <summary>
+/// To sway <paramref name="Faction"/> (design §7, §8): to make for wherever its leader is, as a goal to reach that place
+/// would, and there to argue with them each day for the striver's side. The striver is the faction's envoy. A faction with
+/// no leader can't be reached, and the goal leads nowhere; a fixed one can't be the goal of an envoy at all.
+/// </summary>
+public sealed record SwayFactionGoal(string Faction, double Weight) : Goal(Weight);
 
 /// <summary>
 /// To get hold of <paramref name="Item"/> (design §7). It comes from the item's lure (<see cref="Items.Lure"/>), which

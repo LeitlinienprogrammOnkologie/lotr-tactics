@@ -17,6 +17,7 @@ import { initials } from './initials.ts';
 import { portraits } from './portraits.ts';
 import { factionColours, NO_FACTION } from './theme.ts';
 import { daysText, pathBetween, pointOf, sideOfCompany, type Foe } from './travel.ts';
+import { stateText } from '../watch/states.ts';
 
 const CHARACTER_RADIUS = 13;
 const PER_ROW = 4;
@@ -80,6 +81,8 @@ export interface MapViewProps {
   /** The id of the company the viewer follows, or null. */
   focus: string | null;
   onFocus: (company: string) => void;
+  /** Opens the card of the character whose circle the person clicked. */
+  onCharacter: (character: string) => void;
   /** The id of the place the person picked, to show what it is, or null. */
   selectedPlace: string | null;
   onPlace: (place: string) => void;
@@ -89,7 +92,7 @@ export interface MapViewProps {
   onFollow: (follow: boolean) => void;
 }
 
-export function MapView({ map, snapshot, glideMs, focus, onFocus, selectedPlace, onPlace, foe, follow, onFollow }: MapViewProps) {
+export function MapView({ map, snapshot, glideMs, focus, onFocus, onCharacter, selectedPlace, onPlace, foe, follow, onFollow }: MapViewProps) {
   const box = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
@@ -306,6 +309,7 @@ export function MapView({ map, snapshot, glideMs, focus, onFocus, selectedPlace,
             view={shown}
             focus={focus}
             onFocus={onFocus}
+            onCharacter={onCharacter}
           />
         </svg>
       )}
@@ -697,7 +701,8 @@ function Tokens({
   view,
   focus,
   onFocus,
-}: DayProps & { worldNow: (key: string, fallback: Point) => Point; onFocus: (company: string) => void }) {
+  onCharacter,
+}: DayProps & { worldNow: (key: string, fallback: Point) => Point; onFocus: (company: string) => void; onCharacter: (character: string) => void }) {
   if (snapshot === null) {
     return null;
   }
@@ -737,13 +742,17 @@ function Tokens({
                 if (token.kind === 'company') {
                   event.stopPropagation();
                   onFocus(token.id);
+                  const character = (event.target as Element).closest('[data-character]')?.getAttribute('data-character');
+                  if (character != null) {
+                    onCharacter(character);
+                  }
                 }
               }}
             >
               {token.kind === 'army' ? (
                 <ArmyToken army={token.army!} colour={colours.get(token.army!.faction) ?? NO_FACTION} faction={factions.get(token.army!.faction)} />
               ) : (
-                <CompanyToken company={token.company!} characters={characters} colours={colours} factions={factions} followed={followed} />
+                <CompanyToken company={token.company!} snapshot={snapshot} characters={characters} colours={colours} factions={factions} followed={followed} />
               )}
             </g>
           </g>
@@ -776,12 +785,14 @@ function ArmyToken({ army, colour, faction }: { army: ArmySnapshot; colour: stri
 
 function CompanyToken({
   company,
+  snapshot,
   characters,
   colours,
   factions,
   followed,
 }: {
   company: CompanySnapshot;
+  snapshot: RunSnapshot;
   characters: Map<string, CharacterSnapshot>;
   colours: Map<string, string>;
   factions: Map<string, string>;
@@ -815,6 +826,7 @@ function CompanyToken({
             key={id}
             id={id}
             character={character}
+            stateWords={character === undefined ? '' : stateText(character, snapshot)}
             x={cx}
             y={cy}
             colour={character?.faction == null ? NO_FACTION : (colours.get(character.faction) ?? NO_FACTION)}
@@ -830,6 +842,7 @@ function CompanyToken({
 function CharacterToken({
   id,
   character,
+  stateWords,
   x,
   y,
   colour,
@@ -837,6 +850,8 @@ function CharacterToken({
 }: {
   id: string;
   character: CharacterSnapshot | undefined;
+  /** Their state in words (states.ts), such as who dominates them. */
+  stateWords: string;
   x: number;
   y: number;
   colour: string;
@@ -848,7 +863,7 @@ function CharacterToken({
   const clip = `portrait-${id}`;
   const title = character === undefined
     ? name
-    : `${name}${faction === undefined ? '' : ` (${faction})`}: ${describe(state)}, will ${Math.round(character.will)}, hope ${Math.round(character.hope)}`;
+    : `${name}${faction === undefined ? '' : ` (${faction})`}: ${stateWords}, will ${Math.round(character.will)}, hope ${Math.round(character.hope)}. Click for their card`;
   return (
     <g className={`character state-${state}`} transform={`translate(${x}, ${y})`} data-character={id}>
       <title>{title}</title>
@@ -880,9 +895,6 @@ function CharacterToken({
     </g>
   );
 }
-
-export const describe = (state: CharacterSnapshot['state']) =>
-  ({ active: 'active', corrupted: 'corrupted', subdued: 'subdued, held captive', gaveUp: 'gave up', killed: 'killed' })[state];
 
 function Legend({ snapshot, colours }: { snapshot: RunSnapshot; colours: Map<string, string> }) {
   return (

@@ -8,8 +8,8 @@ namespace LotrTactics.Cli;
 
 /// <summary>
 /// The batch command: one scenario across a range of seeds, with the same fate placements in every run, reported as
-/// anchor and ending tallies, and for a scenario with armies, tallies of the places captured and the armies broken
-/// (design §12).
+/// anchor and ending tallies, for a scenario with armies, tallies of the places captured and the armies broken, and for a
+/// scenario where a faction has a leader or moves, a tally of the sides (design §12).
 /// </summary>
 public static partial class Program
 {

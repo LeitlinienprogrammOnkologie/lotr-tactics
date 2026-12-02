@@ -17,7 +17,7 @@ public sealed partial class Run
             [.. _companies.Select(c => new CompanySnapshot(c.Id, c.Name, [.. c.Members], SnapshotOf(c.Position, marchPace: 1)))],
             [.. _armies.Select(a => new ArmySnapshot(a.Id, a.Name, a.Faction, a.Strength, a.Morale, a.Leader, SnapshotOf(a.Position, a.MarchPace)))],
             [.. Scenario.Map.Places.Select(p => new PlaceSnapshot(p.Id, _owners.Of(p.Id), Scenario.FortificationsOf(p.Id)))],
-            [.. Scenario.Factions.Select(f => new FactionSnapshot(f.Id, f.Name, f.Side))],
+            [.. Scenario.Factions.Select(f => new FactionSnapshot(f.Id, f.Name, _dispositions.SideOf(f.Id), _dispositions.DispositionOf(f.Id), _leaders.Of(f.Id)))],
             [.. Scenario.Characters.Select(SnapshotOf)],
             [.. Scenario.Anchors.Select(SnapshotOf)],
             new FateSnapshot(Fate.Budget, Fate.Free, Fate.Spent, Fate.Refunded, Fate.Locked),
@@ -52,6 +52,19 @@ public sealed partial class Run
     {
         var pool = _pools.Of(character.Id);
         return new CharacterSnapshot(
-            character.Id, character.Name, _states.FactionOf(character.Id), _states.Of(character.Id), pool.Will, pool.Hope);
+            character.Id,
+            character.Name,
+            _states.FactionOf(character.Id),
+            _states.Of(character.Id),
+            _states.DominatorOf(character.Id),
+            pool.Will,
+            pool.Hope,
+            new RatingsSnapshot(
+                character.Ratings.Prowess,
+                character.Ratings.Stealth,
+                character.Ratings.Perception,
+                character.Ratings.Leadership,
+                character.Ratings.Persuasion),
+            [.. _items.HeldBy(character.Id).Select(item => Scenario.Item(item).Name)]);
     }
 }

@@ -6,7 +6,8 @@ namespace LotrTactics.Tests.Encounters;
 /// <summary>
 /// Sides come from dispositions (design §5): a faction's, which its members share, or a factionless character's own.
 /// From -100 to 100, a disposition of 60 or more puts them on the good side and -60 or less on the evil side; anything in
-/// between is neutral. Dispositions are fixed in this milestone.
+/// between is neutral. These are the sides they start on: a run can move a faction's disposition
+/// (<see cref="Sway.DispositionTests"/>).
 /// </summary>
 public class SideFileTests
 {

@@ -13,8 +13,9 @@ namespace LotrTactics.Core.Beliefs;
 /// Detection of and by armies (spec, "Beliefs about armies"; design §9), beside <see cref="Detection"/>, which settles
 /// companies searching companies. Each day, every company and every army searches every army, and every army searches
 /// every company, that is in sight as <see cref="Detection"/> has it, at the scenario's reach. Only enemies search each
-/// other: a sighting goes to each of the searcher's factions that is on the side opposed to one of the other's. An army's
-/// faction is the one it fights for; a company's are those of its members who act (<see cref="Detection.FactionsOf"/>).
+/// other: a sighting goes to each of the searcher's factions that is on the side opposed to one of the other's, each on
+/// its side as it is now. An army's faction is the one it fights for; a company's are those of its members who act
+/// (<see cref="Detection.FactionsOf"/>).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -41,6 +42,7 @@ internal static class ArmyDetection
     /// one detection follow each other in the scenario's faction order.
     /// </summary>
     /// <param name="states">Who acts, and the faction each character is in now.</param>
+    /// <param name="sides">The side each faction is on now.</param>
     public static (List<Sighting> Companies, List<ArmySighting> Armies) OneTick(
         IReadOnlyList<Company> companies,
         IReadOnlyList<Army> armies,
@@ -48,7 +50,8 @@ internal static class ArmyDetection
         KeyedRandom random,
         int tick,
         CalendarDate date,
-        CharacterStates states)
+        CharacterStates states,
+        FactionDispositions sides)
     {
         List<Party> parties = [
             .. companies.Select(c => new Party(c.Id, c.Position, Detection.FactionsOf(c, scenario, states), c, null)),
@@ -67,7 +70,7 @@ internal static class ArmyDetection
                 }
 
                 var learners = searcher.Factions
-                    .Where(f => target.Factions.Any(t => scenario.Faction(f).Side.Opposes(scenario.Faction(t).Side)))
+                    .Where(f => target.Factions.Any(t => sides.SideOf(f).Opposes(sides.SideOf(t))))
                     .ToList();
                 if (learners.Count == 0)
                 {

@@ -36,6 +36,29 @@ test('travel is routine, a sighting worth noticing, and anchors, encounters and 
   assert.deepEqual(['anchor', 'ending', 'escape', 'killed', 'arrival'].map(toneOf), ['fate', 'end', 'hope', 'danger', 'routine']);
 });
 
+test('a change of side, a domination ending and a succession are turning points, coloured by what they mean', () => {
+  const politics = ['joinsGood', 'joinsEvil', 'fallsBackToNeutral', 'dominationEnds', 'succession'];
+  assert.deepEqual(politics.map(severityOf), [2, 2, 2, 2, 2]);
+  assert.deepEqual(politics.map(toneOf), ['hope', 'danger', 'danger', 'hope', 'danger']);
+  assert.ok(politics.every((kind) => !isTravel(kind)));
+});
+
+test('the clock slows and stops for a change of side, a domination ending and a succession as for other turning points', () => {
+  for (const kind of ['joinsGood', 'joinsEvil', 'fallsBackToNeutral', 'dominationEnds', 'succession']) {
+    const beat = beatOf(snapshot([]), [entry('departure'), entry(kind)], 'd3');
+    assert.equal(beat.severity, 2, kind);
+    assert.deepEqual(beat.entries.map((e) => e.kind), [kind]);
+    assert.equal(stopsFor(beat, [], new Set()), true, kind);
+    assert.equal(holdMs(beat.severity, 1, null), holdMs(2, 1, null));
+  }
+
+  // A change of side an anchor brings comes with the anchor's entry: the clock stops for it even when Fate was warned
+  // of the roll, as it does for a death the anchor brings.
+  const shifted = beatOf(snapshot([anchor('entmoot', 3, true)]), [entry('anchor'), entry('joinsGood')], 'd3');
+  assert.equal(stopsFor(shifted, [], new Set(['entmoot'])), true);
+  assert.deepEqual(strongest(shifted.entries, 3).shown.map((e) => e.kind), ['anchor', 'joinsGood']);
+});
+
 test("a day's beat is its strongest event, and an anchor that rolled that day is a turning point even if it missed", () => {
   // The snapshot after the step that lived day 3: it is day 4 now.
   assert.equal(beatOf(snapshot([]), [entry('departure'), entry('arrival')], 'd3').severity, 0);

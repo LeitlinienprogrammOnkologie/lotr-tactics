@@ -1,6 +1,6 @@
 # Portrait prompts
 
-Prompts for generating one portrait for each character in the scenarios. There are 25 portraits: 15 for the road to Rivendell and 10 for Helm's Deep. Save each as it comes from the generator in `web/portraits/<character id>.png` (or .jpg or .webp), which git ignores. `npm run portraits` (also part of `npm run dev`) scales it to the 512×512 JPEG the map uses, in `web/src/map/portraits/`.
+Prompts for generating one portrait for each character in the scenarios. There are 27 portraits: 15 for the road to Rivendell, 10 for Helm's Deep and 2 for Rohan and the Ents, whose other characters already have theirs (a character keeps the same id, and so the same portrait, in every scenario). Save each as it comes from the generator in `web/portraits/<character id>.png` (or .jpg or .webp), which git ignores. `npm run portraits` (also part of `npm run dev`) scales it to the 512×512 JPEG the map uses, in `web/src/map/portraits/`.
 
 ## How to use them
 
@@ -9,6 +9,7 @@ Prompts for generating one portrait for each character in the scenarios. There a
 - **One face per character.** Image models fall back on one default face. To prevent that, every prompt opens with concrete features: face shape, nose, jaw, eyes, skin, hair and marks. Pose, camera angle and light also differ from character to character. If two portraits still come out alike, regenerate the later one and move its most distinctive features even earlier in the prompt.
 - **Style references copy faces too.** Only the medium should be shared: the painting technique and the palette. If you give the bot a reference image, use it as a style reference at low weight, such as `--sw 50` in Midjourney. Never use one character as a character reference for another.
 - **Elves must not read as humans.** If Glorfindel or Legolas comes out looking like a handsome man, add "inhuman" and "elf" again and put the ears and eyes first.
+- **Treebeard is neither a man nor a tree.** If he comes out as a bearded man in bark armour, or as a tree with a face carved in its trunk, put the long head with no neck, the bark-like hide and the eyes first.
 - **Nazgûl:** each is a hooded wraith in a black cloak, with only darkness inside the hood. They're told apart by silhouette, the cloak's condition, gear, pose and setting, so keep those words if you shorten a prompt.
 - **Negative prompt**, for tools that take one, such as Stable Diffusion:
 
@@ -218,4 +219,26 @@ Square head-and-shoulders portrait of an ancient wizard returned from death. A v
 
 ```
 Square head-and-shoulders portrait of a tall, ancient wizard who has turned to treachery. A long narrow face, a high domed forehead, smooth pale skin oddly unlined for his age, deep dark unreadable eyes, thin lips, a long sharp nose; white hair and a long, well-groomed white beard with strands of black still showing about the lips and ears. Robes that look white but shimmer with changing colours like oil on water. A tall staff. A grave, kindly-seeming, persuasive expression with something cold beneath. Front view, slightly from below, as if speaking from a high balcony; cool light. Painted fantasy book illustration in gouache and oil on textured paper, visible brushwork, muted earthy palette, dark softly mottled background. Original character design, not resembling any actor or film. No text, no border.
+```
+
+---
+
+## Rohan and the Ents (30 February – early March 3019)
+
+> Everyone else in this scenario already has a portrait: Merry and Pippin from the road to Rivendell, and the rest from Helm's Deep.
+
+### `treebeard` — Treebeard
+
+> The books give his great height, the tall head with hardly any neck, the hide like grey and green bark, the long face, the sweeping grey beard that is twiggy at the roots and mossy at the ends, and the deep brown eyes lit with green. The rest is invented.
+
+```
+Square head-and-shoulders portrait of an ancient giant herdsman of the forest, unmistakably neither a man nor a tree but something of both. A tall, long head set on his shoulders with hardly any neck; a long, solemn, deeply furrowed face; a broad knobbly nose like a burr on an old trunk; a hide that may be skin or bark, smooth and brown about the cheeks, ridged and grey-green elsewhere and spotted with pale lichen; a great sweeping grey beard, bushy and twig-like near the face, thinning into soft moss at its ends. Very deep, slow brown eyes with a green light in them, patient and searching, full of long memory, with a glint of dry humour. Seen from far below, as if by someone very small, his face bent down out of the boughs in thought; green-gold sunlight falling through leaves. Painted fantasy book illustration in gouache and oil on textured paper, visible brushwork, muted earthy palette, dark softly mottled background. Original character design, not resembling any actor or film. No text, no border.
+```
+
+### `grima` — Gríma
+
+> The books give the wizened frame, the pale, clever face and the heavy-lidded eyes, and his seat on the steps below the king's chair. The rest is invented: the thin beard, the brown hair and the plum robe keep him apart from the film's.
+
+```
+Square head-and-shoulders portrait of a king's counsellor who secretly serves another master, a wizened, shrunken man in late middle age. A narrow, pinched face with a pale, waxy complexion that seldom sees the sun, a high clever forehead, a long thin slightly hooked nose, hollow cheeks, a small tight mouth with thin lips, a thin grey-streaked beard trimmed close along the jaw, sparse ash-brown hair combed flat over the crown. Heavy-lidded, half-closed eyes of a pale washed-out hazel, sly and watchful. A dark plum-coloured robe trimmed with dull fur, a heavy gold chain of office, ink-stained fingers at his chin. Hunched forward and seated low, as if on the steps below a throne, glancing sideways and up at the viewer; dim smoky hall light from a single torch, a cold rim of light on his cheek. Painted fantasy book illustration in gouache and oil on textured paper, visible brushwork, muted earthy palette, dark softly mottled background. Original character design, not resembling any actor or film. No text, no border.
 ```

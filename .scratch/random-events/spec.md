@@ -19,12 +19,12 @@ Incidents are outside Fate. Fate still acts only on anchors (design §3), so the
 
 The decisions in this spec were agreed with the user on 1 December 2026: light nudges only, outside Fate, for companies and armies, and place incidents once per run while common incidents recur.
 
-## Proposed term
+## Term
 
 **Incident**: a small, non-canonical event drawn at random for a company or an army where it stands or travels, such as foul weather, a helpful farmer or a spy at an inn. It only nudges the run, and Fate can't act on it.
 _Avoid_: Random event, encounter (that's a fight between companies), happening, scripted event
 
-**Place incident** and **common incident** are its two kinds. The user should confirm the term before ticket 01 writes it into the glossary.
+**Place incident** and **common incident** are its two kinds. The user confirmed the term on 2 December 2026, and the glossary defines all three.
 
 ## User Stories
 

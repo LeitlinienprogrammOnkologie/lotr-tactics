@@ -35,7 +35,7 @@ public sealed partial class Run
     private List<string> GiveAwayToTheOtherSide(IncidentSubject subject, Company company)
     {
         var told = Scenario.Factions
-            .Where(f => !subject.Factions.Contains(f.Id, StringComparer.Ordinal) && Opposes(subject.Sides, f.Side))
+            .Where(f => !subject.Factions.Contains(f.Id, StringComparer.Ordinal) && Opposes(subject.Sides, _dispositions.SideOf(f.Id)))
             .Select(f => f.Id)
             .ToList();
         foreach (string faction in told)
@@ -57,10 +57,10 @@ public sealed partial class Run
     {
         var companies = _companies
             .Where(c => !string.Equals(c.Id, subject.Id, StringComparison.Ordinal) && c.Members.Any(_states.Acts))
-            .Where(c => Detection.FactionsOf(c, Scenario, _states).Exists(f => Opposes(subject.Sides, Scenario.Faction(f).Side)))
+            .Where(c => Detection.FactionsOf(c, Scenario, _states).Exists(f => Opposes(subject.Sides, _dispositions.SideOf(f))))
             .Select(c => (Company: (Company?)c, Army: (Army?)null, c.Position));
         var armies = _armies
-            .Where(a => !string.Equals(a.Id, subject.Id, StringComparison.Ordinal) && Opposes(subject.Sides, Scenario.SideOf(a)))
+            .Where(a => !string.Equals(a.Id, subject.Id, StringComparison.Ordinal) && Opposes(subject.Sides, _dispositions.SideOf(a)))
             .Select(a => (Company: (Company?)null, Army: (Army?)a, Position: a.PositionInTravelDays()));
 
         (Company? Company, Army? Army) nearest = (null, null);

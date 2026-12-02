@@ -1,5 +1,5 @@
-// The viewer's page: start a run of a slice scenario and watch it play, on the map, in its chronicle and in Fate's
-// panel, where Fate can place or withdraw while it plays. The core runs in a Web Worker (ADR-0004).
+// The viewer's page: start a run of a slice scenario and watch it play, on the map, in its chronicle, in the faction
+// panel and in Fate's panel, where Fate can place or withdraw while it plays. The core runs in a Web Worker (ADR-0004).
 //
 // The page keeps the clock (watch/pacing.ts): it asks the worker for one day at a time and holds on each as long as it
 // deserves, longer for a sighting, longer still for a turning point, and longer while a foe is close or the coming days
@@ -12,7 +12,9 @@ import { MapView } from './map/MapView.tsx';
 import { mapData, readPositions, type MapData } from './map/mapData.ts';
 import { defaultFocus, nearestFoe, placesPassed } from './map/travel.ts';
 import { CardView, endingOf, PlaceCard, Summary, type Card } from './watch/Cards.tsx';
+import { Cast, CharacterCard } from './watch/CharacterCard.tsx';
 import { Chronicle, type Detail } from './watch/Chronicle.tsx';
+import { FactionPanel } from './watch/FactionPanel.tsx';
 import { FatePanel } from './watch/FatePanel.tsx';
 import { Hud } from './watch/Hud.tsx';
 import { beatOf, glideMs, holdMs, speeds, stopsFor, type Severity } from './watch/pacing.ts';
@@ -45,6 +47,7 @@ export function App() {
   const [daySeverity, setDaySeverity] = useState<Severity>(0);
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [placeShown, setPlaceShown] = useState<string | null>(null);
+  const [characterShown, setCharacterShown] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [map, setMap] = useState<MapData | null>(null);
 
@@ -123,6 +126,7 @@ export function App() {
             setCards(opening === null ? [] : [opening]);
             setSummaryOpen(false);
             setPlaceShown(null);
+            setCharacterShown(null);
             setDaySeverity(0);
             break;
           }
@@ -303,7 +307,7 @@ export function App() {
             </button>
           ))}
         </span>
-        <label title="Stop the clock when an anchor is about to roll or rolls, and at deaths, captures and battles">
+        <label title="Stop the clock when an anchor is about to roll or rolls, and at deaths, captures, battles, changes of side and successions">
           <input type="checkbox" checked={stopAtTurns} onChange={(e) => setStopAtTurns(e.target.checked)} /> Stop at turning points
         </label>
         {status !== null && (
@@ -330,6 +334,7 @@ export function App() {
               glideMs={playing ? glideMs(factor) : 600}
               focus={focused?.id ?? null}
               onFocus={setFocus}
+              onCharacter={setCharacterShown}
               selectedPlace={placeShown}
               onPlace={(place) => setPlaceShown((shown) => (shown === place ? null : place))}
               foe={foe}
@@ -337,8 +342,11 @@ export function App() {
               onFollow={setFollow}
             />
           )}
-          {snapshot !== null && map !== null && <Hud snapshot={snapshot} map={map} focus={focused?.id ?? null} foe={foe} />}
+          {snapshot !== null && map !== null && <Hud snapshot={snapshot} map={map} focus={focused?.id ?? null} foe={foe} onCharacter={setCharacterShown} />}
           <div className="cards">
+            {characterShown !== null && snapshot !== null && map !== null && (
+              <CharacterCard character={characterShown} snapshot={snapshot} map={map} onClose={() => setCharacterShown(null)} />
+            )}
             {placeShown !== null && snapshot !== null && map !== null && (
               <PlaceCard place={placeShown} map={map} snapshot={snapshot} onClose={() => setPlaceShown(null)} />
             )}
@@ -383,8 +391,16 @@ export function App() {
                 </div>
                 <Chronicle entries={chronicle} detail={detail} />
               </section>
+              <section className="factions-section">
+                <h2>Factions</h2>
+                <FactionPanel snapshot={snapshot} />
+              </section>
               <section className="fate-section">
                 <FatePanel snapshot={snapshot} ahead={ahead} over={over} send={send} />
+              </section>
+              <section className="cast-section">
+                <h2>Cast</h2>
+                <Cast snapshot={snapshot} shown={characterShown} onCharacter={(id) => setCharacterShown((shown) => (shown === id ? null : id))} />
               </section>
             </>
           )}

@@ -130,20 +130,20 @@ public class IncidentContentTests
     }
 
     /// <summary>
-    /// A subject for every company the scenario starts with, on the sides of its members' factions, and every army it
-    /// fields or an anchor can bring in, on its faction's side. Where they stand is left for the caller to set.
+    /// A subject for every company the scenario starts with, on the starting sides of its members' factions, and every army it
+    /// fields or an anchor can bring in, on its faction's starting side. Where they stand is left for the caller to set.
     /// </summary>
     private static List<IncidentSubject> SubjectsOf(Scenario scenario)
     {
         var nowhere = new AtPlace("");
         var companies = scenario.Companies.Select(c => new IncidentSubject(c.Id, c.Name, nowhere, [])
         {
-            Sides = [.. c.Members.Select(scenario.FactionOf).OfType<string>().Select(f => scenario.Faction(f).Side).Distinct()],
+            Sides = [.. c.Members.Select(scenario.FactionOf).OfType<string>().Select(f => scenario.Faction(f).StartingSide).Distinct()],
         });
         var armies = scenario.FieldedArmies.Select(a => new IncidentSubject(a.Id, a.Name, nowhere, [a.Faction])
         {
             Kind = SubjectKind.Army,
-            Sides = [scenario.SideOf(a)],
+            Sides = [scenario.Faction(a.Faction).StartingSide],
         });
 
         return [.. companies, .. armies];

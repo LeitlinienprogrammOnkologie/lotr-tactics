@@ -233,6 +233,51 @@ public class MapImportTests
         Assert.Contains("more than 0 and less than 1", error, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void APlaceCanBeAddedOffTheRoadPartWayAlongTheStraightWayBetweenTwoPlaces()
+    {
+        using var gis = new ImportFixture();
+
+        var (exit, _, error) = gis.Import(
+            """
+            { "id": "brindle", "name": "Brindle", "gis": "Brindle" },
+            { "id": "heath", "name": "Heath", "along": { "crossCountry": ["brindle", "farfield"], "fraction": 0.25 } },
+            { "id": "farfield", "name": "Farfield", "gis": "Farfield", "offRoad": true }
+            """,
+            """
+            { "between": ["brindle", "heath"], "way": "crossCountry", "terrain": "moor", "danger": 0 },
+            { "between": ["heath", "farfield"], "way": "crossCountry", "terrain": "moor", "danger": 0 }
+            """);
+        var (roadExit, _, roadError) = gis.Import(
+            """
+            { "id": "brindle", "name": "Brindle", "gis": "Brindle" },
+            { "id": "heath", "name": "Heath", "along": { "crossCountry": ["brindle", "farfield"], "fraction": 0.25 } },
+            { "id": "farfield", "name": "Farfield", "gis": "Farfield", "offRoad": true }
+            """,
+            """{ "between": ["brindle", "heath"], "way": "road", "terrain": "road", "danger": 0 }""");
+
+        Assert.Equal((ImportProgram.Success, ""), (exit, error));
+        // Brindle is snapped to the Kingsway at (12000,0), and Farfield is 20 km north of it: Heath is 5 km on.
+        Assert.Equal((12000, 5000), gis.PositionOf("heath"));
+        Assert.Equal([1.0m, 3.0m], gis.LoadMap().Routes.Select(r => r.TravelDays)); // 5 km and 15 km of moor at 5 km a day
+        Assert.Equal(ImportProgram.ImportError, roadExit);
+        Assert.Contains("'heath' is off the road", roadError, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("""{ "fraction": 0.5 }""")]
+    [InlineData("""{ "road": ["ashby", "brindle"], "crossCountry": ["ashby", "brindle"], "fraction": 0.5 }""")]
+    public void APlaceAlongAWayMustNameEitherTheRoadOrTheStraightWayCrossCountry(string along)
+    {
+        using var gis = new ImportFixture();
+
+        var (exit, _, error) = gis.Import(AshbyAndBrindle + $$""", { "id": "inn", "name": "Inn", "along": {{along}} }""");
+
+        Assert.Equal(ImportProgram.ImportError, exit);
+        Assert.Contains("'inn'", error, StringComparison.Ordinal);
+        Assert.Contains("exactly one of \"road\" and \"crossCountry\"", error, StringComparison.Ordinal);
+    }
+
     /// <summary>Runs the built tool, map-import.dll beside the tests, with dotnet in a process of its own.</summary>
     private static async Task<(int ExitCode, string Output)> ImportInAnotherProcess(string recipePath)
     {

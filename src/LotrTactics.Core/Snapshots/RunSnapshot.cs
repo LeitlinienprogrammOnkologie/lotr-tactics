@@ -64,14 +64,31 @@ public sealed record OnRouteSnapshot(string Route, string From, string To, decim
 /// </summary>
 public sealed record PlaceSnapshot(string Id, string? Owner, int Fortifications);
 
-/// <summary>A faction and the side it is on.</summary>
-public sealed record FactionSnapshot(string Id, string Name, Side Side);
+/// <summary>
+/// A faction, the side it is on now, its disposition now (<see cref="Runs.Run.DispositionOf"/>), from -100 to +100, and
+/// the id of its leader now (<see cref="Runs.Run.LeaderOf"/>), or null if it has none.
+/// </summary>
+public sealed record FactionSnapshot(string Id, string Name, Side Side, int Disposition, string? Leader);
 
 /// <summary>
-/// A character, the id of the faction they are in now, or null if they are in none, their state, and their will and
-/// hope. A character who has switched side is in the first faction on the side they switched to (design §5).
+/// A character, the id of the faction they are in now, or null if they are in none, their state, the id of the
+/// character who dominates them (<see cref="Runs.Run.DominatorOf"/>), or null if no one does, their will and hope, their
+/// ratings, and the names of the items they hold now, in the scenario's order. A character who has switched side is in
+/// the first faction on the side they switched to (design §5). A dominated character is subdued.
 /// </summary>
-public sealed record CharacterSnapshot(string Id, string Name, string? Faction, CharacterState State, double Will, double Hope);
+public sealed record CharacterSnapshot(
+    string Id,
+    string Name,
+    string? Faction,
+    CharacterState State,
+    string? DominatedBy,
+    double Will,
+    double Hope,
+    RatingsSnapshot Ratings,
+    IReadOnlyList<string> Items);
+
+/// <summary>A character's ratings (design §5), each from 1 to 10.</summary>
+public sealed record RatingsSnapshot(int Prowess, int Stealth, int Perception, int Leadership, int Persuasion);
 
 /// <summary>An anchor as the anchor panel shows it.</summary>
 /// <param name="RolledOn">The tick it rolled on, or null if it has not rolled yet.</param>

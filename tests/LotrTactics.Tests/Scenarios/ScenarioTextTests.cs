@@ -15,7 +15,7 @@ public class ScenarioTextTests
         Directory.EnumerateFiles(RepoPaths.At("data"), "*.json", SearchOption.AllDirectories)
             .ToDictionary(path => Path.GetRelativePath(RepoPaths.At("data"), path).Replace('\\', '/'), File.ReadAllText, StringComparer.Ordinal);
 
-    public static TheoryData<string> SliceScenarios => ["road-to-rivendell.json", "helms-deep.json"];
+    public static TheoryData<string> SliceScenarios => ["road-to-rivendell.json", "helms-deep.json", "rohan-and-the-ents.json"];
 
     [Theory]
     [MemberData(nameof(SliceScenarios))]

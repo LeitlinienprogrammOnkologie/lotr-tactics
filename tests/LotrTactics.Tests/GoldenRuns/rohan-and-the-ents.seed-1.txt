@@ -1,0 +1,75 @@
+30 February 3019: The chronicle opens on the last day of February. Deep in Fangorn the Ents are gathering at Derndingle for their moot, and two hobbits who escaped the Orcs stand among them. At Edoras the king sits grey and bowed under the counsel of Gríma, and in Isengard Saruman's host waits for his word.
+30 February 3019: Éomer set out from Edge of Fangorn, making for Edoras.
+30 February 3019: From Gandalf comes word of Éomer on the way from Edge of Fangorn to Edoras.
+30 February 3019: From Éomer comes word of Aragorn, Legolas and Gimli at Edge of Fangorn.
+30 February 3019: From Éomer comes word of Gríma at Edoras.
+30 February 3019: From Gríma comes word of Éomer on the way from Edge of Fangorn to Edoras.
+30 February 3019: From Gríma comes word of Théoden's company at Edoras.
+1 March 3019: Under the eaves of Fangorn the three hunters meet an old man in white, and know him at last: Gandalf has come back to them. He will not stay to answer their questions, for Rohan must be roused, and they ride with him for Edoras.
+1 March 3019: Gandalf set out from Edge of Fangorn, making for Edoras.
+1 March 3019: Edoras is reached by Éomer.
+1 March 3019: Éomer comes home to Edoras and owns that he let the strangers he met on the plains go free. Gríma names it defiance of the king, and at his word Éomer is taken and shut away.
+1 March 3019: Éomer is seized and held prisoner by Gríma.
+1 March 3019: From Gandalf comes word of Théoden's company at Edoras.
+1 March 3019: From Gandalf comes word of Gríma at Edoras.
+1 March 3019: The gates of Isengard are thrown open. Saruman sends out his host, Orcs of his breeding and the wild men of Dunland, to sweep the last riders of Rohan from the Westfold and take the Hornburg.
+2 March 3019: Edoras is reached by Gandalf.
+2 March 3019: Saruman's Uruk-hai march out of Isengard towards Nan Curunír.
+2 March 3019: Saruman's Uruk-hai come to Nan Curunír.
+2 March 3019: Saruman's Uruk-hai march out of Nan Curunír towards Fords of Isen.
+2 March 3019: Saruman's Uruk-hai come to Fords of Isen.
+2 March 3019: Saruman's Dunlendings march out of Isengard towards Nan Curunír.
+2 March 3019: Saruman's Dunlendings come to Nan Curunír.
+2 March 3019: Saruman's Dunlendings march out of Nan Curunír towards Fords of Isen.
+2 March 3019: Saruman's Dunlendings come to Fords of Isen.
+2 March 3019: From Théoden's company comes word of Gandalf at Edoras.
+2 March 3019: From Gríma comes word of Gandalf at Edoras.
+2 March 3019: From Saruman's Dunlendings comes word of Erkenbrand at Fords of Isen.
+2 March 3019: Saruman's Uruk-hai, some 7000 strong, are seen at Fords of Isen, and word of them goes back from Erkenbrand.
+2 March 3019: Saruman's Dunlendings, some 3000 strong, are seen at Fords of Isen, and word of them goes back from Erkenbrand.
+2 March 3019: Erkenbrand's Westfold riders, some 1000 strong, are seen at Fords of Isen, and word of them goes back from Saruman's Uruk-hai.
+2 March 3019: Battle is joined at Fords of Isen.
+2 March 3019: Erkenbrand's Westfold riders break at Fords of Isen and scatter in flight.
+2 March 3019: The fighting at Fords of Isen is over after 1 day(s). Those who stand against Saruman have lost 839, and Isengard 105.
+2 March 3019: Éomer is out of the hands of Gríma, and free again.
+2 March 3019: The riders of the Westfold are scattered at the Fords of Isen. Erkenbrand rallies what men he can and turns for the Deep, but the host is already between him and the Hornburg, so he draws aside into the Westfold and waits there.
+2 March 3019: Saruman's Uruk-hai take Fords of Isen, and it now belongs to Isengard.
+3 March 3019: Saruman's Uruk-hai march out of Fords of Isen towards Westfold.
+3 March 3019: Saruman's Uruk-hai come to Westfold.
+3 March 3019: Saruman's Uruk-hai march out of Westfold towards Helm's Dike.
+3 March 3019: Saruman's Uruk-hai come to Helm's Dike.
+3 March 3019: Saruman's Uruk-hai march out of Helm's Dike towards Hornburg.
+3 March 3019: Saruman's Uruk-hai come to Hornburg.
+3 March 3019: Saruman's Dunlendings march out of Fords of Isen towards Westfold.
+3 March 3019: Saruman's Dunlendings come to Westfold.
+3 March 3019: Saruman's Dunlendings march out of Westfold towards Helm's Dike.
+3 March 3019: Saruman's Dunlendings come to Helm's Dike.
+3 March 3019: Saruman's Dunlendings march out of Helm's Dike towards Hornburg.
+3 March 3019: Saruman's Dunlendings come to Hornburg.
+3 March 3019: From Gandalf comes word of Théoden's company at Edoras.
+3 March 3019: From Gandalf comes word of Gríma at Edoras.
+3 March 3019: From Gandalf comes word of Éomer at Edoras.
+3 March 3019: From Gríma comes word of Éomer at Edoras.
+3 March 3019: From Éomer comes word of Gríma at Edoras.
+3 March 3019: From Saruman's Uruk-hai comes word of Gamling at Hornburg.
+3 March 3019: Saruman's Uruk-hai, some 6924 strong, are seen at Hornburg, and word of them goes back from Gamling.
+3 March 3019: Saruman's Dunlendings, some 2971 strong, are seen at Hornburg, and word of them goes back from Gamling.
+3 March 3019: The Hornburg's garrison, some 1000 strong, are seen at Hornburg, and word of them goes back from Saruman's Uruk-hai.
+3 March 3019: The enemy closes about Hornburg, and the siege begins.
+4 March 3019: Saruman's Uruk-hai cut down Gamling in the fighting at Hornburg.
+4 March 3019: The Hornburg's garrison break at Hornburg and scatter in flight.
+4 March 3019: The fighting at Hornburg is over after 2 day(s). Those who stand against Saruman have lost 603, and Isengard 124.
+4 March 3019: Saruman's Uruk-hai take Hornburg, and it now belongs to Isengard.
+4 March 3019: Fangorn will stand aside no longer, and comes into the war against Isengard.
+4 March 3019: The Hornburg has fallen, and Isengard holds Hornburg. This stretch of the chronicle closes.
+
+Saruman's Uruk-hai (Isengard): strength 6840, morale 87.7, at Hornburg.
+Saruman's Dunlendings (Isengard): strength 2931, morale 72.7, at Hornburg.
+The garrison of Isengard (Isengard): strength 500, morale 70, at Isengard.
+Saruman's tree-fellers (Isengard): strength 500, morale 60, at Western Eaves of Fangorn.
+The Hornburg's garrison (Rohan): strength 397, morale 1.1, routed at Hornburg on 4 March 3019.
+Erkenbrand's Westfold riders (Rohan): strength 161, morale 0, routed at Fords of Isen on 2 March 3019.
+
+Rohan: disposition 61, good side, led by Théoden.
+Isengard: disposition -100, evil side, led by Saruman.
+Fangorn: disposition 69, good side, led by Treebeard.

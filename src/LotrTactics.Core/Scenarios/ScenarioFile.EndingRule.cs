@@ -20,8 +20,9 @@ namespace LotrTactics.Core.Scenarios;
 /// A scenario needs the closing entries its runs can reach. The end conditions are checked before the ending rule, so a
 /// date end condition that ends every run by the day the rule could first end one makes that ending unreachable:
 /// <list type="bullet">
-/// <item><c>goodWins</c>, <c>evilWins</c> and <c>draw</c> are needed once a character is on a side, unless a date end
-/// condition ends every run by the day a last stand opened on the first day would close.</item>
+/// <item><c>goodWins</c>, <c>evilWins</c> and <c>draw</c> are needed once a character is on a side, or the scenario can
+/// put one on a side by moving a disposition, unless a date end condition ends every run by the day a last stand opened
+/// on the first day would close.</item>
 /// <item><c>undecided</c> is needed unless a date end condition ends every run by the day the stall rule would end a run
 /// in which no one ever changed state.</item>
 /// </list>
@@ -30,7 +31,11 @@ namespace LotrTactics.Core.Scenarios;
 /// </summary>
 public static partial class ScenarioFile
 {
-    private static EndingRule EndingRule(EndingRuleData? data, Scenario scenario)
+    /// <param name="onSidesBy">
+    /// Where the scenario first says something that can put a character on a side though none starts on one, or null
+    /// (<see cref="WhatPutsCharactersOnASide"/>).
+    /// </param>
+    private static EndingRule EndingRule(EndingRuleData? data, Scenario scenario, string? onSidesBy)
     {
         CheckEndConditionIds(scenario.EndConditions);
         data ??= new EndingRuleData();
@@ -38,10 +43,10 @@ public static partial class ScenarioFile
             LastStandDays(data.LastStandDays ?? Scenarios.EndingRule.Default.LastStandDays),
             StallDays(data.StallDays ?? Scenarios.EndingRule.Default.StallDays));
         var templates = data.Templates ?? new EndingTemplatesData();
-        bool sideEndingsReached = scenario.Characters.Any(c => scenario.SideOf(c.Id) != Side.Neutral)
-            && !DateEndsEveryRunBy(scenario, rule.LastStandDays);
+        bool onSides = scenario.Characters.Any(c => scenario.SideOf(c.Id) != Side.Neutral);
+        bool sideEndingsReached = (onSides || onSidesBy is not null) && !DateEndsEveryRunBy(scenario, rule.LastStandDays);
         bool stallReached = !DateEndsEveryRunBy(scenario, rule.StallDays);
-        string lastStand = $"the scenario has characters on sides, and no date end condition ends its runs before a last stand of {rule.LastStandDays} days can close";
+        string lastStand = $"{(onSides ? "the scenario has characters on sides" : $"{onSidesBy} can put characters on a side")}, and no date end condition ends its runs before a last stand of {rule.LastStandDays} days can close";
         string stall = $"no date end condition ends the scenario's runs before {rule.StallDays} days can pass without a change of state";
         return rule with
         {

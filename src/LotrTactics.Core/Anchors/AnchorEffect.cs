@@ -23,7 +23,7 @@ public abstract record AnchorEffect
 /// <paramref name="Anchor"/> could no longer apply to <paramref name="Subject"/>, so it was skipped. Plain data
 /// (ADR-0004).
 /// </summary>
-/// <param name="Subject">The id of the character, item or army the effect could not apply to.</param>
+/// <param name="Subject">The id of the character, item, army or faction the effect could not apply to.</param>
 public sealed record SkippedEffect(int Tick, string Anchor, AnchorEffect Effect, string Subject);
 
 /// <summary>
@@ -57,7 +57,8 @@ public sealed record LeaveCompany(string Character) : AnchorEffect
 /// <paramref name="Character"/> changes to <paramref name="To"/> (design §5), as the states table allows: a change to
 /// the state they are already in, or out of being killed, is skipped. Subdued, they are held by the company of
 /// <paramref name="ByCompanyOf"/>, which also takes what they carry; killed, that company killed them and takes it.
-/// Freed from being subdued, they get away from the company that held them.
+/// Freed from being subdued, they get away from the company that held them; made active while dominated, they go free of
+/// their dominator's hold where they stand.
 /// </summary>
 /// <param name="ByCompanyOf">
 /// The id of the character whose company is on the other side of a change to subdued or killed, or null for any other
@@ -131,6 +132,16 @@ public sealed record PlantHolderBelief(string Faction, string Item, string? Hold
 }
 
 /// <summary>
+/// <paramref name="Faction"/>'s disposition moves by <paramref name="By"/>, up for more than 0 and down for less, staying
+/// from -100 to +100, and its side follows (design §5). Skipped for a fixed faction, whose disposition never moves. The
+/// faction comes to know the anchor fired.
+/// </summary>
+public sealed record ShiftDisposition(string Faction, int By) : AnchorEffect
+{
+    public override IReadOnlyList<string> Involved => [];
+}
+
+/// <summary>
 /// <paramref name="Army"/> joins the run where it stands, at a place, as a scenario's army does when a run starts (design
 /// §5): from the next day it marches by its goals. It comes after the armies already in the run. Its leader, if they
 /// can lead it then, comes to its place with their company; otherwise it comes without a leader.
@@ -162,3 +173,11 @@ public sealed record RemoveArmy(string Army) : ArmyEffect(Army);
 /// run: not added yet, or gone already.
 /// </summary>
 public sealed record AdjustArmy(string Army, int StrengthBy, double MoraleBy) : ArmyEffect(Army);
+
+/// <summary>
+/// The army <paramref name="Army"/>'s goals become <paramref name="Goals"/> (design §7), in place of all it had, as an
+/// order sends an army out or calls it home: it marches by them from its next march on, wherever it stands, which is that
+/// same day for an anchor that fires while companies travel, since armies march after them. Skipped if it is not in the
+/// run: not added yet, or gone already.
+/// </summary>
+public sealed record RewriteArmyGoals(string Army, IReadOnlyList<Goal> Goals) : ArmyEffect(Army);

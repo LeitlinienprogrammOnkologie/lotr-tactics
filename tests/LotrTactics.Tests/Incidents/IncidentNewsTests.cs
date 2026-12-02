@@ -167,7 +167,7 @@ public class IncidentNewsTests
         json = ItemScenario.Replace(json, "\"templates\": {", "\"templates\": {\n    " + EncounterTemplates);
         json = ItemScenario.Replace(json, "\"name\": \"The travellers\",", "\"name\": \"The travellers\", \"disposition\": 100,");
         json = ItemScenario.Replace(json, "\"name\": \"The hunters\",", "\"name\": \"The hunters\", \"disposition\": -100,");
-        return TestScenario.Load(
+        return TestScenario.LoadWithFiles(
             IncidentScenario.Section(json, """{ "file": "incidents.json", "dailyChance": 1 }"""),
             HuntScenario.Map,
             ("incidents.json", IncidentScenario.File(("eastmoor", IncidentScenario.Incident("spy", effects)))));

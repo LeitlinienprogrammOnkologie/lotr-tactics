@@ -46,6 +46,10 @@ export interface FactionSnapshot {
   id: string;
   name: string;
   side: Side;
+  /** How far it leans towards good or evil now, from -100 to +100 (design §5). */
+  disposition: number;
+  /** The character id of its leader now, or null if it has none. */
+  leader: string | null;
 }
 
 export type Side = 'neutral' | 'good' | 'evil';
@@ -56,8 +60,22 @@ export interface CharacterSnapshot {
   /** The faction they are in now, or null if they are in none. */
   faction: string | null;
   state: 'active' | 'corrupted' | 'subdued' | 'gaveUp' | 'killed';
+  /** The character id of the one who dominates them now, or null if no one does. A dominated character is subdued. */
+  dominatedBy: string | null;
   will: number;
   hope: number;
+  /** Their mostly fixed measures of ability, each from 1 to 10 (design §5). */
+  ratings: RatingsSnapshot;
+  /** The names of the items they hold now. */
+  items: string[];
+}
+
+export interface RatingsSnapshot {
+  prowess: number;
+  stealth: number;
+  perception: number;
+  leadership: number;
+  persuasion: number;
 }
 
 export interface AnchorSnapshot {

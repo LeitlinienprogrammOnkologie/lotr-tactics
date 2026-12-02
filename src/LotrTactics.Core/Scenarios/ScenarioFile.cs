@@ -23,12 +23,14 @@ namespace LotrTactics.Core.Scenarios;
 ///     "arrival": "{date}: {company} ... {place}.",            // required when there are companies
 ///     "sightingAtPlace": "{date}: {searcher} ... {company} ... {place}.",        // required when there are factions
 ///     "sightingOnRoute": "{date}: {searcher} ... {company} ... {from} ... {to}." // required when there are factions
-///     // and five templates for encounters and changes of state, required when a character is on a side: see ScenarioFile.Sides.cs
+///     // and five templates for encounters and changes of state, required when a character is on a side or can be put on one: see ScenarioFile.Sides.cs
 ///     // and the templates anchor effects need: see ScenarioFile.AnchorEffects.cs
 ///     // and two templates for armies marching, required when there are armies: see ScenarioFile.Armies.cs
 ///     // and five templates for battles, required when there are armies: see ScenarioFile.Battles.cs
 ///     // and one for sieges, required when there are armies and a fortified place: see ScenarioFile.Battles.cs
 ///     // and one for a place changing owner, required when there are armies: see ScenarioFile.Captures.cs
+///     // and one for a faction's leader being succeeded, required when a faction has a leader: see ScenarioFile.Succession.cs
+///     // and one for a dominated character going free, required when a character starts dominated: see ScenarioFile.Domination.cs
 ///   },
 ///   "characters": [ {
 ///     "id": "...", "name": "...",
@@ -36,15 +38,21 @@ namespace LotrTactics.Core.Scenarios;
 ///       { "kind": "reachPlace", "place": "...", "weight": 1 },
 ///       { "kind": "holdPlace", "place": "...", "weight": 1 },      // and "capturePlace" and "protectPlace": see ScenarioFile.PlaceGoals.cs
 ///       { "kind": "hunt", "character": "...", "staleAfter": 2, "searchWidening": 1, "weight": 1 }, // see HuntGoal
-///       { "kind": "hunt", "item": "...", "staleAfter": 2, "searchWidening": 1, "weight": 1 }       // see HuntItemGoal
+///       { "kind": "hunt", "item": "...", "staleAfter": 2, "searchWidening": 1, "weight": 1 },      // see HuntItemGoal
+///       { "kind": "swayFaction", "faction": "...", "weight": 1 }  // see ScenarioFile.Envoys.cs
 ///     ],
 ///     "ratings": { "prowess": 1-10, "stealth": ..., "perception": ..., "leadership": ..., "persuasion": ... },  // optional, each defaults to 5
 ///     "caution": { ... }, "routePreferences": [ ... ],  // optional, see ScenarioFile.Caution.cs
 ///     "disposition": -100 to 100,                       // optional, 0 by default; only for a character in no faction
-///     "pools": { "will": 0-100, "hope": 0-100 }         // optional, each starts at 100 by default; see ScenarioFile.Pools.cs
+///     "pools": { "will": 0-100, "hope": 0-100 },        // optional, each starts at 100 by default; see ScenarioFile.Pools.cs
+///     "dominatedBy": "character-id"                     // optional: starts the run dominated; see ScenarioFile.Domination.cs
 ///   } ],
 ///   "companies": [ { "id": "...", "name": "...", "members": [ "character-id", ... ], "at": "place-id" } ],
-///   "factions": [ { "id": "...", "name": "...", "members": [ "character-id", ... ], "disposition": -100 to 100 } ],  // optional; disposition 0 by default
+///   "factions": [ { "id": "...", "name": "...", "members": [ "character-id", ... ], "disposition": -100 to 100,  // optional; disposition 0 by default
+///                   "fixed": true } ],                 // optional, false by default: nothing in a run moves its disposition
+///                                                       // and an optional "leader" and "succession": see ScenarioFile.Succession.cs
+///                                                       // and an optional "resistance": see ScenarioFile.Envoys.cs
+///                                                       // and an optional "cares": see ScenarioFile.Cares.cs
 ///   "endConditions": [                                  // optional: the ending rule ends every run in any case
 ///     { "kind": "date", "id": "...", "date": "30 October 3018", "template": "{date}: ..." },
 ///     { "kind": "reaches", "id": "...", "character": "...", "place": "...", "template": "{date}: {character} ... {place}." },
@@ -59,6 +67,7 @@ namespace LotrTactics.Core.Scenarios;
 ///   "detection": { "reach": 1 },                        // optional, see ScenarioFile.Detection.cs
 ///   "contests": { "steepness": 0.5 },                   // optional, see ScenarioFile.Contests.cs
 ///   "battles": { ... },                                 // optional, see ScenarioFile.Battles.cs
+///   "sway": { ... },                                    // optional, see ScenarioFile.Sway.cs
 ///   "incidents": { "file": "../incidents/....json", "dailyChance": 0.15, "cooldown": 5 },  // optional, see ScenarioFile.Incidents.cs
 ///   "endingRule": { ... }                               // optional unless its runs can reach it, see ScenarioFile.EndingRule.cs
 /// }
@@ -112,8 +121,10 @@ public static partial class ScenarioFile
             var companies = Companies(data.Companies ?? [], characters, map);
             var factions = Factions(data.Factions ?? [], characters);
             CheckOwnDispositions(data.Characters ?? [], factions);
+            CheckDominators(characters, companies, factions);
             var templates = WithEncounterTemplates(
                 Templates(data.Templates, companies.Count > 0, factions.Count > 0), data.Templates, HasSides(characters, factions));
+            templates = WithDominationTemplate(templates, data.Templates, characters);
             var items = Items(data.Items ?? [], characters);
             CheckHuntedItems(characters, items);
             templates = WithItemTemplates(templates, data.Templates, items.Count > 0);
@@ -122,19 +133,29 @@ public static partial class ScenarioFile
             CheckSignalledFactions(items, factions);
             templates = WithLureTemplates(templates, data.Templates, items);
             factions = WithBelievedHolders(factions, data.Factions ?? [], items, characters);
+            factions = WithLeaders(factions, data.Factions ?? [], characters);
+            factions = WithResistances(factions, data.Factions ?? []);
+            factions = WithCares(factions, data.Factions ?? [], map);
+            templates = WithSuccessionTemplate(templates, data.Templates, factions);
             var anchors = Anchors(data.Anchors ?? [], calendar, characters, map, items, factions);
+            CheckSwayGoals(characters, anchors, factions);
             templates = WithAnchorTemplates(templates, data.Templates, anchors);
+            string? movedBy = WhatMovesADisposition(characters, anchors, factions);
+            templates = WithSideTemplates(templates, data.Templates, movedBy);
+            string? onSidesBy = WhatPutsCharactersOnASide(characters, factions, movedBy);
+            CheckEncounterTemplates(templates, onSidesBy);
             List<string> factionIds = [.. factions.Select(f => f.Id)];
             var places = Places(data.Places ?? [], factionIds, map);
             var armies = Armies(data.Armies ?? [], factionIds, [.. characters.Select(c => c.Id)], companies.Select(c => c.Id), map);
             CheckArmyEffects(anchors, armies, companies.Select(c => c.Id));
-            CheckCaptureGoals(characters, armies, anchors, places, factions);
+            CheckCaptureGoals(characters, armies, anchors, places, factions, movedBy);
             CheckArmyPreconditions(anchors, armies);
-            CheckArmyLeaders(anchors, armies, characters, companies, factions);
+            CheckArmyLeaders(anchors, armies, characters, companies, factions, movedBy);
             templates = WithArmyTemplates(templates, data.Templates, armies.Count > 0 || AddsArmies(anchors));
             templates = WithBattleTemplates(templates, data.Templates, armies.Count > 0 || AddsArmies(anchors));
             templates = WithSiegeTemplate(templates, data.Templates, armies.Count > 0 || AddsArmies(anchors), places);
-            templates = WithBattleRiskTemplates(templates, data.Templates, armies.Count > 0 || AddsArmies(anchors), HasSides(characters, factions));
+            templates = WithBattleRiskTemplates(
+                templates, data.Templates, armies.Count > 0 || AddsArmies(anchors), HasSides(characters, factions) || onSidesBy is not null);
             templates = WithArmyEffectTemplates(templates, data.Templates, anchors);
             templates = WithLeaderTemplate(templates, data.Templates, anchors, armies);
             templates = WithCaptureTemplate(templates, data.Templates, armies.Count > 0 || AddsArmies(anchors));
@@ -155,11 +176,12 @@ public static partial class ScenarioFile
                 DetectionReach = DetectionReach(data.Detection),
                 ContestCurve = ContestCurve(data.Contests),
                 Battles = Battles(data.Battles),
+                Sway = Sway(data.Sway),
                 Places = places,
                 Armies = armies,
                 Incidents = IncidentRulesOf(data.Incidents, incidents),
             };
-            return scenario with { EndingRule = EndingRule(data.EndingRule, scenario) };
+            return scenario with { EndingRule = EndingRule(data.EndingRule, scenario, onSidesBy) };
         }
         catch (FormatException e)
         {
@@ -213,6 +235,7 @@ public static partial class ScenarioFile
             factions.Add(new Faction(faction.Id, faction.Name, faction.Members)
             {
                 Disposition = Disposition(faction.Disposition, $"{where}.disposition"),
+                Fixed = faction.Fixed,
             });
         }
 
@@ -241,6 +264,7 @@ public static partial class ScenarioFile
                 RoutePreferences = ToRoutePreferences(character.RoutePreferences, $"{where}.routePreferences", map),
                 Disposition = Disposition(character.Disposition, $"{where}.disposition"),
                 Pools = ToPools(character.Pools, $"{where}.pools"),
+                DominatedBy = character.DominatedBy,
             });
         }
 
@@ -283,6 +307,7 @@ public static partial class ScenarioFile
             CapturePlaceGoalData capture => new CapturePlaceGoal(PlaceOn(map, capture.Place, $"{where}.place"), capture.Weight),
             ProtectPlaceGoalData protect => new ProtectPlaceGoal(PlaceOn(map, protect.Place, $"{where}.place"), protect.Weight),
             HuntGoalData hunt => ToHuntGoal(hunt, where, owner, characters),
+            SwayFactionGoalData sway => new SwayFactionGoal(sway.Faction, sway.Weight),
             _ => throw new FormatException($"{where} has a kind this version cannot read."),
         };
     }
@@ -445,6 +470,7 @@ public static partial class ScenarioFile
         IReadOnlyList<PlaceData>? Places = null,
         IReadOnlyList<ArmyData>? Armies = null,
         BattlesData? Battles = null,
+        SwayData? Sway = null,
         IncidentsSectionData? Incidents = null);
 
     private sealed record TemplatesData(
@@ -465,12 +491,14 @@ public static partial class ScenarioFile
         string? LureAttempt = null,
         string? GaveUp = null,
         string? Restored = null,
+        string? DominationEnds = null,
         string? EffectSkipped = null,
         string? ArmyAppears = null,
         string? ArmyRemoved = null,
         string? ArmyDeparture = null,
         string? ArmyArrival = null,
         string? ArmyLeaderless = null,
+        string? Succession = null,
         string? BattleBegins = null,
         string? SiegeBegins = null,
         string? BattleEnds = null,
@@ -481,10 +509,15 @@ public static partial class ScenarioFile
         string? TakenInBattle = null,
         string? ArmySightingAtPlace = null,
         string? ArmySightingOnRoute = null,
-        string? PlaceCaptured = null);
+        string? PlaceCaptured = null,
+        string? JoinsGood = null,
+        string? JoinsEvil = null,
+        string? FallsBackToNeutral = null);
 
     private sealed record FactionData(
-        string Id, string Name, IReadOnlyList<string> Members, int? Disposition = null, FactionBeliefsData? Beliefs = null);
+        string Id, string Name, IReadOnlyList<string> Members, int? Disposition = null, FactionBeliefsData? Beliefs = null,
+        string? Leader = null, IReadOnlyList<string>? Succession = null, bool Fixed = false, int? Resistance = null,
+        IReadOnlyList<string>? Cares = null);
 
     private sealed record CharacterData(
         string Id,
@@ -494,7 +527,8 @@ public static partial class ScenarioFile
         CautionData? Caution = null,
         IReadOnlyList<RoutePreferenceData>? RoutePreferences = null,
         int? Disposition = null,
-        PoolsData? Pools = null);
+        PoolsData? Pools = null,
+        string? DominatedBy = null);
 
     private sealed record RatingsData(int? Prowess = null, int? Stealth = null, int? Perception = null, int? Leadership = null, int? Persuasion = null);
 
@@ -504,6 +538,7 @@ public static partial class ScenarioFile
     [JsonDerivedType(typeof(HoldPlaceGoalData), "holdPlace")]
     [JsonDerivedType(typeof(CapturePlaceGoalData), "capturePlace")]
     [JsonDerivedType(typeof(ProtectPlaceGoalData), "protectPlace")]
+    [JsonDerivedType(typeof(SwayFactionGoalData), "swayFaction")]
     private abstract record GoalData(double Weight);
 
     private sealed record ReachPlaceGoalData(string Place, double Weight) : GoalData(Weight);

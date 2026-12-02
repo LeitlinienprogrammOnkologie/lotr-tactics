@@ -65,5 +65,5 @@ internal static class IncidentScenario
 
     /// <summary>Loads <paramref name="json"/> on the test travel map, with <paramref name="incidents"/> as incidents.json.</summary>
     public static Scenario Load(string json, string incidents) =>
-        TestScenario.Load(json, TestScenario.TravelMap, ("incidents.json", incidents));
+        TestScenario.LoadWithFiles(json, TestScenario.TravelMap, ("incidents.json", incidents));
 }

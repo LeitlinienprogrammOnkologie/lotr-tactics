@@ -3,6 +3,8 @@ using LotrTactics.Core.Maps;
 using LotrTactics.Core.Runs;
 using LotrTactics.Tests.Armies;
 using LotrTactics.Tests.Runs;
+using LotrTactics.Tests.Scenarios;
+using LotrTactics.Tests.Sway;
 
 namespace LotrTactics.Tests.Incidents;
 
@@ -167,4 +169,50 @@ public class ArmyIncidentTests
 
         Assert.Equal([new IncidentMet("deserters", 0, "horde")], run.Incidents);
     }
+
+    [Fact]
+    public void AnArmyOnNoSideMeetsOnlyIncidentsWithoutASideFilter()
+    {
+        var scenario = ArmyIncidentScenario.Load(ArmyScenario.Json(armies: [ArmyScenario.Army("band", "hillfolk", "ashford")]), SidedIncidents);
+        var run = Run.Start(scenario, seed: 1);
+
+        for (int tick = 0; tick < 3; tick++)
+        {
+            run.SimulateTick();
+        }
+
+        Assert.NotEmpty(run.Incidents);
+        Assert.All(run.Incidents, i => Assert.Equal("dust", i.Incident));
+    }
+
+    [Fact]
+    public void AnArmyMeetsTheIncidentsOfTheSideItsFactionIsOnThatDay()
+    {
+        string json = TestScenario.WithAnchors(
+            TestScenario.Replace(
+                ArmyScenario.Json(armies: [ArmyScenario.Army("band", "hillfolk", "ashford")]),
+                "\"templates\": {",
+                "\"templates\": { \"effectSkipped\": \"{date}: part of {anchor} comes to nothing for {subject}.\", " + SwayScenario.SideTemplates),
+            EffectScenario.Anchor("bribe", effects: """{ "kind": "shiftDisposition", "faction": "hillfolk", "by": -100 }"""));
+        var run = Run.Start(ArmyIncidentScenario.Load(json, SidedIncidentsWithoutDust), seed: 1);
+
+        run.SimulateTick();
+
+        Assert.Equal([new IncidentMet("looters", 0, "band")], run.Incidents);
+    }
+
+    /// <summary>Common incidents at places: one for the good side, one for the evil side, and one, the dust, for either.</summary>
+    private static string SidedIncidents =>
+        IncidentScenario.FileWithCommon(string.Join(
+            ", ",
+            IncidentScenario.With(IncidentScenario.Incident("deserters"), "\"where\": \"place\", \"side\": \"good\""),
+            IncidentScenario.With(IncidentScenario.Incident("looters"), "\"where\": \"place\", \"side\": \"evil\""),
+            IncidentScenario.With(IncidentScenario.Incident("dust"), "\"where\": \"place\"")));
+
+    /// <summary>Common incidents at places: one for the good side and one for the evil side.</summary>
+    private static string SidedIncidentsWithoutDust =>
+        IncidentScenario.FileWithCommon(string.Join(
+            ", ",
+            IncidentScenario.With(IncidentScenario.Incident("deserters"), "\"where\": \"place\", \"side\": \"good\""),
+            IncidentScenario.With(IncidentScenario.Incident("looters"), "\"where\": \"place\", \"side\": \"evil\"")));
 }

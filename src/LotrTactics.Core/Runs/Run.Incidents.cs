@@ -43,7 +43,7 @@ public sealed partial class Run
             var subject = new IncidentSubject(army.Id, army.Name, army.Position, [army.Faction])
             {
                 Kind = SubjectKind.Army,
-                Sides = [Scenario.SideOf(army)],
+                Sides = [_dispositions.SideOf(army)],
             };
             Meet(subject, company: null);
         }

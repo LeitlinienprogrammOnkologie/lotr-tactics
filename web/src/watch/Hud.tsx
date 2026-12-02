@@ -2,16 +2,28 @@
 // it is making for and how far off that is, how near its foe is (a meter that fills as the foe closes), and each of its
 // members, with their portraits, and their will and hope.
 import type { RunSnapshot } from '../core/types.ts';
-import { describe } from '../map/MapView.tsx';
 import type { MapData } from '../map/mapData.ts';
 import { initials } from '../map/initials.ts';
 import { portraits } from '../map/portraits.ts';
 import { daysText, type Foe } from '../map/travel.ts';
+import { stateText } from './states.ts';
 
 /** How near a foe has to be for the meter to show anything: this many days or less. */
 const METER_DAYS = 6;
 
-export function Hud({ snapshot, map, focus, foe }: { snapshot: RunSnapshot; map: MapData; focus: string | null; foe: Foe | null }) {
+export function Hud({
+  snapshot,
+  map,
+  focus,
+  foe,
+  onCharacter,
+}: {
+  snapshot: RunSnapshot;
+  map: MapData;
+  focus: string | null;
+  foe: Foe | null;
+  onCharacter: (character: string) => void;
+}) {
   const company = snapshot.companies.find((c) => c.id === focus);
   if (company === undefined) {
     return null;
@@ -45,7 +57,12 @@ export function Hud({ snapshot, map, focus, foe }: { snapshot: RunSnapshot; map:
           }
 
           return (
-            <li key={id} className={`state-${c.state}`} title={`${c.name}: ${describe(c.state)}, will ${Math.round(c.will)}, hope ${Math.round(c.hope)}`}>
+            <li
+              key={id}
+              className={`state-${c.state}`}
+              title={`${c.name}: ${stateText(c, snapshot)}, will ${Math.round(c.will)}, hope ${Math.round(c.hope)}. Click for their card`}
+              onClick={() => onCharacter(id)}
+            >
               {portraits[id] === undefined ? (
                 <span className="hud-portrait placeholder" aria-hidden="true">
                   {initials(c.name)}

@@ -45,6 +45,5 @@ internal static class EffectScenario
         }
         """;
 
-    public static Scenario Load(string json, params string[] anchors) =>
-        TestScenario.Load(TestScenario.WithAnchors(json, anchors), TestScenario.TravelMap);
+    public static Scenario Load(string json, params string[] anchors) => TestScenario.Load(json, TestScenario.TravelMap, anchors);
 }

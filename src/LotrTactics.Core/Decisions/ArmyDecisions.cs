@@ -38,8 +38,8 @@ namespace LotrTactics.Core.Decisions;
 /// side owns, by 1 plus the scenario's fortifications factor times its fortifications, since there the army would be
 /// harder to hurt. An action is scored down by the army caution (<see cref="BattleRules.ArmyCaution"/>) times the danger
 /// of where it leads: the place itself for staying, the route's far end for setting out. So an outnumbered army tends to
-/// make for a fortified place its side owns, and one that has not seen the enemy marches on. Who owns a place is
-/// open to see, like the map.
+/// make for a fortified place its side owns, and one that has not seen the enemy marches on. Who owns a place, and the
+/// side each faction is on, are open to see, like the map, so an army reads both as they are now.
 /// </para>
 /// <para>Ties go to the action considered first: staying, then the routes in the map's order. An army with no goals stays.</para>
 /// </remarks>
@@ -106,11 +106,11 @@ internal static class ArmyDecisions
     private static Func<string, double> Danger(Army army, DecisionContext context)
     {
         var scenario = context.Scenario;
-        var side = scenario.Faction(army.Faction).Side;
+        var side = context.SideOf(army.Faction);
         int strength = Math.Max(army.Strength, 1);
         var threats = new List<(IReadOnlyDictionary<string, decimal> DaysFrom, double Advantage)>();
         var believed = context.Beliefs.Of(army.Faction).Armies
-            .Where(b => !string.Equals(b.Key, army.Id, StringComparison.Ordinal) && side.Opposes(scenario.Faction(b.Value.Faction).Side))
+            .Where(b => !string.Equals(b.Key, army.Id, StringComparison.Ordinal) && side.Opposes(context.SideOf(b.Value.Faction)))
             .GroupBy(b => b.Value.Place, StringComparer.Ordinal)
             .OrderBy(g => g.Key, StringComparer.Ordinal);
         foreach (var armiesThere in believed)
@@ -125,7 +125,7 @@ internal static class ArmyDecisions
         return place =>
         {
             double danger = threats.Sum(t => t.Advantage * CompanyDecisions.Closeness(t.DaysFrom.TryGetValue(place, out decimal days) ? days : null));
-            return context.OwnerOf(place) is { } owner && scenario.Faction(owner).Side == side ? danger / scenario.ProtectionAt(place) : danger;
+            return context.OwnerOf(place) is { } owner && context.SideOf(owner) == side ? danger / scenario.ProtectionAt(place) : danger;
         };
     }
 }
