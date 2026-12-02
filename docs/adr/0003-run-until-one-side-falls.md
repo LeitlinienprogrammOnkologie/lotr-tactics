@@ -17,5 +17,5 @@ The war's decision is now a **verdict**, recorded in the chronicle as a turning 
 
 - The viewer plays on past the verdict for as long as the person wants to watch, so an ending no longer stops a run that can still be stepped.
 - Batch runs stop at the verdict, since playing on can't change it, unless asked to play the aftermath out.
-- The ending rule counts any number of sides ([ADR-0008](0008-sides-are-scenario-data.md)): any side left with no active characters gets its last stand, the last side still standing wins, and if every side falls it's a draw. With two sides this is the rule above, unchanged.
-- Scenarios no longer end on a date. End conditions that cut a run short were for slices, which are now test fixtures ([ADR-0007](0007-whole-world-scenarios-for-any-setting.md)); the fixtures keep theirs.
+- The ending rule counts any number of sides ([ADR-0009](0009-sides-are-scenario-data.md)): any side left with no active characters gets its last stand, the last side still standing wins, and if every side falls it's a draw. With two sides this is the rule above, unchanged.
+- Scenarios no longer end on a date. End conditions that cut a run short were for slices, which are now test fixtures ([ADR-0008](0008-whole-world-scenarios-for-any-setting.md)); the fixtures keep theirs.

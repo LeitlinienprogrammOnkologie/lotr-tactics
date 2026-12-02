@@ -1,12 +1,12 @@
 # 01: The slices become test fixtures
 
-**What to build:** The road to Rivendell, Helm's Deep, and Rohan and the Ents move out of `data/` into `tests/LotrTactics.Tests/Fixtures/<slice>/`. Each folder is self-contained, holding the scenario, its map, its import recipe and a copy of the Shire Reckoning calendar (spec, "The slices become fixtures"; [ADR-0007](../../../docs/adr/0007-whole-world-scenarios-for-any-setting.md)). No behaviour changes. This ticket only moves files and everything that finds them, so every later ticket's exactness checks run against the fixtures' new home.
+**What to build:** The road to Rivendell, Helm's Deep, and Rohan and the Ents move out of `data/` into `tests/LotrTactics.Tests/Fixtures/<slice>/`. Each folder is self-contained, holding the scenario, its map, its import recipe and a copy of the Shire Reckoning calendar (spec, "The slices become fixtures"; [ADR-0008](../../../docs/adr/0008-whole-world-scenarios-for-any-setting.md)). No behaviour changes. This ticket only moves files and everything that finds them, so every later ticket's exactness checks run against the fixtures' new home.
 
-**Blocked by:** None (can start immediately)
+**Blocked by:** The random-events effort merged into master, and master merged into this branch (spec, "Further Notes")
 
 **Status:** ready-for-agent
 
-- [ ] Each slice's scenario, map, import recipe and calendar copy lives in its own fixture folder. References inside the files point within the folder.
+- [ ] Each slice's scenario, map, import recipe, calendar copy and incident file (`data/incidents/<map>.json`, where it has one) lives in its own fixture folder. References inside the files point within the folder.
 - [ ] `data/scenarios/` and the slice maps and recipes are gone from `data/`. `data/calendars/` stays.
 - [ ] The tests find the fixtures through the path helpers (`RepoPaths`, each scenario's `ScenarioPath`), and `golden-runs.json` and its expected outputs point at them. `ScenarioTextTests` still covers every fixture's files.
 - [ ] The map import's tests use the fixtures' recipes, still skipping without the ME-GIS layers. The import still writes positions to `data/gis/positions/`.

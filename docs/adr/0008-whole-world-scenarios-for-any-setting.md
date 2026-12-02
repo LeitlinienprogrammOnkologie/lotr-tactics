@@ -13,10 +13,10 @@ The engine aims to be a **generic simulator of world-spanning wars**, proved on 
 
 ## Consequences
 
-- **Nothing appears from nowhere.** A force that exists on the start date is in the world from the first day: an unroused force, such as the Ents or the éoreds, is an ordinary army holding its home place, and anchors and random events rouse it by rewriting its goals. An anchor adds an army only for a force truly raised during the war. A named creature tied to a place, such as the Balrog or Shelob, is a character holding its lair.
+- **Nothing appears from nowhere.** A force that exists on the start date is in the world from the first day: an unroused force, such as the Ents or the éoreds, is an ordinary army holding its home place, and anchors, and later incidents, rouse it by rewriting its goals. An anchor adds an army only for a force truly raised during the war. A named creature tied to a place, such as the Balrog or Shelob, is a character holding its lair.
 - **Each being has one id** in a scenario, with its values as they stand on the start date.
 - **The War of the Ring covers the theatre of the war**: Eriador, the Misty Mountains, Rhovanion, Rohan, Gondor and Mordor. Harad, Rhûn and Umbar are edge places that armies arrive from. Places are grouped into **regions**.
-- **Scenarios share only what they reference**: calendars, and a library of generic random events. Each scenario has its own map, cast, factions and anchors, so a being who lives through several ages is defined anew in each.
+- **Scenarios share only what they reference**: calendars, and a library of common incidents. Each scenario has its own map, cast, factions and anchors, so a being who lives through several ages is defined anew in each.
 - **The slices become test fixtures.** They move out of `data/` into the tests, frozen with their golden runs and tuned shares, as benches for one mechanic each. They aren't kept in step with the world.
 - **An invented test world** guards the engine against setting-specific assumptions: three sides to start with, and a case for each generic mechanic as it arrives.
 - **A run plays on past the war's decision** ([ADR-0003](0003-run-until-one-side-falls.md), amended): a verdict is recorded, the aftermath plays out, and batch runs stop at the verdict.

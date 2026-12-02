@@ -4,13 +4,13 @@
 
 ## Problem Statement
 
-The engine knows two sides, good and evil, as a fixed enum. A faction's disposition is one number from evil to good. Corruption sends a character to "the other side", the ending rule counts good against evil, and battles keep good losses and evil losses. That's a moral axis built into an engine meant to know no setting ([ADR-0005](../../docs/adr/0005-engine-knows-no-middle-earth.md)). It's also too narrow for the wars the engine is now meant to run ([ADR-0007](../../docs/adr/0007-whole-world-scenarios-for-any-setting.md)). Isengard and Mordor are both "evil" and still rivals. The Wheel of Time's wars are mostly fought among the Light's own factions. And a neutral character whose will runs out today is corrupted to "neutral", which means nothing.
+The engine knows two sides, good and evil, as a fixed enum. A faction's disposition is one number from evil to good. Corruption sends a character to "the other side", the ending rule counts good against evil, and battles keep good losses and evil losses. That's a moral axis built into an engine meant to know no setting ([ADR-0005](../../docs/adr/0005-engine-knows-no-middle-earth.md)). It's also too narrow for the wars the engine is now meant to run ([ADR-0008](../../docs/adr/0008-whole-world-scenarios-for-any-setting.md)). Isengard and Mordor are both "evil" and still rivals. The Wheel of Time's wars are mostly fought among the Light's own factions. And a neutral character whose will runs out today is corrupted to "neutral", which means nothing.
 
 The next milestone, One world, will write hundreds of factions, characters, armies and anchors for the War of the Ring. Every one written against good and evil would have to be rewritten later. Sides have to become data first.
 
 ## Solution
 
-Make sides scenario data ([ADR-0008](../../docs/adr/0008-sides-are-scenario-data.md)), as a refactor whose proof is exact.
+Make sides scenario data ([ADR-0009](../../docs/adr/0009-sides-are-scenario-data.md)), as a refactor whose proof is exact.
 
 When this milestone is done:
 
@@ -65,7 +65,7 @@ When this milestone is done:
 
 ## Implementation Decisions
 
-The milestone's shape was settled in a grilling session on 2 December 2026 (see the design's header, ADR-0007 and ADR-0008): sides as data with changing hostility, one disposition per side coupled through hostility, corruption to a named side, the ending rule over many sides, the slices as frozen fixtures whose golden runs mustn't move, the invented test world, and this milestone coming before One world. The data shapes, wordings and smaller rules below were proposed by this spec and accepted by the user in a review on the same day: the fixtures and no default sides, the data shapes, the side templates and ids, the joining rule with many sides, the strike split and captures among allies, corruption by the first item in scenario order, the CLI reports, the viewer's palette and bars, and the build guards.
+The milestone's shape was settled in a grilling session on 2 December 2026 (see the design's header, ADR-0008 and ADR-0009): sides as data with changing hostility, one disposition per side coupled through hostility, corruption to a named side, the ending rule over many sides, the slices as frozen fixtures whose golden runs mustn't move, the invented test world, and this milestone coming before One world. The data shapes, wordings and smaller rules below were proposed by this spec and accepted by the user in a review on the same day: the fixtures and no default sides, the data shapes, the side templates and ids, the joining rule with many sides, the strike split and captures among allies, corruption by the first item in scenario order, the CLI reports, the viewer's palette and bars, and the build guards.
 
 ### The slices become fixtures
 
@@ -177,7 +177,7 @@ Wherever the engine asked "the other side" or "opposed", it asks whether the two
   - companions and captives across the change of hostility
   - the last side standing winning
 - It has a golden run of its own.
-- It grows with each later generic mechanic (ADR-0007). Its names are invented, never from any book.
+- It grows with each later generic mechanic (ADR-0008). Its names are invented, never from any book.
 - A build test checks that the core's source names no side: no identifier or string `Good` or `Evil`. It sits next to `EngineContentTests`.
 
 ## Testing Decisions
@@ -207,12 +207,17 @@ Wherever the engine asked "the other side" or "opposed", it asks whether the two
 
 - Verdicts, playing on past them, and the Ring's restricted destruction, bound and returned-to-maker effects (milestone 5).
 - The War of the Ring's world: its map, cast, factions and anchors (milestone 5).
-- Hidden allegiance, and a new side forming during a run (ADR-0008).
-- Random events and the rule primitive (milestone 6).
+- Hidden allegiance, and a new side forming during a run (ADR-0009).
+- Growing incidents across the world, and the rule primitive (milestone 6).
 - Choosing which company the viewer follows, and pan and zoom (milestone 5).
 - Tuning anything. Nothing should need it.
 
 ## Further Notes
+
+- **Incidents come first.** The random-events effort (`.scratch/random-events/`, incidents for companies and armies) is merged into master before this milestone starts, and the branch takes master in. So:
+  - The road to Rivendell and Helm's Deep fixtures take their incident files with them.
+  - Incidents' `side` filter becomes a side id like every other side string, `good` or `evil` in the fixtures.
+  - Their golden runs are pinned with incidents on, and are what this milestone must not move.
 
 - **Order of work**:
   1. Move the slices to fixtures first, so every later ticket's exactness checks run against their new home.
@@ -226,4 +231,4 @@ Wherever the engine asked "the other side" or "opposed", it asks whether the two
   - `ScenarioFile.*` parses `"good"`/`"evil"` in three places.
   - In the viewer: `web/src/map/theme.ts`, `map/travel.ts` (a hard-coded `opposite()`), `map/MapView.tsx` and `watch/factions.ts`.
 - **The WebAssembly project** is `src/LotrTactics.Browser`. The empty `src/LotrTactics.Web.Engine` folder holds only build output and can be deleted.
-- The code review at the end should check the spec against ADR-0002 (sides and hostility open to see), ADR-0003 (the ending rule), ADR-0004 (determinism), ADR-0005 (no setting in the engine) and ADR-0008.
+- The code review at the end should check the spec against ADR-0002 (sides and hostility open to see), ADR-0003 (the ending rule), ADR-0004 (determinism), ADR-0005 (no setting in the engine) and ADR-0009.

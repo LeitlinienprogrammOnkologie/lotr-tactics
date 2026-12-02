@@ -6,21 +6,21 @@ Agreed on 2026-11-30 in a design grilling session, and revised on 2026-12-02 in 
 
 A strategy simulation of the War of the Ring that mostly plays itself. Each **run** replays the events of *The Lord of the Rings* across the whole theatre of the war at once, but the book's events happen only if the simulation leads there, so runs diverge into many different outcomes. The player is **Fate**: they watch and occasionally tip the odds.
 
-- **A generic simulator of world-spanning wars, proved on the War of the Ring** ([ADR-0007](adr/0007-whole-world-scenarios-for-any-setting.md)). Other wars of Middle-earth, such as the War of Wrath or the war of the Elves and Sauron in the Second Age, or other settings, are scenarios it could run. The engine grows by adding mechanics with generic names, and everything particular to a setting is data. A second setting is decided once the War of the Ring runs as a whole world.
+- **A generic simulator of world-spanning wars, proved on the War of the Ring** ([ADR-0008](adr/0008-whole-world-scenarios-for-any-setting.md)). Other wars of Middle-earth, such as the War of Wrath or the war of the Elves and Sauron in the Second Age, or other settings, are scenarios it could run. The engine grows by adding mechanics with generic names, and everything particular to a setting is data. A second setting is decided once the War of the Ring runs as a whole world.
 - **Personal and non-commercial.** It's not for public release, so canon names and lore can be used freely.
 - **Source canon is Tolkien's published works and those his family edited**: *The Hobbit*, *The Lord of the Rings* with its appendices, *The Silmarillion*, *Unfinished Tales*, *The History of Middle-earth*, *The Nature of Middle-earth* and the *Letters*. Never the films or later adaptations.
   - **Anchors** come only from *The Lord of the Rings* and its appendices. Appendix B, "The Tale of Years", is the backbone of the anchor timeline.
-  - **Random events** and **monsters** may draw on the whole canon, or on plain geography, and each records its source (§4).
+  - **Incidents** (§4.1) and **monsters** may draw on the whole canon, or on plain geography, and each records its source.
 
 ## 2. Scenarios and time
 
-- A **scenario** is one war, simulated across its whole world from one canonical start ([ADR-0007](adr/0007-whole-world-scenarios-for-any-setting.md)). It's pure data: calendar and start date, the map, the **starting world** (every faction, character, army and item, and who is where), the sides and their hostility, **anchors**, **verdict** conditions, settings (battles, detection, contests, sway, the ending rule) and the **fate budget**. The engine has no setting's content of its own ([ADR-0005](adr/0005-engine-knows-no-middle-earth.md)).
+- A **scenario** is one war, simulated across its whole world from one canonical start ([ADR-0008](adr/0008-whole-world-scenarios-for-any-setting.md)). It's pure data: calendar and start date, the map, the **starting world** (every faction, character, army and item, and who is where), the sides and their hostility, **anchors**, **verdict** conditions, settings (battles, detection, contests, sway, the ending rule) and the **fate budget**. The engine has no setting's content of its own ([ADR-0005](adr/0005-engine-knows-no-middle-earth.md)).
 - **The War of the Ring** starts on 23 September 3018, when Frodo leaves Bag End. Every run starts there. It runs until the ending rule (§10) fires, not to a fixed date, and plays on past the war's verdict.
 - **The same rules run everywhere, every day.** Every faction, character and army exists from the first day and acts on its own goals and beliefs, whether or not anything is happening near it. There's no coarser mode for quiet regions.
-- **Nothing appears from nowhere.** A force that exists on the start date is in the world from the first day. An unroused force, such as the Ents, the Huorns, the éoreds or the Rangers, is an ordinary army holding its home place, and anchors and random events rouse it by rewriting its goals. An anchor adds an army only for a force truly raised during the war, such as the muster of Dunharrow, until there's a mechanic for mustering.
+- **Nothing appears from nowhere.** A force that exists on the start date is in the world from the first day. An unroused force, such as the Ents, the Huorns, the éoreds or the Rangers, is an ordinary army holding its home place, and anchors, and from milestone 6 incidents, rouse it by rewriting its goals. An anchor adds an army only for a force truly raised during the war, such as the muster of Dunharrow, until there's a mechanic for mustering.
 - **Each being has one id** in a scenario, with its values as they stand on the start date.
 - **Data layout**: a scenario is a folder, such as `data/scenarios/war-of-the-ring/`, split by kind: the scenario file (calendar, map and settings), factions, characters (one file per people or faction), armies, items, and anchors (one file per arc, so each milestone adds files rather than editing one). The engine reads the folder as one scenario, and an id defined twice is a load error.
-- **Scenarios share only what they reference**: calendars, and a library of generic random events in `data/events/`. Each scenario has its own map, cast, factions and anchors, so a being who lives through several ages, as Galadriel, Elrond or Sauron, is defined anew in each with the values of that age.
+- **Scenarios share only what they reference**: calendars, and a library of common incidents in `data/incidents/`. Each scenario has its own map, cast, factions and anchors, so a being who lives through several ages, as Galadriel, Elrond or Sauron, is defined anew in each with the values of that age.
 - One **tick** is one day. The calendar belongs to the scenario. The War of the Ring uses Shire Reckoning, twelve 30-day months plus the extra days.
 - **The slices are test fixtures.** The road to Rivendell, Helm's Deep, and Rohan and the Ents were milestones 1 to 3's scenarios. They live in the tests, frozen with their golden runs and tuned shares, as benches for one mechanic each, and aren't kept in step with the War of the Ring. They keep the date end conditions a slice needs (§10).
 
@@ -59,23 +59,20 @@ A pure re-enactment would be a cutscene. A pure simulation would lose most runs 
 - Examples: the Council of Elrond rewrites the company's goal to "destroy the Ring at Sammath Naur". Pippin's look into the palantír plants a false belief in Sauron that a hobbit carries the Ring towards Isengard.
 - Canon is also nudged softly: the goal weights and route preferences in the scenario data lean towards what happened in the books, so the conditions for anchors arise often without being forced.
 
-### Random events
+### Where incidents go next
 
-Anchors are canon and roll once. A **random event** is generic: something that can happen again and again, wherever and whenever its conditions hold. Random events come with milestone 6.
+**Incidents** (§4.1, built in the random-events effort) are drawn for a company or an army, only nudge a run, and Fate can't act on them. Milestone 6 grows them into what the whole world needs, as decided in the grilling of 2 December 2026:
 
-- A random event is written in data, with the same preconditions and effects as anchors. It rolls on each day its conditions hold, on a key from (seed, event, day, where), so runs stay reproducible.
-- Each event declares what it acts on:
-  - a **place** or **region**, rolling once a day, as "a storm closes the Redhorn Pass"
-  - or each **company** or **army** there, rolling once a day for each one present, as "wolves fall on travellers in Hollin"
-- An event can say how often it may fire again (a cooldown), or that it fires only once for each place or force.
-- Events can apply **lasting conditions** that end after some days: a route closed or slowed, or a place harder to see in. Lasting conditions apply to routes and places only, at first. A condition on a character, such as being lost or sick, is expressed through the pools.
-- **Fate can't act on random events.** Fate acts only on anchors (§3).
-- There are dozens of **generic events** in a library shared between scenarios, such as weather, wolves, sickness and desertion. On top of those, every place can meet a few events from its own and its region's, drawn from canon or from geography, such as the Watcher at the West-gate or the snow on Caradhras. Every event records its source: the work and chapter, or "geography".
-- Milestone 6 writes the events for Eriador and the Westfold. Each later arc writes the events for the regions it adds, so no region's events are written blind.
+- Besides companies and armies, an incident can act on a **place** or **region**, rolling once a day, as "a storm closes the Redhorn Pass".
+- Incidents can apply **lasting conditions** that end after some days: a route closed or slowed, or a place harder to see in. Lasting conditions apply to routes and places only, at first. A condition on a character, such as being lost or sick, is expressed through the pools.
+- Incidents can **rouse a force**, rewriting the goals of an army holding its home, as when its home is attacked. That widens the rule that incidents change no state, so it amends [ADR-0007](adr/0007-incidents-are-outside-fate-and-change-no-state.md).
+- **Common incidents** become a library shared between scenarios, dozens of them, such as weather, wolves, sickness and desertion. **Place incidents** can also belong to a region, so every place can meet a few from its own and its region's, drawn from canon or from geography, such as the Watcher at the West-gate or the snow on Caradhras. Every incident records its source: the work and chapter, or "geography".
+- Fate still can't act on incidents (§3).
+- Milestone 6 writes the incidents for Eriador and the Westfold on the War of the Ring's map. Each later arc writes the incidents for the regions it adds, so no region's incidents are written blind.
 
 ### Rules
 
-Anchors, random events, item effects (§5) and verdicts (§10) converge on one primitive in milestone 6: a **rule**, made of a trigger (each day, on arrival, while held, on destruction), conditions, a probability and effects ([ADR-0005](adr/0005-engine-knows-no-middle-earth.md), amended). The kinds differ only in how they roll (once, again and again, with a cooldown), whether Fate may act on them, and their source. Behaviours that need real logic, such as the lure's pull scaled by an item's power against a character's will, stay generic mechanics in code that rules switch on.
+Anchors, incidents, item effects (§5) and verdicts (§10) converge on one primitive in milestone 6: a **rule**, made of a trigger (each day, on arrival, while held, on destruction), conditions, a probability and effects ([ADR-0005](adr/0005-engine-knows-no-middle-earth.md), amended). The kinds differ only in how they roll (once, again and again, with a cooldown), whether Fate may act on them, and their source. Behaviours that need real logic, such as the lure's pull scaled by an item's power against a character's will, stay generic mechanics in code that rules switch on.
 
 ## 5. World model
 
@@ -85,7 +82,7 @@ A graph of named **places** joined by **routes** that carry travel time, terrain
 
 - **The War of the Ring's map covers the theatre of the war**: Eriador from the Shire to Rivendell, the Misty Mountains, Rhovanion (Mirkwood, Dale, Erebor, Lórien, Dol Guldur), Rohan, Gondor and Mordor. It has about 150 places: every place Appendix B names for 3018–3019, every faction's seat, and the edge places.
 - **Edge places** stand for lands beyond the theatre, such as Harad by the Harad Road, Rhûn, and Umbar by sea. Armies arrive from them, but they have no interior of their own.
-- Places are grouped into **regions**: named groups of places, such as the Shire, the Old Forest, the Misty Mountains, Mirkwood, the Emyn Muil, the Dead Marshes and Ithilien. Each place belongs to exactly one region, recorded in the import recipe. Random events can name a region or a place (§4).
+- Places are grouped into **regions**: named groups of places, such as the Shire, the Old Forest, the Misty Mountains, Mirkwood, the Emyn Muil, the Dead Marshes and Ithilien. Each place belongs to exactly one region, recorded in the import recipe. Incidents can belong to a region or a place (§4).
 - Every place has a description in our own words, written in the import recipe and copied into the map.
 
 **Geometry source: ME-GIS** ([andrewheiss/ME-GIS](https://github.com/andrewheiss/ME-GIS)). Its layers are a named-place point layer, roads, rivers and the coastline, in UTM zone 31N metres. A one-off tool, `tools/LotrTactics.MapImport`, converts them into the map data, following an import recipe (`data/maps/*.import.json`) that names the places and routes:
@@ -100,8 +97,8 @@ A graph of named **places** joined by **routes** that carry travel time, terrain
 ### Factions and sides
 
 - A **faction** is a people or power. In the War of the Ring they're the real peoples: the Shire, Bree, the Dúnedain of the North, Rivendell, Lórien, the Woodland Realm, Erebor, Dale, Gondor, Rohan, Fangorn, Dunland, Isengard and Mordor. There is no catch-all faction for the Free Peoples: the Fellowship belong to their own peoples. Gandalf and the other Istari belong to no faction.
-- A scenario declares its **sides**, any number of them, and which sides are **hostile** to which ([ADR-0008](adr/0008-sides-are-scenario-data.md)). A side is what swaying moves a faction toward and what the ending rule counts. Hostility is what armies, encounters, captives, companions and envoys read. **Neutral** is on no side.
-  - Hostility is symmetric. An anchor, and later a random event, can make two sides hostile or end their hostility during a run, as Isengard and Mordor might fall out when Saruman reaches for the Ring.
+- A scenario declares its **sides**, any number of them, and which sides are **hostile** to which ([ADR-0009](adr/0009-sides-are-scenario-data.md)). A side is what swaying moves a faction toward and what the ending rule counts. Hostility is what armies, encounters, captives, companions and envoys read. **Neutral** is on no side.
+  - Hostility is symmetric. An anchor, and later an incident, can make two sides hostile or end their hostility during a run, as Isengard and Mordor might fall out when Saruman reaches for the Ring.
   - The slices, written before sides were data, have two sides hostile to each other, good and evil.
 - Every faction, and every character outside a faction, has a **disposition** toward each side, from −100 to +100. Its side follows from them.
   - Reaching **+60** toward a side joins it. Of several sides at +60 or more, it joins the one it favours most, and a faction on a side moves to another only when its disposition toward that one reaches +60 and is higher than toward its own.
@@ -221,7 +218,7 @@ Each faction acts on its own **beliefs**, not the true state of the world ([ADR-
   - capture a place
   - sway a faction
 - Scenario data gives each character and faction a weighted goal list. Anchors can rewrite goals.
-- An army's goals come from scenario data, anchors and, later, random events. Factions don't yet choose their own armies' goals, so in a run that has diverged far from canon nobody sends new forces anywhere unless an anchor or event does. Factions choosing their armies' goals on their beliefs comes once the whole world's stalls show where it's needed (§17).
+- An army's goals come from scenario data, anchors and, later, incidents. Factions don't yet choose their own armies' goals, so in a run that has diverged far from canon nobody sends new forces anywhere unless an anchor or incident does. Factions choosing their armies' goals on their beliefs comes once the whole world's stalls show where it's needed (§17).
 - A goal to sway a faction makes its **envoy** go wherever the faction's leader is, scored like a goal to reach that place: the place the leader stands at the start of the day, or the place they're making for if they're on a route, so the envoy follows a leader who moves. Where a faction's leader is, is open to its envoys: another exception to deciding on beliefs, which [ADR-0002](adr/0002-utility-ai-on-faction-beliefs.md)'s second amendment records. A faction with no leader can't be reached, so the goal leads nowhere. It leads nowhere either for an envoy who travels with the leader already, who goes wherever their company goes. A fixed faction can't be the goal of an envoy at all: the scenario fails to load.
 - **Armies** have weighted goals too: reach, hold, capture or protect a place. They decide where to march the same way, scoring each way against their goals and their faction's beliefs. Hostile armies the faction believes outnumber an army count as danger at and near where they're believed to be, in proportion to their strength advantage and less at a fortified place the army's side owns. So an outnumbered army tends to make for fortifications, and one that hasn't seen the enemy marches on. Staying counts the time lost, a day or less where the army's quickest route is shorter, so an army with goals close together settles at one of them rather than swinging between them. Who owns a place, and which side each faction is on now, are open to see, like the map: exceptions to deciding on beliefs that [ADR-0002](adr/0002-utility-ai-on-faction-beliefs.md)'s amendments record. Factions at a battle learn that an army routed or destroyed there is gone, and stop fearing it.
 
@@ -327,7 +324,7 @@ The project follows the layout of the sibling `new-tellus` repo ([ADR-0004](adr/
 
 - I (Claude) draft the map and scenario data from facts in the books: names, Appendix B dates, routes and travel times. You review it, especially the anchor list and its probabilities, because that's where the game's feel lives.
 - Every chronicle template, anchor description and place description is written in our own words. Text from the books is never quoted.
-- Anchors come from *The Lord of the Rings* and its appendices. Random events and monsters may draw on the whole canon (§1) or on geography, and each records its source, so the user can review them and drop any that drift.
+- Anchors come from *The Lord of the Rings* and its appendices. Incidents and monsters may draw on the whole canon (§1) or on geography, and each records its source, so the user can review them and drop any that drift.
 - **Third-party map material stays out of git, because this repo is public.**
   - The raw ME-GIS layers live in `data/gis/me-gis/`. ME-GIS has no licence; its README asks people to request permission and says personal and educational use is usually approved.
   - Running `tools/fetch-map-data.ps1` after cloning downloads them. The script reads `data/gis/*.manifest.json`, which is committed and pins each source at an exact commit with every file's SHA-256 hash. It skips files that are already correct and fails if anything doesn't match, so every machine runs on identical map data.
@@ -338,7 +335,7 @@ The project follows the layout of the sibling `new-tellus` repo ([ADR-0004](adr/
 
 ## 14. Milestones
 
-Milestones 1 to 3 built the mechanics on slices of the war. Their scenarios are now test fixtures (§2). From milestone 4 on, every milestone builds toward one scenario, the War of the Ring, across its whole world ([ADR-0007](adr/0007-whole-world-scenarios-for-any-setting.md)).
+Milestones 1 to 3 built the mechanics on slices of the war. Their scenarios are now test fixtures (§2). From milestone 4 on, every milestone builds toward one scenario, the War of the Ring, across its whole world ([ADR-0008](adr/0008-whole-world-scenarios-for-any-setting.md)).
 
 ### Milestone 1: The road to Rivendell (core and CLI only)
 
@@ -378,7 +375,7 @@ Milestones 1 to 3 built the mechanics on slices of the war. Their scenarios are 
 
 ### Milestone 4: Sides as data
 
-- **Mechanics**: sides declared in scenario data, any number of them, with hostility between them that anchors can make or end ([ADR-0008](adr/0008-sides-are-scenario-data.md)); a disposition toward each side; corruption to the side an item or anchor names; the ending rule over any number of sides; everything that read "the other side" reading hostility.
+- **Mechanics**: sides declared in scenario data, any number of them, with hostility between them that anchors can make or end ([ADR-0009](adr/0009-sides-are-scenario-data.md)); a disposition toward each side; corruption to the side an item or anchor names; the ending rule over any number of sides; everything that read "the other side" reading hostility.
 - **Proof**: a refactor whose proof is exact. The three slices move to the tests as fixtures, and their golden runs and tuned shares don't move.
 - **Invented test world**: a small invented setting in the tests with three sides whose hostility changes during a run, which fails the build if an assumption from Middle-earth creeps back in.
 - **Viewer**: the faction panel shows each faction's leaning across many sides.
@@ -392,12 +389,12 @@ Milestones 1 to 3 built the mechanics on slices of the war. Their scenarios are 
 - **Verdicts**: generic verdict conditions in data, the Ring's two verdicts, playing on past the verdict, and batch runs stopping at it. The Ring's restricted destruction, bound and returned-to-maker effects, and anchor preconditions on items.
 - **Viewer**: the whole map with pan and zoom, choosing which company or army the clock follows, a faction panel for fifteen or so factions, and playing on past the verdict.
 - **Cost**: the core's work counts, pinned by a test; a generated world at 1×, 2× and 4× size reporting how costs grow; and the world's speed check as a multiple of a reference batch.
-- **Not included**: random events, factions choosing their armies' goals, and the arcs' content.
+- **Not included**: incidents on the new map, factions choosing their armies' goals, and the arcs' content.
 
-### Milestone 6: Random events
+### Milestone 6: Incidents across the world
 
-- **Mechanics**: the rule primitive (§4), with anchors moved onto it; random events acting on a place or region, or on each company or army there; cooldowns; lasting conditions on routes and places.
-- **Content**: the generic event library, and the events for Eriador and the Westfold, each with its source.
+- **Mechanics**: the rule primitive (§4), with anchors and incidents moved onto it; incidents acting on a place or region as well as on companies and armies; region incidents; lasting conditions on routes and places; incidents that rouse a force.
+- **Content**: the shared library of common incidents, and the place and region incidents for Eriador and the Westfold on the War of the Ring's map, each with its source.
 - Item effects and verdicts move onto the rule primitive once it exists.
 
 ### Later: one arc per milestone
@@ -458,12 +455,12 @@ Every number below is a starting value. Batch runs will settle them.
 - LLM narration of the chronicle
 - Scored challenges for the player
 - The viewer's art style
-- Built when a scenario first needs them ([ADR-0007](adr/0007-whole-world-scenarios-for-any-setting.md)):
+- Built when a scenario first needs them ([ADR-0008](adr/0008-whole-world-scenarios-for-any-setting.md)):
   - stats a scenario declares beyond the engine's ratings and pools, when an event or arc first needs one
   - capabilities, and routes only some may use, at the Moria arc (the West-gate), later the Paths of the Dead and the Eagles
   - a map pipeline that doesn't depend on ME-GIS, for a map with no GIS source, such as Beleriand
   - factions choosing their armies' goals, once the whole world's stalls show where it's needed
-  - hidden allegiance, a true side others don't see ([ADR-0008](adr/0008-sides-are-scenario-data.md))
+  - hidden allegiance, a true side others don't see ([ADR-0009](adr/0009-sides-are-scenario-data.md))
   - a new side forming in the middle of a run
   - sea travel and fleets
   - renaming `LotrTactics`, once a second setting is real

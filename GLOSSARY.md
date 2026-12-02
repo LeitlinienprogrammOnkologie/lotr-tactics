@@ -44,16 +44,12 @@ _Avoid_: Lore, the script, the story
 A canonical event that rolls only once, when its preconditions first arise in a run, then fires with a probability that Fate can shift. Anchors come from *The Lord of the Rings* and its appendices.
 _Avoid_: Scripted event, trigger, story beat
 
-**Random event**:
-A generic event, written in data, that can happen again and again wherever and whenever its conditions hold, such as a storm closing a pass or wolves falling on travellers. Fate can't act on it, and it records its source in canon or geography.
-_Avoid_: Encounter (which is a fight between companies), incident, random encounter
-
 **Lasting condition**:
-A state a random event puts on a route or place for some days, such as a pass closed by snow.
+A state an **incident** puts on a route or place for some days, such as a pass closed by snow.
 _Avoid_: Status effect, modifier, buff
 
 **Rule**:
-The one shape behind anchors, random events, item effects and verdicts: a trigger, conditions, a probability and effects. They differ in how they roll, whether Fate may act on them, and their source.
+The one shape behind anchors, incidents, item effects and verdicts: a trigger, conditions, a probability and effects. They differ in how they roll, whether Fate may act on them, and their source.
 _Avoid_: Script, trigger, event handler
 
 **Fate**:

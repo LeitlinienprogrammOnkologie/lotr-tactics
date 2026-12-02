@@ -1,6 +1,6 @@
 # 09: The invented test world
 
-**What to build:** A small invented setting in the tests, with three sides whose hostility changes during a run. It proves the engine generic without a second setting, and fails the build if a setting's assumption creeps back in (spec, "Invented test world"; [ADR-0007](../../../docs/adr/0007-whole-world-scenarios-for-any-setting.md)). Its names are invented and come from no book. It grows a case with each later generic mechanic.
+**What to build:** A small invented setting in the tests, with three sides whose hostility changes during a run. It proves the engine generic without a second setting, and fails the build if a setting's assumption creeps back in (spec, "Invented test world"; [ADR-0008](../../../docs/adr/0008-whole-world-scenarios-for-any-setting.md)). Its names are invented and come from no book. It grows a case with each later generic mechanic.
 
 **Blocked by:** 03, 04, 05, 06, 07
 

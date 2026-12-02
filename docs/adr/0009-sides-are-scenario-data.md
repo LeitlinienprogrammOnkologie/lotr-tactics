@@ -1,12 +1,12 @@
 # Sides are scenario data: any number of them, with hostility between them that can change
 
-A scenario declares its sides, any number of them, and which sides are hostile to which. An anchor (and later a random event) can make two sides hostile or end their hostility during a run. Everything that read "the opposite side" reads hostility instead: armies fight, sight and capture from hostile sides, captives walk free when their captors' side is no longer hostile to theirs, companions part when their sides become hostile, and an envoy's rival is a character of a side hostile to the envoy's. Neutral stays as "on no side".
+A scenario declares its sides, any number of them, and which sides are hostile to which. An anchor (and later an incident) can make two sides hostile or end their hostility during a run. Everything that read "the opposite side" reads hostility instead: armies fight, sight and capture from hostile sides, captives walk free when their captors' side is no longer hostile to theirs, companions part when their sides become hostile, and an envoy's rival is a character of a side hostile to the envoy's. Neutral stays as "on no side".
 
 Each faction, and each character outside a faction, holds a **disposition toward each side**, from −100 to +100. It joins the side it favours most once that disposition reaches +60, and falls back to neutral when its disposition toward its own side comes back inside +30. A move toward a side raises the disposition toward it and lowers it, by the same amount, toward every side hostile to it; a move away does the reverse. With two sides hostile to each other this is exactly the single disposition the engine had (toward good is d, toward evil is −d), so a scenario with two sides can still write a disposition as one number.
 
 Corruption goes to a side the corrupting item's claim names, not to "the other side". The ending rule generalises: any side left with no active characters gets its last stand, the last side still standing wins the verdict, and if every side falls it's a draw.
 
-The fixed `Good | Evil | Neutral` couldn't hold the wars the engine is meant to run ([ADR-0007](0007-whole-world-scenarios-for-any-setting.md)). Most of the Wheel of Time's wars are fought among the Light's own factions, and our own world has the same shape in small: Isengard and Mordor are both on the evil side and still rivals.
+The fixed `Good | Evil | Neutral` couldn't hold the wars the engine is meant to run ([ADR-0008](0008-whole-world-scenarios-for-any-setting.md)). Most of the Wheel of Time's wars are fought among the Light's own factions, and our own world has the same shape in small: Isengard and Mordor are both on the evil side and still rivals.
 
 ## Considered Options
 
