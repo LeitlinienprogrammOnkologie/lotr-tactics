@@ -49,8 +49,9 @@ export interface PlaceSnapshot {
 export interface FactionSnapshot {
   id: string;
   name: string;
+  /** The id of the side it is on now, or `neutral` when it is on none. */
   side: Side;
-  /** How far it leans towards good or evil now, from -100 to +100 (design §5): its disposition toward the first side. */
+  /** Its disposition toward the first declared side now, from -100 to +100 (design §5). The viewer reads `dispositions`. */
   disposition: number;
   /** Its disposition now toward each of the scenario's sides, in declaration order, each from -100 to +100. */
   dispositions: DispositionSnapshot[];
@@ -69,7 +70,8 @@ export interface DispositionSnapshot {
   disposition: number;
 }
 
-export type Side = 'neutral' | 'good' | 'evil';
+/** A side's id, as the scenario declares it in `sides`, or `neutral` for no side (src/core/sides.ts). */
+export type Side = string;
 
 export interface CharacterSnapshot {
   id: string;

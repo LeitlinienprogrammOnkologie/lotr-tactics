@@ -6,6 +6,7 @@ import type { CharacterSnapshot, RatingsSnapshot, RunSnapshot } from '../core/ty
 import type { MapData } from '../map/mapData.ts';
 import { initials } from '../map/initials.ts';
 import { portraits } from '../map/portraits.ts';
+import { sideText } from '../core/sides.ts';
 import { factionColours, NO_FACTION } from '../map/theme.ts';
 import { daysText } from '../map/travel.ts';
 import { dominatorOf, stateText } from './states.ts';
@@ -88,9 +89,9 @@ export function CharacterCard({
   }
 
   const faction = character.faction === null ? null : (snapshot.factions.find((f) => f.id === character.faction) ?? null);
-  const colour = faction === null ? NO_FACTION : (factionColours(snapshot.factions).get(faction.id) ?? NO_FACTION);
+  const colour = faction === null ? NO_FACTION : (factionColours(snapshot.factions, snapshot.sides).get(faction.id) ?? NO_FACTION);
   const leads = snapshot.armies.filter((a) => a.leader === character.id);
-  const allegiance = faction === null ? 'In no faction' : `${faction.name}${faction.side === 'neutral' ? ', neutral' : `, ${faction.side} side`}`;
+  const allegiance = faction === null ? 'In no faction' : `${faction.name}, ${sideText(snapshot, faction.side)}`;
   return (
     <div className={`card character-card state-${character.state}`} style={{ borderLeftColor: colour }} role="dialog" aria-label={character.name} data-testid="character-card">
       <div className="card-kicker">
@@ -142,7 +143,7 @@ export function CharacterCard({
 
 /** Every named character, by faction, each a button that opens their card, saying who dominates a dominated one. */
 export function Cast({ snapshot, shown, onCharacter }: { snapshot: RunSnapshot; shown: string | null; onCharacter: (id: string) => void }) {
-  const colours = factionColours(snapshot.factions);
+  const colours = factionColours(snapshot.factions, snapshot.sides);
   const groups = [
     ...snapshot.factions.map((f) => ({ id: f.id, name: f.name, colour: colours.get(f.id) ?? NO_FACTION })),
     { id: null, name: 'In no faction', colour: NO_FACTION },

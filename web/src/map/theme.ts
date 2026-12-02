@@ -1,6 +1,7 @@
-// How the viewer colours factions. The core knows nothing of Middle-earth (ADR-0005), but the viewer's look is its
-// own: the slice scenarios' factions get colours chosen for them, and any other faction a colour by its side.
-import type { FactionSnapshot, Side } from '../core/types.ts';
+// How the viewer colours sides and factions. The core knows nothing of Middle-earth (ADR-0005), but the viewer's look is
+// its own: the slice scenarios' factions get colours chosen for them, each side a colour by the order it is declared
+// in, and any other faction a colour from its side's palette.
+import type { FactionSnapshot, SideSnapshot } from '../core/types.ts';
 
 const chosen: Record<string, string> = {
   'free-peoples': '#2f6db5',
@@ -10,14 +11,32 @@ const chosen: Record<string, string> = {
   isengard: '#5b5f66',
 };
 
-const bySide: Record<Side, string[]> = {
-  good: ['#2f6db5', '#3f8f3a', '#b7841f', '#2a8a8a'],
-  evil: ['#b3261e', '#5b5f66', '#6d3fa0'],
-  neutral: ['#8a8070'],
+/**
+ * A palette for each side in the order sides are declared, the side's own colour first: the first side takes the blue
+ * the good side always had, the second the red of the evil side. Past the last, the palettes come round again.
+ */
+const bySide: string[][] = [
+  ['#2f6db5', '#3f8f3a', '#b7841f', '#2a8a8a'],
+  ['#b3261e', '#5b5f66', '#8c3b5c'],
+  ['#6d3fa0', '#9467bd'],
+  ['#c06a1b', '#8a5a2b'],
+];
+
+/** The colour for anything that belongs to no faction, and for a faction on no side. */
+export const NO_FACTION = '#8a8070';
+
+const paletteOf = (sides: readonly SideSnapshot[], side: string): string[] => {
+  const at = sides.findIndex((s) => s.id === side);
+  return at < 0 ? [NO_FACTION] : bySide[at % bySide.length];
 };
 
-/** A colour for each faction: its own if it has one, otherwise the next one free for its side. */
-export function factionColours(factions: readonly FactionSnapshot[]): Map<string, string> {
+/** Each side's colour, by its id, in the order the sides are declared. */
+export function sideColours(sides: readonly SideSnapshot[]): Map<string, string> {
+  return new Map(sides.map((s) => [s.id, paletteOf(sides, s.id)[0]]));
+}
+
+/** A colour for each faction: its own if it has one, otherwise the next one free in the palette of the side it is on. */
+export function factionColours(factions: readonly FactionSnapshot[], sides: readonly SideSnapshot[]): Map<string, string> {
   const used = new Set<string>();
   const colours = new Map<string, string>();
   for (const faction of factions) {
@@ -30,7 +49,7 @@ export function factionColours(factions: readonly FactionSnapshot[]): Map<string
 
   for (const faction of factions) {
     if (!colours.has(faction.id)) {
-      const palette = bySide[faction.side];
+      const palette = paletteOf(sides, faction.side);
       const colour = palette.find((c) => !used.has(c)) ?? palette[colours.size % palette.length];
       colours.set(faction.id, colour);
       used.add(colour);
@@ -39,6 +58,3 @@ export function factionColours(factions: readonly FactionSnapshot[]): Map<string
 
   return colours;
 }
-
-/** The colour for anything that belongs to no faction. */
-export const NO_FACTION = '#8a8070';

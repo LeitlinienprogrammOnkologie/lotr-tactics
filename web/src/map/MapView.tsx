@@ -10,11 +10,13 @@
 // Everything is drawn in screen pixels, so markers and names keep their size at any zoom. A frame loop moves the
 // tokens and the camera; it draws only while something moves.
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { NEUTRAL, sideOf } from '../core/sides.ts';
 import type { ArmySnapshot, CharacterSnapshot, CompanySnapshot, PositionSnapshot, RunSnapshot } from '../core/types.ts';
 import { boundsOf, declutter, fit, lerp, lineFrom, pointAlong, ring, subLine, toScreen, zoom, type Point, type View } from './geometry.ts';
 import type { MapData, MapRoute } from './mapData.ts';
 import { initials } from './initials.ts';
 import { portraits } from './portraits.ts';
+import { battlePlaces } from './battles.ts';
 import { factionColours, NO_FACTION } from './theme.ts';
 import { daysText, pathBetween, pointOf, sideOfCompany, type Foe } from './travel.ts';
 import { stateText } from '../watch/states.ts';
@@ -243,7 +245,7 @@ export function MapView({ map, snapshot, glideMs, focus, onFocus, onCharacter, s
     setMoving(false);
   };
 
-  const colours = useMemo(() => factionColours(snapshot?.factions ?? []), [snapshot?.factions]);
+  const colours = useMemo(() => factionColours(snapshot?.factions ?? [], snapshot?.sides ?? []), [snapshot?.factions, snapshot?.sides]);
   const tokens = useMemo(() => (snapshot === null ? [] : tokensOf(snapshot, map)), [snapshot, map]);
   const progress = Math.min(Math.max((frame - day.start) / day.duration, 0), 1);
   const worldNow = (key: string, fallback: Point) => {
@@ -432,7 +434,7 @@ interface DayProps {
   focus: string | null;
 }
 
-/** The way each company and army has come, in its colour: solid for the good side, dotted for the rest. */
+/** The way each company and army has come, in its colour: solid for the first side declared, dotted for the rest. */
 function Trails({ tokens, day, progress, snapshot, colours, view, focus }: DayProps) {
   if (snapshot === null) {
     return null;
@@ -447,13 +449,14 @@ function Trails({ tokens, day, progress, snapshot, colours, view, focus }: DayPr
           return null;
         }
 
-        const good = token.kind === 'company' ? sideOfCompany(token.company!, snapshot) === 'good' : snapshot.factions.find((f) => f.id === token.army!.faction)?.side === 'good';
+        const side = token.kind === 'company' ? sideOfCompany(token.company!, snapshot) : snapshot.factions.find((f) => f.id === token.army!.faction)?.side;
+        const first = side !== undefined && side === snapshot.sides[0]?.id;
         const followed = token.kind === 'company' && token.id === focus;
         return (
           <path
             key={token.key}
             d={path(line, view)}
-            className={`trail${good ? '' : ' hunting'}${followed ? ' followed' : ''}`}
+            className={`trail${first ? '' : ' hunting'}${followed ? ' followed' : ''}`}
             style={{ stroke: colourOf(token, snapshot, colours) }}
           />
         );
@@ -535,21 +538,6 @@ function Pursuit({
       </text>
     </g>
   );
-}
-
-/** The places where armies of opposite sides stand: a battle is fought there. */
-function battlePlaces(snapshot: RunSnapshot): Set<string> {
-  const sides = new Map(snapshot.factions.map((f) => [f.id, f.side]));
-  const at = new Map<string, Set<string>>();
-  for (const army of snapshot.armies) {
-    if (army.position.kind === 'atPlace') {
-      const here = at.get(army.position.place) ?? new Set<string>();
-      here.add(sides.get(army.faction) ?? 'neutral');
-      at.set(army.position.place, here);
-    }
-  }
-
-  return new Set([...at].filter(([, here]) => here.has('good') && here.has('evil')).map(([place]) => place));
 }
 
 function Places({
@@ -903,7 +891,7 @@ function Legend({ snapshot, colours }: { snapshot: RunSnapshot; colours: Map<str
         <li key={f.id}>
           <span className="swatch" style={{ background: colours.get(f.id) }} />
           {f.name}
-          <span className="side">{f.side === 'neutral' ? '' : ` · ${f.side}`}</span>
+          <span className="side">{f.side === NEUTRAL ? '' : ` · ${sideOf(snapshot, f.side)?.name ?? f.side}`}</span>
         </li>
       ))}
     </ul>

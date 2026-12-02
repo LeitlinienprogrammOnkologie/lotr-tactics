@@ -307,7 +307,7 @@ export function App() {
             </button>
           ))}
         </span>
-        <label title="Stop the clock when an anchor is about to roll or rolls, and at deaths, captures, battles, changes of side and successions">
+        <label title="Stop the clock when an anchor is about to roll or rolls, and at deaths, captures, battles, changes of side or hostility and successions">
           <input type="checkbox" checked={stopAtTurns} onChange={(e) => setStopAtTurns(e.target.checked)} /> Stop at turning points
         </label>
         {status !== null && (
@@ -389,7 +389,7 @@ export function App() {
                     </button>
                   </span>
                 </div>
-                <Chronicle entries={chronicle} detail={detail} />
+                <Chronicle entries={chronicle} detail={detail} sides={snapshot?.sides ?? []} />
               </section>
               <section className="factions-section">
                 <h2>Factions</h2>

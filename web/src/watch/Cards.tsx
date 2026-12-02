@@ -98,7 +98,7 @@ export function CardView({
 
   const { beat } = card;
   const { shown, more } = strongest(beat.entries, beat.rolls.length > 0 ? CARD_ROOM - 1 : CARD_ROOM);
-  const tone = beat.rolls.length > 0 ? 'fate' : beat.entries.length > 0 ? toneOf(beat.entries[beat.entries.length - 1].kind) : 'routine';
+  const tone = beat.rolls.length > 0 ? 'fate' : beat.entries.length > 0 ? toneOf(beat.entries[beat.entries.length - 1].kind, snapshot.sides) : 'routine';
   return (
     <div className={`card tone-${tone}${beat.severity < 2 ? ' minor' : ''}`} role="status" aria-label={`Day ${beat.tick}`} data-testid="card">
       <div className="card-kicker">
@@ -119,7 +119,7 @@ export function CardView({
       {shown.length > 0 && (
         <ul className="card-entries">
           {shown.map((e, i) => (
-            <li key={i} className={`tone-${toneOf(e.kind)}`}>
+            <li key={i} className={`tone-${toneOf(e.kind, snapshot.sides)}`}>
               {withoutDate(e)}
             </li>
           ))}
