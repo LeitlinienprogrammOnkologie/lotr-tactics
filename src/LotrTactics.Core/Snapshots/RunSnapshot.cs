@@ -21,6 +21,7 @@ namespace LotrTactics.Core.Snapshots;
 /// <param name="Characters">Every character in the scenario, in the scenario's order.</param>
 /// <param name="Anchors">The anchor panel: every anchor in the scenario, in the scenario's order.</param>
 /// <param name="Fate">Fate's points (<see cref="Runs.Run.Fate"/>).</param>
+/// <param name="Incidents">The run's incident state (design §4.1).</param>
 public sealed record RunSnapshot(
     int Tick,
     string Date,
@@ -31,7 +32,8 @@ public sealed record RunSnapshot(
     IReadOnlyList<FactionSnapshot> Factions,
     IReadOnlyList<CharacterSnapshot> Characters,
     IReadOnlyList<AnchorSnapshot> Anchors,
-    FateSnapshot Fate);
+    FateSnapshot Fate,
+    IncidentsSnapshot Incidents);
 
 /// <summary>A company, its members' character ids, and where it stands.</summary>
 public sealed record CompanySnapshot(string Id, string Name, IReadOnlyList<string> Members, PositionSnapshot Position);
@@ -108,3 +110,30 @@ public sealed record PlacementSnapshot(int Shift, int Tick, decimal Cost, Placem
 
 /// <summary>Fate's points (<see cref="Placements.FateAccount"/>): the budget, and how much of it is free, spent, refunded and locked.</summary>
 public sealed record FateSnapshot(decimal Budget, decimal Free, decimal Spent, decimal Refunded, decimal Locked);
+
+/// <summary>
+/// The run's incident state (design §4.1): what decides which incidents can still happen.
+/// </summary>
+/// <param name="Spent">The ids of the place incidents that have happened, and so never happen again in the run, in the scenario's order.</param>
+/// <param name="Cooldowns">Every common incident that has happened, in the scenario's order, with the tick it last happened on.</param>
+/// <param name="CommonsMet">
+/// Every common incident each company or army has met, and so never meets again, in the order they happened.
+/// </param>
+/// <param name="Delays">
+/// The part of the next day's travel or march each company or army has lost to incidents today, in the ordinal order of
+/// their ids. Empty between days on which no incident delayed anyone.
+/// </param>
+public sealed record IncidentsSnapshot(
+    IReadOnlyList<string> Spent, IReadOnlyList<CooldownSnapshot> Cooldowns, IReadOnlyList<CommonMetSnapshot> CommonsMet, IReadOnlyList<DelaySnapshot> Delays);
+
+/// <summary>
+/// A common incident that has happened, and the tick it last happened on. It rests, for everyone, until the scenario's
+/// cooldown has passed since then.
+/// </summary>
+public sealed record CooldownSnapshot(string Incident, int LastMet);
+
+/// <summary>The company or army <paramref name="Subject"/> has met the common incident <paramref name="Incident"/>, and never meets it again.</summary>
+public sealed record CommonMetSnapshot(string Incident, string Subject);
+
+/// <summary>The company or army <paramref name="Subject"/> will travel or march <paramref name="Days"/> less on the next day, from 0 to 1.</summary>
+public sealed record DelaySnapshot(string Subject, decimal Days);

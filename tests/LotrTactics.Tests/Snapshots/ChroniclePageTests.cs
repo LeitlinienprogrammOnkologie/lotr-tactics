@@ -96,7 +96,7 @@ public class ChroniclePageTests
 
         var kinds = run.Chronicle.Entries.Select(e => e.Kind).Distinct().Order(StringComparer.Ordinal);
 
-        Assert.Equal(["anchor", "arrival", "departure", "ending", "sightingAtPlace", "start"], kinds);
+        Assert.Equal(["anchor", "arrival", "departure", "ending", "incident", "sightingAtPlace", "start"], kinds);
         Assert.Equal("start", run.Chronicle.Entries[0].Kind);
         Assert.Equal("ending", run.Chronicle.Entries[^1].Kind);
         Assert.All(

@@ -3,6 +3,7 @@ using LotrTactics.Core.Anchors;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Decisions;
 using LotrTactics.Core.Factions;
+using LotrTactics.Core.Incidents;
 using LotrTactics.Core.Items;
 using LotrTactics.Core.Runs;
 using LotrTactics.Core.Scenarios;
@@ -180,7 +181,10 @@ public class OneRingTests
         return Copy(($"\"perDay\": {drain}", $"\"perDay\": {perDay.ToString(CultureInfo.InvariantCulture)}"));
     }
 
-    /// <summary>The milestone scenario with each of <paramref name="changes"/> made, loaded from a copy of its file.</summary>
+    /// <summary>
+    /// The milestone scenario with each of <paramref name="changes"/> made, loaded from a copy of its file, with incidents
+    /// held off so that only the Ring and the riders decide how the run goes (design §4.1).
+    /// </summary>
     private static Scenario Copy(params (string From, string To)[] changes)
     {
         string json = File.ReadAllText(RoadToRivendellTests.ScenarioPath);
@@ -188,12 +192,19 @@ public class OneRingTests
         [
             ("\"../calendars/shire-reckoning.json\"", $"\"{TestScenario.ShireCalendar}\""),
             ("\"../maps/road-to-rivendell.json\"", "\"map.json\""),
+            ("\"../incidents/road-to-rivendell.json\"", "\"incidents.json\""),
         ]))
         {
             Assert.Contains(from, json, StringComparison.Ordinal);
             json = json.Replace(from, to, StringComparison.Ordinal);
         }
 
-        return TestScenario.Load(json, File.ReadAllText(RepoPaths.At("data", "maps", "road-to-rivendell.json")));
+        return TestScenario.LoadWithFiles(
+            json,
+            File.ReadAllText(RepoPaths.At("data", "maps", "road-to-rivendell.json")),
+            ("incidents.json", File.ReadAllText(RepoPaths.At("data", "incidents", "road-to-rivendell.json")))) with
+        {
+            Incidents = IncidentRules.None,
+        };
     }
 }

@@ -28,6 +28,7 @@ A strategy simulation of the War of the Ring that mostly plays itself. Each **ru
 
 - Fate takes no side and has no objective. A run ends on its own terms and leaves a **chronicle**.
 - Fate acts **only on anchors**. Spending fate points raises or lowers an anchor's probability, towards canon or away from it.
+- Fate does not act on **incidents** (§4.1). They are colour drawn at random, outside Fate, so the fate budget keeps its meaning ([ADR-0007](adr/0007-incidents-are-outside-fate-and-change-no-state.md)).
 - A **placement** can be made at any time, even before the anchor's preconditions arise. It applies if and when the anchor rolls.
 - A placement can be withdrawn for a refund until its anchor rolls. If the anchor never becomes possible, the points stay locked: committing early is the gamble.
 - A placement made after its anchor has rolled has no effect and costs nothing.
@@ -58,6 +59,27 @@ A pure re-enactment would be a cutscene. A pure simulation would lose most runs 
 - An effect that can no longer apply when its anchor fires, such as harming a character who's already dead or a hand-over the holder refuses, is skipped, and the chronicle notes it. The anchor's other effects still apply.
 - Examples: the Council of Elrond rewrites the company's goal to "destroy the Ring at Sammath Naur". Pippin's look into the palantír plants a false belief in Sauron that a hobbit carries the Ring towards Isengard.
 - Canon is also nudged softly: the goal weights and route preferences in the scenario data lean towards what happened in the books, so the conditions for anchors arise often without being forced.
+
+### 4.1 Incidents
+
+Between anchors the world would be quiet. **Incidents** are small, non-canonical events drawn at random for a company or an army where it stands or travels: rain on the road, gossip at an inn, midges in a marsh, deserters slipping away in the night. They only nudge a run. Canon and the big turns stay with anchors, and Fate can't act on incidents ([ADR-0007](adr/0007-incidents-are-outside-fate-and-change-no-state.md)).
+
+- **Place incidents** belong to one place. A company or army meets them on a day it comes to the place, stopping there or passing through, not while it waits there, so places give their colour to travellers and a company waiting somewhere doesn't spend it first. Each happens at most once per run, whoever meets it. **Common incidents** can happen anywhere their filters allow, at a place or on a route, to each company or army at most once per run, so nobody reads the same entry about themselves twice; after one happens, nobody meets it for a cooldown.
+- **Data**: place incidents live in a file per map, `data/incidents/<map>.json`, keyed by place id, so every scenario on that map shares them and the map stays as its import writes it (§13). Common incidents live in the same file. A scenario's `incidents` section names the file and sets the tuning values (§16). A scenario without one has no incidents and plays as before.
+- Each incident has an id, a name, a weight, optional filters (who can meet it: company or army, good or evil side, and for a common incident where: at a place or on a route, and on which terrains), its effects and a template. It names no character ([ADR-0005](adr/0005-engine-knows-no-middle-earth.md)): its template has the slots `{date}`, `{subject}` (the company's or army's name), `{place}` or `{from}` and `{to}`, and `{character}` where an effect picked one member.
+- **Drawing**: at the end of each day, after the anchors' end-of-day roll and the armies that lost their leader, and before captures, the sway phase (§8) and the ending checks, each company with a member who acts, then each army, draws once against the daily chance. A company marching with an army draws nothing of its own. On a hit, one incident is drawn by weight from those that fit: the incidents that haven't happened yet of the place the subject came to that day (the last, if it came to several), and the common incidents that fit where it stands at the end of the day, that aren't on cooldown and that it hasn't met before. If none fits, nothing happens. A common incident that happens goes on cooldown for the whole run: nobody meets it again that day or for the cooldown's days after (§16), and the subject that met it never meets it again. A place incident's entry names its place even when the subject has passed on from it.
+- A company is on the side of each of its members who act, so a `side` filter lets it meet an incident if one of them is on that side. Sides are as they stand that day (§5, §8): a company or army on no side, neutral, meets only incidents without a `side` filter, can't be given away to anyone, and learns of no one. No entry a company can meet makes the company's name the subject of a verb, since a company can be one character or several. A `terrain` filter limits a common incident on a route to those route terrains and doesn't keep it from a place; a common incident's template can use `{place}` only if it happens only at places, and `{from}` and `{to}` only if only on routes.
+- Every draw is on its own `incidents` stream, keyed by the tick and the subject, so switching incidents on never shifts another stream's draws (§12).
+- **Effects** come from a light set, each acting on the subject that met the incident:
+  - adjust the hope or will of a company's members who act, all of them or one drawn at random; an incident never takes a pool below 1, so it can't by itself make anyone give up or be corrupted
+  - cost a company or army part of its next day's travel or march (delays met the same day add up, to at most the whole day)
+  - give a company's whereabouts away to the other side: every faction there gains a sighting, as detection would give, and hunters act on it
+  - tell a company or army where the nearest hostile company or army within reach (in travel days) truly is, with a sighting for each of its factions; with no one in reach it is silent
+  - wear down or hearten an army, never below a strength of 1 or the break threshold
+- No incident kills, subdues, moves a character, changes a goal or disposition, or touches an item, and none can change a character's state. The loader rejects any other effect.
+- An incident for armies alone may wear down or hearten one; an incident a company could meet may not. An effect with no one to act on, such as members' pools when an army meets an incident for either, does nothing, and an army never meets an incident that names one member.
+- An incident's entry is known to the subject's factions, and one that gives a company away also to those it was given away to.
+- A run's snapshot carries its incident state: the place incidents that have happened, when each common incident last happened and who has met it, and the delays waiting for the next day. Batch runs report how many runs saw each incident and the first seed that did.
 
 ### Where incidents go next
 
@@ -244,7 +266,7 @@ Neutrals are in play, and either side can win them over. That's a major source o
 
 ### The sway phase
 
-Everything that moves dispositions day by day does it in one phase at the end of the day: after the day's battles, the anchor roll, the captures and the successions, and before the end conditions and the ending rule. Its steps come in a fixed order:
+Everything that moves dispositions day by day does it in one phase at the end of the day: after the day's battles, the anchor roll, the incidents (§4.1), the captures and the successions, and before the end conditions and the ending rule. Its steps come in a fixed order:
 
 1. Harm to the places factions care about.
 2. Envoys' persuasion contests.
@@ -291,7 +313,7 @@ The war is decided by a **verdict**, and the run plays on past it until one side
 
 ## 11. Chronicle and viewer
 
-- Every notable event produces a **chronicle entry** from a template in data: anchors firing, battles, changes of state, sightings, sides changing, hostility between sides beginning or ending, leaders succeeded, dominated characters going free, and the verdict. Templates have slots for names, places and dates.
+- Every notable event produces a **chronicle entry** from a template in data: anchors firing, battles, changes of state, sightings, sides changing, hostility between sides beginning or ending, leaders succeeded, dominated characters going free, incidents (§4.1), and the verdict. Templates have slots for names, places and dates.
 - Each entry records **which factions know about it**, so the viewer can show the true history or one side's picture of events.
 - No LLM narration for now. A post-run "retell this chronicle as prose" feature using the local Ollama setup is a possible later addition.
 - The viewer is a web app that runs the core in the browser, so Fate can act while a run plays ([ADR-0004](adr/0004-deterministic-headless-core.md), amended December 2026). It has five parts:
@@ -310,7 +332,7 @@ The war is decided by a **verdict**, and the run plays on past it until one side
 The project follows the layout of the sibling `new-tellus` repo ([ADR-0004](adr/0004-deterministic-headless-core.md)):
 
 - **Core**: a .NET 10 class library with no user interface. All state in a run is a pure function of (scenario, seed, fate placements, engine version). The core counts its own work deterministically (paths searched, pairs checked, rules evaluated), so cost can be compared across machines and changes.
-- **CLI**: single runs that print the chronicle, plus **batch** runs across many seeds that report how often each anchor fired, how runs ended and, with armies, how often each place changed owner and each army was broken (retreated, routed or was destroyed in a battle, or was removed by an anchor, which is also counted apart). Where a faction has a leader or a disposition moves, a batch also reports, for each faction, how often it ended on each side, changed side and had its leader succeeded. A single run ends with how every army it fielded stood, or how, where and when it left the run, and then where each faction with a leader, or whose disposition moved, stood: its disposition, side and leader. Both take the same fate placements. Batch runs stop at a run's verdict unless asked to play the aftermath out, and tally verdicts. Batch runs are how anchor probabilities, goal weights and the fate budget get tuned.
+- **CLI**: single runs that print the chronicle, plus **batch** runs across many seeds that report how often each anchor fired, how runs ended and, with armies, how often each place changed owner and each army was broken (retreated, routed or was destroyed in a battle, or was removed by an anchor, which is also counted apart). Where a faction has a leader or a disposition moves, a batch also reports, for each faction, how often it ended on each side, changed side and had its leader succeeded, and, with incidents, how many runs saw each incident. A single run ends with how every army it fielded stood, or how, where and when it left the run, and then where each faction with a leader, or whose disposition moved, stood: its disposition, side and leader. Both take the same fate placements. Batch runs stop at a run's verdict unless asked to play the aftermath out, and tally verdicts. Batch runs are how anchor probabilities, goal weights and the fate budget get tuned.
 - **Tests**: xUnit.
 - **Viewer**: a React app built with Vite, running locally, with the core compiled to WebAssembly in a Web Worker (ADR-0004, amended December 2026). It reads the core's state and event stream and makes Fate's inputs, and the core never references it.
 - **Data**: maps, scenarios and the shared event library are JSON files. A scenario is a folder of them (§2).
@@ -432,6 +454,8 @@ Every number below is a starting value. Batch runs will settle them.
 | Stall rule | 365 days without a change of state |
 | Ratings / pools | 1–10 / 0–100 |
 | Contest curve steepness | 0.5, in scenario data (`contests.steepness`) |
+| Daily incident chance (a company's or army's chance to meet an incident on a given day) | 0.15 as a starting value, in scenario data (`incidents.dailyChance`); 0.3 in the road to Rivendell and Helm's Deep, about two incidents a week for a company on the move, fewer for one that waits, which keeps both milestones' target shares ([m1-tuning.md](m1-tuning.md#incidents), [m2-tuning.md](m2-tuning.md#incidents)) |
+| Common incident cooldown (days after a common incident happens before anyone can meet it again) | 5, in scenario data (`incidents.cooldown`; 0 if left out); 5 in the road to Rivendell and Helm's Deep |
 | Detection reach along the routes from a place | 1 travel day in milestone 1, in scenario data (`detection.reach`) |
 | Army detection bonus (rating points added to detecting an army; armies search and hide at rating 5) | 20, in scenario data (`battles.armyDetectionBonus`) |
 | Army caution (how much an army weighs believed stronger hostile armies against its goals) | 0.1: a host ten times as strong where an action leads costs it 0.9, in scenario data (`battles.armyCaution`) |

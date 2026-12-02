@@ -36,12 +36,18 @@ internal static class Travel
     /// they are, the dominated, whom the run leaves behind (<see cref="CharacterStates.LeaveDominatedBehind"/>). It always
     /// keeps those who act.
     /// </param>
+    /// <param name="delay">The part of the day the company has lost, such as to an incident, and does not travel.</param>
     /// <returns>The company where it stands at the end of the tick, or null if it is gone.</returns>
     public static Company? OneTick(
-        Company company, DecisionContext context, List<Movement> movements, Func<Company, Company?> atPlace, Func<Company, Company> settingOut)
+        Company company,
+        DecisionContext context,
+        List<Movement> movements,
+        Func<Company, Company?> atPlace,
+        Func<Company, Company> settingOut,
+        decimal delay = 0)
     {
         var scenario = context.Scenario;
-        decimal left = DaysPerTick;
+        decimal left = DaysPerTick - delay;
         while (left > 0)
         {
             if (company.Position is AtPlace)

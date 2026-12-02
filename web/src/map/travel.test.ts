@@ -91,6 +91,7 @@ const snapshot = (): RunSnapshot => ({
   characters: [character('w1', 'free'), character('w2', 'free'), character('g', 'free'), character('h1', 'dark'), character('h2', 'dark')],
   anchors: [],
   fate: { budget: 0, free: 0, spent: 0, refunded: 0, locked: 0 },
+  incidents: { spent: [], cooldowns: [], commonsMet: [], delays: [] },
 });
 
 test('the nearest foe is the closest company of the other side by travel days', () => {

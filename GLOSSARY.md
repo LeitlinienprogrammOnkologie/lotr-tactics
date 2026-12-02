@@ -44,6 +44,18 @@ _Avoid_: Lore, the script, the story
 A canonical event that rolls only once, when its preconditions first arise in a run, then fires with a probability that Fate can shift. Anchors come from *The Lord of the Rings* and its appendices.
 _Avoid_: Scripted event, trigger, story beat
 
+**Incident**:
+A small, non-canonical event drawn at random for a company or an army where it stands or travels, such as foul weather, a helpful farmer or a spy at an inn. It only nudges the run, and Fate can't act on it.
+_Avoid_: Random event, encounter (that's a fight between companies), happening, scripted event
+
+**Place incident**:
+An incident that belongs to one place. A company or army meets it on a day it comes to that place, stopping there or passing through, never while it waits there, and it can happen at most once per run.
+_Avoid_: Local event, place event
+
+**Common incident**:
+An incident that can happen at any place or on any route its filters allow, to each company or army at most once per run. After it happens, nobody meets it for a cooldown.
+_Avoid_: Global event, generic incident
+
 **Lasting condition**:
 A state an **incident** puts on a route or place for some days, such as a pass closed by snow.
 _Avoid_: Status effect, modifier, buff
@@ -151,7 +163,7 @@ To move a faction's dispositions towards a side, either through an envoy winning
 _Avoid_: Recruit, convince, convert
 
 **Sway phase**:
-The part of the end of each day in which dispositions move by what the day brought, in a fixed order: harm first, then the envoys' persuasion contests, then each leader's pull. It comes after the day's battles, anchors, captures and successions and before the end conditions, and a change of side it brings takes effect from the next day. An anchor's shift is the one move outside it.
+The part of the end of each day in which dispositions move by what the day brought, in a fixed order: harm first, then the envoys' persuasion contests, then each leader's pull. It comes after the day's battles, anchors, incidents, captures and successions and before the end conditions, and a change of side it brings takes effect from the next day. An anchor's shift is the one move outside it.
 _Avoid_: Diplomacy phase, sway step, disposition update
 
 **Envoy**:

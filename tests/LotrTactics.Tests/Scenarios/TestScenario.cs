@@ -92,16 +92,28 @@ internal static class TestScenario
     /// given (<see cref="WithAnchors"/>). If <paramref name="map"/> is given, it is written beside it as map.json, which
     /// the scenario can reference as <c>"map": "map.json"</c>.
     /// </summary>
-    public static Scenario Load(string json, string? map = null, params string[] anchors)
+    public static Scenario Load(string json, string? map = null, params string[] anchors) =>
+        LoadWithFiles(anchors.Length == 0 ? json : WithAnchors(json, anchors), map);
+
+    /// <summary>
+    /// Loads <paramref name="json"/> as scenario.json, with <paramref name="map"/> beside it as map.json if it is given,
+    /// and each of <paramref name="files"/> beside it under its name, such as an incidents file.
+    /// </summary>
+    public static Scenario LoadWithFiles(string json, string? map, params (string Name, string Text)[] files)
     {
         var directory = Directory.CreateTempSubdirectory("lotr-tactics-test-");
         try
         {
             string path = Path.Combine(directory.FullName, "scenario.json");
-            File.WriteAllText(path, anchors.Length == 0 ? json : WithAnchors(json, anchors));
+            File.WriteAllText(path, json);
             if (map is not null)
             {
                 File.WriteAllText(Path.Combine(directory.FullName, "map.json"), map);
+            }
+
+            foreach (var (name, text) in files)
+            {
+                File.WriteAllText(Path.Combine(directory.FullName, name), text);
             }
 
             return ScenarioFile.Load(path);

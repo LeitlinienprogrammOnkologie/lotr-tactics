@@ -2,47 +2,66 @@
 23 September 3018: Frodo and his companions set out from Hobbiton, making for Woodhall.
 23 September 3018: The Witch-king's riders set out from Weathertop, making for Bree.
 23 September 3018: Frodo and his companions can make out The Black Riders at Hobbiton.
-24 September 3018: Frodo and his companions come to Woodhall.
+23 September 3018: Rain sets in on the way from Hobbiton to Woodhall, and soaks Frodo and his companions to the skin.
+24 September 3018: A passing traveller has a word to spare for Strider about who else is abroad, if anyone.
+25 September 3018: Frodo and his companions come to Woodhall.
 25 September 3018: Frodo and his companions set out from Woodhall, making for Bucklebury Ferry.
-25 September 3018: Frodo and his companions come to Bucklebury Ferry.
-25 September 3018: Frodo and his companions set out from Bucklebury Ferry, making for Crickhollow.
-25 September 3018: Frodo and his companions come to Crickhollow.
+26 September 3018: Frodo and his companions come to Bucklebury Ferry.
+26 September 3018: Frodo and his companions set out from Bucklebury Ferry, making for Crickhollow.
+26 September 3018: Frodo and his companions come to Crickhollow.
 26 September 3018: Frodo and his companions set out from Crickhollow, making for Brandywine Bridge.
-26 September 3018: Frodo and his companions come to Brandywine Bridge.
-26 September 3018: Frodo and his companions set out from Brandywine Bridge, making for Bree.
+26 September 3018: At Rivendell, bad dreams trouble Glorfindel all night.
+26 September 3018: Folk at Hobbiton flee at the sight of The Black Riders, and word of them spreads fast.
+27 September 3018: Frodo and his companions come to Brandywine Bridge.
+27 September 3018: Frodo and his companions set out from Brandywine Bridge, making for Bree.
+28 September 3018: Blisters trouble Frodo, and every mile of the day's walking is a misery.
+28 September 3018: A horse of The Witch-king's riders goes lame between Weathertop and Bree, and they lose time.
 29 September 3018: Frodo and his companions come to Bree.
 29 September 3018: A Ranger called Strider, who has been keeping watch at Bree for Frodo, offers to guide the hobbits east, and they take him into their company.
 29 September 3018: Frodo and his companions set out from Bree, making for Midgewater Marshes.
 29 September 3018: The Witch-king's riders come to Bree.
 29 September 3018: The Witch-king's riders set out from Bree, making for Brandywine Bridge.
-1 October 3018: Frodo and his companions come to Midgewater Marshes.
-1 October 3018: Frodo and his companions set out from Midgewater Marshes, making for Weathertop.
-1 October 3018: The Witch-king's riders come to Brandywine Bridge.
-1 October 3018: The Witch-king's riders set out from Brandywine Bridge, making for Bree.
+1 October 3018: A passing traveller has a word to spare for The Black Riders about who else is abroad, if anyone.
+1 October 3018: Rain sets in on the way from Bree to Brandywine Bridge, and soaks The Witch-king's riders to the skin.
+2 October 3018: Frodo and his companions come to Midgewater Marshes.
+2 October 3018: Frodo and his companions set out from Midgewater Marshes, making for Weathertop.
+2 October 3018: The Witch-king's riders come to Brandywine Bridge.
+2 October 3018: The Witch-king's riders set out from Brandywine Bridge, making for Bree.
 4 October 3018: The Witch-king's riders come to Bree.
 4 October 3018: The Witch-king's riders set out from Bree, making for Brandywine Bridge.
+4 October 3018: The sun comes out on the way from Midgewater Marshes to Weathertop, and the walking is easier for Frodo and his companions.
+4 October 3018: At the coming of The Witch-king's riders, shutters bang closed all along the street in Bree, and nobody will open.
 6 October 3018: Frodo and his companions come to Weathertop.
 6 October 3018: In the night, riders of the Nine come upon the camp in the dell below Weathertop. Before they are driven off, one of them stabs Frodo with a cursed blade, and a cold creeps from the wound into his will. Now the Enemy knows where the Ring-bearer is, and all the Nine ride to the hunt.
 6 October 3018: Frodo and his companions set out from Weathertop, making for Last Bridge.
 6 October 3018: The Black Riders set out from Hobbiton, making for Frogmorton.
-6 October 3018: The Witch-king's riders come to Brandywine Bridge.
-6 October 3018: The Witch-king's riders set out from Brandywine Bridge, making for Bree.
-7 October 3018: The Black Riders come to Frogmorton.
-7 October 3018: The Black Riders set out from Frogmorton, making for Brandywine Bridge.
+6 October 3018: A horse of The Black Riders goes lame between Hobbiton and Frogmorton, and they lose time.
+7 October 3018: The Witch-king's riders come to Brandywine Bridge.
+7 October 3018: The Witch-king's riders set out from Brandywine Bridge, making for Bree.
+7 October 3018: A passing traveller has a word to spare for Frodo and his companions about who else is abroad, if anyone.
+7 October 3018: Rain sets in on the way from Hobbiton to Frogmorton, and soaks The Black Riders to the skin.
+7 October 3018: Travellers waiting at Brandywine Bridge trade news with The Witch-king's riders of who has crossed the river lately.
+8 October 3018: The Black Riders come to Frogmorton.
+8 October 3018: The Black Riders set out from Frogmorton, making for Brandywine Bridge.
+8 October 3018: At Frogmorton a carter just in from the east tells The Black Riders what he saw of strangers on the road, for whatever it is worth.
 9 October 3018: The Black Riders come to Brandywine Bridge.
 9 October 3018: The Black Riders set out from Brandywine Bridge, making for Bree.
-9 October 3018: The Witch-king's riders come to Bree.
-9 October 3018: The Witch-king's riders set out from Bree, making for Weathertop.
-11 October 3018: The Black Riders come to Bree.
-11 October 3018: The Black Riders set out from Bree, making for Weathertop.
+10 October 3018: The Witch-king's riders come to Bree.
+10 October 3018: The Witch-king's riders set out from Bree, making for Weathertop.
+12 October 3018: The Black Riders come to Bree.
+12 October 3018: The Black Riders set out from Bree, making for Brandywine Bridge.
+12 October 3018: Over a pint at the inn in Bree, a pedlar tells The Black Riders of everyone he passed on the roads, if he passed anyone at all.
 13 October 3018: Frodo and his companions come to Last Bridge.
 13 October 3018: Frodo and his companions set out from Last Bridge, making for Trollshaws.
-15 October 3018: The Witch-king's riders come to Weathertop.
-15 October 3018: The Witch-king's riders set out from Weathertop, making for Last Bridge.
+13 October 3018: A passing traveller has a word to spare for Glorfindel about who else is abroad, if anyone.
+14 October 3018: The Black Riders come to Brandywine Bridge.
+14 October 3018: The Black Riders set out from Brandywine Bridge, making for Bree.
+16 October 3018: The Witch-king's riders come to Weathertop.
+16 October 3018: The Witch-king's riders set out from Weathertop, making for Last Bridge.
 17 October 3018: Frodo and his companions come to Trollshaws.
 17 October 3018: Frodo and his companions set out from Trollshaws, making for Ford of Bruinen.
-17 October 3018: The Black Riders come to Weathertop.
-18 October 3018: The Black Riders set out from Weathertop, making for Bree.
+17 October 3018: The Black Riders come to Bree.
+17 October 3018: The Black Riders set out from Bree, making for Weathertop.
 20 October 3018: Frodo and his companions come to Ford of Bruinen.
 20 October 3018: Frodo and his companions set out from Ford of Bruinen, making for Rivendell.
 21 October 3018: Frodo and his companions come to Rivendell.

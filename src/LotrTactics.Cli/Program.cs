@@ -46,8 +46,9 @@ public static partial class Program
                   change owner, and each army broken: retreat, rout or be destroyed in battle, or be
                   removed by an anchor, which is also counted apart. With faction leaders, or
                   dispositions that move, also print how many runs ended with each faction on each
-                  side, saw it change side and saw its leader succeeded. The same seeds and placements
-                  always give the same report.
+                  side, saw it change side and saw its leader succeeded. With incidents, also print how many
+                  runs saw each incident happen. The same seeds and placements always give the same
+                  report.
           help    Print this usage. Also -h and --help, or no command at all.
 
         """;
