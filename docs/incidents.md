@@ -15,13 +15,14 @@ Each item gives:
 - **The weight**: how likely the incident is to be the one drawn, against the others that fit. Most are 1.
 - **The entry it writes**, quoted as a template. `{date}`, `{subject}` (the company's or army's name), `{place}`, `{from}` and `{to}` are filled in by the run. `{character}` is the member an effect picked.
 
-How often incidents happen, the daily chance and the cooldown, is set in each scenario's `incidents` section. No scenario names these files yet. Ticket 07 switches incidents on and tunes them.
+How often incidents happen, the daily chance and the cooldown, is set in each scenario's `incidents` section. The road to Rivendell and Helm's Deep name these files, with a daily chance of 0.3 and a cooldown of 5 days, so a company or army meets about two incidents a week ([m1-tuning.md](m1-tuning.md#incidents), [m2-tuning.md](m2-tuning.md#incidents)). Rohan and the Ents shares the Westfold's file but names none, so it has no incidents.
 
 ## Choices to check
 
 - **Who meets what.** The road to Rivendell has no armies, so all its incidents are for companies. On it, the good side gets comfort and hardship on the road. The riders get frightened folk, barred doors and ferries poled away. In the Westfold the king's, Gamling's and Erkenbrand's companies march with their armies, so most of its incidents are for armies. Rohan's armies gain or lose heart and strength; Isengard's get plunder, quarrels, desertions and fresh levies.
 - **No anchor is repeated.** Nothing here sends news of riders to Crickhollow, joins anyone at Bree, wounds anyone at Weathertop, brings help to the Last Bridge, raises the river at the Ford, or touches the Fords battle, Gandalf's errand, the Huorns, the dawn rescue or the storming of the Hornburg. Book scenes are left out too: there's no Bombadil, no barrow-wight, no stone trolls and no Farmer Maggot.
-- **Giving a good company away is rare.** A sighting sets hunters on it, so the three incidents that give a good company away have weight 0.5. The ones that give the riders away have weight 1, since they only tell the Free Peoples where the riders are.
+- **Giving a good company away is rare.** A sighting sets hunters on it, so the two place incidents that give a good company away have weight 0.5, and the common one, campfire smoke, which can come back every few days on any route, has weight 0.1. The ones that give the riders away have weight 1, since they only tell the Free Peoples where the riders are.
+- **Changed in tuning (ticket 07), for your review.** Two incidents of the road to Rivendell changed once incidents were switched on. *Campfire smoke* went from weight 0.5 to 0.1: at 0.5 it alone raised the share of runs that lose the Ring by about six points. *Blistered feet* no longer costs part of a day, only hope, its entry no longer says the day's walking ends early, and it happens only on a route, where there is walking to do (it was "anywhere", so Glorfindel got blisters resting in Rivendell). With its delay, which could strike the hobbits every few days, lowering Weathertop kept the Ring safer by less than the two points milestone 1's targets ask (1.8 points over seeds 1 to 1,000, 1.3 on average over 5,000 seeds, against 3.0 and 2.2 without incidents); now it does so by 2.4 and 2.0. Taking out every other delay of the good side moved it far less. See [m1-tuning.md](m1-tuning.md#incidents).
 - **News reads true either way.** When an incident tells a company or army where the nearest foe is, its entry is written whether or not anyone is in reach, so each one says "any foe", "if anyone" or the like.
 - **One member, named alone.** An incident that picks one member names only that member, never the company too, so a company of one, such as Strider, isn't named twice.
 - **Standing companies.** Strider waits at Bree and Glorfindel at Rivendell from the first day. So they often meet those places' incidents before the hobbits get there, and that spends them for the run. If the hobbits should meet them instead, those incidents could be limited to companies of several members. That would be a new filter.
@@ -191,11 +192,11 @@ How often incidents happen, the daily chance and the cooldown, is set in each sc
   > {date}: Rain sets in on the way from {from} to {to}, and {subject} trudge on soaked to the skin.
 - **Fine weather** (`fine-weather`). Good companies, on a route. Hope +3 for every member who acts. Weight 1.
   > {date}: The sun comes out on the way from {from} to {to}, and {subject} walk the easier for it.
-- **Blistered feet** (`blistered-feet`). Good companies, anywhere. Hope −3 for one member who acts, drawn at random; costs it a quarter of its next day's travel. Weight 1.
-  > {date}: Blisters slow {character}, and the day's walking ends early so they can be tended.
+- **Blistered feet** (`blistered-feet`). Good companies, on a route. Hope −3 for one member who acts, drawn at random. Weight 1.
+  > {date}: Blisters trouble {character}, and every mile of the day's walking is a misery.
 - **Under dark trees** (`dark-trees`). Good companies, on a route (forest). Hope −4 for every member who acts. Weight 1.
   > {date}: The way from {from} to {to} runs under dark trees, and {subject} start at every sound.
-- **Campfire smoke** (`campfire-smoke`). Good companies, on a route. Gives the company away: every faction of the other side gains a sighting of it. Weight 0.5.
+- **Campfire smoke** (`campfire-smoke`). Good companies, on a route. Gives the company away: every faction of the other side gains a sighting of it. Weight 0.1.
   > {date}: Smoke from the campfire of {subject} between {from} and {to} rises high in the still air, for anyone to see.
 - **A passing traveller** (`passing-traveller`). Companies of either side, anywhere. Its factions learn where the nearest foe within 2 travel days is, if there is one. Weight 1.
   > {date}: A traveller passing {subject} has a word to spare about who else is abroad, if anyone.

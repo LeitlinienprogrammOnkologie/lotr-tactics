@@ -1,3 +1,4 @@
+using LotrTactics.Core.Incidents;
 using LotrTactics.Core.Placements;
 using LotrTactics.Core.Runs;
 using LotrTactics.Core.Scenarios;
@@ -20,7 +21,8 @@ internal static class Milestone
     /// <summary>
     /// Plays the scenario at <paramref name="seed"/> with Fate settling each anchor in <paramref name="settled"/> from the
     /// start: raised to certain if it fires, lowered to nothing if not. The fate budget is widened to pay for it, so
-    /// only the anchors named are touched.
+    /// only the anchors named are touched. Incidents are held off, settled anchors or not, so that what an anchor does
+    /// is not muddied by colour drawn at random (design §4.1), and plays with and without anchors settled compare alike.
     /// </summary>
     public static Run Play(ulong seed, params (string Anchor, bool Fires)[] settled) =>
         Run.Complete(Settling(settled), seed, Placements(settled));
@@ -45,7 +47,11 @@ internal static class Milestone
         [.. run.Chronicle.Entries.Select(e => e.Text[(e.Text.IndexOf(": ", StringComparison.Ordinal) + 2)..])];
 
     private static Scenario Settling((string Anchor, bool Fires)[] settled) =>
-        settled.Length == 0 ? Scenario : Scenario with { Fate = new FateRules(Budget: 1000, CostPer10Points: 1) };
+        Scenario with
+        {
+            Fate = settled.Length == 0 ? Scenario.Fate : new FateRules(Budget: 1000, CostPer10Points: 1),
+            Incidents = IncidentRules.None,
+        };
 
     private static Placement[] Placements((string Anchor, bool Fires)[] settled) =>
         [.. settled.Select(s => new Placement(s.Anchor, s.Fires ? +100 : -100, Tick: 0))];

@@ -146,3 +146,21 @@ The endings moved by less than half a point on every range (the table above), we
 
 - The host is never broken by battle: 10,000 against 3,000 loses too small a share of its strength in a round to lose much morale. So the Hornburg holds only through the swallowing anchor, and help without the Huorns always runs to the date cap. A rule that costs morale for being outnumbered or caught between two armies would let the battle itself decide more, but the spec's battle rules have none, and nothing in this slice needs one yet.
 - Belief age is still ignored in army decisions (ticket 09). Nothing in the endings pointed to it: the host marches on the Hornburg, the defenders hold their places, and the run is over within five days, so sightings never grow old enough to matter. No age cut-off was added.
+
+## Incidents
+
+Ticket 07 of the incidents effort ([spec](../.scratch/random-events/spec.md), design §4.1) switched incidents on in the scenario, `"incidents": { "file": "../incidents/westfold.json", "dailyChance": 0.3, "cooldown": 5 }`, the same values as the road to Rivendell's ([m1-tuning.md](m1-tuning.md#incidents)). The targets were not changed, and no incident needed retuning: the anchors decide how Helm's Deep ends, and incidents only nudge strength and morale by a few points.
+
+| Ending | Seeds 1–1,000 | Seeds 1,001–2,000 |
+| --- | --- | --- |
+| The Hornburg holds | 65.0% (65.0% without incidents) | 67.1% (67.1%) |
+| The Hornburg falls | 25.7% (26.2%) | 26.1% (26.5%) |
+| Time runs out | 9.3% (8.8%) | 6.8% (6.4%) |
+
+The daily chance was tried at 0.15, 0.3 and 0.4, and the shares were within a point of these each time.
+
+Fate's levers, over seeds 1–1,000: lowering the dawn arrival by 50 points raises the share of falls to 64.0% (65.0% without incidents), and lowering the Huorns by 50 lowers the share that holds to 30.4% (30.4%).
+
+The run is short, about four days, so a run sees 6.6 incidents on average (1 to 15), most of them by the armies and Saruman: each meets about two a week. The king's and Gamling's companies march with their armies and so meet none of their own. 1,000 runs take 2.5 s through the `batch` command in a Release build, against 2.2 s without incidents.
+
+Seed 1, with and without placements, was re-pinned from the CLI. Without placements nothing but the incidents changes: the éoreds' riders go ahead for news, Erkenbrand spends a cold night in the Westfold, and the Hornburg's lookouts search the valley, and the Hornburg holds on 4 March as before. With placements, eight incidents come, three of which nudge the armies' strength or morale (the Uruk-hai lose heart before the walls, a crumbling wall hurts Erkenbrand's footmen, and full stores hearten the éoreds), so the closing strengths and morale move by a few points, and the run still runs out of time on 7 March. `HelmsDeep.Play`, which the anchor stories use, holds incidents off, as `Milestone.Play` does.

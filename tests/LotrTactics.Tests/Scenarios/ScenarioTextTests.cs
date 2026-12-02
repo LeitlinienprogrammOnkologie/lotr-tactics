@@ -40,7 +40,7 @@ public class ScenarioTextTests
     }
 
     [Fact]
-    public void TheReaderIsAskedForTheScenarioThenForItsCalendarAndMapAsResolveResolvesThem()
+    public void TheReaderIsAskedForTheScenarioThenForItsCalendarMapAndIncidentsAsResolveResolvesThem()
     {
         const string name = "scenarios/helms-deep.json";
         var asked = new List<string>();
@@ -52,7 +52,12 @@ public class ScenarioTextTests
         });
 
         Assert.Equal(
-            [name, ScenarioFile.Resolve(name, "../calendars/shire-reckoning.json"), ScenarioFile.Resolve(name, "../maps/westfold.json")],
+            [
+                name,
+                ScenarioFile.Resolve(name, "../calendars/shire-reckoning.json"),
+                ScenarioFile.Resolve(name, "../maps/westfold.json"),
+                ScenarioFile.Resolve(name, "../incidents/westfold.json"),
+            ],
             asked);
         Assert.Equal(Path.GetFullPath("maps/westfold.json"), ScenarioFile.Resolve(name, "../maps/westfold.json"));
     }

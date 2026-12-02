@@ -444,7 +444,12 @@
   },
   "incidents": {
     "spent": [],
-    "cooldowns": [],
+    "cooldowns": [
+      {
+        "incident": "riders-ahead",
+        "lastMet": 0
+      }
+    ],
     "delays": []
   }
 }

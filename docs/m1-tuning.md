@@ -112,10 +112,52 @@ Most losses now come from riders falling upon the company, which no anchor settl
 
 ## The other exit checks
 
-- The golden run, `RoadToRivendellTests.TheGoldenRunPinsTheChronicle`, pins seed 1's chronicle, and `FateGoldenRunTests` the same seed with placements. Both were regenerated from the CLI after the review fixes: seed 1 now takes the Bridge and the Road, is joined by Strider in Bree before leaving it, goes by the marshes, Weathertop on 6 October, the Last Bridge on 13 October and the Trollshaws to the Ford on 20 October, and, with no Glorfindel there to bring the flood, walks on to Rivendell on 21 October.
+- The golden run, `RoadToRivendellTests.TheGoldenRunPinsTheChronicle`, pins seed 1's chronicle, and `FateGoldenRunTests` the same seed with placements. Both were regenerated from the CLI after the review fixes: seed 1 now takes the Bridge and the Road, is joined by Strider in Bree before leaving it, goes by the marshes, Weathertop on 6 October, the Last Bridge on 13 October and the Trollshaws to the Ford on 20 October, and, with no Glorfindel there to bring the flood, walks on to Rivendell on 21 October. They were re-pinned again when incidents were switched on ([below](#incidents)).
 - The speed check, `BatchSpeedTests`, plays 1,000 runs of the milestone scenario through the `batch` command in a few seconds in a Debug build, against a limit of a minute.
 
 ## Gaps that remain
 
 - Still no third way for a run to end in practice: time ran out in none of 5,000 runs. A killed Frodo's companions now take up the Ring and carry it on, but the scenario's end condition asks for Frodo himself at Rivendell, so such a run would play on to 30 October; it hasn't happened in 5,000 seeds.
 - Riders who meet the company still take Frodo almost every time: a hobbit's prowess of 3 against a rider's 8 or 9 rarely escapes. Losses are set by how often riders find the company, which is why the riders' search, not the anchors, was the lever.
+
+## Incidents
+
+Ticket 07 of the incidents effort ([spec](../.scratch/random-events/spec.md), design §4.1) switched incidents on in the scenario, `"incidents": { "file": "../incidents/road-to-rivendell.json", "dailyChance": 0.3, "cooldown": 5 }`, and rechecked the targets above. The targets themselves were not changed.
+
+### Where it ended up
+
+No fate placements:
+
+| | Seeds 1–1,000 | Seeds 1,001–2,000 |
+| --- | --- | --- |
+| Frodo reaches Rivendell | 70.6% (69.7% without incidents) | 70.0% (70.1%) |
+| The Ring is lost | 29.4% (30.3%) | 30.0% (29.9%) |
+| Time runs out | 0.0% | 0.0% |
+
+Fate's levers, over seeds 1–1,000: raising the Nine by 50 points raises the share lost by 7.3 points (7.2 without incidents), and lowering Weathertop by 70 lowers it by 2.4 points (3.0). Over five seed ranges, 1 to 5,000, the Weathertop lever averages 2.0 points, against 2.2 without incidents.
+
+A run sees 24 incidents on average (1 to 38). Per week in the run, the hobbits meet 2.1, Strider 1.9, Glorfindel 1.7, and the two companies of riders 1.5 and 1.3: fewer, because fewer incidents are written for the riders, and the ones there are go on cooldown. 1,000 runs take 6.1 s through the `batch` command in a Release build, against 5.0 s without incidents.
+
+### What was tried
+
+| Tried (seeds 1–1,000 / 1,001–2,000) | Ring lost | Weathertop lever | Verdict |
+| --- | --- | --- | --- |
+| No incidents | 30.3% / 29.9% | 3.0 | The baseline. |
+| Daily chance 0.15, the spec's starting value | 29.5% / 27.7% | | About one incident a week per company: fewer than the ticket's "a few a week". |
+| Daily chance 0.3, the files as drafted | 38.3% / 37.2% | | Two a week, but the Ring is lost far more often, near the target's ceiling of 40%. |
+| Daily chance 0.4, as drafted | 46.2% / 45.1% | | Frodo falls below his floor of 60%. |
+| 0.3, without any giveAway | 26.1% / 23.6% | | GiveAway carries the whole shift: a sighting sets every rider hunting. Without it, the rest of the incidents favour the hobbits a little. |
+| 0.3, without learning for the riders | 36.1% / 35.6% | | Learning moves the share by about two points. |
+| 0.3, *campfire smoke* at weight 0.1, not 0.5 | 32.0% / 30.6% | 1.8 | The common incident that gives the hobbits away on any route, every few days. Back near the baseline, but Fate's Weathertop lever falls below the two points the targets ask. |
+| …and *blistered feet* without its delay | 32.6% / 30.8% | 3.0 | The lever is back. Over five seed ranges it averages 2.4, against 1.3 with the delay. Taking every other delay of the good side away, the place incidents' among them, moved it far less (1.4); halving the half-day delays, or shortening the rain's, hardly moved it. |
+| …and *blistered feet* only on a route | 29.4% / 30.0% | 2.4 | Settled. Blisters at a place made no sense (Glorfindel got them resting in Rivendell), and the shares come back to the baseline. |
+| Daily chance 0.35 with the giveAways softened | 35.2% / 35.3% | | Too many sightings again. |
+| Cooldown | | | Left at 5: with 9 common incidents it keeps the commonest ones, such as rain, from recurring every day. |
+
+A delay of any size usually costs a company a whole day's arrival, because companies move a day at a time and most routes are a whole number of days long. That is likely why a delay that can strike every few days moved the Weathertop lever, and why smaller delays didn't help.
+
+### Golden runs
+
+Seed 1, with and without placements, was re-pinned from the CLI. Without placements the hobbits take the same way as before: the Bridge, Bree, where Strider joins them, the marshes, Weathertop on 6 October and the Last Bridge on 13 October. Rain on the first day costs them a day, so they reach Rivendell on 22 October, not the 21st. Between the old entries come 27 incident entries: weather and blisters for the hobbits, a pedlar's news for Strider in Bree, Glorfindel's rest and suppers in Rivendell, and frightened folk, barred doors and lame horses for the riders.
+
+The anchor stories (`WeathertopTests`, `StriderAtBreeTests` and the like) play the scenario with incidents held off (`Milestone.Play`), so that what an anchor does isn't muddied by incidents drawn at random. The targets, Fate's levers in `MilestoneTargetTests`, the golden runs and the snapshot tests play it with incidents on.

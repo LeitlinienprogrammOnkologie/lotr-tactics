@@ -385,8 +385,8 @@ Every number below is a starting value. Batch runs will settle them.
 | Stall rule | 365 days without a change of state |
 | Ratings / pools | 1–10 / 0–100 |
 | Contest curve steepness | 0.5, in scenario data (`contests.steepness`) |
-| Daily incident chance (a company's or army's chance to meet an incident on a given day) | 0.15, in scenario data (`incidents.dailyChance`) |
-| Common incident cooldown (days after a common incident happens before anyone can meet it again) | 5, in scenario data (`incidents.cooldown`; 0 if left out) |
+| Daily incident chance (a company's or army's chance to meet an incident on a given day) | 0.15 as a starting value, in scenario data (`incidents.dailyChance`); 0.3 in the road to Rivendell and Helm's Deep, about two incidents a week for each company or army, which keeps both milestones' target shares ([m1-tuning.md](m1-tuning.md#incidents), [m2-tuning.md](m2-tuning.md#incidents)) |
+| Common incident cooldown (days after a common incident happens before anyone can meet it again) | 5, in scenario data (`incidents.cooldown`; 0 if left out); 5 in the road to Rivendell and Helm's Deep |
 | Detection reach along the routes from a place | 1 travel day in milestone 1, in scenario data (`detection.reach`) |
 | Army detection bonus (rating points added to detecting an army; armies search and hide at rating 5) | 20, in scenario data (`battles.armyDetectionBonus`) |
 | Army caution (how much an army weighs believed stronger hostile armies against its goals) | 0.1: a host ten times as strong where an action leads costs it 0.9, in scenario data (`battles.armyCaution`) |
