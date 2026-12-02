@@ -40,10 +40,17 @@ public sealed record BattleAt(string Place) : AnchorPrecondition;
 public sealed record PlaceOwned(OwnerTest Owner) : AnchorPrecondition;
 
 /// <summary>
-/// <paramref name="Faction"/> is on <paramref name="Side"/> (design §5): good, evil or neutral, as its disposition has put
-/// it so far. At the end of the day, an anchor sees a change of side an anchor before it brought about that day.
+/// <paramref name="Faction"/> is on <paramref name="Side"/> (design §5): a declared side or neutral, as its dispositions
+/// have put it so far. At the end of the day, an anchor sees a change of side an anchor before it brought about that day.
 /// </summary>
 public sealed record FactionOnSide(string Faction, Side Side) : AnchorPrecondition;
+
+/// <summary>
+/// <paramref name="First"/> and <paramref name="Second"/>, two different declared sides, are hostile to each other if
+/// <paramref name="Hostile"/>, or not hostile if not, as hostility stands when the anchor is considered: an anchor later in
+/// the list sees a change of hostility an earlier one brought about (spec "Sides and hostility").
+/// </summary>
+public sealed record SidesHostile(Side First, Side Second, bool Hostile) : AnchorPrecondition;
 
 /// <summary>
 /// The army <paramref name="Army"/> stands at <paramref name="Place"/>: it is in the run, not on a route. An army that

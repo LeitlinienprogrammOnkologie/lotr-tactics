@@ -40,10 +40,10 @@ A strategy simulation of the War of the Ring that mostly plays itself. Each **ru
 
 A pure re-enactment would be a cutscene. A pure simulation would lose most runs to Sauron, because the canonical victory is a long shot by design. Anchors sit in between ([ADR-0001](adr/0001-canon-as-conditional-anchors.md)).
 
-- An **anchor** is a canonical event with **preconditions** on the run's state (who is where, a date window, which anchors have already fired, a battle being fought at a place, who owns a place, where an army stands, which side a faction is on) and a **base probability**.
+- An **anchor** is a canonical event with **preconditions** on the run's state (who is where, a date window, which anchors have already fired, a battle being fought at a place, who owns a place, where an army stands, which side a faction is on, whether two sides are hostile) and a **base probability**.
 - It rolls only when its preconditions hold. If the Fellowship took the Gap of Rohan, "Gandalf falls in Khazad-dûm" never rolls.
 - It rolls once, on the first day its preconditions hold. Whether it fires or not, it never rolls again.
-- Preconditions on the war are checked at the end of the day, after the day's battles and before its captures. An anchor on a battle rolls on a day a round is fought there, even one that ends the battle. An anchor on a place's owner sees a capture the day after it. An army that has routed or been destroyed is at no place. An anchor on a faction's side sees the side as it stands when the anchor is considered, including a change of side an earlier anchor in the list brought about that day.
+- Preconditions on the war are checked at the end of the day, after the day's battles and before its captures. An anchor on a battle rolls on a day a round is fought there, even one that ends the battle. An anchor on a place's owner sees a capture the day after it. An army that has routed or been destroyed is at no place. An anchor on a faction's side, or on whether two sides are hostile, sees them as they stand when the anchor is considered, including a change of side or of hostility an earlier anchor in the list brought about that day.
 - Anchors chain: preconditions can name other anchors that have fired.
 - When an anchor fires, it applies effects from a fixed set:
   - change a character's **state**, which frees a dominated character made active
@@ -51,7 +51,7 @@ A pure re-enactment would be a cutscene. A pure simulation would lose most runs 
   - transfer or destroy an **item**
   - rewrite **goals**
   - shift a faction's **disposition** toward or away from a side, which a fixed faction's skips
-  - make two sides hostile, or end their hostility (§5)
+  - make two sides hostile, or end their hostility (§5), which is skipped and noted if it already holds
   - add or remove an **army**, adjust its strength or morale, or rewrite its goals, as an order sends it out or rouses a force holding its home
   - adjust a **pool**
   - **plant a belief**, true or false
@@ -121,6 +121,7 @@ A graph of named **places** joined by **routes** that carry travel time, terrain
 - A **faction** is a people or power. In the War of the Ring they're the real peoples: the Shire, Bree, the Dúnedain of the North, Rivendell, Lórien, the Woodland Realm, Erebor, Dale, Gondor, Rohan, Fangorn, Dunland, Isengard and Mordor. There is no catch-all faction for the Free Peoples: the Fellowship belong to their own peoples. Gandalf and the other Istari belong to no faction.
 - A scenario declares its **sides**, any number of them, and which sides are **hostile** to which ([ADR-0009](adr/0009-sides-are-scenario-data.md)). A side is what swaying moves a faction toward and what the ending rule counts. Hostility is what armies, encounters, captives, companions and envoys read. **Neutral** is on no side.
   - Hostility is symmetric. An anchor, and later an incident, can make two sides hostile or end their hostility during a run, as Isengard and Mordor might fall out when Saruman reaches for the Ring.
+  - A change of hostility is a chronicle entry known to every faction, since hostility is open to see as sides are ([ADR-0002](adr/0002-utility-ai-on-faction-beliefs.md)'s amendment). It applies the moment its anchor fires, as a disposition shift does.
   - Each side has an id, which the rest of the data names it by, and a name, which reports print ("good side"). It also holds the chronicle's wording for what belongs to it: a faction joining it, and its winning. `neutral` is no side and can't be a side's id, nor can `either`, which an incident's side filter uses for any side. There are no default sides: every scenario declares its own.
   - The slices, written before sides were data, have two sides hostile to each other, good and evil.
   - Battles, dispositions, corruption and the ending rule work with any number of sides: allies stand together, and a side strikes at every side hostile to it (§9).
@@ -134,7 +135,7 @@ A graph of named **places** joined by **routes** that carry travel time, terrain
 - Everything that depends on side reads the faction's side, and the hostility between sides, as they are now, so a change of side or of hostility takes effect everywhere at once, and a change made at the end of a day holds the next day:
   - **Armies** become hostile, or stop being hostile, to the armies of hostile sides: they sight them, fight them and take their places. A battle ends once no two sides left at the place are hostile, through a change of side or of hostility as through anything else.
   - **Places** go with their owner, so a place is on its owner's side as it is now. A capture goal on a place the striver's own side now owns counts as holding it.
-  - **Companions** on hostile sides part ways at the end of the day their side or their sides' hostility changed: the newly hostile one leaves alone, as a corrupted character does. Neutrals may travel with anyone.
+  - **Companions** on hostile sides part ways at the end of the day their side or their sides' hostility changed: the newly hostile one leaves alone, as a corrupted character does. When two sides become hostile, neither changed, so the company keeps those who come first in it, and each companion of a side newly hostile to one of them leaves alone. Neutrals may travel with anyone.
   - **Captives** whose captors' side is no longer hostile to theirs walk free, as an escape.
   - **Army leaders** lead only an army of their own side, so a leader whose faction leaves the army's side no longer leads it, as when a leader switches side. A leader whose faction changes side with the army's leads it still.
   - **The ending rule** counts the sides as they are now (§10).

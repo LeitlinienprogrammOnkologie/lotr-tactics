@@ -29,7 +29,8 @@ public sealed record HostilePair(Side First, Side Second)
 
 /// <summary>
 /// The sides a scenario declares, in declaration order, and the pairs of them that are hostile when a run starts
-/// (spec "Sides and hostility"). Every rule that read "the other side" asks it whether two sides are hostile, or which
+/// (spec "Sides and hostility"), or, in a run, as they stand now that anchors may have changed them
+/// (<see cref="WithHostility"/>). Every rule that read "the other side" asks it whether two sides are hostile, or which
 /// sides are hostile to one, always in declaration order, so runs stay deterministic (ADR-0004). It also holds the rules
 /// that tie a faction's side to its dispositions (spec "Dispositions toward each side"): which side they put it on
 /// (<see cref="SideAt"/>, <see cref="SideAfter"/>), and how a move toward a side moves them (<see cref="Toward"/>).
@@ -65,6 +66,16 @@ public sealed record Sides(IReadOnlyList<Side> Declared, IReadOnlyList<HostilePa
 
     /// <summary>The sides hostile to <paramref name="side"/>, in declaration order: none for neutral.</summary>
     public IReadOnlyList<Side> HostileTo(Side side) => [.. Declared.Where(other => AreHostile(side, other))];
+
+    /// <summary>
+    /// These sides with <paramref name="side"/> and <paramref name="other"/>, two different declared sides, made hostile
+    /// to each other if <paramref name="hostile"/>, or at peace if not: as a run's hostility stands after an anchor
+    /// changes it. Unchanged if that already holds.
+    /// </summary>
+    public Sides WithHostility(Side side, Side other, bool hostile) =>
+        AreHostile(side, other) == hostile ? this
+        : hostile ? this with { Hostility = [.. Hostility, new HostilePair(side, other)] }
+        : this with { Hostility = [.. Hostility.Where(p => !p.Between(side, other))] };
 
     /// <summary>
     /// The side a faction or factionless character with <paramref name="dispositions"/> is on when they had no side

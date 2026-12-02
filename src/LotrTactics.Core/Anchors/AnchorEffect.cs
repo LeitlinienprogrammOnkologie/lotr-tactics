@@ -152,6 +152,17 @@ public sealed record ShiftDisposition(string Faction, Side Side, int By) : Ancho
 }
 
 /// <summary>
+/// <paramref name="First"/> and <paramref name="Second"/>, two different declared sides, become hostile to each other if
+/// <paramref name="Hostile"/>, or make peace if not (spec "Sides and hostility"), from the moment the anchor fires: an
+/// anchor later in the same roll, and everything else that reads hostility, sees it at once. Skipped if it already holds.
+/// The change is known to every faction, as hostility is open to see.
+/// </summary>
+public sealed record SetHostility(Side First, Side Second, bool Hostile) : AnchorEffect
+{
+    public override IReadOnlyList<string> Involved => [];
+}
+
+/// <summary>
 /// <paramref name="Army"/> joins the run where it stands, at a place, as a scenario's army does when a run starts (design
 /// §5): from the next day it marches by its goals. It comes after the armies already in the run. Its leader, if they
 /// can lead it then, comes to its place with their company; otherwise it comes without a leader.

@@ -394,6 +394,19 @@ public sealed record ScenarioTemplates(
     /// <c>{date}</c> and <c>{faction}</c>. Required when the scenario can move a disposition.
     /// </summary>
     public ChronicleTemplate? FallsBackToNeutral { get; init; }
+
+    /// <summary>
+    /// Two sides becoming hostile to each other through an anchor (spec "Sides and hostility"). Slots: <c>{date}</c>,
+    /// <c>{side}</c> and <c>{otherSide}</c>, the two sides' names in the order the effect names them. Required when an
+    /// anchor can make two sides hostile.
+    /// </summary>
+    public ChronicleTemplate? BecomeHostile { get; init; }
+
+    /// <summary>
+    /// Two sides making peace, their hostility ended by an anchor. Slots: <c>{date}</c>, <c>{side}</c> and
+    /// <c>{otherSide}</c>, as for <see cref="BecomeHostile"/>. Required when an anchor can end two sides' hostility.
+    /// </summary>
+    public ChronicleTemplate? MakePeace { get; init; }
 }
 
 /// <summary>

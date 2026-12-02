@@ -36,6 +36,9 @@ public sealed partial class Run
     /// <summary>The sides hostile to <paramref name="side"/> now, in the order the scenario declares them.</summary>
     public IReadOnlyList<Side> HostileTo(Side side) => _dispositions.HostileTo(side);
 
+    /// <summary>Every change of hostility between two sides so far, in the order they happened.</summary>
+    public IReadOnlyList<HostilityChange> HostilityChanges => _dispositions.HostilityChanges;
+
     /// <summary>
     /// Writes a faction changing side: joining a side, by that side's own template, or falling back to neutral. Sides are
     /// open to see, so it is known to every faction.
@@ -44,5 +47,15 @@ public sealed partial class Run
     {
         var template = change.To.IsNeutral ? Scenario.Templates.FallsBackToNeutral! : Scenario.Templates.Joins[change.To.Id];
         Write(template, EveryFaction, (ChronicleSlots.Faction, Scenario.Faction(change.Faction).Name));
+    }
+
+    /// <summary>
+    /// Writes two sides becoming hostile to each other, or making peace, named in the order the change names them.
+    /// Hostility is open to see, so it is known to every faction.
+    /// </summary>
+    private void Write(HostilityChange change)
+    {
+        var template = change.Hostile ? Scenario.Templates.BecomeHostile! : Scenario.Templates.MakePeace!;
+        Write(template, EveryFaction, (ChronicleSlots.Side, change.First.Name), (ChronicleSlots.OtherSide, change.Second.Name));
     }
 }

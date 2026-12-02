@@ -62,6 +62,9 @@ public sealed partial class Run
                 case SideChanged changed:
                     Write(changed.Change);
                     break;
+                case HostilityChanged changed:
+                    Write(changed.Change);
+                    break;
                 case DominationEnded ended:
                     Write(ended.Freeing);
                     break;
