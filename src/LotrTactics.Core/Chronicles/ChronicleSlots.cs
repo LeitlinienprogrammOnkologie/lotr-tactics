@@ -51,6 +51,12 @@ public static class ChronicleSlots
     /// </summary>
     public const string Subject = "subject";
 
+    /// <summary>The name of the side the event is about, such as the first of two sides that became hostile.</summary>
+    public const string Side = "side";
+
+    /// <summary>The name of the other side the event is about, such as the second of two sides that made peace.</summary>
+    public const string OtherSide = "otherSide";
+
     /// <summary>How many days the event lasted, such as the rounds of a battle.</summary>
     public const string Days = "days";
 

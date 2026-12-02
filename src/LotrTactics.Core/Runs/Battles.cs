@@ -166,8 +166,9 @@ internal sealed class Battles
 
     /// <summary>
     /// Ends every battle that is no longer being fought because armies left it since the day's rounds, as when an anchor
-    /// removes one side's last army there, or because a faction changed side: no two hostile sides have armies left at its
-    /// place, each army on the side <paramref name="sides"/> gives it now.
+    /// removes one side's last army there, or because a faction changed side or two sides made peace: no two hostile sides
+    /// have armies left at its place, each army on the side <paramref name="sides"/> gives it now, as hostile as they are
+    /// now.
     /// </summary>
     /// <returns>The battles that ended, in map order.</returns>
     public List<BattleEvent> EndOver(List<Army> armies, FactionDispositions sides, Scenario scenario)

@@ -7,16 +7,17 @@ namespace LotrTactics.Core.Runs;
 /// <summary>
 /// Each faction's dispositions and side in a run (design §5), and the hostility between sides: at first, the scenario's,
 /// each faction on the side its dispositions give (<see cref="Sides.SideAt"/>). This is the one place a faction's
-/// dispositions move (<see cref="Shift"/>), and the one place its side, and whether two sides are hostile, are read from:
-/// everything in a run that depends on a faction's side, its members', its armies' or its places', reads it here as it is
-/// now, so a change of side takes effect everywhere at once (spec "What a change of side does"). A fixed faction's never
-/// move.
+/// dispositions move (<see cref="Shift"/>), the one place hostility changes (<see cref="SetHostility"/>), and the one
+/// place a faction's side, and whether two sides are hostile, are read from: everything in a run that depends on a
+/// faction's side, its members', its armies' or its places', or on hostility, reads it here as it is now, so a change of
+/// side or of hostility takes effect everywhere at once (spec "When it takes effect"). A fixed faction's never move.
 /// </summary>
 internal sealed class FactionDispositions
 {
-    private readonly Sides _sides;
     private readonly Dictionary<string, Standing> _factions = new(StringComparer.Ordinal);
     private readonly List<SideChange> _changes = [];
+    private readonly List<HostilityChange> _hostilityChanges = [];
+    private Sides _sides;
 
     public FactionDispositions(Scenario scenario)
     {
@@ -45,6 +46,27 @@ internal sealed class FactionDispositions
 
     /// <summary>Every change of a faction's side so far, in the order they happened.</summary>
     public IReadOnlyList<SideChange> Changes => _changes;
+
+    /// <summary>Every change of hostility between two sides so far, in the order they happened.</summary>
+    public IReadOnlyList<HostilityChange> HostilityChanges => _hostilityChanges;
+
+    /// <summary>
+    /// Makes <paramref name="side"/> and <paramref name="other"/>, two different declared sides, hostile to each other if
+    /// <paramref name="hostile"/>, or ends their hostility if not, from now on.
+    /// </summary>
+    /// <returns>The change this brought on <paramref name="tick"/>, or null if it already held.</returns>
+    public HostilityChange? SetHostility(Side side, Side other, bool hostile, int tick)
+    {
+        if (AreHostile(side, other) == hostile)
+        {
+            return null;
+        }
+
+        _sides = _sides.WithHostility(side, other, hostile);
+        var change = new HostilityChange(tick, side, other, hostile);
+        _hostilityChanges.Add(change);
+        return change;
+    }
 
     /// <summary>The dispositions <paramref name="faction"/> has now toward each side, each from -100 to +100.</summary>
     /// <exception cref="KeyNotFoundException">The scenario has no faction with this id.</exception>

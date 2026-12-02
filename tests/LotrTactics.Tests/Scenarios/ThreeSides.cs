@@ -44,4 +44,27 @@ internal static class ThreeSides
 
     /// <summary>A faction's or factionless character's dispositions, putting them on <paramref name="side"/> and no other.</summary>
     public static string Leaning(string side) => $"\"dispositions\": {{ \"{side}\": 100 }}";
+
+    /// <summary>
+    /// <paramref name="json"/> with the templates for two sides becoming hostile and making peace (spec "Sides and
+    /// hostility"), which a scenario whose anchors change hostility needs: "{date}: {side} and {otherSide} fall out." and
+    /// "{date}: {side} and {otherSide} make peace.".
+    /// </summary>
+    public static string WithHostilityTemplates(string json) =>
+        TestScenario.Replace(
+            json,
+            "\"templates\": {",
+            """
+            "templates": {
+                "becomeHostile": "{date}: {side} and {otherSide} fall out.",
+                "makePeace": "{date}: {side} and {otherSide} make peace.",
+            """);
+
+    /// <summary>An effect making <paramref name="side"/> and <paramref name="other"/> hostile, or ending their hostility.</summary>
+    public static string SetHostility(string side, string other, bool hostile) =>
+        $$"""{ "kind": "setHostility", "sides": ["{{side}}", "{{other}}"], "hostile": {{(hostile ? "true" : "false")}} }""";
+
+    /// <summary>A precondition that <paramref name="side"/> and <paramref name="other"/> are, or are not, hostile.</summary>
+    public static string Hostility(string side, string other, bool hostile) =>
+        $$"""{ "kind": "hostility", "sides": ["{{side}}", "{{other}}"], "hostile": {{(hostile ? "true" : "false")}} }""";
 }

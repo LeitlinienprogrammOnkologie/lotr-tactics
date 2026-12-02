@@ -34,6 +34,8 @@ Milestone 3 lets a faction's disposition move during a run, and its side with it
 
 If a later scenario needs a faction's change of side to be secret, as a betrayal kept hidden until the battle, sides should become beliefs learned through the chronicle entry, and this part of the amendment should be withdrawn.
 
+Milestone 4 makes sides scenario data, any number of them, with hostility between them that an anchor can make or end during a run ([ADR-0009](0009-sides-are-scenario-data.md)). Hostility is open to see on the same grounds as sides: armies fear, sight and fight, companions part, and captives walk free by the hostility between sides as it stands now, not a belief about it. Two peoples falling out, or making peace, happens in plain sight, so a change of hostility is a chronicle entry known to every faction, and it says nothing about where anyone's armies or characters are. If a later scenario needs an alliance or a truce to be secret, hostility should become a belief with sides, and this paragraph should be withdrawn with them.
+
 ## Amendment (December 2026): where a faction's leader is, is open to its envoys
 
 Milestone 3's envoys make for wherever the leader of the faction they would sway is, as it stands at the start of the day, not where their own faction believes the leader is: the place the leader stands at, or, for a leader on a route, the place they're making for. So a leader on the move reveals to the envoys where they're going. That is a second deliberate exception, kept for these reasons:

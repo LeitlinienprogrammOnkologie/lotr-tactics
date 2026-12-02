@@ -143,6 +143,7 @@ public static partial class ScenarioFile
             var anchors = Anchors(data.Anchors ?? [], calendar, characters, map, items, factions, sides);
             CheckSwayGoals(characters, anchors, factions);
             templates = WithAnchorTemplates(templates, data.Templates, anchors);
+            templates = WithHostilityTemplates(templates, data.Templates, anchors);
             string? movedBy = WhatMovesADisposition(characters, anchors, factions);
             templates = WithJoinTemplates(templates, data.Templates, data.Sides!, sides, movedBy);
             string? onSidesBy = WhatPutsCharactersOnASide(characters, factions, sides, movedBy);
@@ -516,7 +517,9 @@ public static partial class ScenarioFile
         string? ArmySightingAtPlace = null,
         string? ArmySightingOnRoute = null,
         string? PlaceCaptured = null,
-        string? FallsBackToNeutral = null);
+        string? FallsBackToNeutral = null,
+        string? BecomeHostile = null,
+        string? MakePeace = null);
 
     private sealed record FactionData(
         string Id, string Name, IReadOnlyList<string> Members, int? Disposition = null, FactionBeliefsData? Beliefs = null,

@@ -15,7 +15,8 @@ namespace LotrTactics.Core.Scenarios;
 ///       "wins": "{date}: ..." } },          // the ending rule leaving this side standing
 ///   { "id": "shadow", "name": "the Shadow" }
 /// ],
-/// "hostility": [ ["west", "shadow"] ]   // pairs of side ids, each pair once, in either order
+/// "hostility": [ ["west", "shadow"] ]   // pairs of side ids, each pair once, in either order: hostile when a run
+///                                       // starts, and anchors can change it (ScenarioFile.Hostility.cs)
 /// </code>
 /// There are no default sides: every scenario declares its own. "neutral" is on no side, and no side may take it, nor
 /// "either", which an incident's side filter uses for any side. Everything else in the data that names a side names it
