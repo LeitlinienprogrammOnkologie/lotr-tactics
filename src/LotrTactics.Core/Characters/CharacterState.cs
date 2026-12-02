@@ -38,15 +38,15 @@ public static class StateRules
     public static bool Acts(CharacterState state) => state is CharacterState.Active or CharacterState.Corrupted;
 
     /// <summary>Whether a character can enter <paramref name="state"/> for good: giving up by leaving, and being killed.</summary>
-    public static bool CanBeForGood(CharacterState state) => state is CharacterState.GaveUp or CharacterState.Killed;
+    public static bool CanBePermanent(CharacterState state) => state is CharacterState.GaveUp or CharacterState.Killed;
 
     /// <summary>Whether entering <paramref name="state"/> is always for good: being killed.</summary>
-    public static bool IsAlwaysForGood(CharacterState state) => state == CharacterState.Killed;
+    public static bool IsAlwaysPermanent(CharacterState state) => state == CharacterState.Killed;
 
     /// <summary>
     /// Whether a character in <paramref name="from"/>, entered for good or not, can change to <paramref name="to"/>:
     /// never to the state they are already in, and never out of a state entered for good, such as being killed.
     /// </summary>
-    public static bool CanChange(CharacterState from, bool forGood, CharacterState to) =>
-        from != to && !forGood && !IsAlwaysForGood(from);
+    public static bool CanChange(CharacterState from, bool permanent, CharacterState to) =>
+        from != to && !permanent && !IsAlwaysPermanent(from);
 }

@@ -16,7 +16,7 @@ namespace LotrTactics.Core.Scenarios;
 ///   "state": "active" | "corrupted" | "subdued" | "gaveUp" | "killed",
 ///   "side": "side-id",               // only and always for "corrupted": the side they are corrupted to
 ///   "byCompanyOf": "character-id",   // only and always for "subdued" and "killed": whose company holds or kills them
-///   "forGood": true }                // optional, only for "gaveUp" and "killed": the change can never be undone
+///   "permanent": true }              // optional, only for "gaveUp" and "killed": the change can never be undone
 /// { "kind": "transferItem", "item": "item-id", "to": "character-id",
 ///   "from": "character-id",          // optional: only if this character still holds it
 ///   "byForce": true }                // optional: taken, even if the holder has claimed it; otherwise handed over
@@ -76,9 +76,9 @@ public static partial class ScenarioFile
             var other => CharacterIn(characters, other, $"{where}.byCompanyOf"),
         };
 
-        if (data.ForGood && !StateRules.CanBeForGood(to))
+        if (data.Permanent && !StateRules.CanBePermanent(to))
         {
-            throw new FormatException($"{where}.forGood is only for a change to \"gaveUp\" or \"killed\".");
+            throw new FormatException($"{where}.permanent is only for a change to \"gaveUp\" or \"killed\".");
         }
 
         var side = (data.Side, to) switch
@@ -89,7 +89,7 @@ public static partial class ScenarioFile
             ({ } id, _) => DeclaredSideNamed(sides, id, $"{where}.side"),
         };
 
-        return new ChangeState(character, to, by, data.ForGood, side);
+        return new ChangeState(character, to, by, data.Permanent, side);
     }
 
     private static TransferItem TransferItemOf(TransferItemData data, string where, List<Character> characters, List<Item> items)
@@ -230,7 +230,7 @@ public static partial class ScenarioFile
         : neededBy is not null ? throw new FormatException($"templates.{key} is needed, because of {neededBy}.")
         : null;
 
-    private sealed record ChangeStateData(string Character, string State, string? ByCompanyOf = null, bool ForGood = false, string? Side = null) : EffectData;
+    private sealed record ChangeStateData(string Character, string State, string? ByCompanyOf = null, bool Permanent = false, string? Side = null) : EffectData;
 
     private sealed record TransferItemData(string Item, string To, string? From = null, bool ByForce = false) : EffectData;
 

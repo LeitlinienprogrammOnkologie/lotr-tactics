@@ -1,0 +1,21 @@
+{
+  "name": "The Lantern Count",
+  "year": [
+    { "extraDay": "Lantern Night" },
+    { "month": "Deepfrost", "days": 30 },
+    { "month": "Thaw", "days": 30 },
+    { "month": "Sowing", "days": 30 },
+    { "month": "Blossom", "days": 30 },
+    { "month": "Brightsun", "days": 30 },
+    { "month": "Haying", "days": 30 },
+    { "extraDay": "Longest Day" },
+    { "month": "Reaping", "days": 30 },
+    { "month": "Gleaning", "days": 30 },
+    { "month": "Leaffall", "days": 30 },
+    { "month": "Mistmonth", "days": 30 },
+    { "month": "Longdark", "days": 30 },
+    { "month": "Embermonth", "days": 30 },
+    { "extraDay": "Ashen Eve", "leapYearsOnly": true }
+  ],
+  "leapYears": { "every": 5 }
+}

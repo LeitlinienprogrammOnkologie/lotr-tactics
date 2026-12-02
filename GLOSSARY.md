@@ -22,6 +22,10 @@ _Avoid_: Initial state, setup, world state
 One of the first three milestones' small scenarios (the road to Rivendell, Helm's Deep, Rohan and the Ents), each a few weeks of one region. They're now test fixtures, not scenarios to play.
 _Avoid_: Mini-scenario, level, chapter
 
+**Invented test world**:
+A small scenario in the tests set in no book, the Ember War, on its own map and calendar, with three sides whose hostility changes during the run. It proves the engine knows no setting, and grows a case with each generic mechanic.
+_Avoid_: Test setting, fake world, second setting
+
 **Tick**:
 One simulated day.
 _Avoid_: Turn, step

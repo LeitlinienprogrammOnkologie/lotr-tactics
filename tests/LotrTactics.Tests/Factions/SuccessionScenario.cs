@@ -89,5 +89,5 @@ internal static class SuccessionScenario
 
     /// <summary>An anchor effect that makes <paramref name="character"/> leave Middle-earth: give up for good.</summary>
     public static string Leave(string character) =>
-        $$"""{ "kind": "changeState", "character": "{{character}}", "state": "gaveUp", "forGood": true }""";
+        $$"""{ "kind": "changeState", "character": "{{character}}", "state": "gaveUp", "permanent": true }""";
 }

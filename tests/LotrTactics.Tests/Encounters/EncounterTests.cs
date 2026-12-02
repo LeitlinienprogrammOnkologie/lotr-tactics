@@ -230,7 +230,7 @@ public class EncounterTests
 
             killed++;
             Assert.Equal(
-                new StateChange(0, "walker", CharacterState.Active, CharacterState.Killed, By: "riders", ForGood: true),
+                new StateChange(0, "walker", CharacterState.Active, CharacterState.Killed, By: "riders", Permanent: true),
                 Assert.Single(run.StateChanges, c => c.Character == "walker"));
             Assert.DoesNotContain(run.Companies, c => c.Members.Contains("walker"));
             Assert.Contains("23 September 3018: The walker is killed by The riders. [travellers, hunters]", run.Chronicle.Entries.Select(Known));
