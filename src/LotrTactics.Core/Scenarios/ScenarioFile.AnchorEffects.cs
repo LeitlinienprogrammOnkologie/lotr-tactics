@@ -16,7 +16,7 @@ namespace LotrTactics.Core.Scenarios;
 ///   "state": "active" | "corrupted" | "subdued" | "gaveUp" | "killed",
 ///   "side": "side-id",               // only and always for "corrupted": the side they are corrupted to
 ///   "byCompanyOf": "character-id",   // only and always for "subdued" and "killed": whose company holds or kills them
-///   "permanent": true }                // optional, only for "gaveUp" and "killed": the change can never be undone
+///   "permanent": true }              // optional, only for "gaveUp" and "killed": the change can never be undone
 /// { "kind": "transferItem", "item": "item-id", "to": "character-id",
 ///   "from": "character-id",          // optional: only if this character still holds it
 ///   "byForce": true }                // optional: taken, even if the holder has claimed it; otherwise handed over
