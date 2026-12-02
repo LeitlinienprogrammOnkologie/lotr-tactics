@@ -65,7 +65,7 @@ When this milestone is done:
 
 ## Implementation Decisions
 
-The milestone's shape was settled in a grilling session on 2 December 2026 (see the design's header, ADR-0007 and ADR-0008): sides as data with changing hostility, one disposition per side coupled through hostility, corruption to a named side, the ending rule over many sides, the slices as frozen fixtures whose golden runs mustn't move, the invented test world, and this milestone coming before One world. The data shapes, wordings and smaller rules below are **proposed by this spec** and weren't grilled. Each says so with "Proposed:". The user can revise them before the tickets start.
+The milestone's shape was settled in a grilling session on 2 December 2026 (see the design's header, ADR-0007 and ADR-0008): sides as data with changing hostility, one disposition per side coupled through hostility, corruption to a named side, the ending rule over many sides, the slices as frozen fixtures whose golden runs mustn't move, the invented test world, and this milestone coming before One world. The data shapes, wordings and smaller rules below were proposed by this spec and accepted by the user in a review on the same day: the fixtures and no default sides, the data shapes, the side templates and ids, the joining rule with many sides, the strike split and captures among allies, corruption by the first item in scenario order, the CLI reports, the viewer's palette and bars, and the build guards.
 
 ### The slices become fixtures
 
@@ -73,7 +73,7 @@ The milestone's shape was settled in a grilling session on 2 December 2026 (see 
   - its scenario
   - its map and import recipe
   - a copy of the Shire Reckoning calendar
-- References inside the files point within the folder. Proposed: the calendar is copied, not referenced from `data/calendars/`, so a fixture is frozen whole.
+- References inside the files point within the folder. The calendar is copied, not referenced from `data/calendars/`, so a fixture is frozen whole.
 - Everything that finds them moves with them:
   - the tests' path helpers
   - `golden-runs.json`
@@ -87,11 +87,11 @@ The milestone's shape was settled in a grilling session on 2 December 2026 (see 
 ### Sides and hostility
 
 - A scenario declares `sides`, each with an `id` and a `name`, and `hostility`, a list of pairs of side ids. Hostility is symmetric. A side hostile to itself, an unknown id, or a pair named twice is a load error.
-- There's no default: every scenario declares its sides, the fixtures and the tests' scenario helpers included. Proposed: the fixtures declare `good` and `evil`, named so that every printed word stays the same.
+- There's no default: every scenario declares its sides, the fixtures and the tests' scenario helpers included. The fixtures declare `good` and `evil`, named so that every printed word stays the same.
 - The run keeps the hostility between sides, starting from the scenario's.
-- A new anchor effect makes two sides hostile or ends their hostility (proposed: `{ "kind": "setHostility", "sides": [a, b], "hostile": true | false }`). It applies at once when its anchor fires, like a disposition shift.
+- A new anchor effect makes two sides hostile or ends their hostility (`{ "kind": "setHostility", "sides": [a, b], "hostile": true | false }`). It applies at once when its anchor fires, like a disposition shift.
 - A new precondition holds when two sides are, or aren't, hostile.
-- A change of hostility is a chronicle entry known to every faction, from new templates (proposed: `becomeHostile` and `makePeace`, with `{date}` and slots for the two sides' names). The templates are needed only when the scenario can change hostility.
+- A change of hostility is a chronicle entry known to every faction, from new templates (`becomeHostile` and `makePeace`, with `{date}` and slots for the two sides' names). The templates are needed only when the scenario can change hostility.
 - Hostility is open to see, as sides are (ADR-0002's amendment on sides).
 - Every side string in data becomes a side id: the `onSide` precondition, `ownedBy` and `heldBy` end conditions, and so on. Neutral stays the word `neutral` and can't be a side's id.
 
@@ -106,8 +106,8 @@ The milestone's shape was settled in a grilling session on 2 December 2026 (see 
   - **Harm**: moves away from the harming side.
   - **Envoy**: a won persuasion contest moves toward the envoy's side.
   - **Pull**: moves toward the side the leader pulls to.
-  - **Anchor shift**: proposed `{ "kind": "shiftDisposition", "faction", "toward" | "awayFrom": side, "by": n }`. The fixtures' signed `by` becomes `toward` the first side, or `awayFrom` it for a negative `by`.
-- **Side templates**: joining a side is that side's template (proposed: `sides[].templates.joins`). Falling back to neutral stays one scenario template, `fallsBackToNeutral`.
+  - **Anchor shift**: `{ "kind": "shiftDisposition", "faction", "toward" | "awayFrom": side, "by": n }`. The fixtures' signed `by` becomes `toward` the first side, or `awayFrom` it for a negative `by`.
+- **Side templates**: joining a side is that side's template (`sides[].templates.joins`). Falling back to neutral stays one scenario template, `fallsBackToNeutral`.
 - **Fixed** stays a plain flag: no disposition of a fixed faction moves.
 
 ### What reads hostility
@@ -121,7 +121,7 @@ Wherever the engine asked "the other side" or "opposed", it asks whether the two
   - Battle risk scales a character's danger by the hostile share of the strength there.
   - A retreat goes to an adjacent place with no army of a side hostile to the retreating one, preferring one its side owns.
 - **Captures**: a place is captured when no army of its owner's side is there and an army of a side hostile to the owner's is. It passes to the first such army's faction in scenario order. A place no one owns goes to the first army of any side to stand there alone. A neutral-owned place is taken by no one.
-- **Battle chronicle**: the losses slots become one per side. Proposed: `{losses:<side id>}`, so the fixtures' `{goodLosses}` becomes `{losses:good}` and prints the same.
+- **Battle chronicle**: the losses slots become one per side, `{losses:<side id>}`, so the fixtures' `{goodLosses}` becomes `{losses:good}` and prints the same.
 - **Encounters, captives, companions, army leaders, wearing**: a company falls upon a company of a hostile side. Captives walk free when their captors' side is no longer hostile to theirs. Companions part when their sides become hostile. An army leader leads an army of their own side. The eyes a worn item's signal reaches are a hostile side's.
 - **Envoys**: a rival is someone acting for a side hostile to the envoy's.
 - **Harm**: a side the faction isn't on harms its places. Neutral armies harm no one.
@@ -129,13 +129,13 @@ Wherever the engine asked "the other side" or "opposed", it asks whether the two
 
 ### Corruption to a named side
 
-- An item that can corrupt (with a drain or a claim) names the side it corrupts to (proposed: `items[].corruptsTo`).
+- An item that can corrupt (with a drain or a claim) names the side it corrupts to (`items[].corruptsTo`).
 - A character whose will runs out, or who claims an item, is corrupted to that item's side. With several such items, the side of the first in scenario order wins.
 - An anchor's change of state to corrupted names the side too.
 - It's a load error if a character could be corrupted with nothing naming a side.
 - The side is recorded when they're corrupted, as now, and they're in play for it.
 - They search for, report to and decide by the first faction on that side, as now.
-- Proposed: the road to Rivendell fixture's Ring names `evil`.
+- The road to Rivendell fixture's Ring names `evil`.
 
 ### The ending rule over many sides
 
@@ -143,7 +143,7 @@ Wherever the engine asked "the other side" or "opposed", it asks whether the two
 - A last stand that closes with the side still empty ends it: the side has fallen.
 - When only one side that can fall still stands, it wins. When every such side has fallen, it's a draw.
 - This milestone keeps today's endings: winning still ends the run. Verdicts and playing on come with One world.
-- Each side declares its own winning template (proposed: `sides[].templates.wins`). The scenario keeps `draw` and `undecided`.
+- Each side declares its own winning template (`sides[].templates.wins`). The scenario keeps `draw` and `undecided`.
 - Ending ids in batch tallies become `<side id>-wins`, so the fixtures' `good-wins` and `evil-wins` stay the same.
 - End conditions on a side take side ids.
 
@@ -160,7 +160,7 @@ Wherever the engine asked "the other side" or "opposed", it asks whether the two
 ### Viewer
 
 - Sides come from the snapshot.
-- **Colours**: proposed, sides take colours from a palette in declaration order, the first side getting today's good colour and the second today's evil colour. The slices look exactly as they do now.
+- **Colours**: sides take colours from a palette in declaration order, the first side getting today's good colour and the second today's evil colour. The slices look exactly as they do now.
 - **Faction panel**: shows each faction's side and leader and its leaning across the sides. That's a small bar per side marked at +30 and +60, or for exactly two hostile sides, today's single bar.
 - **Map**: a place shows a battle where two hostile sides are present.
 - **Turning points**: a change of hostility is one, with a card.
