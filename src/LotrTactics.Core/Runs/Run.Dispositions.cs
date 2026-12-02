@@ -36,6 +36,12 @@ public sealed partial class Run
     /// <summary>The sides hostile to <paramref name="side"/> now, in the order the scenario declares them.</summary>
     public IReadOnlyList<Side> HostileTo(Side side) => _dispositions.HostileTo(side);
 
+    /// <summary>
+    /// The pairs of sides hostile to each other now: those the scenario declares, in its order, as anchors have left
+    /// them, then those anchors have made hostile, in the order they did.
+    /// </summary>
+    public IReadOnlyList<HostilePair> Hostility => _dispositions.Hostility;
+
     /// <summary>Every change of hostility between two sides so far, in the order they happened.</summary>
     public IReadOnlyList<HostilityChange> HostilityChanges => _dispositions.HostilityChanges;
 

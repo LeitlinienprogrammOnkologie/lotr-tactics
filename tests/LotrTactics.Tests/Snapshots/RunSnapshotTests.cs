@@ -115,14 +115,16 @@ public class RunSnapshotTests
         var factions = AfterTheFirstDay().Snapshot().Factions;
 
         // Helm's Deep names no leaders, and nothing in it moves a disposition.
-        Assert.Equal(
-            [
-                new FactionSnapshot("rohan", "Rohan", "good", Disposition: 100, Leader: null),
-                new FactionSnapshot("free-peoples", "The Free Peoples", "good", Disposition: 100, Leader: null),
-                new FactionSnapshot("isengard", "Isengard", "evil", Disposition: -100, Leader: null),
-                new FactionSnapshot("fangorn", "Fangorn", "good", Disposition: 100, Leader: null),
-            ],
-            factions);
+        Assert.Equivalent(
+            new[]
+            {
+                TwoSided("rohan", "Rohan", "good", disposition: 100, leader: null),
+                TwoSided("free-peoples", "The Free Peoples", "good", disposition: 100, leader: null),
+                TwoSided("isengard", "Isengard", "evil", disposition: -100, leader: null),
+                TwoSided("fangorn", "Fangorn", "good", disposition: 100, leader: null),
+            },
+            factions,
+            strict: true);
     }
 
     [Fact]
@@ -131,20 +133,29 @@ public class RunSnapshotTests
         // The king, dominated by the counsellor of the evil horde, leads the realm (+80) and pulls it down by 10 a day:
         // to +70 on the first evening, and inside ±30 on the sixth, where the realm falls back to neutral.
         var run = Run.Start(DominationScenario.Load(DominationScenario.Led(DominationScenario.Json(), "realm", "king", pull: 10)), seed: 1);
-        Assert.Equal(new FactionSnapshot("realm", "The realm", "good", Disposition: 80, Leader: "king"), run.Snapshot().Factions[0]);
+        Assert.Equivalent(TwoSided("realm", "The realm", "good", disposition: 80, leader: "king"), run.Snapshot().Factions[0], strict: true);
 
         run.SimulateTick();
-        Assert.Equal(new FactionSnapshot("realm", "The realm", "good", Disposition: 70, Leader: "king"), run.Snapshot().Factions[0]);
+        Assert.Equivalent(TwoSided("realm", "The realm", "good", disposition: 70, leader: "king"), run.Snapshot().Factions[0], strict: true);
 
         run.SimulateTicks(5);
-        Assert.Equal(new FactionSnapshot("realm", "The realm", "neutral", Disposition: 20, Leader: "king"), run.Snapshot().Factions[0]);
-        Assert.Equal(
-            [
-                new FactionSnapshot("horde", "The horde", "evil", Disposition: -80, Leader: null),
-                new FactionSnapshot("woods", "The woods", "neutral", Disposition: 40, Leader: null),
-            ],
-            run.Snapshot().Factions.Skip(1));
+        Assert.Equivalent(TwoSided("realm", "The realm", "neutral", disposition: 20, leader: "king"), run.Snapshot().Factions[0], strict: true);
+        Assert.Equivalent(
+            new[]
+            {
+                TwoSided("horde", "The horde", "evil", disposition: -80, leader: null),
+                TwoSided("woods", "The woods", "neutral", disposition: 40, leader: null),
+            },
+            run.Snapshot().Factions.Skip(1).ToArray(),
+            strict: true);
     }
+
+    /// <summary>
+    /// A faction's snapshot in a scenario of two sides, good and evil, hostile to each other: its disposition toward the
+    /// good side is <paramref name="disposition"/>, and toward the evil side its negative.
+    /// </summary>
+    private static FactionSnapshot TwoSided(string id, string name, string side, int disposition, string? leader) =>
+        new(id, name, side, disposition, [new DispositionSnapshot("good", disposition), new DispositionSnapshot("evil", -disposition)], leader);
 
     [Fact]
     public void ASnapshotHoldsEachFactionsLeaderAsTheLineOfSuccessionGoesOn()

@@ -19,6 +19,8 @@ const snapshot = (anchors: AnchorSnapshot[], endedBy: string | null = null): Run
   companies: [],
   armies: [],
   places: [],
+  sides: [],
+  hostility: [],
   factions: [],
   characters: [],
   anchors,

@@ -7,8 +7,9 @@ namespace LotrTactics.Tests.Cli;
 
 /// <summary>
 /// <c>batch</c> prints, after the existing tallies, a sides tally: for each faction, in faction order, how many runs it
-/// ended on the good side, neutral and on the evil side, how many runs saw it change side, with the first seed, and how
-/// many saw its leader succeeded (spec "Batch report and CLI"). A scenario where no faction has a leader or moves prints
+/// ended on each of the scenario's sides, in a column headed by the side's name, and neutral, how many runs saw it change
+/// side, with the first seed, and how many saw its leader succeeded (spec "Batch report and CLI"; milestone 4's
+/// "Reports and snapshot"). A scenario where no faction has a leader or moves prints
 /// its report as before. The scenarios are <see cref="SuccessionScenario"/>s with the templates for a change of side.
 /// </summary>
 public sealed class BatchSidesLinesTests : IDisposable
@@ -40,10 +41,44 @@ public sealed class BatchSidesLinesTests : IDisposable
             Ending     Runs         First seed
             deadline   3 (100.0%)   7
 
-            Faction   Good         Neutral    Evil         Changed side   First seed   Leader succeeded   Name
-            realm     3 (100.0%)   0 (0.0%)   0 (0.0%)     0 (0.0%)                    3 (100.0%)         The realm
-            horde     0 (0.0%)     0 (0.0%)   3 (100.0%)   0 (0.0%)                    0 (0.0%)           The horde
-            woods     3 (100.0%)   0 (0.0%)   0 (0.0%)     3 (100.0%)     7            0 (0.0%)           The woods
+            Faction   good         evil         Neutral    Changed side   First seed   Leader succeeded   Name
+            realm     3 (100.0%)   0 (0.0%)     0 (0.0%)   0 (0.0%)                    3 (100.0%)         The realm
+            horde     0 (0.0%)     3 (100.0%)   0 (0.0%)   0 (0.0%)                    0 (0.0%)           The horde
+            woods     3 (100.0%)   0 (0.0%)     0 (0.0%)   3 (100.0%)     7            0 (0.0%)           The woods
+
+            """.ReplaceLineEndings("\n"),
+            output);
+    }
+
+    [Fact]
+    public void TheSidesTallyHasAColumnForEachDeclaredSideHeadedByItsNameThenNeutral()
+    {
+        // The sun and the moon are allied, and the storm hostile to both. Every run, the Woodfolk move 70 toward the
+        // Moon on the first day, joining it, and so 70 away from the Storm.
+        string json = TestScenario.WithAnchors(
+            ThreeSideScenario.Json(),
+            SwayScenario.Anchor("stirring", ThreeSideScenario.ShiftToward(SwayScenario.Woodfolk, "moon", 70)));
+        File.WriteAllText(Path.Combine(_directory.FullName, "map.json"), TestScenario.TravelMap);
+        string path = Path.Combine(_directory.FullName, "three-sides.json");
+        File.WriteAllText(path, json);
+
+        var (exit, output, error) = Invoke("batch", path, "--runs", "2");
+
+        Assert.Equal((Program.Success, ""), (exit, error));
+        Assert.Equal(
+            """
+            Sway test: 2 runs, seeds 1 to 2
+
+            Anchor     Rolled       Fired        Name
+            stirring   2 (100.0%)   2 (100.0%)   the stirring
+
+            Ending     Runs         First seed
+            deadline   2 (100.0%)   1
+
+            Faction    the Sun      the Moon     the Storm    Neutral    Changed side   First seed   Leader succeeded   Name
+            west       2 (100.0%)   0 (0.0%)     0 (0.0%)     0 (0.0%)   0 (0.0%)                    0 (0.0%)           The West
+            east       0 (0.0%)     0 (0.0%)     2 (100.0%)   0 (0.0%)   0 (0.0%)                    0 (0.0%)           The East
+            woodfolk   0 (0.0%)     2 (100.0%)   0 (0.0%)     0 (0.0%)   2 (100.0%)     1            0 (0.0%)           The Woodfolk
 
             """.ReplaceLineEndings("\n"),
             output);

@@ -160,6 +160,44 @@ public sealed class FactionLinesTests : IDisposable
     }
 
     [Fact]
+    public void WithMoreThanTwoSidesEachLineGivesTheDispositionTowardEachSideInDeclarationOrderByItsName()
+    {
+        // The fixed West, led by the warden, leans +80 toward the Sun. On the first day the Woodfolk move 30 toward the
+        // Moon, and so 30 away from the Storm, hostile to it. The East neither has a leader nor moves.
+        string json = SwayScenario.Led(ThreeSideScenario.Json(fixedFactions: [SwayScenario.West]), SwayScenario.West);
+        string path = WriteScenario(TestScenario.WithAnchors(json, SwayScenario.Anchor("stirring", ThreeSideScenario.ShiftToward(SwayScenario.Woodfolk, "moon", 30))));
+
+        var (exit, output, error) = Invoke("run", path);
+
+        Assert.Equal((Program.Success, ""), (exit, error));
+        Assert.EndsWith(
+            "30 September 3018: the deadline passes.\n" +
+            "\n" +
+            "The West: disposition 80 toward the Sun, 0 toward the Moon, 0 toward the Storm, the Sun side, led by The warden.\n" +
+            "The Woodfolk: disposition 0 toward the Sun, 30 toward the Moon, -30 toward the Storm, neutral, no leader.\n",
+            output,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TwoSidesThatHaveMadePeaceGetTheDispositionTowardEachSide()
+    {
+        // The good and evil sides make peace on the first day, so a disposition toward one no longer says the other.
+        string path = WriteScenario(TestScenario.WithAnchors(
+            ThreeSides.WithHostilityTemplates(Json("")),
+            TestScenario.On("23 September 3018", "truce", ThreeSides.SetHostility("good", "evil", hostile: false))));
+
+        var (exit, output, error) = Invoke("run", path);
+
+        Assert.Equal((Program.Success, ""), (exit, error));
+        Assert.EndsWith(
+            "\n\nThe horde: disposition -100 toward good, 100 toward evil, evil side, led by The villain.\n" +
+            "The woods: disposition 40 toward good, -40 toward evil, neutral, led by The warden.\n",
+            output,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void TheUsageDescribesTheFactionLines()
     {
         var (_, output, _) = Invoke("help");
@@ -180,6 +218,15 @@ public sealed class FactionLinesTests : IDisposable
         File.WriteAllText(Path.Combine(_directory.FullName, "map.json"), TestScenario.TravelMap);
         string path = Path.Combine(_directory.FullName, "scenario.json");
         File.WriteAllText(path, anchors.Length == 0 ? json : TestScenario.WithAnchors(json, anchors));
+        return path;
+    }
+
+    /// <summary>Writes <paramref name="json"/> beside the travel map, and returns its path.</summary>
+    private string WriteScenario(string json)
+    {
+        File.WriteAllText(Path.Combine(_directory.FullName, "map.json"), TestScenario.TravelMap);
+        string path = Path.Combine(_directory.FullName, "scenario.json");
+        File.WriteAllText(path, json);
         return path;
     }
 
