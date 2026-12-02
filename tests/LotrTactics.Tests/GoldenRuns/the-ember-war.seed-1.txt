@@ -92,7 +92,7 @@ the Vell guard (Vellmark): strength 1698, morale 47.2, at the Cinderwaste.
 the Ashen Host (the Cinderhorde): strength 905, morale 4.1, routed at the Cinderwaste on 17 Sowing 412.
 the cinder raiders (the Cinderhorde): strength 300, morale 60, at the Reedmarsh.
 
-Vellmark: disposition 100, the Crown side, led by Queen Isaveth.
-the Sorrin Marches: disposition -9, the Marches side, no leader.
-the Cinderhorde: disposition 0, the Ashen Horde side, no leader.
-Quillmere: disposition 100, the Crown side, led by Elder Wenna.
+Vellmark: disposition 100 toward the Crown, -18 toward the Marches, -38 toward the Ashen Horde, the Crown side, led by Queen Isaveth.
+the Sorrin Marches: disposition -9 toward the Crown, 100 toward the Marches, 5 toward the Ashen Horde, the Marches side, no leader.
+the Cinderhorde: disposition 0 toward the Crown, 0 toward the Marches, 100 toward the Ashen Horde, the Ashen Horde side, no leader.
+Quillmere: disposition 100 toward the Crown, -8 toward the Marches, -100 toward the Ashen Horde, the Crown side, led by Elder Wenna.

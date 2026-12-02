@@ -17,6 +17,11 @@ namespace LotrTactics.Core.Snapshots;
 /// <param name="Companies">The companies, in the run's order (<see cref="Runs.Run.Companies"/>).</param>
 /// <param name="Armies">The armies in the run, in the run's order (<see cref="Runs.Run.Armies"/>).</param>
 /// <param name="Places">Every place on the scenario's map, in the map's order.</param>
+/// <param name="Sides">The scenario's sides, in the order it declares them.</param>
+/// <param name="Hostility">
+/// The pairs of sides hostile to each other now, each as the ids of its two sides: those the scenario declares, in its
+/// order, as anchors have left them, then those anchors have made hostile, in the order they did (<see cref="Runs.Run.Hostility"/>).
+/// </param>
 /// <param name="Factions">Every faction in the scenario, in the scenario's order.</param>
 /// <param name="Characters">Every character in the scenario, in the scenario's order.</param>
 /// <param name="Anchors">The anchor panel: every anchor in the scenario, in the scenario's order.</param>
@@ -29,6 +34,8 @@ public sealed record RunSnapshot(
     IReadOnlyList<CompanySnapshot> Companies,
     IReadOnlyList<ArmySnapshot> Armies,
     IReadOnlyList<PlaceSnapshot> Places,
+    IReadOnlyList<SideSnapshot> Sides,
+    IReadOnlyList<IReadOnlyList<string>> Hostility,
     IReadOnlyList<FactionSnapshot> Factions,
     IReadOnlyList<CharacterSnapshot> Characters,
     IReadOnlyList<AnchorSnapshot> Anchors,
@@ -64,11 +71,20 @@ public sealed record OnRouteSnapshot(string Route, string From, string To, decim
 /// </summary>
 public sealed record PlaceSnapshot(string Id, string? Owner, int Fortifications);
 
+/// <summary>One of the sides the scenario declares (design §5): the id scenario data names it by, and the name reports print.</summary>
+public sealed record SideSnapshot(string Id, string Name);
+
 /// <summary>
 /// A faction, the id of the side it is on now, or "neutral", its disposition now toward the scenario's first side
-/// (<see cref="Runs.Run.DispositionOf(string)"/>), from -100 to +100, and the id of its leader now (<see cref="Runs.Run.LeaderOf"/>), or null if it has none.
+/// (<see cref="Runs.Run.DispositionOf(string)"/>), from -100 to +100, its dispositions now toward each of the scenario's
+/// sides, in declaration order (<see cref="Runs.Run.DispositionsOf"/>), and the id of its leader now
+/// (<see cref="Runs.Run.LeaderOf"/>), or null if it has none.
 /// </summary>
-public sealed record FactionSnapshot(string Id, string Name, string Side, int Disposition, string? Leader);
+public sealed record FactionSnapshot(
+    string Id, string Name, string Side, int Disposition, IReadOnlyList<DispositionSnapshot> Dispositions, string? Leader);
+
+/// <summary>A disposition toward the side with the id <paramref name="Side"/>, from -100 to +100.</summary>
+public sealed record DispositionSnapshot(string Side, int Disposition);
 
 /// <summary>
 /// A character, the id of the faction they are in now, or null if they are in none, their state, the id of the

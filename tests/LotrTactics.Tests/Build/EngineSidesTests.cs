@@ -13,22 +13,12 @@ namespace LotrTactics.Tests.Build;
 /// </summary>
 public class EngineSidesTests
 {
-    /// <summary>
-    /// Compiled names the batch's sides tally still carries until ticket 08 gives it one column per declared side. The
-    /// merge of ticket 08 empties this list.
-    /// </summary>
-    private static readonly HashSet<string> UntilTicket08 = new(StringComparer.Ordinal)
-    {
-        "Good", "Evil", "get_Good", "get_Evil", "set_Good", "set_Evil", "<Good>k__BackingField", "<Evil>k__BackingField", ", Good = ", ", Evil = ",
-    };
-
     [Fact]
     public void TheCoreAssemblyNamesNoSide()
     {
         var side = new Regex(@"\b(good|evil)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         var named = CompiledStrings(typeof(Run).Assembly.Location)
-            .Where(s => !UntilTicket08.Contains(s))
             .Where(s => side.IsMatch(Words(s)))
             .Distinct(StringComparer.Ordinal)
             .Order(StringComparer.Ordinal)

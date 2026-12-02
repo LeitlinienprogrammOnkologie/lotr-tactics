@@ -31,6 +31,9 @@ internal sealed class FactionDispositions
     /// <summary>The scenario's sides, in declaration order.</summary>
     public IReadOnlyList<Side> Declared => _sides.Declared;
 
+    /// <summary>The pairs of sides hostile to each other now (<see cref="Sides.Hostility"/>).</summary>
+    public IReadOnlyList<HostilePair> Hostility => _sides.Hostility;
+
     /// <summary>Whether <paramref name="side"/> and <paramref name="other"/> are hostile to each other now. Neutral is hostile to no one.</summary>
     public bool AreHostile(Side side, Side other) => _sides.AreHostile(side, other);
 

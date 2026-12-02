@@ -37,9 +37,10 @@ public class BatchSidesTallyTests
 
         var roused = seeds.InOrder().Select(seed => Run.Complete(scenario, seed)).Where(r => r.SideOfFaction(Woods) == TestSides.Good).ToList();
         Assert.InRange(roused.Count, 1, seeds.Count - 1);
-        Assert.Equal(
-            new FactionSideTally(Woods, "The woods", Good: roused.Count, Neutral: seeds.Count - roused.Count, Evil: 0, ChangedSide: roused.Count, roused[0].Seed, LeaderSucceeded: 0),
-            woods);
+        Assert.Equivalent(
+            TwoSided(Woods, "The woods", good: roused.Count, neutral: seeds.Count - roused.Count, evil: 0, changedSide: roused.Count, roused[0].Seed, leaderSucceeded: 0),
+            woods,
+            strict: true);
     }
 
     [Fact]
@@ -55,7 +56,7 @@ public class BatchSidesTallyTests
 
         var realm = Batch.Complete(scenario, new SeedRange(First: 1, Count: 2)).Sides[0];
 
-        Assert.Equal(new FactionSideTally(Realm, "The realm", Good: 2, Neutral: 0, Evil: 0, ChangedSide: 2, FirstSeed: 1, LeaderSucceeded: 2), realm);
+        Assert.Equivalent(TwoSided(Realm, "The realm", good: 2, neutral: 0, evil: 0, changedSide: 2, firstSeed: 1, leaderSucceeded: 2), realm, strict: true);
     }
 
     [Fact]
@@ -65,13 +66,32 @@ public class BatchSidesTallyTests
 
         var report = Batch.Complete(scenario, new SeedRange(First: 1, Count: 2));
 
+        Assert.Equivalent(
+            new[]
+            {
+                TwoSided(SwayScenario.West, "The West", good: 2, neutral: 0, evil: 0, changedSide: 0, firstSeed: null, leaderSucceeded: 0),
+                TwoSided(SwayScenario.East, "The East", good: 0, neutral: 0, evil: 2, changedSide: 0, firstSeed: null, leaderSucceeded: 0),
+                TwoSided(SwayScenario.Woodfolk, "The Woodfolk", good: 0, neutral: 2, evil: 0, changedSide: 0, firstSeed: null, leaderSucceeded: 0),
+            },
+            report.Sides,
+            strict: true);
+    }
+
+    [Fact]
+    public void EachFactionsTallyCountsTheRunsOnEachOfTheScenariosSidesInDeclarationOrder()
+    {
+        // The sun and the moon are allied, and the storm hostile to both. Every run, the Woodfolk move 70 toward the Moon.
+        var scenario = SwayScenario.Load(
+            ThreeSideScenario.Json(),
+            SwayScenario.Anchor("stirring", ThreeSideScenario.ShiftToward(SwayScenario.Woodfolk, "moon", 70)));
+
+        var report = Batch.Complete(scenario, new SeedRange(First: 1, Count: 3));
+
+        Assert.Equal(["sun", "moon", "storm"], report.DeclaredSides.Select(s => s.Id));
         Assert.Equal(
-            [
-                new FactionSideTally(SwayScenario.West, "The West", Good: 2, Neutral: 0, Evil: 0, ChangedSide: 0, FirstSeed: null, LeaderSucceeded: 0),
-                new FactionSideTally(SwayScenario.East, "The East", Good: 0, Neutral: 0, Evil: 2, ChangedSide: 0, FirstSeed: null, LeaderSucceeded: 0),
-                new FactionSideTally(SwayScenario.Woodfolk, "The Woodfolk", Good: 0, Neutral: 2, Evil: 0, ChangedSide: 0, FirstSeed: null, LeaderSucceeded: 0),
-            ],
-            report.Sides);
+            [("west", [3, 0, 0]), ("east", [0, 0, 3]), ("woodfolk", [0, 3, 0])],
+            report.Sides.Select(t => (t.Faction, t.OnSides.Select(s => s.Runs).ToList())));
+        Assert.Equal((3, 0), (report.Sides[2].On("moon"), report.Sides[2].Neutral));
     }
 
     [Fact]
@@ -101,4 +121,12 @@ public class BatchSidesTallyTests
 
         Assert.Empty(report.Sides);
     }
+
+    /// <summary>
+    /// A faction's tally in a scenario of two sides, good and evil: the runs it ended on the good side, neutral and on the
+    /// evil side, and the rest as <see cref="FactionSideTally"/> has them.
+    /// </summary>
+    private static FactionSideTally TwoSided(
+        string faction, string name, int good, int neutral, int evil, int changedSide, ulong? firstSeed, int leaderSucceeded) =>
+        new(faction, name, [new SideRuns("good", good), new SideRuns("evil", evil)], neutral, changedSide, firstSeed, leaderSucceeded);
 }

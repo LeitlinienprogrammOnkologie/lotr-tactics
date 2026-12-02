@@ -84,9 +84,11 @@ const snapshot = (): RunSnapshot => ({
   ],
   armies: [],
   places: [],
+  sides: [],
+  hostility: [],
   factions: [
-    { id: 'free', name: 'Free', side: 'good', disposition: 100, leader: null },
-    { id: 'dark', name: 'Dark', side: 'evil', disposition: -100, leader: null },
+    { id: 'free', name: 'Free', side: 'good', disposition: 100, dispositions: [], leader: null },
+    { id: 'dark', name: 'Dark', side: 'evil', disposition: -100, dispositions: [], leader: null },
   ],
   characters: [character('w1', 'free'), character('w2', 'free'), character('g', 'free'), character('h1', 'dark'), character('h2', 'dark')],
   anchors: [],
