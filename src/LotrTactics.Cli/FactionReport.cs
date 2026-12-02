@@ -9,6 +9,7 @@ namespace LotrTactics.Cli;
 /// disposition moved (<see cref="Run.DispositionMoved"/>), in faction order, after a blank line. Each has the faction's
 /// disposition, its side and who leads it, or that no one does. A faction's view has only that faction's own line; with
 /// none to write, nothing is written. A side is printed by its name, as "good side", and being on no side as "neutral".
+/// With two sides hostile to each other, the disposition is one number; otherwise it is one toward each side.
 /// </summary>
 internal static class FactionReport
 {
@@ -27,10 +28,25 @@ internal static class FactionReport
         output.Write("\n");
         foreach (var f in factions)
         {
-            string disposition = run.DispositionOf(f.Id).ToString(CultureInfo.InvariantCulture);
             string leader = run.LeaderOf(f.Id) is { } id ? $"led by {run.Scenario.Character(id).Name}" : "no leader";
-            output.Write($"{f.Name}: disposition {disposition}, {SideOf(run.SideOfFaction(f.Id))}, {leader}.\n");
+            output.Write($"{f.Name}: disposition {DispositionOf(run, f.Id)}, {SideOf(run.SideOfFaction(f.Id))}, {leader}.\n");
         }
+    }
+
+    /// <summary>
+    /// The faction's disposition: with exactly two sides, hostile to each other now, the one number toward the first,
+    /// as "64", since toward the second it is its negative; otherwise toward each side, in declaration order, by the
+    /// side's name, as "64 toward the Sun, 0 toward the Moon, -64 toward the Storm".
+    /// </summary>
+    private static string DispositionOf(Run run, string faction)
+    {
+        var declared = run.Scenario.Sides.Declared;
+        if (declared is [var first, var second] && run.AreHostile(first, second))
+        {
+            return run.DispositionOf(faction, first).ToString(CultureInfo.InvariantCulture);
+        }
+
+        return string.Join(", ", declared.Select(side => string.Create(CultureInfo.InvariantCulture, $"{run.DispositionOf(faction, side)} toward {side.Name}")));
     }
 
     private static string SideOf(Side side) => side.IsNeutral ? "neutral" : $"{side.Name} side";

@@ -21,6 +21,8 @@ const snapshot = (characters: CharacterSnapshot[]): RunSnapshot => ({
   companies: [],
   armies: [],
   places: [],
+  sides: [],
+  hostility: [],
   factions: [],
   characters,
   anchors: [],

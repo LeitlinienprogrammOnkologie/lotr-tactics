@@ -14,7 +14,7 @@ const character = (id: string, name: string, state: CharacterSnapshot['state'] =
   ratings: { prowess: 5, stealth: 5, perception: 5, leadership: 5, persuasion: 5 },
   items: [],
 });
-const faction = (leader: string | null, disposition = 80): FactionSnapshot => ({ id: 'realm', name: 'The realm', side: 'good', disposition, leader });
+const faction = (leader: string | null, disposition = 80): FactionSnapshot => ({ id: 'realm', name: 'The realm', side: 'good', disposition, dispositions: [], leader });
 const snapshot = (characters: CharacterSnapshot[]): RunSnapshot => ({
   tick: 0,
   date: '23 September 3018',
@@ -22,6 +22,8 @@ const snapshot = (characters: CharacterSnapshot[]): RunSnapshot => ({
   companies: [],
   armies: [],
   places: [],
+  sides: [],
+  hostility: [],
   factions: [],
   characters,
   anchors: [],

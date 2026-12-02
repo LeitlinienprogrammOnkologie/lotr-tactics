@@ -7,6 +7,10 @@ export interface RunSnapshot {
   companies: CompanySnapshot[];
   armies: ArmySnapshot[];
   places: PlaceSnapshot[];
+  /** The scenario's sides, in the order it declares them. */
+  sides: SideSnapshot[];
+  /** The pairs of sides hostile to each other now, each as its two sides' ids. */
+  hostility: [string, string][];
   factions: FactionSnapshot[];
   characters: CharacterSnapshot[];
   anchors: AnchorSnapshot[];
@@ -46,10 +50,23 @@ export interface FactionSnapshot {
   id: string;
   name: string;
   side: Side;
-  /** How far it leans towards good or evil now, from -100 to +100 (design §5). */
+  /** How far it leans towards good or evil now, from -100 to +100 (design §5): its disposition toward the first side. */
   disposition: number;
+  /** Its disposition now toward each of the scenario's sides, in declaration order, each from -100 to +100. */
+  dispositions: DispositionSnapshot[];
   /** The character id of its leader now, or null if it has none. */
   leader: string | null;
+}
+
+export interface SideSnapshot {
+  id: string;
+  name: string;
+}
+
+export interface DispositionSnapshot {
+  /** The side's id. */
+  side: string;
+  disposition: number;
 }
 
 export type Side = 'neutral' | 'good' | 'evil';

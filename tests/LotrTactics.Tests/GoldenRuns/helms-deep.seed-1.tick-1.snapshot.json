@@ -159,12 +159,38 @@
       "fortifications": 5
     }
   ],
+  "sides": [
+    {
+      "id": "good",
+      "name": "good"
+    },
+    {
+      "id": "evil",
+      "name": "evil"
+    }
+  ],
+  "hostility": [
+    [
+      "good",
+      "evil"
+    ]
+  ],
   "factions": [
     {
       "id": "rohan",
       "name": "Rohan",
       "side": "good",
       "disposition": 100,
+      "dispositions": [
+        {
+          "side": "good",
+          "disposition": 100
+        },
+        {
+          "side": "evil",
+          "disposition": -100
+        }
+      ],
       "leader": null
     },
     {
@@ -172,6 +198,16 @@
       "name": "The Free Peoples",
       "side": "good",
       "disposition": 100,
+      "dispositions": [
+        {
+          "side": "good",
+          "disposition": 100
+        },
+        {
+          "side": "evil",
+          "disposition": -100
+        }
+      ],
       "leader": null
     },
     {
@@ -179,6 +215,16 @@
       "name": "Isengard",
       "side": "evil",
       "disposition": -100,
+      "dispositions": [
+        {
+          "side": "good",
+          "disposition": -100
+        },
+        {
+          "side": "evil",
+          "disposition": 100
+        }
+      ],
       "leader": null
     },
     {
@@ -186,6 +232,16 @@
       "name": "Fangorn",
       "side": "good",
       "disposition": 100,
+      "dispositions": [
+        {
+          "side": "good",
+          "disposition": 100
+        },
+        {
+          "side": "evil",
+          "disposition": -100
+        }
+      ],
       "leader": null
     }
   ],

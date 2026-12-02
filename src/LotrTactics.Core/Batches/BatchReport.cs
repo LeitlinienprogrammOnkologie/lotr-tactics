@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using LotrTactics.Core.Factions;
 
 namespace LotrTactics.Core.Batches;
 
@@ -40,6 +41,12 @@ public sealed record BatchReport(
     public IReadOnlyList<FactionSideTally> Sides { get; init; } = [];
 
     /// <summary>
+    /// The scenario's sides, in declaration order, whose names head the columns of the sides tally (<see cref="Sides"/>).
+    /// Empty when that is.
+    /// </summary>
+    public IReadOnlyList<Side> DeclaredSides { get; init; } = [];
+
+    /// <summary>
     /// Every incident of the scenario (design §4.1), in the scenario's order (the place incidents in the map's order of
     /// places, then the common ones), with the number of runs in which it happened at least once. Empty when the scenario
     /// has no incidents.
@@ -49,8 +56,8 @@ public sealed record BatchReport(
     /// <summary>
     /// The report as text: a line naming the scenario and the seeds, then a table of the anchors and a table of the
     /// endings, for a scenario with armies, a table of the places captured and a table of the armies broken, for a
-    /// scenario where a faction has a leader or moves, a table of the sides, and last, for a scenario with incidents, a
-    /// table of the incidents. Each count is followed by its share of the batch's runs. Every line ends in "\n" on every
+    /// scenario where a faction has a leader or moves, a table of the sides, with a column for each of the scenario's
+    /// sides, headed by its name, then one for neutral, and last, for a scenario with incidents, a table of the incidents. Each count is followed by its share of the batch's runs. Every line ends in "\n" on every
     /// platform.
     /// </summary>
     public string ToText()
@@ -92,11 +99,17 @@ public sealed record BatchReport(
             text.Append('\n');
             AppendTable(
                 text,
-                ["Faction", "Good", "Neutral", "Evil", "Changed side", "First seed", "Leader succeeded", "Name"],
-                Sides.Select(s => new[]
-                {
-                    s.Faction, Share(s.Good), Share(s.Neutral), Share(s.Evil), Share(s.ChangedSide), Seed(s.FirstSeed), Share(s.LeaderSucceeded), s.Name,
-                }));
+                ["Faction", .. DeclaredSides.Select(side => side.Name), "Neutral", "Changed side", "First seed", "Leader succeeded", "Name"],
+                Sides.Select(s => (string[])
+                [
+                    s.Faction,
+                    .. DeclaredSides.Select(side => Share(s.On(side.Id))),
+                    Share(s.Neutral),
+                    Share(s.ChangedSide),
+                    Seed(s.FirstSeed),
+                    Share(s.LeaderSucceeded),
+                    s.Name,
+                ]));
         }
 
         if (Incidents.Count > 0)
@@ -156,15 +169,26 @@ public sealed record BrokenArmyTally(string Army, string Name, int Runs, ulong? 
 }
 
 /// <summary>
-/// Where a faction stood at the end of the runs of a batch (design §5): in how many it ended on the good side, neutral
-/// and on the evil side, in how many it changed side, once or more, and in how many its leader was succeeded, once or
-/// more.
+/// Where a faction stood at the end of the runs of a batch (design §5): in how many it ended on each of the scenario's
+/// sides and neutral, in how many it changed side, once or more, and in how many its leader was succeeded, once or more.
 /// </summary>
 /// <param name="Faction">The faction's id.</param>
 /// <param name="Name">The faction's name.</param>
+/// <param name="OnSides">For each of the scenario's sides, in declaration order, the runs that ended with the faction on it.</param>
 /// <param name="FirstSeed">The lowest seed in the batch whose run saw the faction change side, to replay it; null if none did.</param>
 public sealed record FactionSideTally(
-    string Faction, string Name, int Good, int Neutral, int Evil, int ChangedSide, ulong? FirstSeed, int LeaderSucceeded);
+    string Faction, string Name, IReadOnlyList<SideRuns> OnSides, int Neutral, int ChangedSide, ulong? FirstSeed, int LeaderSucceeded)
+{
+    /// <summary>The runs that ended with the faction on the side with the id <paramref name="side"/>.</summary>
+    /// <exception cref="KeyNotFoundException">The scenario declares no side with this id.</exception>
+    public int On(string side) =>
+        OnSides.FirstOrDefault(s => string.Equals(s.Side, side, StringComparison.Ordinal))?.Runs
+        ?? throw new KeyNotFoundException($"The scenario declares no side '{side}'.");
+}
+
+/// <summary>How many runs of a batch ended with a faction on one side.</summary>
+/// <param name="Side">The side's id.</param>
+public sealed record SideRuns(string Side, int Runs);
 
 /// <summary>In how many runs of a batch an incident happened, once or more (design §4.1).</summary>
 /// <param name="Incident">The incident's id.</param>
