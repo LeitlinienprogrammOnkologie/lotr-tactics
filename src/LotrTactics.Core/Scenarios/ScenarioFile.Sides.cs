@@ -18,11 +18,16 @@ namespace LotrTactics.Core.Scenarios;
 /// "hostility": [ ["west", "shadow"] ]   // pairs of side ids, each pair once, in either order
 /// </code>
 /// There are no default sides: every scenario declares its own. "neutral" is on no side, and no side may take it, nor
-/// "either", which an incident's side filter uses for any side. For now a scenario declares exactly two sides, hostile to
-/// each other, so that a single disposition still says where a faction stands. Everything else in the data that names a
-/// side names it by its id, or "neutral" where being on no side makes sense.
-/// A faction's <c>"disposition"</c>, from -100 to 100, toward the first side and so away from the second, puts its
-/// members on a side; a factionless character carries their own. Once any character is on a side, or the scenario can put one on a
+/// "either", which an incident's side filter uses for any side. Everything else in the data that names a side names it
+/// by its id, or "neutral" where being on no side makes sense.
+/// A faction's dispositions toward the sides put its members on a side (<see cref="Sides.SideAt"/>); a factionless
+/// character carries their own:
+/// <code>
+/// "dispositions": { "west": 70, "shadow": -20 }   // by side id, each from -100 to 100; a side left out is 0
+/// "disposition": 70                             // only with exactly two sides, hostile to each other: 70 toward the
+///                                               // first side, and -70 toward the second
+/// </code>
+/// Once any character is on a side, or the scenario can put one on a
 /// side by moving a disposition (ScenarioFile.SideChanges.cs), encounters and changes of state can happen, so the scenario
 /// needs their templates:
 /// <code>
@@ -92,17 +97,6 @@ public static partial class ScenarioFile
             pairs.Add(new HostilePair(first, second));
         }
 
-        if (declared.Count != 2)
-        {
-            throw new FormatException($"sides must declare exactly two sides, hostile to each other, for now, but declares {declared.Count}.");
-        }
-
-        if (pairs.Count == 0)
-        {
-            throw new FormatException(
-                $"hostility must make the scenario's two sides hostile to each other, for now, but names no pair: add [\"{declared[0].Id}\", \"{declared[1].Id}\"].");
-        }
-
         return new Sides(declared, pairs);
 
         Side DeclaredSide(string id, string where) =>
@@ -118,28 +112,60 @@ public static partial class ScenarioFile
         sides.Find(id)
         ?? throw new FormatException($"{where} names '{id}', which is not one of the scenario's sides ({IdsOf(sides.Declared)}) or \"neutral\".");
 
+    /// <summary>The side <paramref name="id"/> names at <paramref name="where"/>: one the scenario declares, never neutral.</summary>
+    private static Side DeclaredSideNamed(Sides sides, string id, string where) =>
+        sides.Find(id) is { IsNeutral: false } side
+            ? side
+            : throw new FormatException($"{where} names '{id}', which is not one of the scenario's sides ({IdsOf(sides.Declared)}).");
+
     /// <summary>The ids of <paramref name="sides"/>, quoted, for an error message.</summary>
     private static string IdsOf(IEnumerable<Side> sides) => string.Join(", ", sides.Select(s => $"'{s.Id}'"));
 
-    private static int Disposition(int? value, string where) =>
-        value switch
+    /// <summary>
+    /// The dispositions of the faction or character at <paramref name="where"/>: <paramref name="toEach"/>, by side id,
+    /// or <paramref name="oneNumber"/>, which only a scenario with exactly two sides, hostile to each other, may give
+    /// (<see cref="Sides.FromOneNumber"/>), or none, 0 toward every side.
+    /// </summary>
+    private static Dispositions DispositionsOf(int? oneNumber, IReadOnlyDictionary<string, int>? toEach, Sides sides, string where)
+    {
+        if (oneNumber is { } disposition)
         {
-            null => 0,
-            >= Dispositions.Lowest and <= Dispositions.Highest => value.Value,
-            _ => throw new FormatException($"{where} must be from {Dispositions.Lowest} to {Dispositions.Highest}, but is {value}."),
-        };
+            return toEach is not null ? throw new FormatException($"{where}.disposition and {where}.dispositions cannot both be given: give one.")
+                : !sides.HaveOneNumber ? throw new FormatException(
+                    $"{where}.disposition is one number, which only a scenario with exactly two sides, hostile to each other, can have: give {where}.dispositions toward each side instead.")
+                : sides.FromOneNumber(InRange(disposition, $"{where}.disposition"));
+        }
 
-    /// <summary>Only a factionless character carries a disposition of their own (design §5).</summary>
+        var dispositions = Dispositions.None;
+        foreach (var (id, value) in (toEach ?? new Dictionary<string, int>()).OrderBy(d => d.Key, StringComparer.Ordinal))
+        {
+            string at = $"{where}.dispositions.{id}";
+            var side = sides.Find(id) is { IsNeutral: false } declared
+                ? declared
+                : throw new FormatException($"{at} is toward '{id}', which is not one of the scenario's sides ({IdsOf(sides.Declared)}).");
+            dispositions = dispositions.With(side, InRange(value, at));
+        }
+
+        return dispositions;
+
+        static int InRange(int value, string at) =>
+            value is >= Dispositions.Lowest and <= Dispositions.Highest
+                ? value
+                : throw new FormatException($"{at} must be from {Dispositions.Lowest} to {Dispositions.Highest}, but is {value}.");
+    }
+
+    /// <summary>Only a factionless character carries dispositions of their own (design §5).</summary>
     private static void CheckOwnDispositions(IReadOnlyList<CharacterData> characters, List<Faction> factions)
     {
         for (int i = 0; i < characters.Count; i++)
         {
             var character = characters[i];
             var faction = factions.Find(f => f.Members.Contains(character.Id, StringComparer.Ordinal));
-            if (character.Disposition is not null && faction is not null)
+            if ((character.Disposition is not null || character.Dispositions is not null) && faction is not null)
             {
+                string field = character.Disposition is not null ? "disposition" : "dispositions";
                 throw new FormatException(
-                    $"characters[{i}].disposition is only for a character in no faction, but '{character.Id}' shares the disposition of the faction '{faction.Id}'.");
+                    $"characters[{i}].{field} is only for a character in no faction, but '{character.Id}' shares the dispositions of the faction '{faction.Id}'.");
             }
         }
     }
@@ -150,14 +176,14 @@ public static partial class ScenarioFile
 
     /// <summary>
     /// The side <paramref name="character"/> starts a run on: their faction's, from its disposition, or for a factionless
-    /// character, the one their own disposition gives (<see cref="Sides.SideAt"/>).
+    /// character, the one their own dispositions give (<see cref="Sides.SideAt"/>).
     /// </summary>
     private static Side StartingSideOf(Character character, List<Faction> factions, Sides sides) =>
-        sides.SideAt(factions.Find(f => f.Members.Contains(character.Id, StringComparer.Ordinal))?.Disposition ?? character.Disposition);
+        sides.SideAt(factions.Find(f => f.Members.Contains(character.Id, StringComparer.Ordinal))?.Dispositions ?? character.Dispositions);
 
-    /// <summary>The side the faction <paramref name="faction"/> starts a run on, from its disposition.</summary>
+    /// <summary>The side the faction <paramref name="faction"/> starts a run on, from its dispositions.</summary>
     private static Side StartingSideOf(string faction, IReadOnlyList<Faction> factions, Sides sides) =>
-        sides.SideAt(factions.First(f => string.Equals(f.Id, faction, StringComparison.Ordinal)).Disposition);
+        sides.SideAt(factions.First(f => string.Equals(f.Id, faction, StringComparison.Ordinal)).Dispositions);
 
     private static ScenarioTemplates WithEncounterTemplates(ScenarioTemplates templates, TemplatesData data, bool hasSides)
     {

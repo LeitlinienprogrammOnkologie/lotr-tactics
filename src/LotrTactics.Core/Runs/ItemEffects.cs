@@ -1,6 +1,7 @@
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Items;
 using LotrTactics.Core.Beliefs;
+using LotrTactics.Core.Factions;
 using LotrTactics.Core.Scenarios;
 
 namespace LotrTactics.Core.Runs;
@@ -28,8 +29,9 @@ internal sealed record WillFailure(StateChange? Change, IReadOnlyList<ItemClaim>
 /// <para>
 /// Then, in the scenario's order of characters, each who acts claims every item they hold whose claim threshold their
 /// will is at or below, unless they have claimed it already. An active character whose will is spent, or who claimed an
-/// item, becomes corrupted: their will fails, and they switch side. A subdued character neither claims nor fails while
-/// held, but does on the day they are free again if their will is still that low.
+/// item, becomes corrupted: their will fails, and they switch to the side what corrupted them names. A subdued
+/// character neither claims nor fails while held, but does on the day they are free again if their will is still that
+/// low.
 /// </para>
 /// </remarks>
 internal static class ItemEffects
@@ -70,12 +72,22 @@ internal static class ItemEffects
 
             var company = companies.CompanyOf(character)!;
             var knownTo = Detection.FactionsOf(company, scenario, states);
-            var change = fails ? states.Change(character, CharacterState.Corrupted, tick, companies) : null;
+            var change = fails ? states.Change(character, CharacterState.Corrupted, tick, companies, corruptedTo: CorruptedTo(character, context)) : null;
             failures.Add(new WillFailure(change, [.. claimed.Select(i => items.Claim(i, tick)!)], knownTo));
         }
 
         return failures;
     }
+
+    /// <summary>
+    /// The side <paramref name="character"/>, whose will fails, is corrupted to (spec "Corruption to a named side"): the
+    /// side named by the first item they hold that can corrupt, in the scenario's order of items, or with none held, by
+    /// the last thing that lowered their will.
+    /// </summary>
+    private static Side CorruptedTo(string character, TickContext context) =>
+        context.Items.HeldBy(character).Select(context.Scenario.Item).FirstOrDefault(i => i.CanCorrupt)?.CorruptsTo
+        ?? context.Pools.WillLastLoweredToward(character)
+        ?? throw new InvalidOperationException($"Nothing names the side '{character}' is corrupted to.");
 
     /// <summary>
     /// Lowers the will of each item's holder by the item's drains, in the scenario's order of items. A destroyed item
@@ -94,7 +106,7 @@ internal static class ItemEffects
 
             foreach (var drain in item.Effects.OfType<Drain>())
             {
-                pools.Adjust(holder, Pool.Will, -drain.PerDay);
+                pools.Adjust(holder, Pool.Will, -drain.PerDay, item.CorruptsTo);
             }
         }
     }
@@ -107,9 +119,10 @@ internal static class ItemEffects
     {
         foreach (var worn in context.Items.Wearings.Where(w => w.Tick == context.Tick))
         {
-            if (context.States.Of(worn.Holder) != CharacterState.Killed && Wearing.EffectOf(context.Scenario.Item(worn.Item)) is { } effect)
+            var item = context.Scenario.Item(worn.Item);
+            if (context.States.Of(worn.Holder) != CharacterState.Killed && Wearing.EffectOf(item) is { } effect)
             {
-                context.Pools.Adjust(worn.Holder, Pool.Will, -effect.ExtraDrain);
+                context.Pools.Adjust(worn.Holder, Pool.Will, -effect.ExtraDrain, item.CorruptsTo);
             }
         }
     }

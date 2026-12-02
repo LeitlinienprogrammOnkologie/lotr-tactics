@@ -92,7 +92,7 @@ public class SuccessionTests
 
     [Theory]
     [InlineData("""{ "kind": "changeState", "character": "king", "state": "subdued", "byCompanyOf": "villain" }""", "subdued")]
-    [InlineData("""{ "kind": "changeState", "character": "king", "state": "corrupted" }""", "corrupted")]
+    [InlineData("""{ "kind": "changeState", "character": "king", "state": "corrupted", "side": "evil" }""", "corrupted")]
     [InlineData("""{ "kind": "changeState", "character": "king", "state": "gaveUp" }""", "given up in despair")]
     public void ALeaderWhoIsCapturedCorruptedOrHasGivenUpInDespairStaysTheLeader(string effect, string because)
     {

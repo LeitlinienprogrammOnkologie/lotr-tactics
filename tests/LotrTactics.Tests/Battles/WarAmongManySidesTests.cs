@@ -16,7 +16,7 @@ namespace LotrTactics.Tests.Battles;
 /// </summary>
 public class WarAmongManySidesTests
 {
-    [FactWithThreeSides]
+    [Fact]
     public void EachSidesStrikeIsSplitAmongTheHostileSidesPresentByTheirEffectiveStrength()
     {
         // Without noise, at a casualty rate of 0.1 and 100 morale lost for the whole strength: the realm's guard strike
@@ -42,7 +42,7 @@ public class WarAmongManySidesTests
             run.Armies.Select(a => (a.Id, a.Strength, Math.Round(a.Morale, 2))));
     }
 
-    [FactWithThreeSides]
+    [Fact]
     public void TheBattlesEndTellsEachSidesLossesAndAPlaceNoOneOwnsGoesToNoOneWhileAlliesHoldItTogether()
     {
         // Without noise, at a casualty rate of 0.5: the horde's strike of 50 falls evenly on the guard and the spears, 25
@@ -73,7 +73,7 @@ public class WarAmongManySidesTests
             KnownWithoutSightings(run));
     }
 
-    [FactWithThreeSides]
+    [Fact]
     public void ArmiesOfAlliedSidesStandTogetherWithoutFighting()
     {
         var run = Run.Start(
@@ -89,7 +89,7 @@ public class WarAmongManySidesTests
         Assert.Equal(["23 September 3018: the run starts."], run.Chronicle.Entries.Select(e => e.Text));
     }
 
-    [FactWithThreeSides]
+    [Fact]
     public void ABrokenArmyMayRetreatWhereAnAlliedArmyStandsButNotWhereAHostileOneDoes()
     {
         // Without noise, at a casualty rate of 0.5, the guard lose 500 of 600 to the raiders at Brookend and break. The
@@ -113,7 +113,7 @@ public class WarAmongManySidesTests
         Assert.Contains("23 September 3018: The guard fall back from Brookend to Ashford. [west, east]", KnownWithoutSightings(run));
     }
 
-    [TheoryWithThreeSides]
+    [Theory]
     [InlineData("spears", "south", "The South")]
     [InlineData("riders", "west", "The West")]
     public void APlaceIsTakenFromItsOwnerByTheFirstArmyOfASideHostileToTheOwnersInScenarioOrder(string first, string faction, string name)
@@ -135,7 +135,7 @@ public class WarAmongManySidesTests
         Assert.Contains($"23 September 3018: The {first} take Dunmere for {name}.", run.Chronicle.Entries.Select(e => e.Text));
     }
 
-    [FactWithThreeSides]
+    [Fact]
     public void AnAlliesArmyTakesNothingFromThoseItIsNotHostileTo()
     {
         // The realm own Dunmere, with no army there. The spears of their allies stand there and take nothing.
@@ -149,7 +149,7 @@ public class WarAmongManySidesTests
         Assert.Empty(run.Captures);
     }
 
-    [FactWithThreeSides]
+    [Fact]
     public void ACharacterBesideAnAlliedArmyIsNotOverrunAndFacesOnlyTheHostileShareOfTheStrengthThere()
     {
         // The champion of the realm (prowess 8, stealth 1) stands with the allies' host of 5000 against the horde's
@@ -173,7 +173,7 @@ public class WarAmongManySidesTests
         Assert.InRange(fallen, 0, 2);
     }
 
-    [FactWithThreeSides]
+    [Fact]
     public void ACompanyBesideAnAlliedArmyAloneIsNeverAtRisk()
     {
         // At a danger of 10 anyone at risk would fall.
@@ -192,7 +192,7 @@ public class WarAmongManySidesTests
         }
     }
 
-    [FactWithThreeSides]
+    [Fact]
     public void ArmiesSightOnlyArmiesOfHostileSides()
     {
         // The guard of the realm and the spears of its allies stand together at Brookend, and after a day's march the
@@ -214,5 +214,25 @@ public class WarAmongManySidesTests
         Assert.Equal(["raiders"], run.BeliefsOf("west").Armies.Keys);
         Assert.Equal(["raiders"], run.BeliefsOf("south").Armies.Keys);
         Assert.Equal(["guard", "spears"], run.BeliefsOf("east").Armies.Keys.Order(StringComparer.Ordinal));
+    }
+    [Fact]
+    public void ABattleHarmsAPlaceOnlyFromTheSidesThatFoughtItNotFromAnAllyWhoWasNotThere()
+    {
+        // The sun's host and the storm's horde fight at Brookend, which the neutral woodfolk care about; the moon, the
+        // sun's ally, has no army there. Away from the sun: the sun -10, the storm +10. Away from the storm: the storm -10,
+        // and the sun and the moon, hostile to it, +10. Together only the moon moves. Had the moon harmed them too, it
+        // would have stayed at 0 and the storm risen to +10.
+        var run = Run.Start(
+            Sway.SwayScenario.Load(Sway.SwayScenario.WithSway(
+                Sway.ThreeSideScenario.Json(
+                    cares: [(Sway.SwayScenario.Woodfolk, ["brookend"])],
+                    armies: [Army("host", Sway.SwayScenario.West, "brookend"), Army("horde", Sway.SwayScenario.East, "brookend")]),
+                "\"harmShift\": 10")),
+            seed: 1);
+
+        run.SimulateTick();
+
+        Assert.Contains(run.Chronicle.Entries, e => e.Text.Contains("Brookend", StringComparison.Ordinal) && e.Text.Contains("battle", StringComparison.Ordinal));
+        Assert.Equal((0, 10, 0), Sway.ThreeSideScenario.Leaning(run, Sway.SwayScenario.Woodfolk));
     }
 }

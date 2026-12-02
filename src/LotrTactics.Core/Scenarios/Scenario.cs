@@ -136,23 +136,23 @@ public sealed record Scenario(
         Factions.Select(f => f.Id).Where(f => factions.Contains(f, StringComparer.Ordinal)).ToList();
 
     /// <summary>
-    /// The side <paramref name="character"/> starts on: their faction's, from its disposition, or for a factionless
-    /// character, their own. What happens in a run can change it: their faction's disposition can move, and a corrupted
+    /// The side <paramref name="character"/> starts on: their faction's, from its dispositions, or for a factionless
+    /// character, from their own. What happens in a run can change it: their faction's disposition can move, and a corrupted
     /// character switches side.
     /// </summary>
     /// <exception cref="KeyNotFoundException">The scenario has no character with this id.</exception>
     public Side SideOf(string character)
     {
         var faction = Factions.FirstOrDefault(f => f.Members.Contains(character, StringComparer.Ordinal));
-        return Sides.SideAt(faction?.Disposition ?? Character(character).Disposition);
+        return Sides.SideAt(faction?.Dispositions ?? Character(character).Dispositions);
     }
 
     /// <summary>
-    /// The side <paramref name="faction"/> starts a run on, from its disposition (<see cref="Sides.SideAt"/>). A run keeps
+    /// The side <paramref name="faction"/> starts a run on, from its dispositions (<see cref="Sides.SideAt"/>). A run keeps
     /// the side it is on now (<c>Run.SideOfFaction</c>).
     /// </summary>
     /// <exception cref="KeyNotFoundException">The scenario has no faction with this id.</exception>
-    public Side StartingSideOf(string faction) => Sides.SideAt(Faction(faction).Disposition);
+    public Side StartingSideOf(string faction) => Sides.SideAt(Faction(faction).Dispositions);
 }
 
 /// <summary>The chronicle templates for events that belong to the scenario as a whole.</summary>

@@ -11,7 +11,7 @@ namespace LotrTactics.Tests.Encounters;
 /// </summary>
 public class EncountersAmongManySidesTests
 {
-    [TheoryWithThreeSides]
+    [Theory]
     [InlineData("ally", false)]
     [InlineData("horde", true)]
     public void ACompanyFallsUponAHuntedCompanyOnlyIfTheirSidesAreHostile(string huntersSide, bool fallsUpon)

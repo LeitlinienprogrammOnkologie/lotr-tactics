@@ -59,7 +59,7 @@ public class ArmyLeaderTests
     [InlineData("""{ "kind": "changeState", "character": "king", "state": "killed", "byCompanyOf": "warlord" }""", "")]
     [InlineData("""{ "kind": "changeState", "character": "king", "state": "subdued", "byCompanyOf": "warlord" }""", "")]
     [InlineData("""{ "kind": "changeState", "character": "king", "state": "gaveUp" }""", "")]
-    [InlineData("""{ "kind": "changeState", "character": "king", "state": "corrupted" }""", ", east")]
+    [InlineData("""{ "kind": "changeState", "character": "king", "state": "corrupted", "side": "evil" }""", ", east")]
     public void AnArmyWhoseLeaderAnAnchorTakesLosesTheLeaderlessMoraleAndGoesOnWithoutALeader(string effect, string alsoKnownTo)
     {
         // The anchor fires at the end of the first day. A corrupted king reports to the east, whose side they are on now.

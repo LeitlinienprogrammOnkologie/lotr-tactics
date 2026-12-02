@@ -11,9 +11,20 @@ public sealed partial class Run
     /// <summary>Every change of a faction's side so far, in the order they happened.</summary>
     public IReadOnlyList<SideChange> SideChanges => _dispositions.Changes;
 
-    /// <summary>The disposition <paramref name="faction"/> has now toward the scenario's first side, from -100 to +100.</summary>
+    /// <summary>The dispositions <paramref name="faction"/> has now toward each side, each from -100 to +100.</summary>
     /// <exception cref="KeyNotFoundException">The scenario has no faction with this id.</exception>
-    public int DispositionOf(string faction) => _dispositions.DispositionOf(faction);
+    public Dispositions DispositionsOf(string faction) => _dispositions.DispositionsOf(faction);
+
+    /// <summary>The disposition <paramref name="faction"/> has now toward <paramref name="side"/>, from -100 to +100.</summary>
+    /// <exception cref="KeyNotFoundException">The scenario has no faction with this id.</exception>
+    public int DispositionOf(string faction, Side side) => DispositionsOf(faction).Toward(side);
+
+    /// <summary>
+    /// The disposition <paramref name="faction"/> has now toward the scenario's first side, from -100 to +100: in a
+    /// scenario with two sides hostile to each other, the one number that says where it stands, as the reports print it.
+    /// </summary>
+    /// <exception cref="KeyNotFoundException">The scenario has no faction with this id.</exception>
+    public int DispositionOf(string faction) => Scenario.Sides.Declared is [var first, ..] ? DispositionOf(faction, first) : 0;
 
     /// <summary>The side <paramref name="faction"/> is on now.</summary>
     /// <exception cref="KeyNotFoundException">The scenario has no faction with this id.</exception>

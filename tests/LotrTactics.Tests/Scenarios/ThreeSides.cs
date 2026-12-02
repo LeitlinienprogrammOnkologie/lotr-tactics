@@ -1,5 +1,3 @@
-using LotrTactics.Core.Scenarios;
-
 namespace LotrTactics.Tests.Scenarios;
 
 /// <summary>
@@ -46,48 +44,4 @@ internal static class ThreeSides
 
     /// <summary>A faction's or factionless character's dispositions, putting them on <paramref name="side"/> and no other.</summary>
     public static string Leaning(string side) => $"\"dispositions\": {{ \"{side}\": 100 }}";
-
-    /// <summary>
-    /// Whether a scenario may declare more than two sides yet. Ticket 02 held every scenario to two sides hostile to each
-    /// other until a faction could hold a disposition toward each side (ticket 03); until then, a test of three sides is
-    /// skipped.
-    /// </summary>
-    public static string? NotYet { get; } = Probe();
-
-    private static string? Probe()
-    {
-        try
-        {
-            _ = TestScenario.Load(TestScenario.Replace(TestScenario.Json("23 September 3018", "30 September 3018"), TestScenario.Sides, Json));
-            return null;
-        }
-        catch (ScenarioException e) when (e.ToString().Contains("for now", StringComparison.Ordinal))
-        {
-            return "A scenario can't declare three sides until each faction holds a disposition toward each side (ticket 03).";
-        }
-    }
-}
-
-/// <summary>A fact about three sides: skipped while a scenario can't declare them (<see cref="ThreeSides.NotYet"/>).</summary>
-public sealed class FactWithThreeSidesAttribute : FactAttribute
-{
-    public FactWithThreeSidesAttribute()
-    {
-        if (ThreeSides.NotYet is { } reason)
-        {
-            Skip = reason;
-        }
-    }
-}
-
-/// <summary>A theory about three sides: skipped while a scenario can't declare them (<see cref="ThreeSides.NotYet"/>).</summary>
-public sealed class TheoryWithThreeSidesAttribute : TheoryAttribute
-{
-    public TheoryWithThreeSidesAttribute()
-    {
-        if (ThreeSides.NotYet is { } reason)
-        {
-            Skip = reason;
-        }
-    }
 }

@@ -168,7 +168,7 @@ public class AnchorStateEffectTests
     public void ACharacterCorruptedByAnAnchorSwitchesSideAndLeavesTheirCompanions()
     {
         var run = Run.Complete(
-            EffectScenario.Load(EffectScenario.Json(), EffectScenario.Anchor("whispers", """{ "kind": "changeState", "character": "friend", "state": "corrupted" }""")),
+            EffectScenario.Load(EffectScenario.Json(), EffectScenario.Anchor("whispers", """{ "kind": "changeState", "character": "friend", "state": "corrupted", "side": "evil" }""")),
             seed: 1);
 
         Assert.Equal(CharacterState.Corrupted, run.StateOf("friend"));

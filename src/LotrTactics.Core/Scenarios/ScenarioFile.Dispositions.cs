@@ -6,12 +6,13 @@ using LotrTactics.Core.Factions;
 namespace LotrTactics.Core.Scenarios;
 
 /// <summary>
-/// Dispositions that move during a run (design §5, spec "Dispositions and sides"). An anchor's effect can shift a
-/// faction's disposition, and its precondition can be a faction's side:
+/// Dispositions that move during a run (design §5, spec "Dispositions toward each side"). An anchor's effect can shift a
+/// faction's dispositions, and its precondition can be a faction's side:
 /// <code>
 /// { "kind": "shiftDisposition", "faction": "faction-id",
-///   "by": 20 }                       // a whole number other than 0: toward the first side if more than 0, and so away
-///                                    // from the second, the other way if less
+///   "toward": "side-id",             // or "awayFrom": a side's id, one of the two: the side the faction moves toward,
+///                                    // and so away from every side hostile to it, or the other way round
+///   "by": 20 }                       // a whole number more than 0
 /// { "kind": "onSide", "faction": "faction-id",
 ///   "side": "side-id" }              // a side's id, or "neutral": the side the faction is on when the anchor is considered
 /// </code>
@@ -31,10 +32,22 @@ namespace LotrTactics.Core.Scenarios;
 /// </summary>
 public static partial class ScenarioFile
 {
-    private static ShiftDisposition ShiftDispositionOf(ShiftDispositionData data, string where, List<Faction> factions) =>
-        new(
-            FactionIn([.. factions.Select(f => f.Id)], data.Faction, $"{where}.faction"),
-            data.By is not 0 ? data.By : throw new FormatException($"{where}.by must be a whole number other than 0, but is 0."));
+    private static ShiftDisposition ShiftDispositionOf(ShiftDispositionData data, string where, List<Faction> factions, Sides sides)
+    {
+        string faction = FactionIn([.. factions.Select(f => f.Id)], data.Faction, $"{where}.faction");
+        var (field, id, sign) = (data.Toward, data.AwayFrom) switch
+        {
+            ({ } toward, null) => ("toward", toward, 1),
+            (null, { } awayFrom) => ("awayFrom", awayFrom, -1),
+            _ => throw new FormatException($"{where} must name the side it moves the faction toward or away from in one of toward and awayFrom."),
+        };
+        var side = sides.Find(id) is { IsNeutral: false } declared
+            ? declared
+            : throw new FormatException($"{where}.{field} names '{id}', which is not one of the scenario's sides ({IdsOf(sides.Declared)}).");
+        return data.By > 0
+            ? new ShiftDisposition(faction, side, sign * data.By)
+            : throw new FormatException($"{where}.by must be a whole number more than 0, but is {data.By}.");
+    }
 
     private static FactionOnSide OnSideOf(OnSideData data, string where, List<Faction> factions, Sides sides) =>
         new(FactionIn([.. factions.Select(f => f.Id)], data.Faction, $"{where}.faction"), SideNamed(sides, data.Side, $"{where}.side"));
@@ -86,7 +99,7 @@ public static partial class ScenarioFile
             .Concat(factions.Select((f, i) => !f.Fixed && f.Cares.Count > 0 ? $"factions[{i}].cares" : null).OfType<string>())
             .FirstOrDefault();
 
-    private sealed record ShiftDispositionData(string Faction, int By) : EffectData;
+    private sealed record ShiftDispositionData(string Faction, int By, string? Toward = null, string? AwayFrom = null) : EffectData;
 
     private sealed record OnSideData(string Faction, string Side) : PreconditionData;
 }
