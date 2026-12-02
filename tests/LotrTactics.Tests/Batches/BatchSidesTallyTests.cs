@@ -35,7 +35,7 @@ public class BatchSidesTallyTests
 
         var woods = Batch.Complete(scenario, seeds).Sides.Single(s => s.Faction == Woods);
 
-        var roused = seeds.InOrder().Select(seed => Run.Complete(scenario, seed)).Where(r => r.SideOfFaction(Woods) == Side.Good).ToList();
+        var roused = seeds.InOrder().Select(seed => Run.Complete(scenario, seed)).Where(r => r.SideOfFaction(Woods) == TestSides.Good).ToList();
         Assert.InRange(roused.Count, 1, seeds.Count - 1);
         Assert.Equal(
             new FactionSideTally(Woods, "The woods", Good: roused.Count, Neutral: seeds.Count - roused.Count, Evil: 0, ChangedSide: roused.Count, roused[0].Seed, LeaderSucceeded: 0),

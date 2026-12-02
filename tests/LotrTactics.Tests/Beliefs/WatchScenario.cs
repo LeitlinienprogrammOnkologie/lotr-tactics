@@ -35,6 +35,7 @@ internal static class WatchScenario
           "calendar": "{{TestScenario.ShireCalendar}}",
           "map": "map.json",
           "start": "23 September 3018",
+          {{TestScenario.Sides}}
           "templates": {
             "start": "{date}: the run starts.",
             "effectSkipped": "{date}: part of {anchor} comes to nothing for {subject}.",

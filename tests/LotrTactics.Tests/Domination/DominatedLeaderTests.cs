@@ -29,7 +29,7 @@ public class DominatedLeaderTests
 
         Assert.Equal("king", run.LeaderOf(Realm));
         Assert.Equal((0, Side.Neutral), (run.DispositionOf(Realm), run.SideOfFaction(Realm)));
-        Assert.Equal([new SideChange(5, Realm, Side.Good, Side.Neutral)], run.SideChanges);
+        Assert.Equal([new SideChange(5, Realm, TestSides.Good, Side.Neutral)], run.SideChanges);
     }
 
     [Fact]
@@ -72,13 +72,13 @@ public class DominatedLeaderTests
         var run = Run.Complete(Load(Led(Json(), Realm, "king", pull: 40), TestScenario.On("27 September 3018", "flight", Move("counsellor", "coldwell"))), seed: 1);
 
         Assert.Equal("king", run.LeaderOf(Realm));
-        Assert.Equal((80, Side.Good), (run.DispositionOf(Realm), run.SideOfFaction(Realm)));
+        Assert.Equal((80, TestSides.Good), (run.DispositionOf(Realm), run.SideOfFaction(Realm)));
         Assert.Equal(
             [
-                new SideChange(1, Realm, Side.Good, Side.Neutral),
-                new SideChange(3, Realm, Side.Neutral, Side.Evil),
-                new SideChange(5, Realm, Side.Evil, Side.Neutral),
-                new SideChange(7, Realm, Side.Neutral, Side.Good),
+                new SideChange(1, Realm, TestSides.Good, Side.Neutral),
+                new SideChange(3, Realm, Side.Neutral, TestSides.Evil),
+                new SideChange(5, Realm, TestSides.Evil, Side.Neutral),
+                new SideChange(7, Realm, Side.Neutral, TestSides.Good),
             ],
             run.SideChanges);
     }

@@ -7,7 +7,7 @@ namespace LotrTactics.Core.Incidents;
 public sealed record Delay(decimal Days) : IncidentEffect;
 
 /// <summary>
-/// Gives the company away: every faction of the other side gains a sighting of it where it stands, as detection would
+/// Gives the company away: every faction of a side hostile to it gains a sighting of it where it stands, as detection would
 /// give, and knows of the incident. Only a company can be given away.
 /// </summary>
 public sealed record GiveAway : IncidentEffect

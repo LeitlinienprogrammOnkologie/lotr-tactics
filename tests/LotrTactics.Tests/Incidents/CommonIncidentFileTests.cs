@@ -1,6 +1,7 @@
 using LotrTactics.Core.Factions;
 using LotrTactics.Core.Incidents;
 using LotrTactics.Core.Scenarios;
+using LotrTactics.Tests.Scenarios;
 
 namespace LotrTactics.Tests.Incidents;
 
@@ -36,7 +37,7 @@ public class CommonIncidentFileTests
         Assert.Equal(3, wolves.Filters.Count);
         Assert.IsType<OnARoute>(wolves.Filters[0]);
         Assert.Equal(["forest", "marsh"], Assert.IsType<OnTerrain>(wolves.Filters[1]).Terrains);
-        Assert.Equal(new OnSide(Side.Good), wolves.Filters[2]);
+        Assert.Equal(new OnSide(TestSides.Good), wolves.Filters[2]);
         Assert.Equal([new AtAPlace()], rules.Incidents[2].Filters);
         Assert.Empty(rules.Incidents[3].Filters);
     }
@@ -53,7 +54,7 @@ public class CommonIncidentFileTests
     [InlineData("\"forest\", \"marsh\"", "\"forest\", \"lava\"", "common[0].terrain[1] names 'lava', which is not the terrain of any route on the map 'Test map'.")]
     [InlineData("\"forest\", \"marsh\"", "", "common[0].terrain must list at least one terrain.")]
     [InlineData("\"where\": \"route\"", "\"where\": \"sea\"", "common[0].where must be \"place\", \"route\" or \"either\", but is 'sea'.")]
-    [InlineData("\"side\": \"good\"", "\"side\": \"neutral\"", "common[0].side must be \"good\", \"evil\" or \"either\", but is 'neutral'.")]
+    [InlineData("\"side\": \"good\"", "\"side\": \"neutral\"", "common[0].side names 'neutral', which is not one of the scenario's sides ('good', 'evil') or \"either\".")]
     [InlineData("\"weight\": 2", "\"weight\": -1", "common[0].weight must be more than 0, but is -1.")]
     [InlineData("\"id\": \"crows\"", "\"id\": \"rain\"", "common[2].id must be present and unique, but is 'rain'.")]
     [InlineData("crows over {subject}", "crows over {place}", "common[2].template: ")]

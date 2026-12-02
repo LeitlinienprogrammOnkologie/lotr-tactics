@@ -16,8 +16,8 @@ public sealed record Capture(string Place, string? From, string To, string Army,
 
 /// <summary>
 /// The one way a place changes owner (spec "Battles"): at the end of a tick, a place whose owner's side has no army there,
-/// and where an army of the other side stands, passes to that army's faction. A place with no owner passes to the faction
-/// of the first army of either side to stand there with no army of the other side. Armies on routes take nothing, a
+/// and where an army of a side hostile to it stands, passes to that army's faction. A place with no owner passes to the
+/// faction of the first army there when armies of only one side stand there. Armies on routes take nothing, a
 /// neutral army takes nothing, and a place a neutral faction owns is taken by no one, since neutrals fight no one. Armies
 /// and owners are on their factions' sides as they are now, so a place can be taken from a faction that has just joined a
 /// side, and an army whose faction has just left one takes nothing.
@@ -62,13 +62,12 @@ internal static class Captures
 
         if (owner is null)
         {
-            return HasArmyOf(Side.Good) == HasArmyOf(Side.Evil)
-                ? null
-                : present.First(a => sides.SideOf(a) != Side.Neutral);
+            var standing = sides.Declared.Where(HasArmyOf).ToList();
+            return standing.Count == 1 ? present.First(a => sides.SideOf(a) == standing[0]) : null;
         }
 
-        return garrison is not { } held || held == Side.Neutral || HasArmyOf(held)
+        return garrison is not { } held || held.IsNeutral || HasArmyOf(held)
             ? null
-            : present.Find(a => sides.SideOf(a) == held.Opposite());
+            : present.Find(a => sides.AreHostile(sides.SideOf(a), held));
     }
 }

@@ -16,7 +16,10 @@ namespace LotrTactics.Tests.Endings;
 /// </summary>
 internal static class EndingScenario
 {
-    /// <summary>The keys of the ending rule's templates.</summary>
+    /// <summary>
+    /// The ending rule's templates: "goodWins" and "evilWins" stand for each side's own <c>wins</c> template
+    /// (<see cref="TestScenario.SidesJson"/>), and "draw" and "undecided" are the rule's.
+    /// </summary>
     public static readonly IReadOnlyList<string> EveryEnding = ["goodWins", "evilWins", "draw", "undecided"];
 
     private static readonly Dictionary<string, string> EndingTemplates = new(StringComparer.Ordinal)
@@ -50,6 +53,7 @@ internal static class EndingScenario
           "calendar": "{{TestScenario.ShireCalendar}}",
           "map": "map.json",
           "start": "23 September 3018",
+          {{TestScenario.SidesJson(goodWins: (endings ?? EveryEnding).Contains("goodWins"), evilWins: (endings ?? EveryEnding).Contains("evilWins"))}}
           "templates": {
             "start": "{date}: the run starts.",
             "departure": "{date}: {company} set out from {from} for {to}.",
@@ -77,7 +81,7 @@ internal static class EndingScenario
           ],
           "endingRule": {
             {{lengths}}
-            "templates": { {{string.Join(", ", (endings ?? EveryEnding).Select(e => $"\"{e}\": \"{EndingTemplates[e]}\""))}} }
+            "templates": { {{string.Join(", ", (endings ?? EveryEnding).Where(e => e is "draw" or "undecided").Select(e => $"\"{e}\": \"{EndingTemplates[e]}\""))}} }
           },
           "endConditions": [
             { "kind": "date", "id": "deadline", "date": "{{deadline}}", "template": "{date}: the deadline passes." }

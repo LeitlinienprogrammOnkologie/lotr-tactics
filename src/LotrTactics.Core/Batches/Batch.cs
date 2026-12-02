@@ -179,20 +179,25 @@ public static class Batch
 
         public int LeaderSucceeded { get; private set; }
 
-        /// <summary>Counts the finished run of <paramref name="seed"/>, played after every run counted so far.</summary>
+        /// <summary>
+        /// Counts the finished run of <paramref name="seed"/>, played after every run counted so far. For now a scenario
+        /// has exactly two sides: the first declared is counted as <see cref="Good"/>, the second as <see cref="Evil"/>.
+        /// </summary>
         public void Saw(Run run, ulong seed)
         {
-            switch (run.SideOfFaction(Id))
+            var side = run.SideOfFaction(Id);
+            var declared = run.Scenario.Sides.Declared;
+            if (side.IsNeutral)
             {
-                case Side.Good:
-                    Good++;
-                    break;
-                case Side.Evil:
-                    Evil++;
-                    break;
-                default:
-                    Neutral++;
-                    break;
+                Neutral++;
+            }
+            else if (side == declared[0])
+            {
+                Good++;
+            }
+            else
+            {
+                Evil++;
             }
 
             if (run.SideChanges.Any(c => string.Equals(c.Faction, Id, StringComparison.Ordinal)))

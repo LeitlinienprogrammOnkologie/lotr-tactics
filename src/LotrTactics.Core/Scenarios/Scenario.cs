@@ -30,6 +30,12 @@ public sealed record Scenario(
     IReadOnlyList<Company> Companies,
     IReadOnlyList<Faction> Factions)
 {
+    /// <summary>
+    /// The sides the scenario declares, in declaration order, and which are hostile to which when a run starts
+    /// (spec "Sides and hostility"). Every scenario declares its own; there are no default sides.
+    /// </summary>
+    public Sides Sides { get; init; } = Sides.None;
+
     /// <summary>The canonical events that may happen in a run (design §4), in the order each tick considers them.</summary>
     public IReadOnlyList<Anchor> Anchors { get; init; } = [];
 
@@ -138,8 +144,15 @@ public sealed record Scenario(
     public Side SideOf(string character)
     {
         var faction = Factions.FirstOrDefault(f => f.Members.Contains(character, StringComparer.Ordinal));
-        return Dispositions.SideOf(faction?.Disposition ?? Character(character).Disposition);
+        return Sides.SideAt(faction?.Disposition ?? Character(character).Disposition);
     }
+
+    /// <summary>
+    /// The side <paramref name="faction"/> starts a run on, from its disposition (<see cref="Sides.SideAt"/>). A run keeps
+    /// the side it is on now (<c>Run.SideOfFaction</c>).
+    /// </summary>
+    /// <exception cref="KeyNotFoundException">The scenario has no faction with this id.</exception>
+    public Side StartingSideOf(string faction) => Sides.SideAt(Faction(faction).Disposition);
 }
 
 /// <summary>The chronicle templates for events that belong to the scenario as a whole.</summary>
@@ -294,7 +307,7 @@ public sealed record ScenarioTemplates(
     public ChronicleTemplate? Succession { get; init; }
 
     /// <summary>
-    /// Armies of the two sides joining battle at a place (design §9). Slots: <c>{date}</c> and <c>{place}</c>. Required
+    /// Armies of hostile sides joining battle at a place (design §9). Slots: <c>{date}</c> and <c>{place}</c>. Required
     /// when the scenario has armies.
     /// </summary>
     public ChronicleTemplate? BattleBegins { get; init; }
@@ -308,8 +321,8 @@ public sealed record ScenarioTemplates(
 
     /// <summary>
     /// A battle ending, once one side has no army left at the place. Slots: <c>{date}</c>, <c>{place}</c>,
-    /// <c>{days}</c> for the rounds fought, and <c>{goodLosses}</c> and <c>{evilLosses}</c> for the troops each side lost
-    /// in it. Required when the scenario has armies.
+    /// <c>{days}</c> for the rounds fought, and <c>{losses:</c> and a side's id <c>}</c>, such as <c>{losses:west}</c>, for
+    /// the troops that side lost in it, one for each declared side. Required when the scenario has armies.
     /// </summary>
     public ChronicleTemplate? BattleEnds { get; init; }
 
@@ -369,16 +382,12 @@ public sealed record ScenarioTemplates(
     public ChronicleTemplate? PlaceCaptured { get; init; }
 
     /// <summary>
-    /// A faction joining the good side, its disposition having reached +60 (design §5). Slots: <c>{date}</c> and
-    /// <c>{faction}</c>. Required when the scenario can move a disposition.
+    /// A faction joining a side, its disposition toward it having reached +60 (design §5), by the id of the side it joins:
+    /// each side's own template (<c>sides[].templates.joins</c>). Slots: <c>{date}</c> and <c>{faction}</c>. Its entry's
+    /// kind is <c>joins:</c> and the side's id, such as <c>joins:west</c>. Every side has one when the scenario can move
+    /// a disposition, and none has one otherwise.
     /// </summary>
-    public ChronicleTemplate? JoinsGood { get; init; }
-
-    /// <summary>
-    /// A faction joining the evil side, its disposition having reached -60 (design §5). Slots: <c>{date}</c> and
-    /// <c>{faction}</c>. Required when the scenario can move a disposition.
-    /// </summary>
-    public ChronicleTemplate? JoinsEvil { get; init; }
+    public IReadOnlyDictionary<string, ChronicleTemplate> Joins { get; init; } = new Dictionary<string, ChronicleTemplate>(StringComparer.Ordinal);
 
     /// <summary>
     /// A faction on a side falling back to neutral, its disposition having come back inside ±30 (design §5). Slots:

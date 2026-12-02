@@ -28,14 +28,14 @@ public sealed partial class Run
 
     /// <summary>
     /// Gives <paramref name="company"/>, the incident's <paramref name="subject"/>, away: every faction other than its own
-    /// on the other side from one of the sides it is on gains a sighting of it where it stands, as detection would give.
+    /// on a side hostile to one of the sides it is on gains a sighting of it where it stands, as detection would give.
     /// The sighting's searcher is the company itself.
     /// </summary>
     /// <returns>The factions that gained the sighting, in the scenario's faction order.</returns>
     private List<string> GiveAwayToTheOtherSide(IncidentSubject subject, Company company)
     {
         var told = Scenario.Factions
-            .Where(f => !subject.Factions.Contains(f.Id, StringComparer.Ordinal) && Opposes(subject.Sides, _dispositions.SideOf(f.Id)))
+            .Where(f => !subject.Factions.Contains(f.Id, StringComparer.Ordinal) && IsHostileTo(subject.Sides, _dispositions.SideOf(f.Id)))
             .Select(f => f.Id)
             .ToList();
         foreach (string faction in told)
@@ -48,7 +48,7 @@ public sealed partial class Run
     }
 
     /// <summary>
-    /// Tells the factions of <paramref name="subject"/> where the nearest company or army of the other side within
+    /// Tells the factions of <paramref name="subject"/> where the nearest company or army of a side hostile to it within
     /// <paramref name="reach"/> travel days truly is: each gains a sighting of it, as detection would give, with the
     /// subject as the searcher. Companies with a member who acts come first, in the order they stand, then armies, and of
     /// two as near, the first is found. With no one in reach, nothing is learned.
@@ -57,10 +57,10 @@ public sealed partial class Run
     {
         var companies = _companies
             .Where(c => !string.Equals(c.Id, subject.Id, StringComparison.Ordinal) && c.Members.Any(_states.Acts))
-            .Where(c => Detection.FactionsOf(c, Scenario, _states).Exists(f => Opposes(subject.Sides, _dispositions.SideOf(f))))
+            .Where(c => Detection.FactionsOf(c, Scenario, _states).Exists(f => IsHostileTo(subject.Sides, _dispositions.SideOf(f))))
             .Select(c => (Company: (Company?)c, Army: (Army?)null, c.Position));
         var armies = _armies
-            .Where(a => !string.Equals(a.Id, subject.Id, StringComparison.Ordinal) && Opposes(subject.Sides, _dispositions.SideOf(a)))
+            .Where(a => !string.Equals(a.Id, subject.Id, StringComparison.Ordinal) && IsHostileTo(subject.Sides, _dispositions.SideOf(a)))
             .Select(a => (Company: (Company?)null, Army: (Army?)a, Position: a.PositionInTravelDays()));
 
         (Company? Company, Army? Army) nearest = (null, null);
@@ -88,6 +88,6 @@ public sealed partial class Run
         }
     }
 
-    /// <summary>Whether <paramref name="side"/> is the other side from one of <paramref name="sides"/>.</summary>
-    private static bool Opposes(IReadOnlyList<Side> sides, Side side) => sides.Any(s => s.Opposes(side));
+    /// <summary>Whether <paramref name="side"/> is hostile to one of <paramref name="sides"/>.</summary>
+    private bool IsHostileTo(IReadOnlyList<Side> sides, Side side) => sides.Any(s => _dispositions.AreHostile(s, side));
 }

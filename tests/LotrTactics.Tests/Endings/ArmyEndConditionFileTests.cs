@@ -1,6 +1,7 @@
 using LotrTactics.Core.Factions;
 using LotrTactics.Core.Scenarios;
 using static LotrTactics.Tests.Armies.ArmyScenario;
+using LotrTactics.Tests.Scenarios;
 
 namespace LotrTactics.Tests.Endings;
 
@@ -26,7 +27,7 @@ public class ArmyEndConditionFileTests
         Assert.Equal(
             [
                 new OwnedByEndCondition("falls", new OwnerTest("brookend", "east", null), scenario.EndConditions[0].Template),
-                new OwnedByEndCondition("held", new OwnerTest("coldwell", null, Side.Good), scenario.EndConditions[1].Template),
+                new OwnedByEndCondition("held", new OwnerTest("coldwell", null, TestSides.Good), scenario.EndConditions[1].Template),
             ],
             scenario.EndConditions.OfType<OwnedByEndCondition>());
         Assert.Equal("east", Assert.Single(scenario.EndConditions.OfType<ArmiesBrokenEndCondition>()).Faction);
@@ -37,7 +38,7 @@ public class ArmyEndConditionFileTests
     [InlineData("\"faction\": \"east\", \"template\": \"{date}: {place} falls", "\"faction\": \"north\", \"template\": \"{date}: {place} falls", "endConditions[0].faction", "names 'north', which is not one of the scenario's factions")]
     [InlineData("\"faction\": \"east\", \"template\": \"{date}: {place} falls", "\"template\": \"{date}: {place} falls", "endConditions[0]", "must name a faction or a side")]
     [InlineData("\"faction\": \"east\", \"template\": \"{date}: {place} falls", "\"faction\": \"east\", \"side\": \"evil\", \"template\": \"{date}: {place} falls", "endConditions[0]", "names both a faction and a side")]
-    [InlineData("\"side\": \"good\"", "\"side\": \"west\"", "endConditions[1].side", "must be \"good\", \"evil\" or \"neutral\", but is 'west'")]
+    [InlineData("\"side\": \"good\"", "\"side\": \"west\"", "endConditions[1].side", "names 'west', which is not one of the scenario's sides ('good', 'evil') or \"neutral\".")]
     [InlineData("\"side\": \"good\"", "\"side\": \"evil\"", "endConditions[1].place", "names 'coldwell', which 'east' owns when a run starts")]
     [InlineData("{place} falls to {faction}", "{place} falls to {army}", "endConditions[0].template", "{army}")]
     [InlineData("\"faction\": \"east\", \"template\": \"{date}: {faction} have", "\"faction\": \"north\", \"template\": \"{date}: {faction} have", "endConditions[2].faction", "names 'north', which is not one of the scenario's factions")]

@@ -117,10 +117,10 @@ public class RunSnapshotTests
         // Helm's Deep names no leaders, and nothing in it moves a disposition.
         Assert.Equal(
             [
-                new FactionSnapshot("rohan", "Rohan", Side.Good, Disposition: 100, Leader: null),
-                new FactionSnapshot("free-peoples", "The Free Peoples", Side.Good, Disposition: 100, Leader: null),
-                new FactionSnapshot("isengard", "Isengard", Side.Evil, Disposition: -100, Leader: null),
-                new FactionSnapshot("fangorn", "Fangorn", Side.Good, Disposition: 100, Leader: null),
+                new FactionSnapshot("rohan", "Rohan", "good", Disposition: 100, Leader: null),
+                new FactionSnapshot("free-peoples", "The Free Peoples", "good", Disposition: 100, Leader: null),
+                new FactionSnapshot("isengard", "Isengard", "evil", Disposition: -100, Leader: null),
+                new FactionSnapshot("fangorn", "Fangorn", "good", Disposition: 100, Leader: null),
             ],
             factions);
     }
@@ -131,17 +131,17 @@ public class RunSnapshotTests
         // The king, dominated by the counsellor of the evil horde, leads the realm (+80) and pulls it down by 10 a day:
         // to +70 on the first evening, and inside ±30 on the sixth, where the realm falls back to neutral.
         var run = Run.Start(DominationScenario.Load(DominationScenario.Led(DominationScenario.Json(), "realm", "king", pull: 10)), seed: 1);
-        Assert.Equal(new FactionSnapshot("realm", "The realm", Side.Good, Disposition: 80, Leader: "king"), run.Snapshot().Factions[0]);
+        Assert.Equal(new FactionSnapshot("realm", "The realm", "good", Disposition: 80, Leader: "king"), run.Snapshot().Factions[0]);
 
         run.SimulateTick();
-        Assert.Equal(new FactionSnapshot("realm", "The realm", Side.Good, Disposition: 70, Leader: "king"), run.Snapshot().Factions[0]);
+        Assert.Equal(new FactionSnapshot("realm", "The realm", "good", Disposition: 70, Leader: "king"), run.Snapshot().Factions[0]);
 
         run.SimulateTicks(5);
-        Assert.Equal(new FactionSnapshot("realm", "The realm", Side.Neutral, Disposition: 20, Leader: "king"), run.Snapshot().Factions[0]);
+        Assert.Equal(new FactionSnapshot("realm", "The realm", "neutral", Disposition: 20, Leader: "king"), run.Snapshot().Factions[0]);
         Assert.Equal(
             [
-                new FactionSnapshot("horde", "The horde", Side.Evil, Disposition: -80, Leader: null),
-                new FactionSnapshot("woods", "The woods", Side.Neutral, Disposition: 40, Leader: null),
+                new FactionSnapshot("horde", "The horde", "evil", Disposition: -80, Leader: null),
+                new FactionSnapshot("woods", "The woods", "neutral", Disposition: 40, Leader: null),
             ],
             run.Snapshot().Factions.Skip(1));
     }

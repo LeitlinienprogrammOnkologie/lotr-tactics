@@ -192,7 +192,7 @@ public class ArmyIncidentTests
     {
         string json = TestScenario.WithAnchors(
             TestScenario.Replace(
-                ArmyScenario.Json(armies: [ArmyScenario.Army("band", "hillfolk", "ashford")]),
+                TestScenario.Replace(ArmyScenario.Json(armies: [ArmyScenario.Army("band", "hillfolk", "ashford")]), TestScenario.Sides, TestScenario.JoinableSides),
                 "\"templates\": {",
                 "\"templates\": { \"effectSkipped\": \"{date}: part of {anchor} comes to nothing for {subject}.\", " + SwayScenario.SideTemplates),
             EffectScenario.Anchor("bribe", effects: """{ "kind": "shiftDisposition", "faction": "hillfolk", "by": -100 }"""));

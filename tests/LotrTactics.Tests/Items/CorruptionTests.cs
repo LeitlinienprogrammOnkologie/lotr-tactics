@@ -6,6 +6,7 @@ using LotrTactics.Core.Scenarios;
 using LotrTactics.Tests.Encounters;
 using LotrTactics.Tests.Endings;
 using LotrTactics.Tests.Runs;
+using LotrTactics.Tests.Scenarios;
 
 namespace LotrTactics.Tests.Items;
 
@@ -28,7 +29,7 @@ public class CorruptionTests
         var run = Run.Start(scenario, seed: 1);
         run.SimulateTick();
 
-        Assert.Equal((CharacterState.Corrupted, Side.Evil), (run.StateOf("walker"), run.SideOf("walker")));
+        Assert.Equal((CharacterState.Corrupted, TestSides.Evil), (run.StateOf("walker"), run.SideOf("walker")));
         Assert.Equal(
             [
                 ("walkers", "The walkers", "friend", new AtPlace("ashford")),
@@ -101,7 +102,7 @@ public class CorruptionTests
 
         var run = Run.Complete(scenario, seed: 1);
 
-        Assert.Equal((EndingRule.EvilWins, 0), (run.EndedBy, run.Tick));
+        Assert.Equal(("evil-wins", 0), (run.EndedBy, run.Tick));
         Assert.Equal("23 September 3018: the evil side wins.", run.Chronicle.Entries[^1].Text);
     }
 
@@ -122,7 +123,7 @@ public class CorruptionTests
             for (int day = 0; day < 15 && !run.IsOver; day++)
             {
                 run.SimulateTick();
-                Assert.Equal(Side.Evil, run.SideOf("walker"));
+                Assert.Equal(TestSides.Evil, run.SideOf("walker"));
             }
 
             foreach (var escape in run.StateChanges.Where(c => c.Character == "walker" && c.From == CharacterState.Subdued))

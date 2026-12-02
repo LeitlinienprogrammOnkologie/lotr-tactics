@@ -4,6 +4,7 @@ using LotrTactics.Core.Scenarios;
 using LotrTactics.Tests.Runs;
 using static LotrTactics.Tests.Sway.SideChangeScenario;
 using Person = LotrTactics.Tests.Armies.LeaderScenario.Person;
+using LotrTactics.Tests.Scenarios;
 
 namespace LotrTactics.Tests.Sway;
 
@@ -34,7 +35,7 @@ public class SideChangeEndingTests
                 SwayScenario.Anchor("fall", Kill("elder", by: "warden"), day: 24)),
             seed: 1);
 
-        Assert.Equal((EndingRule.GoodWins, 1 + LastStandDays), (run.EndedBy, run.Tick));
+        Assert.Equal(("good-wins", 1 + LastStandDays), (run.EndedBy, run.Tick));
     }
 
     [Fact]
@@ -50,10 +51,10 @@ public class SideChangeEndingTests
             seed: 1);
 
         run.SimulateTick();
-        Assert.Equal(0, run.LastStandOf(Side.Evil));
+        Assert.Equal(0, run.LastStandOf(TestSides.Evil));
 
         run.SimulateTick();
-        Assert.Null(run.LastStandOf(Side.Evil));
+        Assert.Null(run.LastStandOf(TestSides.Evil));
 
         while (!run.IsOver)
         {
@@ -70,7 +71,7 @@ public class SideChangeEndingTests
             Load(Json(people: [People[0], People[1]]), SwayScenario.Anchor("swaying", SwayScenario.Shift("west", -71), day: 23)),
             seed: 1);
 
-        Assert.Equal((EndingRule.EvilWins, LastStandDays), (run.EndedBy, run.Tick));
+        Assert.Equal(("evil-wins", LastStandDays), (run.EndedBy, run.Tick));
     }
 
     private static string Kill(string character, string by) =>

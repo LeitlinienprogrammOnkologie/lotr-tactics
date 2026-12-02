@@ -11,7 +11,7 @@ public sealed partial class Run
     /// <summary>Every change of a faction's side so far, in the order they happened.</summary>
     public IReadOnlyList<SideChange> SideChanges => _dispositions.Changes;
 
-    /// <summary>The disposition <paramref name="faction"/> has now, from -100 (evil) to +100 (good).</summary>
+    /// <summary>The disposition <paramref name="faction"/> has now toward the scenario's first side, from -100 to +100.</summary>
     /// <exception cref="KeyNotFoundException">The scenario has no faction with this id.</exception>
     public int DispositionOf(string faction) => _dispositions.DispositionOf(faction);
 
@@ -19,18 +19,19 @@ public sealed partial class Run
     /// <exception cref="KeyNotFoundException">The scenario has no faction with this id.</exception>
     public Side SideOfFaction(string faction) => _dispositions.SideOf(faction);
 
+    /// <summary>Whether <paramref name="side"/> and <paramref name="other"/> are hostile to each other now. Neutral is hostile to no one.</summary>
+    public bool AreHostile(Side side, Side other) => _dispositions.AreHostile(side, other);
+
+    /// <summary>The sides hostile to <paramref name="side"/> now, in the order the scenario declares them.</summary>
+    public IReadOnlyList<Side> HostileTo(Side side) => _dispositions.HostileTo(side);
+
     /// <summary>
-    /// Writes a faction changing side: joining the good or the evil side, or falling back to neutral. Sides are open to
-    /// see, so it is known to every faction.
+    /// Writes a faction changing side: joining a side, by that side's own template, or falling back to neutral. Sides are
+    /// open to see, so it is known to every faction.
     /// </summary>
     private void Write(SideChange change)
     {
-        var template = change.To switch
-        {
-            Side.Good => Scenario.Templates.JoinsGood!,
-            Side.Evil => Scenario.Templates.JoinsEvil!,
-            _ => Scenario.Templates.FallsBackToNeutral!,
-        };
+        var template = change.To.IsNeutral ? Scenario.Templates.FallsBackToNeutral! : Scenario.Templates.Joins[change.To.Id];
         Write(template, EveryFaction, (ChronicleSlots.Faction, Scenario.Faction(change.Faction).Name));
     }
 }

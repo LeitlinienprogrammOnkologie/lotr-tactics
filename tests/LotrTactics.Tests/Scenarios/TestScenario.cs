@@ -10,6 +10,30 @@ internal static class TestScenario
     /// <summary>The Shire calendar from the repo's data, as a path a scenario file can reference.</summary>
     public static string ShireCalendar { get; } = RepoPaths.At("data", "calendars", "shire-reckoning.json").Replace('\\', '/');
 
+    /// <summary>
+    /// The sides every test scenario declares unless it says otherwise (spec "Sides and hostility"): good and evil, hostile
+    /// to each other, each named as its id, so that reports print "good side" and "evil side". See <see cref="SidesJson"/>.
+    /// </summary>
+    public static string Sides { get; } = SidesJson();
+
+    /// <summary><see cref="Sides"/> with each side's template for a faction joining it, for a scenario that can move a disposition.</summary>
+    public static string JoinableSides { get; } = SidesJson(joins: true);
+
+    /// <summary>
+    /// The <c>"sides"</c> and <c>"hostility"</c> of a test scenario, each followed by a comma: good and evil, hostile to
+    /// each other, with the template for a faction joining each side if <paramref name="joins"/>, and for each side
+    /// winning if <paramref name="goodWins"/> or <paramref name="evilWins"/>. A side's templates are written
+    /// <c>"templates":{</c>, with no space, so that helpers that add to a scenario's <c>"templates": {</c> leave them be.
+    /// </summary>
+    public static string SidesJson(bool joins = false, bool goodWins = false, bool evilWins = false) =>
+        $$"""
+        "sides": [
+            { "id": "good", "name": "good"{{SideTemplates(joins ? "{date}: {faction} join the good side." : null, goodWins ? "{date}: the good side wins." : null)}} },
+            { "id": "evil", "name": "evil"{{SideTemplates(joins ? "{date}: {faction} join the evil side." : null, evilWins ? "{date}: the evil side wins." : null)}} }
+          ],
+          "hostility": [ ["good", "evil"] ],
+        """;
+
     /// <summary>A scenario on the Shire calendar with one date end condition, for tests that vary only the dates.</summary>
     public static string Json(string start, string end) =>
         $$"""
@@ -17,6 +41,7 @@ internal static class TestScenario
           "name": "Test scenario",
           "calendar": "{{ShireCalendar}}",
           "start": "{{start}}",
+          {{Sides}}
           "templates": { "start": "{date}: the run starts." },
           "endConditions": [
             { "kind": "date", "id": "deadline", "date": "{{end}}", "template": "{date}: the deadline passes." }
@@ -61,6 +86,7 @@ internal static class TestScenario
           "calendar": "{{ShireCalendar}}",
           "map": "map.json",
           "start": "23 September 3018",
+          {{Sides}}
           "templates": {
             "start": "{date}: the run starts.",
             "effectSkipped": "{date}: part of {anchor} comes to nothing for {subject}.",
@@ -140,6 +166,11 @@ internal static class TestScenario
     /// </summary>
     public static string On(string date, string id, params string[] effects) =>
         Runs.EffectScenario.Anchor(id, string.Join(", ", effects), $$"""{ "kind": "dateWindow", "from": "{{date}}" }""");
+
+    private static string SideTemplates(string? joins, string? wins) =>
+        joins is null && wins is null
+            ? ""
+            : $", \"templates\":{{ {string.Join(", ", new[] { ("joins", joins), ("wins", wins) }.Where(t => t.Item2 is not null).Select(t => $"\"{t.Item1}\": \"{t.Item2}\""))} }}";
 
     private static string Goal(string? place, double weight) =>
         place is null ? "" : $$"""{ "kind": "reachPlace", "place": "{{place}}", "weight": {{weight.ToString(CultureInfo.InvariantCulture)}} }""";

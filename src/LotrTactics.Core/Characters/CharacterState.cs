@@ -7,7 +7,7 @@ public enum CharacterState
     Active,
 
     /// <summary>
-    /// Will broken, so the character has switched to the other side, and is in play for it. Reversible through specific
+    /// Will broken, so the character has switched side, and is in play for the side they switched to. Reversible through specific
     /// events.
     /// </summary>
     Corrupted,

@@ -11,7 +11,7 @@ namespace LotrTactics.Core.Scenarios;
 /// each, and a company acts on its members' goals:
 /// <code>
 /// { "kind": "holdPlace", "place": "place-id", "weight": 1 }      // keep the place: stay there, or go back to it
-/// { "kind": "capturePlace", "place": "place-id", "weight": 1 }   // take the place from the other side, then hold it
+/// { "kind": "capturePlace", "place": "place-id", "weight": 1 }   // take the place from a hostile side, then hold it
 /// { "kind": "protectPlace", "place": "place-id", "weight": 1 }   // make for the place and stand by it
 /// </code>
 /// The place must be on the map, and the weight more than 0. A place the striver's own side owns when the run starts
@@ -29,11 +29,11 @@ public static partial class ScenarioFile
     /// first says something that can move a disposition, or null).
     /// </summary>
     private static void CheckCaptureGoals(
-        List<Character> characters, List<Army> armies, List<Anchor> anchors, List<ScenarioPlace> places, List<Faction> factions, string? movedBy)
+        List<Character> characters, List<Army> armies, List<Anchor> anchors, List<ScenarioPlace> places, List<Faction> factions, Sides sides, string? movedBy)
     {
         for (int i = 0; i < characters.Count; i++)
         {
-            Check(characters[i].Goals, $"characters[{i}]", FactionOf(characters[i].Id), StartingSideOf(characters[i], factions), "character");
+            Check(characters[i].Goals, $"characters[{i}]", FactionOf(characters[i].Id), StartingSideOf(characters[i], factions, sides), "character");
         }
 
         for (int i = 0; i < armies.Count; i++)
@@ -53,7 +53,7 @@ public static partial class ScenarioFile
                         break;
                     case RewriteGoals rewrite:
                         var rewritten = characters.First(c => string.Equals(c.Id, rewrite.Character, StringComparison.Ordinal));
-                        Check(rewrite.Goals, where, FactionOf(rewritten.Id), StartingSideOf(rewritten, factions), "character");
+                        Check(rewrite.Goals, where, FactionOf(rewritten.Id), StartingSideOf(rewritten, factions, sides), "character");
                         break;
                     case RewriteArmyGoals rewrite:
                         string faction = Scenario.Fielded(armies, anchors).First(a => string.Equals(a.Id, rewrite.Army, StringComparison.Ordinal)).Faction;
@@ -67,7 +67,7 @@ public static partial class ScenarioFile
         {
             for (int g = 0; g < goals.Count; g++)
             {
-                if (goals[g] is CapturePlaceGoal capture && side != Side.Neutral
+                if (goals[g] is CapturePlaceGoal capture && !side.IsNeutral
                     && places.Find(p => string.Equals(p.Place, capture.Place, StringComparison.Ordinal))?.Owner is { } owner
                     && SideOf(owner) == side
                     && !SidesCanChange(faction, owner, factions, movedBy))
@@ -77,7 +77,7 @@ public static partial class ScenarioFile
             }
         }
 
-        Side SideOf(string faction) => factions.First(f => string.Equals(f.Id, faction, StringComparison.Ordinal)).StartingSide;
+        Side SideOf(string faction) => StartingSideOf(faction, factions, sides);
 
         string? FactionOf(string character) => factions.Find(f => f.Members.Contains(character, StringComparer.Ordinal))?.Id;
     }

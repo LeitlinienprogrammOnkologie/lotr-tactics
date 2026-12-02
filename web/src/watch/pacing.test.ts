@@ -37,14 +37,14 @@ test('travel is routine, a sighting worth noticing, and anchors, encounters and 
 });
 
 test('a change of side, a domination ending and a succession are turning points, coloured by what they mean', () => {
-  const politics = ['joinsGood', 'joinsEvil', 'fallsBackToNeutral', 'dominationEnds', 'succession'];
+  const politics = ['joins:good', 'joins:evil', 'fallsBackToNeutral', 'dominationEnds', 'succession'];
   assert.deepEqual(politics.map(severityOf), [2, 2, 2, 2, 2]);
   assert.deepEqual(politics.map(toneOf), ['hope', 'danger', 'danger', 'hope', 'danger']);
   assert.ok(politics.every((kind) => !isTravel(kind)));
 });
 
 test('the clock slows and stops for a change of side, a domination ending and a succession as for other turning points', () => {
-  for (const kind of ['joinsGood', 'joinsEvil', 'fallsBackToNeutral', 'dominationEnds', 'succession']) {
+  for (const kind of ['joins:good', 'joins:evil', 'joins:third', 'fallsBackToNeutral', 'dominationEnds', 'succession']) {
     const beat = beatOf(snapshot([]), [entry('departure'), entry(kind)], 'd3');
     assert.equal(beat.severity, 2, kind);
     assert.deepEqual(beat.entries.map((e) => e.kind), [kind]);
@@ -54,9 +54,9 @@ test('the clock slows and stops for a change of side, a domination ending and a 
 
   // A change of side an anchor brings comes with the anchor's entry: the clock stops for it even when Fate was warned
   // of the roll, as it does for a death the anchor brings.
-  const shifted = beatOf(snapshot([anchor('entmoot', 3, true)]), [entry('anchor'), entry('joinsGood')], 'd3');
+  const shifted = beatOf(snapshot([anchor('entmoot', 3, true)]), [entry('anchor'), entry('joins:good')], 'd3');
   assert.equal(stopsFor(shifted, [], new Set(['entmoot'])), true);
-  assert.deepEqual(strongest(shifted.entries, 3).shown.map((e) => e.kind), ['anchor', 'joinsGood']);
+  assert.deepEqual(strongest(shifted.entries, 3).shown.map((e) => e.kind), ['anchor', 'joins:good']);
 });
 
 test("a day's beat is its strongest event, and an anchor that rolled that day is a turning point even if it missed", () => {

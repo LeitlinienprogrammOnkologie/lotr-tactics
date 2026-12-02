@@ -131,7 +131,7 @@ The daily move a faction's leader gives its dispositions, at the end of each day
 _Avoid_: Drag, drift, leader effect, influence
 
 **Side**:
-One of the allegiances a scenario declares, whose survival decides a run, such as the Free Peoples' and Sauron's. A faction joins one when its disposition toward it reaches +60, and stays on it until that disposition comes back inside +30. Its members, armies and places are on its side as it is now, and sides are open to see.
+One of the allegiances a scenario declares, with an id and a name, whose survival decides a run, such as the Free Peoples' and Sauron's. It holds the chronicle's wording for a faction joining it and for its winning. A faction joins one when its disposition toward it reaches +60, and stays on it until that disposition comes back inside +30. Its members, armies and places are on its side as it is now, and sides are open to see.
 _Avoid_: Team, alliance, alignment
 
 **Hostile**:

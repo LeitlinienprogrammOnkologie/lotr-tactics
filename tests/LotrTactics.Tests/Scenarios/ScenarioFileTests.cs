@@ -69,7 +69,7 @@ public class ScenarioFileTests
     public void AScenarioWithoutEndConditionsNeedsTheClosingEntryOfTheStallRule()
     {
         string json = TestScenario.Json(start: "23 September 3018", end: "30 October 3018");
-        int start = json.IndexOf('[', StringComparison.Ordinal);
+        int start = json.IndexOf("\"endConditions\": [", StringComparison.Ordinal) + "\"endConditions\": ".Length;
         int end = json.LastIndexOf(']');
 
         var e = Assert.Throws<ScenarioException>(() => TestScenario.Load(json[..(start + 1)] + json[end..]));

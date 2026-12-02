@@ -38,7 +38,7 @@ public class CaresFileTests
     {
         var e = Assert.Throws<ScenarioException>(() => Load(Json(sideTemplates: false, cares: [(East, ["coldwell"]), (Woodfolk, ["dunmere"])], fixedFactions: [East])));
 
-        Assert.Contains("templates.joinsGood is needed, because of factions[2].cares.", e.Message, StringComparison.Ordinal);
+        Assert.Contains("sides[0].templates.joins is needed, because of factions[2].cares.", e.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -46,7 +46,7 @@ public class CaresFileTests
     {
         var scenario = Load(Json(sideTemplates: false, cares: [(Woodfolk, ["dunmere"])], fixedFactions: [Woodfolk]));
 
-        Assert.Null(scenario.Templates.JoinsGood);
+        Assert.Empty(scenario.Templates.Joins);
         Assert.Equal(["dunmere"], scenario.Faction(Woodfolk).Cares);
     }
 

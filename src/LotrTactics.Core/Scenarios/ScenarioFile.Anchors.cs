@@ -22,9 +22,9 @@ namespace LotrTactics.Core.Scenarios;
 ///     { "kind": "fired", "anchor": "anchor-id" },
 ///     { "kind": "notFired", "anchor": "anchor-id" },                                     // not rolled yet, or rolled and missed
 ///     { "kind": "battleAt", "place": "place-id" },                                       // a battle or siege is fought there that day
-///     { "kind": "placeOwned", "place": "place-id", "faction": "faction-id" },            // or "side": "good", "evil" or "neutral"
+///     { "kind": "placeOwned", "place": "place-id", "faction": "faction-id" },            // or "side": a side's id or "neutral"
 ///     { "kind": "armyAt", "army": "army-id", "place": "place-id" },                      // a scenario army or one an anchor adds
-///     { "kind": "onSide", "faction": "faction-id", "side": "good" }                      // or "evil" or "neutral": the faction's side now
+///     { "kind": "onSide", "faction": "faction-id", "side": "side-id" }                   // or "neutral": the faction's side now
 ///   ],
 ///   "effects": [                                     // optional: applied in order when it fires
 ///     { "kind": "moveCharacter", "character": "character-id", "place": "place-id" },
@@ -40,7 +40,7 @@ namespace LotrTactics.Core.Scenarios;
 public static partial class ScenarioFile
 {
     private static List<Anchor> Anchors(
-        IReadOnlyList<AnchorData> data, Calendar calendar, List<Character> characters, Map map, List<Item> items, List<Faction> factions)
+        IReadOnlyList<AnchorData> data, Calendar calendar, List<Character> characters, Map map, List<Item> items, List<Faction> factions, Sides sides)
     {
         var ids = new HashSet<string>(StringComparer.Ordinal);
         for (int i = 0; i < data.Count; i++)
@@ -62,7 +62,7 @@ public static partial class ScenarioFile
             }
 
             var preconditions = (anchor.Preconditions ?? [])
-                .Select((p, n) => Precondition(p, $"{where}.preconditions[{n}]", anchor.Id, ids, calendar, characters, map, factions))
+                .Select((p, n) => Precondition(p, $"{where}.preconditions[{n}]", anchor.Id, ids, calendar, characters, map, factions, sides))
                 .ToList();
             var effects = (anchor.Effects ?? [])
                 .Select((e, n) => Effect(e, $"{where}.effects[{n}]", characters, map, items, factions))
@@ -89,7 +89,8 @@ public static partial class ScenarioFile
         Calendar calendar,
         List<Character> characters,
         Map map,
-        List<Faction> factions) =>
+        List<Faction> factions,
+        Sides sides) =>
         data switch
         {
             AtPlaceData at => new CharactersAtPlace(
@@ -101,15 +102,15 @@ public static partial class ScenarioFile
             FiredData fired => new AnchorFired(OtherAnchor(anchors, self, fired.Anchor, $"{where}.anchor")),
             NotFiredData notFired => new AnchorNotFired(OtherAnchor(anchors, self, notFired.Anchor, $"{where}.anchor")),
             BattleAtData battle => new BattleAt(PlaceOn(map, battle.Place, $"{where}.place")),
-            PlaceOwnedData owned => PlaceOwnedOf(owned, where, map, factions),
+            PlaceOwnedData owned => PlaceOwnedOf(owned, where, map, factions, sides),
             ArmyAtData army => new ArmyAt(army.Army, PlaceOn(map, army.Place, $"{where}.place")),
-            OnSideData onSide => OnSideOf(onSide, where, factions),
+            OnSideData onSide => OnSideOf(onSide, where, factions, sides),
             _ => throw new FormatException($"{where} has a kind this version cannot read."),
         };
 
-    private static PlaceOwned PlaceOwnedOf(PlaceOwnedData data, string where, Map map, List<Faction> factions)
+    private static PlaceOwned PlaceOwnedOf(PlaceOwnedData data, string where, Map map, List<Faction> factions, Sides sides)
     {
-        return new PlaceOwned(OwnerTestOf(data.Place, data.Faction, data.Side, where, map, factions));
+        return new PlaceOwned(OwnerTestOf(data.Place, data.Faction, data.Side, where, map, factions, sides));
     }
 
     private static DateWindow DateWindowOn(Calendar calendar, DateWindowData data, string where)

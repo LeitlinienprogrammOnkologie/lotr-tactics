@@ -4,6 +4,7 @@ using LotrTactics.Core.Runs;
 using LotrTactics.Core.Scenarios;
 using LotrTactics.Tests.Encounters;
 using static LotrTactics.Tests.Encounters.EncounterTests;
+using LotrTactics.Tests.Scenarios;
 
 namespace LotrTactics.Tests.Endings;
 
@@ -30,8 +31,8 @@ public class EndingRuleTests
             lengths: lengths);
 
     [Theory]
-    [InlineData(100, -100, EndingRule.EvilWins, "the evil side wins.")]
-    [InlineData(-100, 100, EndingRule.GoodWins, "the good side wins.")]
+    [InlineData(100, -100, "evil-wins", "the evil side wins.")]
+    [InlineData(-100, 100, "good-wins", "the good side wins.")]
     public void WhenASidesLastStandClosesWithNoActiveCharacterTheOtherSideWins(int travellers, int hunters, string ending, string closing)
     {
         var scenario = EndingScenario.Load(WalkerTakenAtAshford(travellers, hunters));
@@ -83,7 +84,7 @@ public class EndingRuleTests
                 continue; // the walker got away, or the walkers spotted the rider too and the bystander overcame them
             }
 
-            Assert.Equal((0, null), (run.LastStandOf(Side.Good), run.LastStandOf(Side.Evil)));
+            Assert.Equal((0, null), (run.LastStandOf(TestSides.Good), run.LastStandOf(TestSides.Evil)));
             run.SimulateTick();
             if (run.StateOf("walker") != CharacterState.Active)
             {
@@ -91,7 +92,7 @@ public class EndingRuleTests
             }
 
             checkedRuns++;
-            Assert.Null(run.LastStandOf(Side.Good));
+            Assert.Null(run.LastStandOf(TestSides.Good));
             run.SimulateTick();
             run.SimulateTick();
             Assert.False(run.IsOver);

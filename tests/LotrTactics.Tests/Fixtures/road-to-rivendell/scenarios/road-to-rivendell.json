@@ -3,6 +3,8 @@
   "calendar": "../calendars/shire-reckoning.json",
   "map": "../maps/road-to-rivendell.json",
   "start": "23 September 3018",
+  "sides": [ { "id": "good", "name": "good" }, { "id": "evil", "name": "evil" } ],
+  "hostility": [ ["good", "evil"] ],
   "templates": {
     "start": "{date}: The chronicle opens in the Shire. The Ring must leave Bag End before the Enemy's riders come looking for it.",
     "departure": "{date}: {company} set out from {from}, making for {to}.",

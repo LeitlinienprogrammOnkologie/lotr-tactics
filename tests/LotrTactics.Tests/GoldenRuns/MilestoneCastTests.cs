@@ -1,6 +1,7 @@
 using LotrTactics.Core.Decisions;
 using LotrTactics.Core.Factions;
 using LotrTactics.Core.Scenarios;
+using LotrTactics.Tests.Scenarios;
 
 namespace LotrTactics.Tests.GoldenRuns;
 
@@ -25,8 +26,8 @@ public class MilestoneCastTests
         Assert.Equal(
             ["Frodo", "Sam", "Merry", "Pippin", "Strider", "Glorfindel", "The Witch-king"],
             [.. freePeoples.Members.Concat(["witch-king"]).Select(c => Scenario.Character(c).Name)]);
-        Assert.All(freePeoples.Members, c => Assert.Equal(Side.Good, Scenario.SideOf(c)));
-        Assert.All(mordor.Members, c => Assert.Equal(Side.Evil, Scenario.SideOf(c)));
+        Assert.All(freePeoples.Members, c => Assert.Equal(TestSides.Good, Scenario.SideOf(c)));
+        Assert.All(mordor.Members, c => Assert.Equal(TestSides.Evil, Scenario.SideOf(c)));
     }
 
     [Fact]
@@ -99,7 +100,7 @@ public class MilestoneCastTests
             c =>
             {
                 var heldBy = Assert.IsType<HeldByEndCondition>(c);
-                Assert.Equal(("ring-lost", "one-ring", Side.Evil), (heldBy.Id, heldBy.Item, heldBy.Side));
+                Assert.Equal(("ring-lost", "one-ring", TestSides.Evil), (heldBy.Id, heldBy.Item, heldBy.Side));
             },
             c =>
             {

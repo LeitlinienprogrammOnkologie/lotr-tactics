@@ -99,7 +99,7 @@ internal static class Wearing
     private static double SignalCostOf(string character, Company enemy, Worn worn, TickContext context)
     {
         var (scenario, states) = (context.Scenario, context.States);
-        bool isEnemy = context.Dispositions.SideOf(worn.SignalTo).Opposes(states.SideOf(character));
+        bool isEnemy = context.Dispositions.AreHostile(context.Dispositions.SideOf(worn.SignalTo), states.SideOf(character));
         bool knows = Detection.FactionsOf(enemy, scenario, states).Contains(worn.SignalTo, StringComparer.Ordinal);
         return isEnemy && !knows ? SignalCost : 0;
     }

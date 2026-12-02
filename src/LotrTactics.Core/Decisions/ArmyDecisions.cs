@@ -110,7 +110,7 @@ internal static class ArmyDecisions
         int strength = Math.Max(army.Strength, 1);
         var threats = new List<(IReadOnlyDictionary<string, decimal> DaysFrom, double Advantage)>();
         var believed = context.Beliefs.Of(army.Faction).Armies
-            .Where(b => !string.Equals(b.Key, army.Id, StringComparison.Ordinal) && side.Opposes(context.SideOf(b.Value.Faction)))
+            .Where(b => !string.Equals(b.Key, army.Id, StringComparison.Ordinal) && context.AreHostile(side, context.SideOf(b.Value.Faction)))
             .GroupBy(b => b.Value.Place, StringComparer.Ordinal)
             .OrderBy(g => g.Key, StringComparer.Ordinal);
         foreach (var armiesThere in believed)

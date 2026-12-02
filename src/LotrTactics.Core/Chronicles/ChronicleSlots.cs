@@ -54,9 +54,9 @@ public static class ChronicleSlots
     /// <summary>How many days the event lasted, such as the rounds of a battle.</summary>
     public const string Days = "days";
 
-    /// <summary>How many troops the good side's armies lost in a battle.</summary>
-    public const string GoodLosses = "goodLosses";
-
-    /// <summary>How many troops the evil side's armies lost in a battle.</summary>
-    public const string EvilLosses = "evilLosses";
+    /// <summary>
+    /// How many troops <paramref name="side"/>'s armies lost in a battle: <c>losses:</c> and the side's id, such as
+    /// <c>losses:west</c>, one slot for each declared side.
+    /// </summary>
+    public static string LossesOf(Factions.Side side) => $"losses:{side.Id}";
 }

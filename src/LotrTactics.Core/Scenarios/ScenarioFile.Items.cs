@@ -29,7 +29,7 @@ namespace LotrTactics.Core.Scenarios;
 /// </code>
 /// An end condition can end the run once an item is held by a character on a side (the side they are on now):
 /// <code>
-/// { "kind": "heldBy", "id": "...", "item": "item-id", "side": "good" | "evil" | "neutral", "template": "{date}: {holder} ... {item} ..." }
+/// { "kind": "heldBy", "id": "...", "item": "item-id", "side": "side-id" | "neutral", "template": "{date}: {holder} ... {item} ..." }
 /// </code>
 /// A faction always knows what its own members hold. It can also start out believing, rightly or wrongly, who holds
 /// another item:
@@ -89,19 +89,13 @@ public static partial class ScenarioFile
         return factions;
     }
 
-    private static HeldByEndCondition HeldBy(HeldByEndConditionData data, string where, List<Item> items) =>
+    private static HeldByEndCondition HeldBy(HeldByEndConditionData data, string where, List<Item> items, Sides sides) =>
         new(
             data.Id,
             items.Exists(i => string.Equals(i.Id, data.Item, StringComparison.Ordinal))
                 ? data.Item
                 : throw new FormatException($"{where}.item names '{data.Item}', which is not one of the scenario's items."),
-            data.Side switch
-            {
-                "good" => Side.Good,
-                "evil" => Side.Evil,
-                "neutral" => Side.Neutral,
-                _ => throw new FormatException($"{where}.side must be \"good\", \"evil\" or \"neutral\", but is '{data.Side}'."),
-            },
+            SideNamed(sides, data.Side, $"{where}.side"),
             At($"{where}.template", () => ChronicleTemplate.Parse(data.Template, ChronicleSlots.Date, ChronicleSlots.Holder, ChronicleSlots.Item).As("ending")));
 
     private static ScenarioTemplates WithItemTemplates(ScenarioTemplates templates, TemplatesData data, bool hasItems) =>

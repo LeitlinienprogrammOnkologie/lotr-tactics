@@ -55,6 +55,7 @@ internal sealed record TickContext(
                 Acts = States.Acts,
                 FactionOf = States.FactionOf,
                 SideOf = Dispositions.SideOf,
+                AreHostile = Dispositions.AreHostile,
                 GoalsOf = character =>
                     [.. Goals.Of(character), .. pulls.Where(p => string.Equals(p.Character, character, StringComparison.Ordinal)).Select(p => p.Goal)],
                 WhereLeaderIs = faction => leaders.GetValueOrDefault(faction),

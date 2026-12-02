@@ -78,16 +78,14 @@ public class EnvoyFileTests
     }
 
     [Theory]
-    [InlineData("joinsGood")]
-    [InlineData("joinsEvil")]
-    [InlineData("fallsBackToNeutral")]
+    [InlineData("sides[0].templates.joins")]
+    [InlineData("sides[1].templates.joins")]
+    [InlineData("templates.fallsBackToNeutral")]
     public void AScenarioWithAnEnvoyNeedsTheTemplatesForAChangeOfSide(string key)
     {
-        string line = SwayScenario.SideTemplates.Split('\n').Single(l => l.Contains($"\"{key}\":", StringComparison.Ordinal)).Trim();
+        var e = Assert.Throws<ScenarioException>(() => Load(SwayScenario.WithoutSideTemplate(Json([Herald]), key)));
 
-        var e = Assert.Throws<ScenarioException>(() => Load(Json([Herald]).Replace(line, "", StringComparison.Ordinal)));
-
-        Assert.Contains($"templates.{key} is needed, because of characters[3].goals[0].", e.Message, StringComparison.Ordinal);
+        Assert.Contains($"{key} is needed, because of characters[3].goals[0].", e.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -95,7 +93,7 @@ public class EnvoyFileTests
     {
         var e = Assert.Throws<ScenarioException>(() => Load(Json([Herald with { Sways = null }], sideTemplates: false), Errand(Woodfolk)));
 
-        Assert.Contains("templates.joinsGood is needed, because of anchors[0].effects[0].goals[0].", e.Message, StringComparison.Ordinal);
+        Assert.Contains("sides[0].templates.joins is needed, because of anchors[0].effects[0].goals[0].", e.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -104,7 +102,7 @@ public class EnvoyFileTests
         // The West and the East are fixed, so their leaders pull nothing either.
         var scenario = Load(Json([Herald], woodfolkLed: false, fixedFactions: [West, East], sideTemplates: false));
 
-        Assert.Null(scenario.Templates.JoinsGood);
+        Assert.Empty(scenario.Templates.Joins);
     }
 
     /// <summary>An anchor on the first day that gives the herald a goal to sway <paramref name="faction"/> instead.</summary>

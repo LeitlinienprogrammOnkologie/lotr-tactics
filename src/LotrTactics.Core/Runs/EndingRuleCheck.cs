@@ -17,19 +17,20 @@ namespace LotrTactics.Core.Runs;
 /// </summary>
 internal sealed class EndingRuleCheck
 {
-    private static readonly Side[] Sides = [Side.Good, Side.Evil];
-
     private readonly EndingRule _rule;
     private readonly Scenario _scenario;
     private readonly CharacterStates _states;
+    private readonly FactionDispositions _sides;
     private readonly Dictionary<Side, bool> _hasStood = [];
     private readonly Dictionary<Side, int> _lastStands = [];
 
-    public EndingRuleCheck(Scenario scenario, CharacterStates states)
+    /// <param name="sides">The scenario's sides and the hostility between them as it is now.</param>
+    public EndingRuleCheck(Scenario scenario, CharacterStates states, FactionDispositions sides)
     {
         _rule = scenario.EndingRule;
         _scenario = scenario;
         _states = states;
+        _sides = sides;
         foreach (var side in Sides)
         {
             _hasStood[side] = HasCharacterInPlay(side);
@@ -42,8 +43,8 @@ internal sealed class EndingRuleCheck
     /// <summary>
     /// Opens or closes last stands as the sides stand at the end of <paramref name="tick"/>, then gives the ending the
     /// rule brings on this tick, or null if the run goes on. A last stand that closes with its side still empty gives the
-    /// other side the win, or a draw if the other side has no character in play either; when both close on one tick,
-    /// that is a draw. Otherwise, the stall rule ends the run as undecided once no character has changed state for as long
+    /// side hostile to it the win, or a draw if that side has no character in play either; when both close on one tick,
+    /// that is a draw. Sides are checked in declaration order. Otherwise, the stall rule ends the run as undecided once no character has changed state for as long
     /// as it waits since the last change, or since the start.
     /// </summary>
     public string? OneTick(int tick)
@@ -65,13 +66,18 @@ internal sealed class EndingRuleCheck
         {
             if (_lastStands.TryGetValue(side, out int since) && tick - since >= _rule.LastStandDays)
             {
-                return HasCharacterInPlay(side.Opposite()) ? EndingRule.Wins(side.Opposite()) : EndingRule.Draw;
+                // For now a scenario has exactly two sides, hostile to each other, so one is left to win.
+                var other = _sides.HostileTo(side).Single();
+                return HasCharacterInPlay(other) ? EndingRule.Wins(other) : EndingRule.Draw;
             }
         }
 
         int lastChange = _states.Changes.Count == 0 ? 0 : _states.Changes[^1].Tick;
         return tick - lastChange >= _rule.StallDays ? EndingRule.Undecided : null;
     }
+
+    /// <summary>The scenario's sides, in declaration order.</summary>
+    private IReadOnlyList<Side> Sides => _sides.Declared;
 
     /// <summary>Whether a character is in play for <paramref name="side"/>: one who acts, and is on it now.</summary>
     private bool HasCharacterInPlay(Side side) =>

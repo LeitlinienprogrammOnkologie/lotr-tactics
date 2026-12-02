@@ -8,7 +8,7 @@ namespace LotrTactics.Cli;
 /// Where the factions stood when a run ended (design §5): one line per faction the scenario gives a leader, or whose
 /// disposition moved (<see cref="Run.DispositionMoved"/>), in faction order, after a blank line. Each has the faction's
 /// disposition, its side and who leads it, or that no one does. A faction's view has only that faction's own line; with
-/// none to write, nothing is written.
+/// none to write, nothing is written. A side is printed by its name, as "good side", and being on no side as "neutral".
 /// </summary>
 internal static class FactionReport
 {
@@ -33,11 +33,5 @@ internal static class FactionReport
         }
     }
 
-    private static string SideOf(Side side) =>
-        side switch
-        {
-            Side.Good => "good side",
-            Side.Evil => "evil side",
-            _ => "neutral",
-        };
+    private static string SideOf(Side side) => side.IsNeutral ? "neutral" : $"{side.Name} side";
 }

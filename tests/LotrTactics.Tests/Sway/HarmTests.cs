@@ -4,6 +4,7 @@ using LotrTactics.Core.Runs;
 using LotrTactics.Tests.Armies;
 using LotrTactics.Tests.Runs;
 using static LotrTactics.Tests.Sway.SwayScenario;
+using LotrTactics.Tests.Scenarios;
 
 namespace LotrTactics.Tests.Sway;
 
@@ -29,8 +30,8 @@ public class HarmTests
             days.Add((run.DispositionOf(Woodfolk), run.SideOfFaction(Woodfolk)));
         }
 
-        Assert.Equal([(50, Side.Neutral), (60, Side.Good), (70, Side.Good), (80, Side.Good)], days);
-        Assert.Equal([new SideChange(1, Woodfolk, Side.Neutral, Side.Good)], run.SideChanges);
+        Assert.Equal([(50, Side.Neutral), (60, TestSides.Good), (70, TestSides.Good), (80, TestSides.Good)], days);
+        Assert.Equal([new SideChange(1, Woodfolk, Side.Neutral, TestSides.Good)], run.SideChanges);
         Assert.Equal("24 September 3018: The Woodfolk join the good side.", run.Chronicle.Entries.Last(e => e.Tick == 1).Text);
     }
 
@@ -133,7 +134,7 @@ public class HarmTests
             seed: 1);
 
         run.SimulateTick();
-        Assert.Equal((65, Side.Good, 40), (run.DispositionOf(West), run.SideOfFaction(West), run.DispositionOf(Woodfolk)));
+        Assert.Equal((65, TestSides.Good, 40), (run.DispositionOf(West), run.SideOfFaction(West), run.DispositionOf(Woodfolk)));
 
         run.SimulateTick();
         Assert.Equal((75, 30), (run.DispositionOf(West), run.DispositionOf(Woodfolk)));

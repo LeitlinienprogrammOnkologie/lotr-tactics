@@ -17,6 +17,7 @@ namespace LotrTactics.Core.Scenarios;
 ///   "calendar": "../calendars/shire-reckoning.json",   // relative to the scenario file
 ///   "map": "../maps/....json",                          // optional, relative to the scenario file
 ///   "start": "23 September 3018",                       // a date on that calendar
+///   "sides": [ ... ], "hostility": [ ... ],             // the sides and which are hostile: see ScenarioFile.Sides.cs
 ///   "templates": {
 ///     "start": "{date}: ...",
 ///     "departure": "{date}: {company} ... {from} ... {to}.",  // required when there are companies
@@ -48,7 +49,7 @@ namespace LotrTactics.Core.Scenarios;
 ///     "dominatedBy": "character-id"                     // optional: starts the run dominated; see ScenarioFile.Domination.cs
 ///   } ],
 ///   "companies": [ { "id": "...", "name": "...", "members": [ "character-id", ... ], "at": "place-id" } ],
-///   "factions": [ { "id": "...", "name": "...", "members": [ "character-id", ... ], "disposition": -100 to 100,  // optional; disposition 0 by default
+///   "factions": [ { "id": "...", "name": "...", "members": [ "character-id", ... ], "disposition": -100 to 100,  // optional, 0 by default: toward the first side
 ///                   "fixed": true } ],                 // optional, false by default: nothing in a run moves its disposition
 ///                                                       // and an optional "leader" and "succession": see ScenarioFile.Succession.cs
 ///                                                       // and an optional "resistance": see ScenarioFile.Envoys.cs
@@ -114,16 +115,17 @@ public static partial class ScenarioFile
         var data = DataFile.Parse(name, DataFile.Text(read, name, "scenario"), "scenario", Context.ScenarioData);
         var calendar = CalendarFile.Read(Resolve(name, data.Calendar), read);
         var map = data.Map is { } mapFile ? MapFile.Read(Resolve(name, mapFile), read) : Map.Empty;
-        var incidents = ReadIncidents(name, data.Incidents, read, map);
         try
         {
+            var sides = SidesOf(data.Sides, data.Hostility);
+            var incidents = ReadIncidents(name, data.Incidents, read, map, sides);
             var characters = Characters(data.Characters ?? [], map, [.. (data.Factions ?? []).Select(f => f.Id)]);
             var companies = Companies(data.Companies ?? [], characters, map);
             var factions = Factions(data.Factions ?? [], characters);
             CheckOwnDispositions(data.Characters ?? [], factions);
-            CheckDominators(characters, companies, factions);
+            CheckDominators(characters, companies, factions, sides);
             var templates = WithEncounterTemplates(
-                Templates(data.Templates, companies.Count > 0, factions.Count > 0), data.Templates, HasSides(characters, factions));
+                Templates(data.Templates, companies.Count > 0, factions.Count > 0), data.Templates, HasSides(characters, factions, sides));
             templates = WithDominationTemplate(templates, data.Templates, characters);
             var items = Items(data.Items ?? [], characters);
             CheckHuntedItems(characters, items);
@@ -137,25 +139,25 @@ public static partial class ScenarioFile
             factions = WithResistances(factions, data.Factions ?? []);
             factions = WithCares(factions, data.Factions ?? [], map);
             templates = WithSuccessionTemplate(templates, data.Templates, factions);
-            var anchors = Anchors(data.Anchors ?? [], calendar, characters, map, items, factions);
+            var anchors = Anchors(data.Anchors ?? [], calendar, characters, map, items, factions, sides);
             CheckSwayGoals(characters, anchors, factions);
             templates = WithAnchorTemplates(templates, data.Templates, anchors);
             string? movedBy = WhatMovesADisposition(characters, anchors, factions);
-            templates = WithSideTemplates(templates, data.Templates, movedBy);
-            string? onSidesBy = WhatPutsCharactersOnASide(characters, factions, movedBy);
+            templates = WithJoinTemplates(templates, data.Templates, data.Sides!, sides, movedBy);
+            string? onSidesBy = WhatPutsCharactersOnASide(characters, factions, sides, movedBy);
             CheckEncounterTemplates(templates, onSidesBy);
             List<string> factionIds = [.. factions.Select(f => f.Id)];
             var places = Places(data.Places ?? [], factionIds, map);
             var armies = Armies(data.Armies ?? [], factionIds, [.. characters.Select(c => c.Id)], companies.Select(c => c.Id), map);
             CheckArmyEffects(anchors, armies, companies.Select(c => c.Id));
-            CheckCaptureGoals(characters, armies, anchors, places, factions, movedBy);
+            CheckCaptureGoals(characters, armies, anchors, places, factions, sides, movedBy);
             CheckArmyPreconditions(anchors, armies);
-            CheckArmyLeaders(anchors, armies, characters, companies, factions, movedBy);
+            CheckArmyLeaders(anchors, armies, characters, companies, factions, sides, movedBy);
             templates = WithArmyTemplates(templates, data.Templates, armies.Count > 0 || AddsArmies(anchors));
-            templates = WithBattleTemplates(templates, data.Templates, armies.Count > 0 || AddsArmies(anchors));
+            templates = WithBattleTemplates(templates, data.Templates, armies.Count > 0 || AddsArmies(anchors), sides);
             templates = WithSiegeTemplate(templates, data.Templates, armies.Count > 0 || AddsArmies(anchors), places);
             templates = WithBattleRiskTemplates(
-                templates, data.Templates, armies.Count > 0 || AddsArmies(anchors), HasSides(characters, factions) || onSidesBy is not null);
+                templates, data.Templates, armies.Count > 0 || AddsArmies(anchors), HasSides(characters, factions, sides) || onSidesBy is not null);
             templates = WithArmyEffectTemplates(templates, data.Templates, anchors);
             templates = WithLeaderTemplate(templates, data.Templates, anchors, armies);
             templates = WithCaptureTemplate(templates, data.Templates, armies.Count > 0 || AddsArmies(anchors));
@@ -164,12 +166,13 @@ public static partial class ScenarioFile
                 calendar,
                 At("start", () => calendar.Parse(data.Start)),
                 templates,
-                EndConditions(data.EndConditions ?? [], calendar, characters, map, items, new(factions, places, armies, anchors)),
+                EndConditions(data.EndConditions ?? [], calendar, characters, map, items, new(factions, places, armies, anchors, sides)),
                 map,
                 characters,
                 companies,
                 factions)
             {
+                Sides = sides,
                 Anchors = anchors,
                 Fate = Fate(data.Fate),
                 Items = items,
@@ -181,7 +184,7 @@ public static partial class ScenarioFile
                 Armies = armies,
                 Incidents = IncidentRulesOf(data.Incidents, incidents),
             };
-            return scenario with { EndingRule = EndingRule(data.EndingRule, scenario, onSidesBy) };
+            return scenario with { EndingRule = EndingRule(data.EndingRule, data.Sides!, scenario, onSidesBy) };
         }
         catch (FormatException e)
         {
@@ -413,8 +416,8 @@ public static partial class ScenarioFile
                     PlaceOn(map, reaches.Place, $"{where}.place"),
                     At($"{where}.template", () => ChronicleTemplate.Parse(
                         reaches.Template, ChronicleSlots.Date, ChronicleSlots.Character, ChronicleSlots.Place).As("ending"))),
-                HeldByEndConditionData heldBy => HeldBy(heldBy, where, items),
-                OwnedByEndConditionData ownedBy => OwnedBy(ownedBy, where, war.Factions, map, war.Places),
+                HeldByEndConditionData heldBy => HeldBy(heldBy, where, items, war.Sides),
+                OwnedByEndConditionData ownedBy => OwnedBy(ownedBy, where, war.Factions, map, war.Places, war.Sides),
                 ArmiesBrokenEndConditionData broken => ArmiesBroken(broken, where, war.Factions, war.Armies, war.Anchors),
                 _ => throw new FormatException($"{where} has a kind this version cannot read."),
             };
@@ -456,6 +459,8 @@ public static partial class ScenarioFile
         string Calendar,
         string Start,
         TemplatesData Templates,
+        IReadOnlyList<SideData>? Sides = null,
+        IReadOnlyList<IReadOnlyList<string>>? Hostility = null,
         IReadOnlyList<EndConditionData>? EndConditions = null,
         string? Map = null,
         IReadOnlyList<CharacterData>? Characters = null,
@@ -510,8 +515,6 @@ public static partial class ScenarioFile
         string? ArmySightingAtPlace = null,
         string? ArmySightingOnRoute = null,
         string? PlaceCaptured = null,
-        string? JoinsGood = null,
-        string? JoinsEvil = null,
         string? FallsBackToNeutral = null);
 
     private sealed record FactionData(

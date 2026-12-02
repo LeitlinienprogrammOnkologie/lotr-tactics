@@ -53,6 +53,7 @@ internal static class EnvoyScenario
               "calendar": "{{TestScenario.ShireCalendar}}",
               "map": "map.json",
               "start": "23 September 3018",
+              {{(sideTemplates ? TestScenario.JoinableSides : TestScenario.Sides)}}
               "templates": {
                 "start": "{date}: the run starts.",
                 {{(sideTemplates ? SwayScenario.SideTemplates : "")}}

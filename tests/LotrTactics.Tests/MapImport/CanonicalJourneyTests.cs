@@ -99,6 +99,7 @@ public class CanonicalJourneyTests
           "calendar": "{{TestScenario.ShireCalendar}}",
           "map": "map.json",
           "start": "{{journey[0].Date}}",
+          {{TestScenario.Sides}}
           "templates": { "start": "{date}: start", "departure": "leave {from}", "arrival": "arrive {place}" },
           "characters": [
             { "id": "frodo", "name": "Frodo", "goals": [ { "kind": "reachPlace", "place": "{{journey[^1].Place}}", "weight": 1 } ] },
