@@ -123,7 +123,7 @@ A graph of named **places** joined by **routes** that carry travel time, terrain
   - Hostility is symmetric. An anchor, and later an incident, can make two sides hostile or end their hostility during a run, as Isengard and Mordor might fall out when Saruman reaches for the Ring.
   - Each side has an id, which the rest of the data names it by, and a name, which reports print ("good side"). It also holds the chronicle's wording for what belongs to it: a faction joining it, and its winning. `neutral` is no side and can't be a side's id, nor can `either`, which an incident's side filter uses for any side. There are no default sides: every scenario declares its own.
   - The slices, written before sides were data, have two sides hostile to each other, good and evil.
-  - Until milestone 4 opens the rest of the engine to more, battles, corruption and the ending rule still assume each side has exactly one side hostile to it. Dispositions already work toward any number of sides.
+  - Until milestone 4 opens the war to more, battles still assume each side has exactly one side hostile to it. Dispositions, corruption and the ending rule already work with any number of sides.
 - Every faction, and every character outside a faction, has a **disposition** toward each side, from −100 to +100. Its side follows from them.
   - Reaching **+60** toward a side joins it. Of several sides at +60 or more, it joins the one it favours most, and a faction on a side moves to another only when its disposition toward that one reaches +60 and is higher than toward its own.
   - Coming back inside **+30** toward its own side (below +30) returns it to **neutral**. The gap between the two thresholds stops flip-flopping.
