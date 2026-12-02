@@ -65,12 +65,12 @@ public sealed record LeaveCompany(string Character) : AnchorEffect
 /// The id of the character whose company is on the other side of a change to subdued or killed, or null for any other
 /// change. If that character no longer acts, the change is skipped.
 /// </param>
-/// <param name="ForGood">Whether the change can never be undone: only giving up (by leaving) or being killed can be.</param>
+/// <param name="Permanent">Whether the change can never be undone: only giving up (by leaving) or being killed can be.</param>
 /// <param name="Side">
 /// For a change to corrupted, the side they switch to (spec "Corruption to a named side"), unless they switched side
 /// before; null for any other change.
 /// </param>
-public sealed record ChangeState(string Character, CharacterState To, string? ByCompanyOf = null, bool ForGood = false, Side? Side = null) : AnchorEffect
+public sealed record ChangeState(string Character, CharacterState To, string? ByCompanyOf = null, bool Permanent = false, Side? Side = null) : AnchorEffect
 {
     public override IReadOnlyList<string> Involved => ByCompanyOf is { } by ? [Character, by] : [Character];
 }

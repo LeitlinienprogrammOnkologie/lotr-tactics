@@ -26,7 +26,7 @@ public class AnchorStateEffectTests
             seed: 1);
 
         Assert.Equal(CharacterState.Killed, run.StateOf("walker"));
-        Assert.Equal([new StateChange(0, "walker", CharacterState.Active, CharacterState.Killed, By: "riders", ForGood: true)], run.StateChanges);
+        Assert.Equal([new StateChange(0, "walker", CharacterState.Active, CharacterState.Killed, By: "riders", Permanent: true)], run.StateChanges);
         Assert.Equal(["friend"], run.Companies.Single(c => c.Id == "walkers").Members);
         Assert.DoesNotContain(run.Companies, c => c.Members.Contains("walker"));
         Assert.Equal(
@@ -153,7 +153,7 @@ public class AnchorStateEffectTests
         var run = Run.Complete(
             EffectScenario.Load(
                 EffectScenario.Json(),
-                EffectScenario.Anchor("sailing", """{ "kind": "changeState", "character": "friend", "state": "gaveUp", "forGood": true }"""),
+                EffectScenario.Anchor("sailing", """{ "kind": "changeState", "character": "friend", "state": "gaveUp", "permanent": true }"""),
                 EffectScenario.Anchor(
                     "hope",
                     """{ "kind": "changeState", "character": "friend", "state": "active" }""",

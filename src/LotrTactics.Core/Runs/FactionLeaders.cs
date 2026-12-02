@@ -67,7 +67,7 @@ internal sealed class FactionLeaders
 
     /// <summary>
     /// Hands the leadership of every faction, in the scenario's order, whose leader has been killed or has left
-    /// for good (<see cref="CharacterStates.IsForGood"/>) to the next character in its line of succession who is
+    /// for good (<see cref="CharacterStates.IsPermanent"/>) to the next character in its line of succession who is
     /// neither, skipping those who are. A faction with no one left in its line has no leader from then on. A leader in
     /// any other state, such as captured or corrupted, stays the leader.
     /// </summary>
@@ -77,7 +77,7 @@ internal sealed class FactionLeaders
         var successions = new List<Succession>();
         foreach (var faction in _scenario.Factions)
         {
-            if (_leaders[faction.Id] is not { } leader || !states.IsForGood(leader))
+            if (_leaders[faction.Id] is not { } leader || !states.IsPermanent(leader))
             {
                 continue;
             }
@@ -86,7 +86,7 @@ internal sealed class FactionLeaders
                 .Prepend(faction.Leader!)
                 .SkipWhile(s => !string.Equals(s, leader, StringComparison.Ordinal))
                 .Skip(1)
-                .FirstOrDefault(s => !states.IsForGood(s));
+                .FirstOrDefault(s => !states.IsPermanent(s));
             _leaders[faction.Id] = successor;
             if (successor is not null)
             {

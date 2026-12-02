@@ -20,7 +20,7 @@ public class StateRuleTests
     [InlineData(CharacterState.GaveUp, CharacterState.Active)]
     public void EveryStateButKilledCanBeLeft(CharacterState from, CharacterState to)
     {
-        Assert.True(StateRules.CanChange(from, forGood: false, to));
+        Assert.True(StateRules.CanChange(from, permanent: false, to));
     }
 
     [Theory]
@@ -30,23 +30,23 @@ public class StateRuleTests
     [InlineData(CharacterState.GaveUp)]
     public void NobodyComesBackFromBeingKilled(CharacterState to)
     {
-        Assert.False(StateRules.CanChange(CharacterState.Killed, forGood: true, to));
+        Assert.False(StateRules.CanChange(CharacterState.Killed, permanent: true, to));
     }
 
     [Fact]
     public void GivingUpForGoodCannotBeUndoneThoughDespairCan()
     {
-        Assert.True(StateRules.CanChange(CharacterState.GaveUp, forGood: false, CharacterState.Active));
-        Assert.False(StateRules.CanChange(CharacterState.GaveUp, forGood: true, CharacterState.Active));
+        Assert.True(StateRules.CanChange(CharacterState.GaveUp, permanent: false, CharacterState.Active));
+        Assert.False(StateRules.CanChange(CharacterState.GaveUp, permanent: true, CharacterState.Active));
     }
 
     [Fact]
-    public void OnlyGivingUpAndBeingKilledCanBeForGoodAndBeingKilledAlwaysIs()
+    public void OnlyGivingUpAndBeingKilledCanBePermanentAndBeingKilledAlwaysIs()
     {
         Assert.Equal(
             [CharacterState.GaveUp, CharacterState.Killed],
-            Enum.GetValues<CharacterState>().Where(StateRules.CanBeForGood));
-        Assert.Equal([CharacterState.Killed], Enum.GetValues<CharacterState>().Where(StateRules.IsAlwaysForGood));
+            Enum.GetValues<CharacterState>().Where(StateRules.CanBePermanent));
+        Assert.Equal([CharacterState.Killed], Enum.GetValues<CharacterState>().Where(StateRules.IsAlwaysPermanent));
     }
 
     [Theory]
@@ -54,7 +54,7 @@ public class StateRuleTests
     [InlineData(CharacterState.Subdued)]
     public void ACharacterCannotChangeToTheStateTheyAreIn(CharacterState state)
     {
-        Assert.False(StateRules.CanChange(state, forGood: false, state));
+        Assert.False(StateRules.CanChange(state, permanent: false, state));
     }
 
     /// <summary>A corrupted character has switched side, and acts for the side they switched to (design §5).</summary>

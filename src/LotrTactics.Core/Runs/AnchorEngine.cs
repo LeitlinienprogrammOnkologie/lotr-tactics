@@ -280,7 +280,7 @@ internal sealed class AnchorEngine
         }
 
         var companions = companies.CompanyOf(change.Character)?.Members ?? [];
-        if (firing.States.Change(change.Character, change.To, firing.Tick, companies, by?.Id, change.ForGood, change.Side) is not { } changed)
+        if (firing.States.Change(change.Character, change.To, firing.Tick, companies, by?.Id, change.Permanent, change.Side) is not { } changed)
         {
             SkipForCharacter(change, change.Character, firing);
             return;
