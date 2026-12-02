@@ -32,8 +32,8 @@ internal sealed record Encounter(
 /// Encounters (design §9): when a company spots a company of a hostile side that it wants to fall upon, such as one it
 /// hunts (<see cref="CompanyDecisions.FallsUpon"/>), it falls upon it. A company that spots an enemy it wants nothing of,
 /// such as its hunters, only learns where they are, and so does one that sees an enemy from afar: they must meet, at
-/// the same place or on the same route, to fall upon each other. Two companies are enemies when an active character of one is on the
-/// side opposing an active character of the other. Here, as everywhere characters act, "active" means those who act
+/// the same place or on the same route, to fall upon each other. Two companies are enemies when an active character of one is on a
+/// side hostile to an active character's of the other; companies of allied sides never fall upon each other. Here, as everywhere characters act, "active" means those who act
 /// (<see cref="StateRules.Acts"/>), so a corrupted character acts for the side they switched to.
 /// </summary>
 /// <remarks>

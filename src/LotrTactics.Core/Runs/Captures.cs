@@ -17,14 +17,15 @@ public sealed record Capture(string Place, string? From, string To, string Army,
 /// <summary>
 /// The one way a place changes owner (spec "Battles"): at the end of a tick, a place whose owner's side has no army there,
 /// and where an army of a side hostile to it stands, passes to that army's faction. A place with no owner passes to the
-/// faction of the first army there when armies of only one side stand there. Armies on routes take nothing, a
+/// faction of the first army there when armies of only one side stand there, so not while allies hold it together. Armies on routes take nothing, a
 /// neutral army takes nothing, and a place a neutral faction owns is taken by no one, since neutrals fight no one. Armies
 /// and owners are on their factions' sides as they are now, so a place can be taken from a faction that has just joined a
 /// side, and an army whose faction has just left one takes nothing.
 /// </summary>
 /// <remarks>
-/// Places are settled in map order. Where armies of several factions could take a place, the first army in the order the
-/// armies stand takes it for its faction. Nothing is drawn at random.
+/// Places are settled in map order. Where armies of several factions could take a place, even of several sides hostile to
+/// its owner's, the first army in the order the armies stand, which is the scenario's, takes it for its faction. An
+/// army of a side allied to the owner's neither takes the place nor keeps it from being taken. Nothing is drawn at random.
 /// </remarks>
 internal static class Captures
 {

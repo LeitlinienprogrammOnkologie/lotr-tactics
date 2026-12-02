@@ -25,20 +25,22 @@ internal sealed record Peril(string Place, string Character, CharacterState Outc
 
 /// <summary>
 /// Characters at risk in battle, and overruns (spec "Battles"; design §9). Each day, every active character at a place
-/// where armies stand, of a side hostile to theirs, whose side has an army there, makes a risk contest of their prowess against the
-/// battle danger (<see cref="BattleRules.BattleDanger"/>), scaled by the enemy's strength advantage: twice the enemy's
-/// share of the effective strength at the place (strength scaled by morale), so the danger itself in an even battle and
-/// twice it against an enemy with nothing to face it. Winning, they come through. Losing, the scaled danger is set
+/// where armies of a side hostile to theirs stand, and where an army of their side or of a side not hostile to it (an
+/// ally's) stands too, makes a risk contest of their prowess against the battle danger
+/// (<see cref="BattleRules.BattleDanger"/>), scaled by the enemy's strength advantage: twice the hostile share of the
+/// effective strength there (strength scaled by morale), counting the hostile sides' armies against their own side's and
+/// their allies', and no neutral's, so the danger itself in an even battle and twice it against an enemy with nothing to
+/// face it. Winning, they come through. Losing, the scaled danger is set
 /// against their prowess in a second contest: if it wins, they are taken alive by the enemy, otherwise killed. So, as in
 /// an encounter, an outmatched character is mostly taken and an even contest is the deadliest. The walls of a fortified
 /// place shelter its garrison's characters as they shelter its armies: for characters of the side that owns the place, in
 /// a battle there, the danger is divided by 1 plus <see cref="BattleRules.FortificationsFactor"/> times the place's
-/// fortifications. Besiegers, and a company overrun with no army of its side there, get no such shelter.
+/// fortifications. Besiegers, and a company overrun with no friendly army there, get no such shelter.
 /// </summary>
 /// <remarks>
 /// <para>
-/// A company at a place where an army of the side opposing its members stands, and where no army of their side does, is
-/// overrun. Before anything else it tries to slip away: its weakest stealth among those who act against the army's
+/// A company at a place where an army of a side hostile to its members' stands, and where no army of their side or an
+/// ally's does, is overrun. Before anything else it tries to slip away: its weakest stealth among those who act against the army's
 /// perception, which, an army having no ratings, is <see cref="Ratings.Unrated"/>. Slipping away, it is left alone that
 /// day. Failing, each of its active characters on that side makes the risk contest above, against twice the danger.
 /// </para>
@@ -89,16 +91,16 @@ internal static class BattleRisk
                         continue;
                     }
 
-                    var own = present.Where(a => context.Dispositions.SideOf(a) == side).ToList();
+                    var friends = present.Where(a => IsFriend(context.Dispositions.SideOf(a), side, context.Dispositions)).ToList();
                     var slip = new DrawKey(SlipStream, EntityKey.Of(company.Id), (ulong)tick, EntityKey.Of(place.Id));
-                    if (own.Count == 0
+                    if (friends.Count == 0
                         && scenario.ContestCurve.Succeeds(random, slip, Detection.WeakestStealth(company, scenario, states.Acts), Ratings.Unrated))
                     {
                         continue;
                     }
 
-                    double danger = scenario.Battles.BattleDanger * 2 * EnemyShare(Battles.EffectiveStrength(enemies), Battles.EffectiveStrength(own))
-                        / (own.Count > 0 ? Battles.ProtectionOf(place.Id, side, context.Owners, scenario) : 1);
+                    double danger = scenario.Battles.BattleDanger * 2 * EnemyShare(Battles.EffectiveStrength(enemies), Battles.EffectiveStrength(friends))
+                        / (friends.Count > 0 ? Battles.ProtectionOf(place.Id, side, context.Owners, scenario) : 1);
                     bool IsLed(Army army) => ArmyLeaders.IsLed(army, context.Armies, companies, states);
                     var taker = enemies.FirstOrDefault(IsLed) ?? enemies[0];
                     string captor = IsLed(taker) ? companies.CompanyOf(taker.Leader!)!.Id : taker.Id;
@@ -129,6 +131,13 @@ internal static class BattleRisk
         return scenario.ContestCurve.Succeeds(random, capture, 0, prowess, danger) ? CharacterState.Subdued : CharacterState.Killed;
     }
 
-    /// <summary>The enemy's share of the effective strength at a place: a half if neither side has any.</summary>
-    private static double EnemyShare(double enemy, double own) => enemy + own > 0 ? enemy / (enemy + own) : 0.5;
+    /// <summary>
+    /// Whether an army of <paramref name="army"/>'s side stands with characters of <paramref name="side"/>: it is of their
+    /// side, or of a side not hostile to it. Neutral armies stand with no one.
+    /// </summary>
+    private static bool IsFriend(Side army, Side side, FactionDispositions sides) =>
+        !army.IsNeutral && (army == side || !sides.AreHostile(army, side));
+
+    /// <summary>The enemy's share of the effective strength at a place, against their friends': a half if neither has any.</summary>
+    private static double EnemyShare(double enemy, double friends) => enemy + friends > 0 ? enemy / (enemy + friends) : 0.5;
 }

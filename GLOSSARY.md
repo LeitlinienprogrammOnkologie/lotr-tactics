@@ -103,7 +103,7 @@ The faction a place belongs to. Armies of a side hostile to the owner's can take
 _Avoid_: Controller, holder (which belongs to items)
 
 **Capture**:
-A place passing to another faction at the end of a day, because an army of a side hostile to its owner's stands there and none of its owner's side does.
+A place passing to another faction at the end of a day, because an army of a side hostile to its owner's stands there and none of its owner's side does. It goes to the first such army's faction in scenario order.
 _Avoid_: Conquest, seizure, takeover
 
 **Fortifications**:
@@ -311,19 +311,23 @@ How many days an army takes for each travel day of a route: below 1 for riders, 
 _Avoid_: Speed, movement rate
 
 **Battle**:
-Hostile armies fighting at one place, one round per day, until one side breaks.
+Hostile armies fighting at one place, one round per day, until no two hostile sides are left there. Any number of sides can fight in one, each striking at the sides hostile to it.
 _Avoid_: Combat, engagement, fight
 
 **Round**:
 One day of a battle.
 _Avoid_: Turn, phase
 
+**Strike**:
+What one side deals in a round: its armies' strength scaled by morale and its leadership, times the casualty rate, split among the hostile sides at the place in proportion to their strength scaled by morale. A side's losses in a round are the sum of the strikes aimed at it.
+_Avoid_: Attack, damage
+
 **Siege**:
 A battle at a fortified place that lasts several days.
 _Avoid_: Assault (one round of a siege)
 
 **Overrun**:
-A hostile army falling on a company whose side has no army at the place, putting its characters at risk unless it slips away.
+A hostile army falling on a company whose side, and whose allies, have no army at the place, putting its characters at risk unless it slips away.
 _Avoid_: Ambush, massacre, sweep
 
 **Retreat**:

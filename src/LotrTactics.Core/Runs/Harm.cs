@@ -11,9 +11,9 @@ namespace LotrTactics.Core.Runs;
 /// a side is a move toward every side hostile to it.
 /// </summary>
 /// <remarks>
-/// The day is read as it was settled before the sway phase: the armies where they stand at the end of it, the battles
-/// fought (a battle has armies of two hostile sides, and for now a scenario has only those two, so both fought there, even
-/// one whose armies were destroyed or fled),
+/// The day is read as it was settled before the sway phase: the armies where they stand at the end of it, the sides that
+/// fought each battle (every side with an army there and a side hostile to it beside it as the round began, even one whose
+/// armies were destroyed or fled, but not an ally of theirs that stood by with no enemy of its own there),
 /// the captures made, and every faction's side, its own and its armies'. So a faction that harm moves to another side
 /// harms the places others care about as that side only from the next day. A faction's harm from all its places is
 /// added up and moves it once a day, clamped once: a battle at a neutral faction's place harms it from both sides, and
@@ -45,12 +45,12 @@ internal static class Harm
 
     /// <summary>
     /// The sides that harmed <paramref name="place"/> today, each once, neutral among them if a neutral army stood
-    /// there: those with an army standing there at the end of the day, every declared side if a battle was fought there
-    /// (for now, the two hostile sides that fought it), and the sides of the factions that captured it.
+    /// there: those with an army standing there at the end of the day, the sides that fought a battle there, and the sides
+    /// of the factions that captured it.
     /// </summary>
     private static IEnumerable<Side> SidesThatHarmed(string place, TickContext now, IReadOnlyList<Capture> captures) =>
         now.Armies.At(place).Select(a => now.Dispositions.SideOf(a.Faction))
-            .Concat(now.Battles.IsFoughtAt(place, now.Tick) ? now.Dispositions.Declared : [])
+            .Concat(now.Battles.SidesThatFought(place, now.Tick))
             .Concat(captures.Where(c => string.Equals(c.Place, place, StringComparison.Ordinal)).Select(c => now.Dispositions.SideOf(c.To)))
             .Distinct();
 }

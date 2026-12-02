@@ -51,13 +51,16 @@ internal sealed record BattleEnded(Battle Battle) : BattleEvent(Battle);
 /// <para>
 /// In a round, each side's effective strength is its armies' strength, each scaled by its morale (out of
 /// <see cref="Army.HighestMorale"/>), times 1 plus <see cref="BattleRules.LeadershipBonus"/> times the best leadership
-/// among the side's active characters at the place, its army leaders among them (0 with none). Each side loses the
-/// effective strength of the side hostile to it (for now, a scenario has only those two) times
-/// <see cref="BattleRules.CasualtyRate"/> in troops, shared among its armies by
-/// their strength; each army's share is scaled by 1 plus <see cref="BattleRules.Noise"/> times a standard normal draw (never below 0), rounded to a whole
+/// among the side's active characters at the place, its army leaders among them (0 with none). Each side strikes with
+/// its effective strength times <see cref="BattleRules.CasualtyRate"/> in troops, and its strike is split among the sides
+/// hostile to it that have armies at the place in proportion to their effective strength (evenly if none of them has
+/// any), so with only one such side it all falls on that one. A side loses the sum of what is aimed at it, shared among
+/// its armies by their strength; each army's share is scaled by 1 plus <see cref="BattleRules.Noise"/> times a standard normal draw (never below 0), rounded to a whole
 /// number, and capped at its strength. The garrison, the armies of the side of the place's owner at the time of the round,
 /// have their share divided by 1 plus <see cref="BattleRules.FortificationsFactor"/> times the place's fortifications
-/// before rounding, so a battle at a fortified place, a siege, lasts longer. Both sides' losses are settled against the armies as they stood before the round.
+/// before rounding, so a battle at a fortified place, a siege, lasts longer. Every side's losses are settled against the
+/// armies as they stood before the round. A side with no side hostile to it at the place, such as an ally standing by
+/// with no enemy of its own there, neither strikes nor is struck.
 /// Each army then loses that share of its strength in morale, times <see cref="BattleRules.MoraleLoss"/>, never falling
 /// below 0. An army brought to zero strength is destroyed and leaves the run.
 /// </para>
@@ -80,7 +83,7 @@ internal sealed class Battles
     private static readonly RandomStream CasualtyStream = RandomStream.Named("battle casualties");
 
     private readonly List<Battle> _ongoing = [];
-    private readonly Dictionary<string, int> _lastRounds = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (int Tick, IReadOnlyList<Side> Sides)> _lastRounds = new(StringComparer.Ordinal);
 
     /// <summary>The battle being fought at <paramref name="place"/>, or null if there is none.</summary>
     public Battle? At(string place) => _ongoing.Find(b => string.Equals(b.Place, place, StringComparison.Ordinal));
@@ -90,12 +93,19 @@ internal sealed class Battles
     /// a round was fought there on that tick, even if it ended the battle.
     /// </summary>
     public bool IsFoughtAt(string place, int tick) =>
-        At(place) is not null || (_lastRounds.TryGetValue(place, out int last) && last == tick);
+        At(place) is not null || (_lastRounds.TryGetValue(place, out var last) && last.Tick == tick);
+
+    /// <summary>
+    /// The sides that fought the round at <paramref name="place"/> on <paramref name="tick"/>, in declaration order: those
+    /// with an army there and a side hostile to them beside it as the round began. None if no round was fought there then.
+    /// </summary>
+    public IReadOnlyList<Side> SidesThatFought(string place, int tick) =>
+        _lastRounds.TryGetValue(place, out var last) && last.Tick == tick ? last.Sides : [];
 
     /// <summary>
     /// Fights the tick's rounds: every place where armies of hostile sides stand fights one, beginning a battle there if
-    /// none was going on, and armies whose morale broke in it retreat or rout. A battle ends once one side has no army
-    /// left at its place, whether through the round or because its armies have marched away or are no longer of that
+    /// none was going on, and armies whose morale broke in it retreat or rout. A battle ends once no two hostile sides have
+    /// armies left at its place, whether through the round or because armies have marched away or are no longer of their
     /// side. Changes <paramref name="armies"/>' strength, morale and position, and takes the destroyed and routed out of
     /// it. <paramref name="owners"/> tells whose garrison each place's fortifications protect, and where broken armies
     /// would rather go, and <paramref name="sides"/> each army's side.
@@ -139,7 +149,7 @@ internal sealed class Battles
                 events.Add(new BattleBegan(battle with { Factions = FactionsOf(present).Union(witnesses(place.Id)) }));
             }
 
-            _lastRounds[place.Id] = tick;
+            _lastRounds[place.Id] = (tick, Fighting(present, sides));
             battle = battle with { Factions = battle.Factions.Union(witnesses(place.Id)) };
 
             battle = Round(battle, present, armies, owners.SideOf(place.Id), sides, scenario, random, tick, events, leadership);
@@ -156,7 +166,7 @@ internal sealed class Battles
 
     /// <summary>
     /// Ends every battle that is no longer being fought because armies left it since the day's rounds, as when an anchor
-    /// removes one side's last army there, or because a faction changed side: one side, or both, has no army left at its
+    /// removes one side's last army there, or because a faction changed side: no two hostile sides have armies left at its
     /// place, each army on the side <paramref name="sides"/> gives it now.
     /// </summary>
     /// <returns>The battles that ended, in map order.</returns>
@@ -195,16 +205,25 @@ internal sealed class Battles
         var rules = scenario.Battles;
         double protection = scenario.ProtectionAt(battle.Place);
         var armiesOn = sides.Declared.ToDictionary(side => side, side => present.Where(a => sides.SideOf(a) == side).ToList());
+        var effective = sides.Declared.ToDictionary(side => side, side => EffectiveStrength(armiesOn[side]));
         var losses = sides.Declared.ToDictionary(side => side, _ => 0);
         battle = battle with { Rounds = battle.Rounds + 1, Factions = battle.Factions.Union(FactionsOf(present)) };
         foreach (var side in sides.Declared)
         {
             var own = armiesOn[side];
+            if (own.Count == 0)
+            {
+                continue;
+            }
 
-            // For now a scenario has exactly two sides, hostile to each other, so each strikes the other.
-            var enemy = sides.HostileTo(side).Single();
-            double led = 1 + (rules.LeadershipBonus * leadership(battle.Place, enemy));
-            double inflicted = EffectiveStrength(armiesOn[enemy]) * led * rules.CasualtyRate / (side == garrison ? protection : 1);
+            double inflicted = 0;
+            foreach (var enemy in sides.HostileTo(side).Where(enemy => armiesOn[enemy].Count > 0))
+            {
+                double led = 1 + (rules.LeadershipBonus * leadership(battle.Place, enemy));
+                double strike = effective[enemy] * led * rules.CasualtyRate / (side == garrison ? protection : 1);
+                inflicted += strike * ShareOfStrike(side, enemy);
+            }
+
             int strength = own.Sum(a => a.Strength);
             foreach (var army in own)
             {
@@ -231,6 +250,16 @@ internal sealed class Battles
         }
 
         return battle with { Losses = battle.Losses.SetItems(sides.Declared.Select(side => KeyValuePair.Create(side.Id, battle.LossesOf(side) + losses[side]))) };
+
+        // The share of the striker's strike aimed at the target: the target's effective strength out of all the effective
+        // strength of the sides hostile to the striker present, or an even share if none of them has any. With only one
+        // such side, it is 1, so the strike stands as it was.
+        double ShareOfStrike(Side target, Side striker)
+        {
+            var targets = sides.HostileTo(striker).Where(t => armiesOn[t].Count > 0).ToList();
+            double total = targets.Sum(t => effective[t]);
+            return total > 0 ? effective[target] / total : 1.0 / targets.Count;
+        }
     }
 
     /// <summary>
@@ -301,6 +330,13 @@ internal sealed class Battles
     /// <summary>Whether <paramref name="present"/>, the armies at one place, include armies of two hostile sides, as they are now.</summary>
     private static bool AreAtBattle(List<Army> present, FactionDispositions sides) =>
         present.Exists(a => present.Exists(b => sides.AreHostile(sides.SideOf(a), sides.SideOf(b))));
+
+    /// <summary>The sides of <paramref name="present"/>, the armies at one place, that fight there, in declaration order.</summary>
+    private static List<Side> Fighting(List<Army> present, FactionDispositions sides)
+    {
+        var standing = sides.Declared.Where(side => present.Exists(a => sides.SideOf(a) == side)).ToList();
+        return standing.FindAll(side => standing.Exists(other => sides.AreHostile(side, other)));
+    }
 
     private static List<Army> ArmiesAt(string place, List<Army> armies) => [.. armies.At(place)];
 
