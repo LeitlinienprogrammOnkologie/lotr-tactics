@@ -155,10 +155,10 @@ public static partial class ScenarioFile
                     ? throw new FormatException($"{where}.companyOf names '{join.CompanyOf}', the character who joins.")
                     : CharacterIn(characters, join.CompanyOf, $"{where}.companyOf")),
             LeaveCompanyData leave => new LeaveCompany(CharacterIn(characters, leave.Character, $"{where}.character")),
-            ChangeStateData change => ChangeStateOf(change, where, characters),
+            ChangeStateData change => ChangeStateOf(change, where, characters, sides),
             TransferItemData transfer => TransferItemOf(transfer, where, characters, items),
             DestroyItemData destroy => DestroyItemOf(destroy, where, characters, items),
-            AdjustPoolData adjust => AdjustPoolOf(adjust, where, characters),
+            AdjustPoolData adjust => AdjustPoolOf(adjust, where, characters, sides),
             RewriteGoalsData rewrite => RewriteGoalsOf(rewrite, where, characters, map, items),
             PlantBeliefData plant => PlantBeliefOf(plant, where, characters, map, items, factions),
             AddArmyData add => AddArmyOf(add, where, characters, map, factions),

@@ -102,8 +102,8 @@ public class AnchorEffectDataTests
     [InlineData("subdued", """{ "kind": "changeState", "character": "friend", "state": "subdued", "byCompanyOf": "loner" }""")]
     [InlineData("escape", """{ "kind": "changeState", "character": "friend", "state": "subdued", "byCompanyOf": "loner" }""")]
     [InlineData("killed", """{ "kind": "changeState", "character": "friend", "state": "killed", "byCompanyOf": "loner" }""")]
-    [InlineData("corrupted", """{ "kind": "changeState", "character": "friend", "state": "corrupted" }""")]
-    [InlineData("corrupted", """{ "kind": "adjustPool", "character": "friend", "pool": "will", "by": -1 }""")]
+    [InlineData("corrupted", """{ "kind": "changeState", "character": "friend", "state": "corrupted", "side": "evil" }""")]
+    [InlineData("corrupted", """{ "kind": "adjustPool", "character": "friend", "pool": "will", "by": -1, "corruptsTo": "evil" }""")]
     public void AScenarioNeedsTheTemplatesItsEffectsCanNeed(string template, string effect)
     {
         // A scenario with nobody on a side has none of the templates for changes of state, unless the test gives them.

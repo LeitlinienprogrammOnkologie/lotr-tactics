@@ -14,6 +14,7 @@ namespace LotrTactics.Core.Scenarios;
 /// <code>
 /// { "kind": "changeState", "character": "character-id",
 ///   "state": "active" | "corrupted" | "subdued" | "gaveUp" | "killed",
+///   "side": "side-id",               // only and always for "corrupted": the side they are corrupted to
 ///   "byCompanyOf": "character-id",   // only and always for "subdued" and "killed": whose company holds or kills them
 ///   "forGood": true }                // optional, only for "gaveUp" and "killed": the change can never be undone
 /// { "kind": "transferItem", "item": "item-id", "to": "character-id",
@@ -23,7 +24,9 @@ namespace LotrTactics.Core.Scenarios;
 ///   "holder": "character-id",        // optional: only if this character still holds it
 ///   "byForce": true }                // optional: destroyed even if the holder has claimed it
 /// { "kind": "adjustPool", "character": "character-id", "pool": "will" | "hope",
-///   "by": -20 }                      // not 0: up if more than 0, down if less; the pool stays from 0 to 100
+///   "by": -20,                       // not 0: up if more than 0, down if less; the pool stays from 0 to 100
+///   "corruptsTo": "side-id" }        // only and always for lowering a will: the side they are corrupted to if it runs
+///                                    // out while they hold no item that can corrupt
 /// { "kind": "rewriteGoals", "character": "character-id",
 ///   "goals": [ ... ] }               // in place of all their goals, as a character's "goals" are written; may be empty
 /// { "kind": "plantBelief", "faction": "faction-id",       // the faction comes to believe, true or false, either
@@ -47,7 +50,7 @@ namespace LotrTactics.Core.Scenarios;
 /// </summary>
 public static partial class ScenarioFile
 {
-    private static ChangeState ChangeStateOf(ChangeStateData data, string where, List<Character> characters)
+    private static ChangeState ChangeStateOf(ChangeStateData data, string where, List<Character> characters, Sides sides)
     {
         string character = CharacterIn(characters, data.Character, $"{where}.character");
         var to = data.State switch
@@ -78,7 +81,15 @@ public static partial class ScenarioFile
             throw new FormatException($"{where}.forGood is only for a change to \"gaveUp\" or \"killed\".");
         }
 
-        return new ChangeState(character, to, by, data.ForGood);
+        var side = (data.Side, to) switch
+        {
+            (null, CharacterState.Corrupted) => throw new FormatException($"{where}.side is needed: the side '{character}' is corrupted to."),
+            (null, _) => null,
+            (_, not CharacterState.Corrupted) => throw new FormatException($"{where}.side is only for a change to \"corrupted\"."),
+            ({ } id, _) => DeclaredSideNamed(sides, id, $"{where}.side"),
+        };
+
+        return new ChangeState(character, to, by, data.ForGood, side);
     }
 
     private static TransferItem TransferItemOf(TransferItemData data, string where, List<Character> characters, List<Item> items)
@@ -99,13 +110,26 @@ public static partial class ScenarioFile
             data.Holder is { } holder ? CharacterIn(characters, holder, $"{where}.holder") : null,
             data.ByForce);
 
-    private static AdjustPool AdjustPoolOf(AdjustPoolData data, string where, List<Character> characters)
+    private static AdjustPool AdjustPoolOf(AdjustPoolData data, string where, List<Character> characters, Sides sides)
     {
         var pool = PoolNamed(data.Pool, where);
+        if (!double.IsFinite(data.By) || data.By == 0)
+        {
+            throw new FormatException($"{where}.by must be a number other than 0, but is {data.By}.");
+        }
 
-        return double.IsFinite(data.By) && data.By != 0
-            ? new AdjustPool(CharacterIn(characters, data.Character, $"{where}.character"), pool, data.By)
-            : throw new FormatException($"{where}.by must be a number other than 0, but is {data.By}.");
+        string character = CharacterIn(characters, data.Character, $"{where}.character");
+        bool lowersAWill = pool == Pool.Will && data.By < 0;
+        var corruptsTo = data.CorruptsTo switch
+        {
+            null when lowersAWill => throw new FormatException(
+                $"{where}.corruptsTo is needed, because the effect lowers a will: name the side '{character}' is corrupted to if it runs out."),
+            null => null,
+            _ when !lowersAWill => throw new FormatException($"{where}.corruptsTo is only for an effect that lowers a will."),
+            var id => DeclaredSideNamed(sides, id, $"{where}.corruptsTo"),
+        };
+
+        return new AdjustPool(character, pool, data.By, corruptsTo);
     }
 
     /// <summary>The pool an effect at <paramref name="where"/> names as <paramref name="pool"/>: "will" or "hope".</summary>
@@ -206,7 +230,7 @@ public static partial class ScenarioFile
         : neededBy is not null ? throw new FormatException($"templates.{key} is needed, because of {neededBy}.")
         : null;
 
-    private sealed record ChangeStateData(string Character, string State, string? ByCompanyOf = null, bool ForGood = false) : EffectData;
+    private sealed record ChangeStateData(string Character, string State, string? ByCompanyOf = null, bool ForGood = false, string? Side = null) : EffectData;
 
     private sealed record TransferItemData(string Item, string To, string? From = null, bool ByForce = false) : EffectData;
 
@@ -215,7 +239,7 @@ public static partial class ScenarioFile
     private sealed record PlantBeliefData(
         string Faction, IReadOnlyList<string>? Characters = null, string? Place = null, string? Item = null, string? Holder = null) : EffectData;
 
-    private sealed record AdjustPoolData(string Character, string Pool, double By) : EffectData;
+    private sealed record AdjustPoolData(string Character, string Pool, double By, string? CorruptsTo = null) : EffectData;
 
     private sealed record DestroyItemData(string Item, string? Holder = null, bool ByForce = false) : EffectData;
 }

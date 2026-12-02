@@ -66,7 +66,11 @@ public sealed record LeaveCompany(string Character) : AnchorEffect
 /// change. If that character no longer acts, the change is skipped.
 /// </param>
 /// <param name="ForGood">Whether the change can never be undone: only giving up (by leaving) or being killed can be.</param>
-public sealed record ChangeState(string Character, CharacterState To, string? ByCompanyOf = null, bool ForGood = false) : AnchorEffect
+/// <param name="Side">
+/// For a change to corrupted, the side they switch to (spec "Corruption to a named side"), unless they switched side
+/// before; null for any other change.
+/// </param>
+public sealed record ChangeState(string Character, CharacterState To, string? ByCompanyOf = null, bool ForGood = false, Side? Side = null) : AnchorEffect
 {
     public override IReadOnlyList<string> Involved => ByCompanyOf is { } by ? [Character, by] : [Character];
 }
@@ -98,7 +102,11 @@ public sealed record DestroyItem(string Item, string? Holder = null, bool ByForc
 /// <paramref name="Character"/>'s <paramref name="Pool"/> moves by <paramref name="By"/>, staying from 0 to 100 (design
 /// §5). A will this spends fails on the same day. Skipped for a character who is killed.
 /// </summary>
-public sealed record AdjustPool(string Character, Pool Pool, double By) : AnchorEffect
+/// <param name="CorruptsTo">
+/// For an effect that lowers a will, the side named as what lowered it: a will this spends fails to that side, unless the
+/// character holds an item that can corrupt (spec "Corruption to a named side"). Null for any other effect.
+/// </param>
+public sealed record AdjustPool(string Character, Pool Pool, double By, Side? CorruptsTo = null) : AnchorEffect
 {
     public override IReadOnlyList<string> Involved => [Character];
 }

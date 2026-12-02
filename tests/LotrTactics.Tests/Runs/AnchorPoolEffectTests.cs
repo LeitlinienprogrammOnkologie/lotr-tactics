@@ -36,7 +36,7 @@ public class AnchorPoolEffectTests
         var run = Run.Start(
             EffectScenario.Load(
                 WillScenario.WithPools(EffectScenario.Json(), "friend", "\"will\": 20"),
-                EffectScenario.Anchor("blow", """{ "kind": "adjustPool", "character": "friend", "pool": "will", "by": -20 }""")),
+                EffectScenario.Anchor("blow", """{ "kind": "adjustPool", "character": "friend", "pool": "will", "by": -20, "corruptsTo": "evil" }""")),
             seed: 1);
         run.SimulateTick();
 

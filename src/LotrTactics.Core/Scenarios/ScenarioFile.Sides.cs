@@ -112,6 +112,12 @@ public static partial class ScenarioFile
         sides.Find(id)
         ?? throw new FormatException($"{where} names '{id}', which is not one of the scenario's sides ({IdsOf(sides.Declared)}) or \"neutral\".");
 
+    /// <summary>The side <paramref name="id"/> names at <paramref name="where"/>: one the scenario declares, never neutral.</summary>
+    private static Side DeclaredSideNamed(Sides sides, string id, string where) =>
+        sides.Find(id) is { IsNeutral: false } side
+            ? side
+            : throw new FormatException($"{where} names '{id}', which is not one of the scenario's sides ({IdsOf(sides.Declared)}).");
+
     /// <summary>The ids of <paramref name="sides"/>, quoted, for an error message.</summary>
     private static string IdsOf(IEnumerable<Side> sides) => string.Join(", ", sides.Select(s => $"'{s.Id}'"));
 

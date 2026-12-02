@@ -127,10 +127,11 @@ public static partial class ScenarioFile
             var templates = WithEncounterTemplates(
                 Templates(data.Templates, companies.Count > 0, factions.Count > 0), data.Templates, HasSides(characters, factions, sides));
             templates = WithDominationTemplate(templates, data.Templates, characters);
-            var items = Items(data.Items ?? [], characters);
+            var items = Items(data.Items ?? [], characters, sides);
             CheckHuntedItems(characters, items);
             templates = WithItemTemplates(templates, data.Templates, items.Count > 0);
             templates = WithWillTemplates(templates, data.Templates, characters, items);
+            CheckSpentWillsNameASide(characters, items);
             templates = WithWornTemplate(templates, data.Templates, items);
             CheckSignalledFactions(items, factions);
             templates = WithLureTemplates(templates, data.Templates, items);

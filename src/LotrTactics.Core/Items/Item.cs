@@ -1,4 +1,5 @@
 using LotrTactics.Core.Characters;
+using LotrTactics.Core.Factions;
 
 namespace LotrTactics.Core.Items;
 
@@ -8,7 +9,17 @@ namespace LotrTactics.Core.Items;
 /// </summary>
 /// <param name="Holder">The id of the character who holds the item when a run starts.</param>
 /// <param name="Effects">What the item does, in the order the scenario lists them.</param>
-public sealed record Item(string Id, string Name, string Holder, IReadOnlyList<ItemEffect> Effects);
+/// <param name="CorruptsTo">
+/// The side a character the item corrupts switches to (spec "Corruption to a named side"): one the scenario declares,
+/// which every item that <see cref="CanCorrupt"/> names. Null for an item that cannot corrupt and names none.
+/// </param>
+public sealed record Item(string Id, string Name, string Holder, IReadOnlyList<ItemEffect> Effects, Side? CorruptsTo = null)
+{
+    /// <summary>
+    /// Whether the item can corrupt its holder: it drains their will, is claimed, or drains their will further when worn.
+    /// </summary>
+    public bool CanCorrupt => Effects.Any(e => e is Drain or Claim or Worn { ExtraDrain: > 0 });
+}
 
 /// <summary><paramref name="Item"/>, held by the character <paramref name="Holder"/>.</summary>
 public sealed record ItemHolding(string Item, string Holder);
