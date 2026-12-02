@@ -20,12 +20,12 @@ public class SideChangeCharacterTests
     [Fact]
     public void ACorruptedCharacterStaysOnTheSideTheySwitchedToWhenTheirFactionChangesSideAndRedemptionReturnsThemToItsSideNow()
     {
-        // The warden is corrupted while the west is good, so switches to evil and serves the east. The west then falls
+        // The warden is corrupted to evil while the west is good, and serves the east. The west then falls
         // back to neutral, which leaves the warden evil, until redeemed back to the west's side as it is then.
         var run = Run.Start(
             Load(
                 Json(people: [new Person("warden", "west", "ashford"), new Person("raider", "east", "coldwell")]),
-                SwayScenario.Anchor("breaking", Corrupt("warden"), day: 23),
+                SwayScenario.Anchor("breaking", SwayScenario.Corrupt("warden", "evil"), day: 23),
                 SwayScenario.Anchor("swaying", SwayScenario.Shift("west", -71), day: 24),
                 SwayScenario.Anchor("healing", Restore("warden"), day: 25)),
             seed: 1);
@@ -44,15 +44,15 @@ public class SideChangeCharacterTests
     }
 
     [Fact]
-    public void ACharacterCorruptedAfterTheirFactionChangedSideSwitchesToTheOtherSideFromTheOneTheyWereOnThen()
+    public void ACharacterCorruptedToTheSideTheirFactionLeftServesTheFirstFactionOnIt()
     {
-        // The west turns evil on the first day, and the warden is corrupted on the second: they switch to good, and serve
-        // the first faction on it, the hillfolk.
+        // The west turns evil on the first day, and the warden is corrupted to good on the second: they serve the first
+        // faction on it, the hillfolk.
         var run = Run.Start(
             Load(
                 Json(people: [new Person("warden", "west", "ashford"), new Person("raider", "east", "coldwell")], hillfolk: 80),
                 SwayScenario.Anchor("turning", SwayScenario.Shift("west", -160), day: 23),
-                SwayScenario.Anchor("breaking", Corrupt("warden"), day: 24)),
+                SwayScenario.Anchor("breaking", SwayScenario.Corrupt("warden", "good"), day: 24)),
             seed: 1);
 
         run.SimulateTicks(2);
@@ -166,9 +166,6 @@ public class SideChangeCharacterTests
             Assert.Contains("24 September 3018: The squire gets away from The horde. [west, east]", run.Chronicle.Entries.Select(Known));
         }
     }
-
-    private static string Corrupt(string character) =>
-        $$"""{ "kind": "changeState", "character": "{{character}}", "state": "corrupted" }""";
 
     private static string Restore(string character) =>
         $$"""{ "kind": "changeState", "character": "{{character}}", "state": "active" }""";

@@ -56,7 +56,7 @@ public class LeaderPullTests
     {
         // The warden's will fails on the first day, and he pulls the West down by 20 a day from +80: to +20 on the
         // third day, inside ±30, and to -60 on the seventh.
-        var scenario = Load(WithSway(Led(Json(west: 80), West), "\"leaderPull\": 20"), Anchor("fall", ChangeState("warden", "corrupted")));
+        var scenario = Load(WithSway(Led(Json(west: 80), West), "\"leaderPull\": 20"), Anchor("fall", Corrupt("warden", "evil")));
 
         var run = Run.Complete(scenario, seed: 1);
 
@@ -81,7 +81,7 @@ public class LeaderPullTests
         { "a neutral leader", Woodfolk, true, false, null, 40 },
         { "a leader of a faction that started neutral and was swayed but is neutral still", Woodfolk, true, false, Shift(Woodfolk, 15), 55 },
         { "no leader", West, false, false, null, 80 },
-        { "a fixed faction", West, true, true, ChangeState("warden", "corrupted"), 80 },
+        { "a fixed faction", West, true, true, Corrupt("warden", "evil"), 80 },
     };
 
     [Theory]
@@ -102,7 +102,7 @@ public class LeaderPullTests
     [Fact]
     public void WithALeadersPullOfZeroNoLeaderMovesTheirFaction()
     {
-        var scenario = Load(WithSway(Led(Json(west: 80), West, East), "\"leaderPull\": 0"), Anchor("fall", ChangeState("warden", "corrupted")));
+        var scenario = Load(WithSway(Led(Json(west: 80), West, East), "\"leaderPull\": 0"), Anchor("fall", Corrupt("warden", "evil")));
 
         var run = Run.Complete(scenario, seed: 1);
 
@@ -128,7 +128,7 @@ public class LeaderPullTests
         // takes over at the end of that day, and pulls it back up the same evening.
         var scenario = Factions.SuccessionScenario.Load(
             WithSway(Factions.SuccessionScenario.Json(), "\"leaderPull\": 10"),
-            TestScenario.On("23 September 3018", "fall", ChangeState("king", "corrupted")),
+            TestScenario.On("23 September 3018", "fall", Corrupt("king", "evil")),
             TestScenario.On("25 September 3018", "regicide", Factions.SuccessionScenario.Kill("king")));
         var run = Run.Start(scenario, seed: 1);
 
@@ -146,7 +146,7 @@ public class LeaderPullTests
         // The corrupted warden pulls the West inside ±30 at the end of 25 September, after that day's anchors rolled.
         var scenario = Load(
             WithSway(Led(Json(west: 80), West), "\"leaderPull\": 20"),
-            Anchor("fall", ChangeState("warden", "corrupted")),
+            Anchor("fall", Corrupt("warden", "evil")),
             Anchor("wavering", "", preconditions: OnSide(West, "neutral")));
 
         var run = Run.Complete(scenario, seed: 1);

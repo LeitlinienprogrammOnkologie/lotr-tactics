@@ -14,6 +14,8 @@ namespace LotrTactics.Core.Scenarios;
 ///   "id": "...",
 ///   "name": "...",
 ///   "holder": "character-id",     // who holds it when the run starts
+///   "corruptsTo": "side-id",      // the side a character it corrupts switches to: needed if it can corrupt (it
+///                                 // drains, is claimed, or drains more when worn), and one of the scenario's sides
 ///   "effects": [                  // optional: what it does, each { "kind": "...", ... }
 ///     { "kind": "drain", "perDay": 0.5 },     // the holder's will falls by this much each day; more than 0
 ///     { "kind": "claim", "willAtMost": 0 },   // a holder whose will falls to this or below claims it; 0 to 100
@@ -39,7 +41,7 @@ namespace LotrTactics.Core.Scenarios;
 /// </summary>
 public static partial class ScenarioFile
 {
-    private static List<Item> Items(IReadOnlyList<ItemData> data, List<Character> characters)
+    private static List<Item> Items(IReadOnlyList<ItemData> data, List<Character> characters, Sides sides)
     {
         var items = new List<Item>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
@@ -53,7 +55,14 @@ public static partial class ScenarioFile
             }
 
             var effects = (item.Effects ?? []).Select((e, n) => ItemEffect(e, $"{where}.effects[{n}]")).ToList();
-            items.Add(new Item(item.Id, item.Name, CharacterIn(characters, item.Holder, $"{where}.holder"), effects));
+            var read = new Item(item.Id, item.Name, CharacterIn(characters, item.Holder, $"{where}.holder"), effects);
+            items.Add(read with
+            {
+                CorruptsTo = item.CorruptsTo is { } side ? DeclaredSideNamed(sides, side, $"{where}.corruptsTo")
+                    : read.CanCorrupt ? throw new FormatException(
+                        $"{where}.corruptsTo is needed, because the item can corrupt: name the side a character it corrupts switches to.")
+                    : null,
+            });
         }
 
         return items;
@@ -137,7 +146,7 @@ public static partial class ScenarioFile
             _ => throw new FormatException($"{where} has a kind this version cannot read."),
         };
 
-    private sealed record ItemData(string Id, string Name, string Holder, IReadOnlyList<ItemEffectData>? Effects = null);
+    private sealed record ItemData(string Id, string Name, string Holder, IReadOnlyList<ItemEffectData>? Effects = null, string? CorruptsTo = null);
 
     private sealed record HeldByEndConditionData(string Id, string Item, string Side, string Template) : EndConditionData(Id, Template);
 

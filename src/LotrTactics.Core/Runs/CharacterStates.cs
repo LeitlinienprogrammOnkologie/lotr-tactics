@@ -59,8 +59,7 @@ internal sealed partial class CharacterStates
     /// <summary>
     /// The side <paramref name="character"/> is on now: their faction's side as it is now, or for a factionless
     /// character, the one their own disposition gives; or, once they are corrupted, the side they switched to, recorded
-    /// when they were corrupted as the first side hostile to the one they were on then (design §5), which with two sides
-    /// is the other one, and neutral for a neutral. A corrupted character stays
+    /// when they were corrupted as the side what corrupted them names (design §5). A corrupted character stays
     /// on that side if they are then subdued, give up or are killed, whatever their faction does later, and only an
     /// active character is back on their faction's side, as it is then.
     /// </summary>
@@ -125,9 +124,18 @@ internal sealed partial class CharacterStates
     /// <param name="companies">The run's companies, which the change updates.</param>
     /// <param name="by">The id of the company or army on the other side of the change (<see cref="StateChange.By"/>), or null.</param>
     /// <param name="forGood">Whether the change can never be undone. Being killed always is.</param>
+    /// <param name="corruptedTo">
+    /// For a change to corrupted, the side named by what corrupted them (spec "Corruption to a named side"), which they
+    /// switch to; a character already on it is corrupted but stays on it. Unused for a character who switched side
+    /// before, who keeps the side they switched to then, as one freed after being taken while corrupted does.
+    /// </param>
     /// <returns>The change, or null if it cannot happen, such as for a character who is already killed.</returns>
-    /// <exception cref="ArgumentException"><paramref name="forGood"/> is set for a state that cannot be entered for good.</exception>
-    public StateChange? Change(string character, CharacterState to, int tick, List<Company> companies, string? by = null, bool forGood = false)
+    /// <exception cref="ArgumentException">
+    /// <paramref name="forGood"/> is set for a state that cannot be entered for good, or a character who has not switched
+    /// side is corrupted with no <paramref name="corruptedTo"/>.
+    /// </exception>
+    public StateChange? Change(
+        string character, CharacterState to, int tick, List<Company> companies, string? by = null, bool forGood = false, Side? corruptedTo = null)
     {
         var from = StandingOf(character);
         if (!StateRules.CanChange(from.State, from.ForGood, to))
@@ -139,6 +147,10 @@ internal sealed partial class CharacterStates
         {
             throw new ArgumentException($"A character cannot become {to} for good.", nameof(forGood));
         }
+
+        var switchedTo = to == CharacterState.Active ? null
+            : from.SwitchedTo ?? (to != CharacterState.Corrupted ? null
+            : corruptedTo ?? throw new ArgumentException($"Nothing names the side '{character}' is corrupted to.", nameof(corruptedTo)));
 
         string name = _scenario.Character(character).Name;
         bool dominated = EndDomination(character);
@@ -164,7 +176,6 @@ internal sealed partial class CharacterStates
         }
 
         var change = new StateChange(tick, character, from.State, to, by, forGood || StateRules.IsAlwaysForGood(to));
-        var switchedTo = to == CharacterState.Active ? null : from.SwitchedTo ?? (to == CharacterState.Corrupted ? CorruptedTo(character) : null);
         _standings[character] = new Standing(to, change.ForGood, tick, switchedTo, by);
         _changes.Add(change);
         return change;
@@ -180,13 +191,6 @@ internal sealed partial class CharacterStates
         _factions.TryGetValue(character, out string? faction)
             ? faction
             : throw new KeyNotFoundException($"The scenario has no character '{character}'.");
-
-    /// <summary>
-    /// The side <paramref name="character"/> switches to when they are corrupted: the first side hostile to the one they
-    /// are on, which with two sides is the other one, or neutral for a neutral, who has no side to turn from.
-    /// </summary>
-    private Side CorruptedTo(string character) =>
-        _sides.HostileTo(OwnSideOf(character)) is [var first, ..] ? first : Side.Neutral;
 
     /// <summary>
     /// The side <paramref name="character"/> is on unless they have switched side: their faction's as it is now, or for a

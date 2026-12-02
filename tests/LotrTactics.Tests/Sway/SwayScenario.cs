@@ -168,6 +168,10 @@ internal static class SwayScenario
     public static string ChangeState(string character, string state) =>
         $$"""{ "kind": "changeState", "character": "{{character}}", "state": "{{state}}" }""";
 
+    /// <summary>An anchor effect that corrupts <paramref name="character"/> to the side with the id <paramref name="side"/>.</summary>
+    public static string Corrupt(string character, string side) =>
+        $$"""{ "kind": "changeState", "character": "{{character}}", "state": "corrupted", "side": "{{side}}" }""";
+
     /// <summary>An anchor effect that has the raider's company take <paramref name="character"/> captive.</summary>
     public static string Capture(string character) =>
         $$"""{ "kind": "changeState", "character": "{{character}}", "state": "subdued", "byCompanyOf": "raider" }""";

@@ -171,7 +171,7 @@ internal sealed class AnchorEngine
                 Apply(transfer, firing);
                 break;
             case AdjustPool adjust when firing.States.Of(adjust.Character) != CharacterState.Killed:
-                firing.Context.Pools.Adjust(adjust.Character, adjust.Pool, adjust.By);
+                firing.Context.Pools.Adjust(adjust.Character, adjust.Pool, adjust.By, adjust.CorruptsTo);
                 break;
             case AdjustPool adjust:
                 SkipForCharacter(adjust, adjust.Character, firing);
@@ -267,7 +267,7 @@ internal sealed class AnchorEngine
         }
 
         var companions = companies.CompanyOf(change.Character)?.Members ?? [];
-        if (firing.States.Change(change.Character, change.To, firing.Tick, companies, by?.Id, change.ForGood) is not { } changed)
+        if (firing.States.Change(change.Character, change.To, firing.Tick, companies, by?.Id, change.ForGood, change.Side) is not { } changed)
         {
             SkipForCharacter(change, change.Character, firing);
             return;

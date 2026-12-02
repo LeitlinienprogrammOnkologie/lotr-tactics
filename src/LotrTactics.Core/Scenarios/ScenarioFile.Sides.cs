@@ -92,17 +92,6 @@ public static partial class ScenarioFile
             pairs.Add(new HostilePair(first, second));
         }
 
-        if (declared.Count != 2)
-        {
-            throw new FormatException($"sides must declare exactly two sides, hostile to each other, for now, but declares {declared.Count}.");
-        }
-
-        if (pairs.Count == 0)
-        {
-            throw new FormatException(
-                $"hostility must make the scenario's two sides hostile to each other, for now, but names no pair: add [\"{declared[0].Id}\", \"{declared[1].Id}\"].");
-        }
-
         return new Sides(declared, pairs);
 
         Side DeclaredSide(string id, string where) =>
@@ -117,6 +106,12 @@ public static partial class ScenarioFile
     private static Side SideNamed(Sides sides, string id, string where) =>
         sides.Find(id)
         ?? throw new FormatException($"{where} names '{id}', which is not one of the scenario's sides ({IdsOf(sides.Declared)}) or \"neutral\".");
+
+    /// <summary>The side <paramref name="id"/> names at <paramref name="where"/>: one the scenario declares, never neutral.</summary>
+    private static Side DeclaredSideNamed(Sides sides, string id, string where) =>
+        sides.Find(id) is { IsNeutral: false } side
+            ? side
+            : throw new FormatException($"{where} names '{id}', which is not one of the scenario's sides ({IdsOf(sides.Declared)}).");
 
     /// <summary>The ids of <paramref name="sides"/>, quoted, for an error message.</summary>
     private static string IdsOf(IEnumerable<Side> sides) => string.Join(", ", sides.Select(s => $"'{s.Id}'"));
