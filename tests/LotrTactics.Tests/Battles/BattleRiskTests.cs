@@ -264,7 +264,7 @@ public class BattleRiskTests
         run.SimulateTick();
 
         Assert.NotEqual(CharacterState.Active, run.StateOf("squire"));
-        Assert.Equal(0, run.LastStandOf(TestSides.Good));
+        Assert.Equal(0, run.LastStandOf("good"));
         Assert.Equal("evil-wins", run.EndedBy);
         Assert.Equal("23 September 3018: the evil side wins.", run.Chronicle.Entries[^1].Text);
     }
