@@ -40,7 +40,7 @@ public class SideChangeFileTests
         var e = Assert.Throws<ScenarioException>(() => SwayScenario.Load(json, SwayScenario.Anchor("rousing", SwayScenario.Shift(SwayScenario.Woodfolk, +20))));
 
         Assert.Contains(
-            "endingRule.templates.goodWins is needed, because anchors[0].effects[0] can put characters on a side, and no date end condition ends its runs before a last stand of 2 days can close.",
+            "sides[0].templates.wins is needed, because anchors[0].effects[0] can put characters on a side, and no date end condition ends its runs before a last stand of 2 days can close.",
             e.Message,
             StringComparison.Ordinal);
     }

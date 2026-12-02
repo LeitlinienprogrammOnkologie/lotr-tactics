@@ -11,7 +11,7 @@ namespace LotrTactics.Core.Scenarios;
 /// <code>
 /// { "kind": "ownedBy", "id": "...", "place": "place-id",
 ///   "faction": "faction-id",      // the faction that must own the place, or instead:
-///   "side": "evil",               // "good", "evil" or "neutral": a faction on that side must own it
+///   "side": "side-id",            // a side's id or "neutral": a faction on that side must own it
 ///   "template": "{date}: {place} ... {faction}." },  // {faction} is the place's owner
 /// { "kind": "armiesBroken", "id": "...", "faction": "faction-id", "template": "{date}: {faction} ..." }
 /// </code>
@@ -20,11 +20,12 @@ namespace LotrTactics.Core.Scenarios;
 /// </summary>
 public static partial class ScenarioFile
 {
-    private static OwnedByEndCondition OwnedBy(OwnedByEndConditionData data, string where, IReadOnlyList<Faction> factions, Map map, IReadOnlyList<ScenarioPlace> places)
+    private static OwnedByEndCondition OwnedBy(
+        OwnedByEndConditionData data, string where, IReadOnlyList<Faction> factions, Map map, IReadOnlyList<ScenarioPlace> places, Sides sides)
     {
-        var test = OwnerTestOf(data.Place, data.Faction, data.Side, where, map, factions);
+        var test = OwnerTestOf(data.Place, data.Faction, data.Side, where, map, factions, sides);
         string? owner = places.FirstOrDefault(p => string.Equals(p.Place, test.Place, StringComparison.Ordinal))?.Owner;
-        if (test.IsMetBy(owner, f => factions.First(x => string.Equals(x.Id, f, StringComparison.Ordinal)).StartingSide))
+        if (test.IsMetBy(owner, f => StartingSideOf(f, factions, sides)))
         {
             throw new FormatException($"{where}.place names '{test.Place}', which '{owner}' owns when a run starts, so every run would end on its first day.");
         }
@@ -55,7 +56,7 @@ public static partial class ScenarioFile
     /// The test of who owns <paramref name="place"/>: by the faction <paramref name="faction"/> names or a faction on the
     /// side <paramref name="side"/> names, of which exactly one must be given.
     /// </summary>
-    private static OwnerTest OwnerTestOf(string place, string? faction, string? side, string where, Map map, IReadOnlyList<Faction> factions) =>
+    private static OwnerTest OwnerTestOf(string place, string? faction, string? side, string where, Map map, IReadOnlyList<Faction> factions, Sides sides) =>
         new(
             PlaceOn(map, place, $"{where}.place"),
             (faction, side) switch
@@ -65,19 +66,11 @@ public static partial class ScenarioFile
                 (null, null) => throw new FormatException($"{where} must name a faction or a side."),
                 _ => throw new FormatException($"{where} names both a faction and a side, but must name only one."),
             },
-            side is { } sideName && faction is null ? SideNamed(sideName, $"{where}.side") : null);
-
-    private static Side SideNamed(string side, string where) =>
-        side switch
-        {
-            "good" => Side.Good,
-            "evil" => Side.Evil,
-            "neutral" => Side.Neutral,
-            _ => throw new FormatException($"{where} must be \"good\", \"evil\" or \"neutral\", but is '{side}'."),
-        };
+            side is { } sideName && faction is null ? SideNamed(sides, sideName, $"{where}.side") : null);
 
     /// <summary>What the end conditions on the war refer to.</summary>
-    private sealed record War(IReadOnlyList<Faction> Factions, IReadOnlyList<ScenarioPlace> Places, IReadOnlyList<Army> Armies, IReadOnlyList<Anchor> Anchors);
+    private sealed record War(
+        IReadOnlyList<Faction> Factions, IReadOnlyList<ScenarioPlace> Places, IReadOnlyList<Army> Armies, IReadOnlyList<Anchor> Anchors, Sides Sides);
 
     private sealed record OwnedByEndConditionData(string Id, string Place, string Template, string? Faction = null, string? Side = null)
         : EndConditionData(Id, Template);

@@ -1,5 +1,6 @@
 using LotrTactics.Core.Anchors;
 using LotrTactics.Core.Factions;
+using LotrTactics.Tests.Scenarios;
 
 namespace LotrTactics.Tests.GoldenRuns;
 
@@ -37,7 +38,7 @@ public class EntmootTurnsAwayTests
 
             // Forty points, and Treebeard's pull too where Fangorn would have come into the war that evening.
             int fangorn = asItWas.DispositionOf(RohanAndTheEnts.Fangorn);
-            Assert.Equal(asItWas.SideOfFaction(RohanAndTheEnts.Fangorn) == Side.Good ? fangorn - 42 : fangorn - 40, turned.DispositionOf(RohanAndTheEnts.Fangorn));
+            Assert.Equal(asItWas.SideOfFaction(RohanAndTheEnts.Fangorn) == TestSides.Good ? fangorn - 42 : fangorn - 40, turned.DispositionOf(RohanAndTheEnts.Fangorn));
             Assert.Equal(Side.Neutral, turned.SideOfFaction(RohanAndTheEnts.Fangorn));
             var entry = Assert.Single(turned.Chronicle.Entries, e => e.Text.Contains("The Entmoot drags on and grows cold", StringComparison.Ordinal));
             Assert.Equal([RohanAndTheEnts.Fangorn], entry.KnownTo);

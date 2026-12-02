@@ -5,6 +5,7 @@ using LotrTactics.Tests.Armies;
 using LotrTactics.Tests.Runs;
 using static LotrTactics.Tests.Sway.SideChangeScenario;
 using Person = LotrTactics.Tests.Armies.LeaderScenario.Person;
+using LotrTactics.Tests.Scenarios;
 
 namespace LotrTactics.Tests.Sway;
 
@@ -30,11 +31,11 @@ public class SideChangeCharacterTests
             seed: 1);
 
         run.SimulateTick();
-        Assert.Equal((CharacterState.Corrupted, Side.Evil), (run.StateOf("warden"), run.SideOf("warden")));
+        Assert.Equal((CharacterState.Corrupted, TestSides.Evil), (run.StateOf("warden"), run.SideOf("warden")));
 
         run.SimulateTick();
         Assert.Equal(Side.Neutral, run.SideOfFaction("west"));
-        Assert.Equal(Side.Evil, run.SideOf("warden"));
+        Assert.Equal(TestSides.Evil, run.SideOf("warden"));
         Assert.Equal("east", run.Snapshot().Characters.Single(c => c.Id == "warden").Faction);
 
         run.SimulateTick();
@@ -56,7 +57,7 @@ public class SideChangeCharacterTests
 
         run.SimulateTicks(2);
 
-        Assert.Equal((Side.Evil, Side.Good), (run.SideOfFaction("west"), run.SideOf("warden")));
+        Assert.Equal((TestSides.Evil, TestSides.Good), (run.SideOfFaction("west"), run.SideOf("warden")));
         Assert.Equal("hillfolk", run.Snapshot().Characters.Single(c => c.Id == "warden").Faction);
     }
 
@@ -97,7 +98,7 @@ public class SideChangeCharacterTests
 
         run.SimulateTick();
 
-        Assert.Equal(Side.Good, run.SideOfFaction("hillfolk"));
+        Assert.Equal(TestSides.Good, run.SideOfFaction("hillfolk"));
         Assert.Equal([("wayfarers", new[] { "raider" }), ("elder", new[] { "elder" })], run.Companies.Select(c => (c.Id, c.Members.ToArray())));
     }
 

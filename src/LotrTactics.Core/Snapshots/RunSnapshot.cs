@@ -65,10 +65,10 @@ public sealed record OnRouteSnapshot(string Route, string From, string To, decim
 public sealed record PlaceSnapshot(string Id, string? Owner, int Fortifications);
 
 /// <summary>
-/// A faction, the side it is on now, its disposition now (<see cref="Runs.Run.DispositionOf"/>), from -100 to +100, and
-/// the id of its leader now (<see cref="Runs.Run.LeaderOf"/>), or null if it has none.
+/// A faction, the id of the side it is on now, or "neutral", its disposition now (<see cref="Runs.Run.DispositionOf"/>),
+/// from -100 to +100, and the id of its leader now (<see cref="Runs.Run.LeaderOf"/>), or null if it has none.
 /// </summary>
-public sealed record FactionSnapshot(string Id, string Name, Side Side, int Disposition, string? Leader);
+public sealed record FactionSnapshot(string Id, string Name, string Side, int Disposition, string? Leader);
 
 /// <summary>
 /// A character, the id of the faction they are in now, or null if they are in none, their state, the id of the

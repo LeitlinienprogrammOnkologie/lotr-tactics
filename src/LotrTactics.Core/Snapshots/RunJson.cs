@@ -42,7 +42,6 @@ public static partial class RunJson
         var options = DataFile.NewOptions();
         options.Converters.Add(new JsonStringEnumConverter<CharacterState>(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
         options.Converters.Add(new JsonStringEnumConverter<PlacementState>(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
-        options.Converters.Add(new JsonStringEnumConverter<Side>(JsonNamingPolicy.CamelCase, allowIntegerValues: false));
         return options;
     }
 

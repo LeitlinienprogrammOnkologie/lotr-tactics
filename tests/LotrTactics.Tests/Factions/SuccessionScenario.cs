@@ -38,6 +38,7 @@ internal static class SuccessionScenario
           "calendar": "{{TestScenario.ShireCalendar}}",
           "map": "map.json",
           "start": "23 September 3018",
+          {{TestScenario.JoinableSides}}
           "templates": {
             "start": "{date}: the run starts.",
             "departure": "{date}: {company} set out from {from} for {to}.",

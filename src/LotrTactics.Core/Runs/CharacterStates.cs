@@ -59,7 +59,8 @@ internal sealed partial class CharacterStates
     /// <summary>
     /// The side <paramref name="character"/> is on now: their faction's side as it is now, or for a factionless
     /// character, the one their own disposition gives; or, once they are corrupted, the side they switched to, recorded
-    /// when they were corrupted as the other side from the one they were on then (design §5). A corrupted character stays
+    /// when they were corrupted as the first side hostile to the one they were on then (design §5), which with two sides
+    /// is the other one, and neutral for a neutral. A corrupted character stays
     /// on that side if they are then subdued, give up or are killed, whatever their faction does later, and only an
     /// active character is back on their faction's side, as it is then.
     /// </summary>
@@ -72,6 +73,9 @@ internal sealed partial class CharacterStates
     /// </summary>
     /// <exception cref="KeyNotFoundException">The scenario has no faction with the army's faction's id.</exception>
     public Side SideOf(Army army) => _sides.SideOf(army);
+
+    /// <summary>Whether <paramref name="side"/> and <paramref name="other"/> are hostile to each other now (<see cref="FactionDispositions.AreHostile"/>).</summary>
+    public bool AreHostile(Side side, Side other) => _sides.AreHostile(side, other);
 
     /// <summary>
     /// The faction <paramref name="character"/> is in now, which they search for, tell what they see and decide by: the
@@ -160,7 +164,7 @@ internal sealed partial class CharacterStates
         }
 
         var change = new StateChange(tick, character, from.State, to, by, forGood || StateRules.IsAlwaysForGood(to));
-        var switchedTo = to == CharacterState.Active ? null : from.SwitchedTo ?? (to == CharacterState.Corrupted ? OwnSideOf(character).Opposite() : null);
+        var switchedTo = to == CharacterState.Active ? null : from.SwitchedTo ?? (to == CharacterState.Corrupted ? CorruptedTo(character) : null);
         _standings[character] = new Standing(to, change.ForGood, tick, switchedTo, by);
         _changes.Add(change);
         return change;
@@ -178,6 +182,13 @@ internal sealed partial class CharacterStates
             : throw new KeyNotFoundException($"The scenario has no character '{character}'.");
 
     /// <summary>
+    /// The side <paramref name="character"/> switches to when they are corrupted: the first side hostile to the one they
+    /// are on, which with two sides is the other one, or neutral for a neutral, who has no side to turn from.
+    /// </summary>
+    private Side CorruptedTo(string character) =>
+        _sides.HostileTo(OwnSideOf(character)) is [var first, ..] ? first : Side.Neutral;
+
+    /// <summary>
     /// The side <paramref name="character"/> is on unless they have switched side: their faction's as it is now, or for a
     /// factionless character, the one their own disposition gives.
     /// </summary>
@@ -188,6 +199,6 @@ internal sealed partial class CharacterStates
     /// The side the character switched to when they were corrupted, which they are on until they are active again, or null
     /// if they have not switched side.
     /// </param>
-    /// <param name="By">The id of the company or army on the other side of the change that put them in their state, or null.</param>
+    /// <param name="By">The id of the company or army that put them in their state, or null.</param>
     private sealed record Standing(CharacterState State, bool ForGood, int Since, Side? SwitchedTo, string? By);
 }

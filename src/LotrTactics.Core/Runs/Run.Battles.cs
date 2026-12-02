@@ -12,7 +12,7 @@ public sealed partial class Run
     private readonly Battles _battles = new();
 
     /// <summary>
-    /// Fights the day's rounds wherever armies of opposite sides stand at a place (<see cref="Runs.Battles"/>), breaking
+    /// Fights the day's rounds wherever armies of hostile sides stand at a place (<see cref="Runs.Battles"/>), breaking
     /// armies whose morale falls too low, puts the characters at those battles, and those overrun, at risk
     /// (<see cref="BattleRisk"/>), and writes what came of them. Each entry is known to the factions that have had an army
     /// or an active character at the place during the battle; a character falling in an overrun, to the factions with an
@@ -141,10 +141,12 @@ public sealed partial class Run
                 Write(
                     templates.BattleEnds!,
                     knownTo,
-                    (ChronicleSlots.Place, place),
-                    (ChronicleSlots.Days, ended.Battle.Rounds.ToString(CultureInfo.InvariantCulture)),
-                    (ChronicleSlots.GoodLosses, ended.Battle.LossesOf(Side.Good).ToString(CultureInfo.InvariantCulture)),
-                    (ChronicleSlots.EvilLosses, ended.Battle.LossesOf(Side.Evil).ToString(CultureInfo.InvariantCulture)));
+                    [
+                        (ChronicleSlots.Place, place),
+                        (ChronicleSlots.Days, ended.Battle.Rounds.ToString(CultureInfo.InvariantCulture)),
+                        .. Scenario.Sides.Declared.Select(
+                            side => (ChronicleSlots.LossesOf(side), ended.Battle.LossesOf(side).ToString(CultureInfo.InvariantCulture))),
+                    ]);
                 break;
             default:
                 throw new NotSupportedException($"A {happened.GetType().Name} has no chronicle entry yet.");

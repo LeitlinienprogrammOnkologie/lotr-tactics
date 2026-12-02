@@ -4,6 +4,7 @@ using LotrTactics.Core.Items;
 using LotrTactics.Core.Runs;
 using LotrTactics.Core.Scenarios;
 using LotrTactics.Tests.Encounters;
+using LotrTactics.Tests.Scenarios;
 
 namespace LotrTactics.Tests.Items;
 
@@ -24,11 +25,11 @@ public class ClaimTests
         var run = Run.Start(scenario, seed: 1);
         run.SimulateTick();
         run.SimulateTick();
-        Assert.Equal((CharacterState.Active, Side.Good), (run.StateOf("walker"), run.SideOf("walker")));
+        Assert.Equal((CharacterState.Active, TestSides.Good), (run.StateOf("walker"), run.SideOf("walker")));
         Assert.Empty(run.Claims);
         run.SimulateTick();
 
-        Assert.Equal((CharacterState.Corrupted, Side.Evil), (run.StateOf("walker"), run.SideOf("walker")));
+        Assert.Equal((CharacterState.Corrupted, TestSides.Evil), (run.StateOf("walker"), run.SideOf("walker")));
         Assert.Equal([new StateChange(2, "walker", CharacterState.Active, CharacterState.Corrupted)], run.StateChanges);
         Assert.Equal([new ItemClaim(2, "trinket", "walker")], run.Claims);
         Assert.Equal("walker", run.HolderOf("trinket"));

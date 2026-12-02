@@ -56,10 +56,10 @@ public class DominationTests
             seed: 1);
 
         run.SimulateTicks(2);
-        Assert.Equal(0, run.LastStandOf(Side.Good));
+        Assert.Equal(0, run.LastStandOf(TestSides.Good));
         run.SimulateTick();
 
-        Assert.Null(run.LastStandOf(Side.Good));
+        Assert.Null(run.LastStandOf(TestSides.Good));
     }
 
     [Fact]

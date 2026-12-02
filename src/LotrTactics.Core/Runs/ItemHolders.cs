@@ -171,12 +171,12 @@ internal sealed class ItemHolders
 
         var side = states.SideOf(change.Character);
         string? taker = change.By is { } by && companies.WithId(by) is { } winners
-            ? winners.Members.FirstOrDefault(m => states.Acts(m) && states.SideOf(m).Opposes(side))
+            ? winners.Members.FirstOrDefault(m => states.Acts(m) && states.AreHostile(states.SideOf(m), side))
             : null;
         if (taker is null && change.To == CharacterState.Killed)
         {
             taker = companions.FirstOrDefault(
-                m => !string.Equals(m, change.Character, StringComparison.Ordinal) && states.Acts(m) && !states.SideOf(m).Opposes(side));
+                m => !string.Equals(m, change.Character, StringComparison.Ordinal) && states.Acts(m) && !states.AreHostile(states.SideOf(m), side));
         }
 
         return taker is null ? [] : HeldBy(change.Character).Select(item => Take(item, taker, tick)!).ToList();

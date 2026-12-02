@@ -10,23 +10,24 @@ namespace LotrTactics.Core.Scenarios;
 ///   "lastStandDays": 90,     // 0 or more; 90 if left out
 ///   "stallDays": 365,        // 1 or more; 365 if left out
 ///   "templates": {           // each with the slot {date}
-///     "goodWins": "{date}: ...",
-///     "evilWins": "{date}: ...",
 ///     "draw": "{date}: ...",
 ///     "undecided": "{date}: ..."
 ///   }
-/// }
+/// },
+/// "sides": [ { "id": "...", "name": "...", "templates": {
+///   "wins": "{date}: ..." } } ]   // each side's own closing entry for its win, with the slot {date}
 /// </code>
 /// A scenario needs the closing entries its runs can reach. The end conditions are checked before the ending rule, so a
 /// date end condition that ends every run by the day the rule could first end one makes that ending unreachable:
 /// <list type="bullet">
-/// <item><c>goodWins</c>, <c>evilWins</c> and <c>draw</c> are needed once a character is on a side, or the scenario can
+/// <item>each side's <c>wins</c> and <c>draw</c> are needed once a character is on a side, or the scenario can
 /// put one on a side by moving a disposition, unless a date end condition ends every run by the day a last stand opened
 /// on the first day would close.</item>
 /// <item><c>undecided</c> is needed unless a date end condition ends every run by the day the stall rule would end a run
 /// in which no one ever changed state.</item>
 /// </list>
-/// No end condition may take the id of one of the rule's own endings (<see cref="Scenarios.EndingRule.Endings"/>), since
+/// No end condition may take the id of one of the rule's own endings (<see cref="Scenarios.EndingRule.Endings"/>), such as a
+/// side's win, <c>west-wins</c>, since
 /// a run records either as how it ended.
 /// </summary>
 public static partial class ScenarioFile
@@ -35,26 +36,40 @@ public static partial class ScenarioFile
     /// Where the scenario first says something that can put a character on a side though none starts on one, or null
     /// (<see cref="WhatPutsCharactersOnASide"/>).
     /// </param>
-    private static EndingRule EndingRule(EndingRuleData? data, Scenario scenario, string? onSidesBy)
+    /// <param name="declared">The sides as the scenario declares them, each with its own templates.</param>
+    private static EndingRule EndingRule(EndingRuleData? data, IReadOnlyList<SideData> declared, Scenario scenario, string? onSidesBy)
     {
-        CheckEndConditionIds(scenario.EndConditions);
         data ??= new EndingRuleData();
         var rule = new EndingRule(
             LastStandDays(data.LastStandDays ?? Scenarios.EndingRule.Default.LastStandDays),
-            StallDays(data.StallDays ?? Scenarios.EndingRule.Default.StallDays));
+            StallDays(data.StallDays ?? Scenarios.EndingRule.Default.StallDays))
+        {
+            Sides = scenario.Sides.Declared,
+        };
+        CheckEndConditionIds(scenario.EndConditions, rule);
         var templates = data.Templates ?? new EndingTemplatesData();
-        bool onSides = scenario.Characters.Any(c => scenario.SideOf(c.Id) != Side.Neutral);
+        bool onSides = scenario.Characters.Any(c => !scenario.SideOf(c.Id).IsNeutral);
         bool sideEndingsReached = (onSides || onSidesBy is not null) && !DateEndsEveryRunBy(scenario, rule.LastStandDays);
         bool stallReached = !DateEndsEveryRunBy(scenario, rule.StallDays);
         string lastStand = $"{(onSides ? "the scenario has characters on sides" : $"{onSidesBy} can put characters on a side")}, and no date end condition ends its runs before a last stand of {rule.LastStandDays} days can close";
         string stall = $"no date end condition ends the scenario's runs before {rule.StallDays} days can pass without a change of state";
+        var wins = new Dictionary<string, ChronicleTemplate>(StringComparer.Ordinal);
+        for (int i = 0; i < declared.Count; i++)
+        {
+            if (Template($"sides[{i}].templates.wins", declared[i].Templates?.Wins, sideEndingsReached, lastStand) is { } win)
+            {
+                wins[declared[i].Id] = win;
+            }
+        }
+
         return rule with
         {
             Templates = new EndingTemplates(
-                Template("goodWins", templates.GoodWins, sideEndingsReached, lastStand),
-                Template("evilWins", templates.EvilWins, sideEndingsReached, lastStand),
-                Template("draw", templates.Draw, sideEndingsReached, lastStand),
-                Template("undecided", templates.Undecided, stallReached, stall)),
+                Template("endingRule.templates.draw", templates.Draw, sideEndingsReached, lastStand),
+                Template("endingRule.templates.undecided", templates.Undecided, stallReached, stall))
+            {
+                Wins = wins,
+            },
         };
 
         static int LastStandDays(int days) =>
@@ -63,20 +78,20 @@ public static partial class ScenarioFile
         static int StallDays(int days) =>
             days >= 1 ? days : throw new FormatException($"endingRule.stallDays must be 1 or more, but is {days}.");
 
-        static ChronicleTemplate? Template(string key, string? text, bool needed, string because) =>
-            text is not null ? At($"endingRule.templates.{key}", () => ChronicleTemplate.Parse(text, ChronicleSlots.Date).As("ending"))
-            : needed ? throw new FormatException($"endingRule.templates.{key} is needed, because {because}.")
+        static ChronicleTemplate? Template(string where, string? text, bool needed, string because) =>
+            text is not null ? At(where, () => ChronicleTemplate.Parse(text, ChronicleSlots.Date).As("ending"))
+            : needed ? throw new FormatException($"{where} is needed, because {because}.")
             : null;
     }
 
-    private static void CheckEndConditionIds(IReadOnlyList<EndCondition> conditions)
+    private static void CheckEndConditionIds(IReadOnlyList<EndCondition> conditions, EndingRule rule)
     {
         for (int i = 0; i < conditions.Count; i++)
         {
-            if (Scenarios.EndingRule.Endings.Contains(conditions[i].Id, StringComparer.Ordinal))
+            if (rule.Endings.Contains(conditions[i].Id, StringComparer.Ordinal))
             {
                 throw new FormatException(
-                    $"endConditions[{i}].id is '{conditions[i].Id}', which is one of the ending rule's own endings ({string.Join(", ", Scenarios.EndingRule.Endings)}).");
+                    $"endConditions[{i}].id is '{conditions[i].Id}', which is one of the ending rule's own endings ({string.Join(", ", rule.Endings)}).");
             }
         }
     }
@@ -102,5 +117,5 @@ public static partial class ScenarioFile
 
     private sealed record EndingRuleData(int? LastStandDays = null, int? StallDays = null, EndingTemplatesData? Templates = null);
 
-    private sealed record EndingTemplatesData(string? GoodWins = null, string? EvilWins = null, string? Draw = null, string? Undecided = null);
+    private sealed record EndingTemplatesData(string? Draw = null, string? Undecided = null);
 }

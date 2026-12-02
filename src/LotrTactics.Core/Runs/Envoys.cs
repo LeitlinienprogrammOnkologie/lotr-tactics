@@ -15,7 +15,7 @@ internal sealed record EnvoyWin(int Tick, string Envoy, string Faction, Side Tow
 /// Envoys' persuasion contests (design §8). At the end of each day, every envoy who acts (active, or corrupted for the side
 /// they switched to) and is on a side, standing at the place where the leader of a faction they strive to sway
 /// (<see cref="SwayFactionGoal"/>) stands, makes one persuasion contest for that faction: their persuasion against the
-/// best persuasion among the characters there who act and are on the side opposed to theirs, or, with no such rival
+/// best persuasion among the characters there who act and are on a side hostile to theirs, or, with no such rival
 /// there, against the faction's resistance (<see cref="Factions.Faction.Resistance"/>). A neutral envoy argues for no
 /// side and makes no contest, and an envoy on a route, or at another place, makes none. A faction with no leader, or one
 /// whose leader is in no company, can't be argued with.
@@ -45,7 +45,7 @@ internal static class Envoys
             }
 
             var side = states.SideOf(envoy.Id);
-            if (side == Side.Neutral)
+            if (side.IsNeutral)
             {
                 continue;
             }
@@ -72,14 +72,14 @@ internal static class Envoys
     }
 
     /// <summary>
-    /// The best persuasion among the characters at <paramref name="place"/> who act and are on the side opposed to
+    /// The best persuasion among the characters at <paramref name="place"/> who act and are on a side hostile to
     /// <paramref name="side"/>, or null if there are none.
     /// </summary>
     private static int? BestRival(string place, Side side, TickContext context) =>
         context.Companies
             .Where(c => c.Position is AtPlace at && string.Equals(at.Place, place, StringComparison.Ordinal))
             .SelectMany(c => c.Members)
-            .Where(m => context.States.Acts(m) && context.States.SideOf(m) == side.Opposite())
+            .Where(m => context.States.Acts(m) && context.Dispositions.AreHostile(context.States.SideOf(m), side))
             .Select(m => (int?)context.Scenario.Character(m).Ratings.Persuasion)
             .Max();
 }

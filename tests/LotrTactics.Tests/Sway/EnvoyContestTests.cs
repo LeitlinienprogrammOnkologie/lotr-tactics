@@ -2,6 +2,7 @@ using LotrTactics.Core.Factions;
 using LotrTactics.Core.Runs;
 using LotrTactics.Core.Scenarios;
 using static LotrTactics.Tests.Sway.EnvoyScenario;
+using LotrTactics.Tests.Scenarios;
 
 namespace LotrTactics.Tests.Sway;
 
@@ -21,7 +22,7 @@ public class EnvoyContestTests
         {
             var run = Run.Complete(scenario, seed);
 
-            Assert.Equal([new SideChange(3, Woodfolk, Side.Neutral, Side.Good)], run.SideChanges);
+            Assert.Equal([new SideChange(3, Woodfolk, Side.Neutral, TestSides.Good)], run.SideChanges);
             Assert.Equal(80, run.DispositionOf(Woodfolk));
             Assert.Equal(
                 ["23 September 3018: the run starts.", "26 September 3018: The Woodfolk join the good side.", "30 September 3018: the deadline passes."],
@@ -37,7 +38,7 @@ public class EnvoyContestTests
         {
             var run = Run.Complete(scenario, seed);
 
-            Assert.Equal([new SideChange(3, Woodfolk, Side.Neutral, Side.Evil)], run.SideChanges);
+            Assert.Equal([new SideChange(3, Woodfolk, Side.Neutral, TestSides.Evil)], run.SideChanges);
             Assert.Equal(-80, run.DispositionOf(Woodfolk));
         }
     }
@@ -147,7 +148,7 @@ public class EnvoyContestTests
             run.SimulateTick();
 
             Assert.Equal(60, run.DispositionOf(Woodfolk));
-            Assert.Equal([new SideChange(1, Woodfolk, Side.Neutral, Side.Good)], run.SideChanges);
+            Assert.Equal([new SideChange(1, Woodfolk, Side.Neutral, TestSides.Good)], run.SideChanges);
         }
     }
 

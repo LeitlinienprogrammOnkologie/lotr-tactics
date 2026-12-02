@@ -5,6 +5,7 @@ using LotrTactics.Core.Maps;
 using LotrTactics.Core.Runs;
 using LotrTactics.Tests.Encounters;
 using LotrTactics.Tests.Items;
+using LotrTactics.Tests.Scenarios;
 
 namespace LotrTactics.Tests.Runs;
 
@@ -171,7 +172,7 @@ public class AnchorStateEffectTests
             seed: 1);
 
         Assert.Equal(CharacterState.Corrupted, run.StateOf("friend"));
-        Assert.Equal(Side.Evil, run.SideOf("friend"));
+        Assert.Equal(TestSides.Evil, run.SideOf("friend"));
         Assert.Equal(["walker"], run.Companies.Single(c => c.Id == "walkers").Members);
         Assert.Contains("23 September 3018: the will of The friend fails.", run.Chronicle.Entries.Select(e => e.Text));
     }

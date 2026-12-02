@@ -58,6 +58,25 @@ public sealed class FactionLinesTests : IDisposable
     }
 
     [Fact]
+    public void ASideIsPrintedByTheNameTheScenarioGivesIt()
+    {
+        string path = Write("");
+        File.WriteAllText(
+            path,
+            File.ReadAllText(path)
+                .Replace("{ \"id\": \"good\", \"name\": \"good\"", "{ \"id\": \"good\", \"name\": \"the realm's\"", StringComparison.Ordinal)
+                .Replace("{ \"id\": \"evil\", \"name\": \"evil\"", "{ \"id\": \"evil\", \"name\": \"the dark\"", StringComparison.Ordinal));
+
+        var (_, output, _) = Invoke("run", path);
+
+        Assert.EndsWith(
+            "\n\nThe horde: disposition -100, the dark side, led by The villain.\n" +
+            "The woods: disposition 40, neutral, led by The warden.\n",
+            output,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void AFactionThatChangedSideGetsALineEvenIfItsDispositionCameBackToWhereItStarted()
     {
         // The leaderless realm falls back to neutral at 29, then rejoins the good side at 100.
@@ -118,7 +137,7 @@ public sealed class FactionLinesTests : IDisposable
     {
         // The hillfolk, with no leader, are moved from 0 to 20 on the first day.
         string json = TestScenario.WithAnchors(
-            ArmyScenario.Json(armies: [ArmyScenario.Army("riders", "west", "ashford")]).Replace(
+            TestScenario.Replace(ArmyScenario.Json(armies: [ArmyScenario.Army("riders", "west", "ashford")]), TestScenario.Sides, TestScenario.JoinableSides).Replace(
                 "\"templates\": {",
                 "\"templates\": {\n    " + SwayScenario.SideTemplates + "\n    \"effectSkipped\": \"{date}: {anchor} passes {subject} by.\",",
                 StringComparison.Ordinal),

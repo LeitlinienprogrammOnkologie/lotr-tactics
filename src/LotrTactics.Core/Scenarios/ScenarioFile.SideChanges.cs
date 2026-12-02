@@ -19,8 +19,8 @@ public static partial class ScenarioFile
     /// "anchors[2].effects[0]", or null if a character starts on a side, or nothing can: <paramref name="movedBy"/>, where
     /// it first says something that can move a disposition, if a faction that is not fixed has members.
     /// </summary>
-    private static string? WhatPutsCharactersOnASide(List<Character> characters, List<Faction> factions, string? movedBy) =>
-        HasSides(characters, factions) || !factions.Exists(f => !f.Fixed && f.Members.Count > 0) ? null : movedBy;
+    private static string? WhatPutsCharactersOnASide(List<Character> characters, List<Faction> factions, Sides sides, string? movedBy) =>
+        HasSides(characters, factions, sides) || !factions.Exists(f => !f.Fixed && f.Members.Count > 0) ? null : movedBy;
 
     /// <summary>
     /// Checks that the scenario has the templates for encounters and changes of state, which it needs because

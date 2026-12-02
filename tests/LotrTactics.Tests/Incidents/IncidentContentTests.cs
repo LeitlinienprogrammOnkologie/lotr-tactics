@@ -165,12 +165,12 @@ public class IncidentContentTests
         var nowhere = new AtPlace("");
         var companies = scenario.Companies.Select(c => new IncidentSubject(c.Id, c.Name, nowhere, [])
         {
-            Sides = [.. c.Members.Select(scenario.FactionOf).OfType<string>().Select(f => scenario.Faction(f).StartingSide).Distinct()],
+            Sides = [.. c.Members.Select(scenario.FactionOf).OfType<string>().Select(scenario.StartingSideOf).Distinct()],
         });
         var armies = scenario.FieldedArmies.Select(a => new IncidentSubject(a.Id, a.Name, nowhere, [a.Faction])
         {
             Kind = SubjectKind.Army,
-            Sides = [scenario.Faction(a.Faction).StartingSide],
+            Sides = [scenario.StartingSideOf(a.Faction)],
         });
 
         return [.. companies, .. armies];

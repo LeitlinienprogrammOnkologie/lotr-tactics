@@ -154,7 +154,7 @@ public class ArmyEndConditionTests
 
             Assert.Equal((plain.EndedBy, plain.Tick), (run.EndedBy, run.Tick));
             Assert.Equal(["host"], run.Armies.Select(a => a.Id));
-            fell += run.EndedBy == EndingRule.EvilWins ? 1 : 0;
+            fell += run.EndedBy == "evil-wins" ? 1 : 0;
         }
 
         Assert.True(fell >= 8, $"The travellers fell in only {fell} of 10 runs.");

@@ -26,7 +26,7 @@ namespace LotrTactics.Core.Scenarios;
 ///       "id": "...",                   // unique in the file
 ///       "name": "...",
 ///       "weight": 1,                   // optional, 1 by default; more than 0
-///       "side": "good",                // optional: "good", "evil" or "either" (by default); a company is on the side
+///       "side": "side-id",             // optional: a side's id, or "either" (by default); a company is on the side
 ///                                      // of each of its members who act
 ///       "subject": "army",             // optional: "company", "army" or "either" (by default)
 ///       "effects": [ ... ],            // see ScenarioFile.IncidentEffects.cs
@@ -53,7 +53,8 @@ public static partial class ScenarioFile
     /// through <paramref name="read"/>, or gives no incidents if there is no section.
     /// </summary>
     /// <exception cref="ScenarioException">The file is missing, or does not describe valid incidents on <paramref name="map"/>.</exception>
-    private static IReadOnlyList<Incident> ReadIncidents(string name, IncidentsSectionData? section, Func<string, string?> read, Map map)
+    /// <param name="sides">The scenario's sides, which an incident's side filter names.</param>
+    private static IReadOnlyList<Incident> ReadIncidents(string name, IncidentsSectionData? section, Func<string, string?> read, Map map, Sides sides)
     {
         if (section is null)
         {
@@ -65,7 +66,7 @@ public static partial class ScenarioFile
         try
         {
             var ids = new HashSet<string>(StringComparer.Ordinal);
-            return [.. PlaceIncidents(data, map, ids), .. CommonIncidents(data, map, ids)];
+            return [.. PlaceIncidents(data, map, ids, sides), .. CommonIncidents(data, map, ids, sides)];
         }
         catch (FormatException e)
         {
@@ -80,7 +81,7 @@ public static partial class ScenarioFile
         : new IncidentRules(section.DailyChance, incidents) { Cooldown = section.Cooldown };
 
     /// <summary>The place incidents of <paramref name="data"/>, in the map's place order and each place's in file order.</summary>
-    private static List<Incident> PlaceIncidents(IncidentsData data, Map map, HashSet<string> ids)
+    private static List<Incident> PlaceIncidents(IncidentsData data, Map map, HashSet<string> ids, Sides sides)
     {
         var places = data.Places ?? new Dictionary<string, IReadOnlyList<IncidentData>>(StringComparer.Ordinal);
         foreach (string place in places.Keys.Order(StringComparer.Ordinal))
@@ -100,25 +101,25 @@ public static partial class ScenarioFile
                     throw new FormatException(problem);
                 }
 
-                incidents.Add(PlaceIncident(list[i], where, place.Id));
+                incidents.Add(PlaceIncident(list[i], where, place.Id, sides));
             }
         }
 
         return incidents;
     }
 
-    private static Incident PlaceIncident(IncidentData data, string where, string place)
+    private static Incident PlaceIncident(IncidentData data, string where, string place, Sides sides)
     {
         if (data.Where is not null || data.Terrain is not null)
         {
             throw new FormatException($"{where} has \"where\" or \"terrain\", which only a common incident may have: a place incident happens at its place.");
         }
 
-        return IncidentOf(data, where, place, [new ComesTo(place)], [ChronicleSlots.Place]);
+        return IncidentOf(data, where, place, [new ComesTo(place)], [ChronicleSlots.Place], sides);
     }
 
     /// <summary>The common incidents of <paramref name="data"/>, in file order.</summary>
-    private static List<Incident> CommonIncidents(IncidentsData data, Map map, HashSet<string> ids)
+    private static List<Incident> CommonIncidents(IncidentsData data, Map map, HashSet<string> ids, Sides sides)
     {
         var incidents = new List<Incident>();
         var common = data.Common ?? [];
@@ -130,7 +131,7 @@ public static partial class ScenarioFile
                 throw new FormatException(problem);
             }
 
-            incidents.Add(CommonIncident(common[i], where, map));
+            incidents.Add(CommonIncident(common[i], where, map, sides));
         }
 
         return incidents;
@@ -140,7 +141,7 @@ public static partial class ScenarioFile
     /// A common incident: one that can happen at any place, on any route or both (its "where"), and on a route only on
     /// the terrains it lists, if it lists any. Its template can name where the subject stands only if "where" says.
     /// </summary>
-    private static Incident CommonIncident(IncidentData data, string where, Map map)
+    private static Incident CommonIncident(IncidentData data, string where, Map map, Sides sides)
     {
         List<IncidentFilter> filters = [];
         List<string> slots = [];
@@ -165,17 +166,17 @@ public static partial class ScenarioFile
             filters.Add(new OnTerrain(TerrainsOn(map, terrains, $"{where}.terrain")));
         }
 
-        return IncidentOf(data, where, place: null, filters, slots);
+        return IncidentOf(data, where, place: null, filters, slots, sides);
     }
 
     /// <summary>The filter that keeps an incident to the subjects of one side, if <paramref name="side"/> names one.</summary>
-    private static List<IncidentFilter> SideFilter(string? side, string where) =>
+    private static List<IncidentFilter> SideFilter(string? side, string where, Sides sides) =>
         side switch
         {
-            "good" => [new OnSide(Side.Good)],
-            "evil" => [new OnSide(Side.Evil)],
             null or "either" => [],
-            _ => throw new FormatException($"{where} must be \"good\", \"evil\" or \"either\", but is '{side}'."),
+            _ => sides.Declared.FirstOrDefault(s => string.Equals(s.Id, side, StringComparison.Ordinal)) is { } named
+                ? [new OnSide(named)]
+                : throw new FormatException($"{where} names '{side}', which is not one of the scenario's sides ({IdsOf(sides.Declared)}) or \"either\"."),
         };
 
     /// <summary><paramref name="terrains"/>, each the terrain of some route on <paramref name="map"/>.</summary>
@@ -201,7 +202,7 @@ public static partial class ScenarioFile
     /// The incident <paramref name="data"/> at <paramref name="where"/>, with <paramref name="filters"/>, and a template
     /// that may use <paramref name="whereSlots"/> besides the date, the subject and the member an effect picks.
     /// </summary>
-    private static Incident IncidentOf(IncidentData data, string where, string? place, List<IncidentFilter> filters, List<string> whereSlots)
+    private static Incident IncidentOf(IncidentData data, string where, string? place, List<IncidentFilter> filters, List<string> whereSlots, Sides sides)
     {
         if (!double.IsFinite(data.Weight) || data.Weight <= 0)
         {
@@ -220,7 +221,7 @@ public static partial class ScenarioFile
             data.Name,
             place,
             data.Weight,
-            [.. filters, .. SideFilter(data.Side, $"{where}.side"), .. SubjectFilter(data.Subject, effects, where)],
+            [.. filters, .. SideFilter(data.Side, $"{where}.side", sides), .. SubjectFilter(data.Subject, effects, where)],
             effects,
             At($"{where}.template", () => ChronicleTemplate.Parse(data.Template, [.. slots]).As(IncidentKind)));
     }
@@ -265,7 +266,7 @@ public static partial class ScenarioFile
         IReadOnlyList<IncidentData>? Common = null);
 
     /// <param name="Effects">Each effect as written, read by its kind (<see cref="IncidentEffectOf"/>).</param>
-    /// <param name="Side">The side whose subjects alone can meet the incident: "good", "evil" or "either" (by default).</param>
+    /// <param name="Side">The id of the side whose subjects alone can meet the incident, or "either" (by default).</param>
     /// <param name="Where">A common incident's "place", "route" or "either" (by default).</param>
     /// <param name="Terrain">The route terrains a common incident is limited to, or null for any.</param>
     /// <param name="Subject">Who can meet it: "company", "army" or "either" (by default).</param>

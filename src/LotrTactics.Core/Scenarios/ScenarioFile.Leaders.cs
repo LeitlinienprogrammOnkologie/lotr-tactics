@@ -28,20 +28,20 @@ public static partial class ScenarioFile
     /// disposition, or null.
     /// </summary>
     private static void CheckArmyLeaders(
-        List<Anchor> anchors, List<Army> armies, List<Character> characters, List<Company> companies, List<Faction> factions, string? movedBy)
+        List<Anchor> anchors, List<Army> armies, List<Character> characters, List<Company> companies, List<Faction> factions, Sides sides, string? movedBy)
     {
         var led = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var (army, where) in LedArmies(anchors, armies))
         {
             string leader = army.Leader!;
-            var armySide = factions.Find(f => string.Equals(f.Id, army.Faction, StringComparison.Ordinal))!.StartingSide;
+            var armySide = StartingSideOf(army.Faction, factions, sides);
             var faction = factions.Find(f => f.Members.Contains(leader, StringComparer.Ordinal));
-            var side = StartingSideOf(characters.Find(c => string.Equals(c.Id, leader, StringComparison.Ordinal))!, factions);
+            var side = StartingSideOf(characters.Find(c => string.Equals(c.Id, leader, StringComparison.Ordinal))!, factions, sides);
             bool addedLater = !armies.Contains(army);
             if (side != armySide && !(addedLater && SidesCanChange(faction?.Id, army.Faction, factions, movedBy)))
             {
                 throw new FormatException(
-                    $"{where}.leader names '{leader}', who is on the {Name(side)} side, but the army's faction '{army.Faction}' is on the {Name(armySide)} side.");
+                    $"{where}.leader names '{leader}', who is on the {side.Name} side, but the army's faction '{army.Faction}' is on the {armySide.Name} side.");
             }
 
             if (!led.TryAdd(leader, army.Id))
@@ -73,8 +73,6 @@ public static partial class ScenarioFile
                     $"{where}.leader names '{leader}', who travels in the company '{company.Id}' with '{other.Leader}', the leader of the army '{other.Id}'.");
             }
         }
-
-        static string Name(Side side) => side.ToString().ToLowerInvariant();
 
         static string PlaceOf(Position position) => ((AtPlace)position).Place;
     }

@@ -11,10 +11,10 @@ namespace LotrTactics.Core.Runs;
 public sealed partial class Run
 {
     /// <summary>
-    /// Parts the companions that the day's changes of side have put on opposite sides, the good side and the evil side:
-    /// each active member of a faction that changed side today who now travels with someone acting for the side opposed
-    /// to theirs leaves alone, as a corrupted character does, from where their company stands
-    /// (<see cref="CompanyChanges.Leave"/>). Neutrals may travel with either side, and a corrupted member stays on the
+    /// Parts the companions that the day's changes of side have put on hostile sides:
+    /// each active member of a faction that changed side today who now travels with someone acting for a side hostile to
+    /// theirs leaves alone, as a corrupted character does, from where their company stands
+    /// (<see cref="CompanyChanges.Leave"/>). Neutrals may travel with any side, and a corrupted member stays on the
     /// side they switched to, so neither leaves for a change of side. Companies go in the order they stand, and their
     /// members in theirs, so of companions whose factions both changed side today, the first leaves.
     /// </summary>
@@ -35,7 +35,7 @@ public sealed partial class Run
 
             var side = _states.SideOf(member);
             var company = _companies.CompanyOf(member)!;
-            if (company.Members.Any(other => !string.Equals(other, member, StringComparison.Ordinal) && _states.Acts(other) && _states.SideOf(other).Opposes(side)))
+            if (company.Members.Any(other => !string.Equals(other, member, StringComparison.Ordinal) && _states.Acts(other) && _states.AreHostile(_states.SideOf(other), side)))
             {
                 CompanyChanges.Leave(_companies, member, Scenario.Character(member).Name);
             }

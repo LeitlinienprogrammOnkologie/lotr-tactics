@@ -3,6 +3,7 @@ using LotrTactics.Core.Decisions;
 using LotrTactics.Core.Factions;
 using LotrTactics.Core.Maps;
 using LotrTactics.Core.Scenarios;
+using LotrTactics.Tests.Scenarios;
 
 namespace LotrTactics.Tests.GoldenRuns;
 
@@ -34,8 +35,8 @@ public class HelmsDeepCastTests
         Assert.Equal(
             ["Théoden", "Éomer", "Aragorn", "Legolas", "Gimli", "Gamling", "Háma", "Erkenbrand", "Gandalf", "Saruman"],
             Scenario.Characters.Select(c => c.Name));
-        Assert.All(Scenario.Characters.Where(c => c.Id != "saruman"), c => Assert.Equal(Side.Good, Scenario.SideOf(c.Id)));
-        Assert.Equal(Side.Evil, Scenario.SideOf("saruman"));
+        Assert.All(Scenario.Characters.Where(c => c.Id != "saruman"), c => Assert.Equal(TestSides.Good, Scenario.SideOf(c.Id)));
+        Assert.Equal(TestSides.Evil, Scenario.SideOf("saruman"));
     }
 
     [Fact]

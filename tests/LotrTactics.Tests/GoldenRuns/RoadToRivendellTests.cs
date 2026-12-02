@@ -50,7 +50,7 @@ public class RoadToRivendellTests
         {
             var run = Run.Complete(scenario, seed);
 
-            Assert.Contains(run.EndedBy, scenario.EndConditions.Select(c => c.Id).Concat(EndingRule.Endings));
+            Assert.Contains(run.EndedBy, scenario.EndConditions.Select(c => c.Id).Concat(scenario.EndingRule.Endings));
         }
     }
 

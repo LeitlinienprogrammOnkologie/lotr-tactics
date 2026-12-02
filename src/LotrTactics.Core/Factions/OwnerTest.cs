@@ -6,7 +6,7 @@ namespace LotrTactics.Core.Factions;
 /// condition and an anchor precondition on owners both make one.
 /// </summary>
 /// <param name="Faction">The id of the faction that must own the place, or null if <paramref name="Side"/> says instead.</param>
-/// <param name="Side">The side whose factions own the place, or null if <paramref name="Faction"/> says instead.</param>
+/// <param name="Side">The side whose factions own the place, or null if <paramref name="Faction"/> says instead. Neutral passes a place a neutral faction owns.</param>
 public sealed record OwnerTest(string Place, string? Faction, Side? Side)
 {
     /// <summary>

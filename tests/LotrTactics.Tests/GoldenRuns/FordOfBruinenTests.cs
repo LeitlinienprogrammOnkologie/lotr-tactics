@@ -3,6 +3,7 @@ using LotrTactics.Core.Characters;
 using LotrTactics.Core.Factions;
 using LotrTactics.Core.Items;
 using LotrTactics.Core.Maps;
+using LotrTactics.Tests.Scenarios;
 
 namespace LotrTactics.Tests.GoldenRuns;
 
@@ -86,7 +87,7 @@ public class FordOfBruinenTests
             Assert.Contains(run.AnchorRolls, r => r.Anchor == Ford && !r.Fired && r.Tick == roll.Tick);
             Assert.Equal(("ring-lost", roll.Tick), (run.EndedBy, run.Tick));
             Assert.Equal([new ItemClaim(roll.Tick, "one-ring", "frodo")], run.Claims);
-            Assert.Equal((CharacterState.Corrupted, Side.Evil), (run.StateOf("frodo"), run.SideOf("frodo")));
+            Assert.Equal((CharacterState.Corrupted, TestSides.Evil), (run.StateOf("frodo"), run.SideOf("frodo")));
         }
 
         Assert.InRange(overtaken, 10, 30);

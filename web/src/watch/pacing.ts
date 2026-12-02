@@ -56,20 +56,24 @@ const turning = new Set([
   'killedInBattle',
   'takenInBattle',
   'placeCaptured',
-  // The politics: a faction changing side, a dominated character going free, and a faction's leader succeeded.
-  'joinsGood',
-  'joinsEvil',
+  // The politics: a faction changing side, a dominated character going free, and a faction's leader succeeded. A
+  // faction joining a side is any kind `joins:<side id>` (isJoining).
   'fallsBackToNeutral',
   'dominationEnds',
   'succession',
 ]);
-const hopeful = new Set(['escape', 'restored', 'dominationEnds', 'joinsGood']);
+// Joining the first side the slices declare, good, reads as hope, as it always has. Ticket 10 (the viewer shows many
+// sides) is to stop naming a side here.
+const hopeful = new Set(['escape', 'restored', 'dominationEnds', 'joins:good']);
+
+/** Whether an entry of `kind` is a faction joining a side: its side's own template, of the kind `joins:<side id>`. */
+const isJoining = (kind: string) => kind.startsWith('joins:');
 
 /** Whether an entry of `kind` is a company or army moving from place to place. */
 export const isTravel = (kind: string) => travel.has(kind);
 
 export function severityOf(kind: string): Severity {
-  return turning.has(kind) ? 2 : noticed.has(kind) ? 1 : 0;
+  return turning.has(kind) || isJoining(kind) ? 2 : noticed.has(kind) ? 1 : 0;
 }
 
 export function toneOf(kind: string): Tone {

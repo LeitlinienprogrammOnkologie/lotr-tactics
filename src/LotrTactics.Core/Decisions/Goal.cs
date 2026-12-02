@@ -24,7 +24,7 @@ public sealed record ReachPlaceGoal(string Place, double Weight) : PlaceGoal(Pla
 public sealed record HoldPlaceGoal(string Place, double Weight) : PlaceGoal(Place, Weight);
 
 /// <summary>
-/// To take <paramref name="Place"/> from the other side: to march on it and, once it is won, to stay there. It scores
+/// To take <paramref name="Place"/> from a hostile side: to march on it and, once it is won, to stay there. It scores
 /// actions as a <see cref="ReachPlaceGoal"/> does; the place is taken by the capture rule, not by the goal. So while the
 /// striver's own side owns the place, as when a faction has changed side, the goal counts as holding it. A place the
 /// striver's own side owns when the run starts can't be the goal of a capture, unless their sides can change against each
@@ -70,6 +70,6 @@ public sealed record SwayFactionGoal(string Faction, double Weight) : Goal(Weigh
 /// To get hold of <paramref name="Item"/> (design §7). It comes from the item's lure (<see cref="Items.Lure"/>), which
 /// gives it to those near the item, weighted by the pull they feel, for as long as they feel it. A companion of the holder
 /// acts on it by trying to take the item. Anyone else is drawn towards where their faction believes the holder is, and
-/// falls upon the holder's company if they meet on opposite sides.
+/// falls upon the holder's company if they meet on hostile sides.
 /// </summary>
 public sealed record AcquireItemGoal(string Item, double Weight) : Goal(Weight);

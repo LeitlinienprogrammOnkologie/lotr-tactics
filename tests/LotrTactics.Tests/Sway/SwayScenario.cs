@@ -26,13 +26,27 @@ internal static class SwayScenario
 
     public const string Woodfolk = "woodfolk";
 
-    /// <summary>The templates for a faction changing side.</summary>
+    /// <summary>
+    /// The scenario's template for a faction falling back to neutral. A faction joining a side is that side's own template
+    /// (<see cref="TestScenario.JoinableSides"/>), which a scenario with these needs too.
+    /// </summary>
     public const string SideTemplates =
         """
-        "joinsGood": "{date}: {faction} join the good side.",
-            "joinsEvil": "{date}: {faction} join the evil side.",
-            "fallsBackToNeutral": "{date}: {faction} fall back to neutral.",
+        "fallsBackToNeutral": "{date}: {faction} fall back to neutral.",
         """;
+
+    /// <summary>Where a load error names each template for a change of side: each side's joins, then falling back to neutral.</summary>
+    public static readonly IReadOnlyList<string> SideTemplateKeys = ["sides[0].templates.joins", "sides[1].templates.joins", "templates.fallsBackToNeutral"];
+
+    /// <summary><paramref name="json"/>, which has the templates for a change of side, without the one <paramref name="key"/> names (<see cref="SideTemplateKeys"/>).</summary>
+    public static string WithoutSideTemplate(string json, string key) =>
+        key switch
+        {
+            "sides[0].templates.joins" => TestScenario.Replace(json, """, "templates":{ "joins": "{date}: {faction} join the good side." }""", ""),
+            "sides[1].templates.joins" => TestScenario.Replace(json, """, "templates":{ "joins": "{date}: {faction} join the evil side." }""", ""),
+            "templates.fallsBackToNeutral" => TestScenario.Replace(json, SideTemplates.Trim(), ""),
+            _ => throw new ArgumentOutOfRangeException(nameof(key), key, "No such template for a change of side."),
+        };
 
     /// <summary>The templates a scenario with armies needs: marching, battles, captures and characters falling in battle.</summary>
     public const string ArmyTemplates =
@@ -40,7 +54,7 @@ internal static class SwayScenario
         "armyDeparture": "{date}: {army} march from {from} for {to}.",
             "armyArrival": "{date}: {army} arrive at {place}.",
             "battleBegins": "{date}: battle is joined at {place}.",
-            "battleEnds": "{date}: the battle at {place} ends after {days} days; the good side lost {goodLosses} and the evil side {evilLosses}.",
+            "battleEnds": "{date}: the battle at {place} ends after {days} days; the good side lost {losses:good} and the evil side {losses:evil}.",
             "armyDestroyed": "{date}: {army} are destroyed at {place}.",
             "armyRetreats": "{date}: {army} fall back from {from} to {to}.",
             "armyRouts": "{date}: {army} break and scatter at {place}.",
@@ -73,6 +87,7 @@ internal static class SwayScenario
           "calendar": "{{TestScenario.ShireCalendar}}",
           "map": "map.json",
           "start": "23 September 3018",
+          {{(sideTemplates ? TestScenario.JoinableSides : TestScenario.Sides)}}
           "templates": {
             "start": "{date}: the run starts.",
             {{(sideTemplates ? SideTemplates : "")}}

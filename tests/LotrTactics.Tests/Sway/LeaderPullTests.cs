@@ -28,7 +28,7 @@ public class LeaderPullTests
             run.SimulateTick();
         }
 
-        Assert.Equal((80, Side.Good), (run.DispositionOf(West), run.SideOfFaction(West)));
+        Assert.Equal((80, TestSides.Good), (run.DispositionOf(West), run.SideOfFaction(West)));
         Assert.Empty(run.SideChanges);
     }
 
@@ -41,14 +41,14 @@ public class LeaderPullTests
 
         var run = Run.Start(scenario, seed: 1);
         run.SimulateTick();
-        Assert.Equal((75, Side.Good), (run.DispositionOf(Woodfolk), run.SideOfFaction(Woodfolk)));
+        Assert.Equal((75, TestSides.Good), (run.DispositionOf(Woodfolk), run.SideOfFaction(Woodfolk)));
         while (!run.IsOver)
         {
             run.SimulateTick();
         }
 
-        Assert.Equal((100, Side.Good), (run.DispositionOf(Woodfolk), run.SideOfFaction(Woodfolk)));
-        Assert.Equal([new SideChange(0, Woodfolk, Side.Neutral, Side.Good)], run.SideChanges);
+        Assert.Equal((100, TestSides.Good), (run.DispositionOf(Woodfolk), run.SideOfFaction(Woodfolk)));
+        Assert.Equal([new SideChange(0, Woodfolk, Side.Neutral, TestSides.Good)], run.SideChanges);
     }
 
     [Fact]
@@ -60,12 +60,12 @@ public class LeaderPullTests
 
         var run = Run.Complete(scenario, seed: 1);
 
-        Assert.Equal((-80, Side.Evil), (run.DispositionOf(West), run.SideOfFaction(West)));
-        Assert.Equal([new SideChange(2, West, Side.Good, Side.Neutral), new SideChange(6, West, Side.Neutral, Side.Evil)], run.SideChanges);
+        Assert.Equal((-80, TestSides.Evil), (run.DispositionOf(West), run.SideOfFaction(West)));
+        Assert.Equal([new SideChange(2, West, TestSides.Good, Side.Neutral), new SideChange(6, West, Side.Neutral, TestSides.Evil)], run.SideChanges);
         Assert.Equal(
             ["25 September 3018: The West fall back to neutral.", "29 September 3018: The West join the evil side."],
-            run.Chronicle.Entries.Where(e => e.Kind is "fallsBackToNeutral" or "joinsEvil").Select(e => e.Text));
-        Assert.All(run.Chronicle.Entries.Where(e => e.Kind is "fallsBackToNeutral" or "joinsEvil"), e => Assert.Equal([West, East, Woodfolk], e.KnownTo));
+            run.Chronicle.Entries.Where(e => e.Kind is "fallsBackToNeutral" or "joins:evil").Select(e => e.Text));
+        Assert.All(run.Chronicle.Entries.Where(e => e.Kind is "fallsBackToNeutral" or "joins:evil"), e => Assert.Equal([West, East, Woodfolk], e.KnownTo));
     }
 
     /// <summary>
@@ -151,7 +151,7 @@ public class LeaderPullTests
 
         var run = Run.Complete(scenario, seed: 1);
 
-        Assert.Equal(new SideChange(2, West, Side.Good, Side.Neutral), run.SideChanges[0]);
+        Assert.Equal(new SideChange(2, West, TestSides.Good, Side.Neutral), run.SideChanges[0]);
         Assert.Equal(new AnchorRoll("wavering", 3, 1, Fired: true), run.AnchorRolls.Single(r => r.Anchor == "wavering"));
     }
 

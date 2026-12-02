@@ -3,6 +3,7 @@ using LotrTactics.Core.Factions;
 using LotrTactics.Core.Items;
 using LotrTactics.Core.Runs;
 using LotrTactics.Tests.Encounters;
+using LotrTactics.Tests.Scenarios;
 
 namespace LotrTactics.Tests.Items;
 
@@ -66,14 +67,14 @@ public class ClaimedItemTests
         {
             var run = Run.Start(scenario, seed);
             run.SimulateTick();
-            Assert.Equal((CharacterState.Corrupted, Side.Evil), (run.StateOf("rider"), run.SideOf("rider")));
+            Assert.Equal((CharacterState.Corrupted, TestSides.Evil), (run.StateOf("rider"), run.SideOf("rider")));
             run.SimulateTick();
             run.SimulateTick();
 
             if (run.StateOf("rider") is CharacterState.Subdued or CharacterState.Killed)
             {
                 taken++;
-                Assert.Equal(Side.Evil, run.SideOf("rider"));
+                Assert.Equal(TestSides.Evil, run.SideOf("rider"));
                 Assert.Equal("walker", run.HolderOf("trinket"));
                 Assert.Equal("rider", Assert.Single(run.ItemTransfers).From);
             }

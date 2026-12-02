@@ -4,6 +4,7 @@ using LotrTactics.Core.Decisions;
 using LotrTactics.Core.Factions;
 using LotrTactics.Core.Maps;
 using LotrTactics.Core.Runs;
+using LotrTactics.Tests.Scenarios;
 
 namespace LotrTactics.Tests.GoldenRuns;
 
@@ -43,7 +44,7 @@ public class HuornsTests
     public void WhereTheyGatherTheHuornsStandAtHelmsDikeOnTheGoodSideUnknownToEitherArmy()
     {
         var fangorn = Assert.Single(HelmsDeep.Scenario.Factions, f => f.Id == HelmsDeep.Fangorn);
-        Assert.Equal(Side.Good, Dispositions.SideOf(fangorn.Disposition));
+        Assert.Equal(TestSides.Good, HelmsDeep.Scenario.StartingSideOf(fangorn.Id));
         Assert.Empty(fangorn.Members);
 
         for (ulong seed = 1; seed <= 10; seed++)

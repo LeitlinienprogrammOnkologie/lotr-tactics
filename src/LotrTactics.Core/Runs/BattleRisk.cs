@@ -25,7 +25,7 @@ internal sealed record Peril(string Place, string Character, CharacterState Outc
 
 /// <summary>
 /// Characters at risk in battle, and overruns (spec "Battles"; design §9). Each day, every active character at a place
-/// where armies of both sides stand, whose side has an army there, makes a risk contest of their prowess against the
+/// where armies stand, of a side hostile to theirs, whose side has an army there, makes a risk contest of their prowess against the
 /// battle danger (<see cref="BattleRules.BattleDanger"/>), scaled by the enemy's strength advantage: twice the enemy's
 /// share of the effective strength at the place (strength scaled by morale), so the danger itself in an even battle and
 /// twice it against an enemy with nothing to face it. Winning, they come through. Losing, the scaled danger is set
@@ -80,10 +80,10 @@ internal static class BattleRisk
 
             foreach (var company in companies.Where(c => c.Position is AtPlace at && string.Equals(at.Place, place.Id, StringComparison.Ordinal)))
             {
-                foreach (var side in (Side[])[Side.Good, Side.Evil])
+                foreach (var side in context.Dispositions.Declared)
                 {
                     var atRisk = company.Members.Where(m => states.Acts(m) && states.SideOf(m) == side).ToList();
-                    var enemies = present.Where(a => context.Dispositions.SideOf(a) == side.Opposite()).ToList();
+                    var enemies = present.Where(a => context.Dispositions.AreHostile(context.Dispositions.SideOf(a), side)).ToList();
                     if (atRisk.Count == 0 || enemies.Count == 0)
                     {
                         continue;
