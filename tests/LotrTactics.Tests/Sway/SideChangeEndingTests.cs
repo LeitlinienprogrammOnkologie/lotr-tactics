@@ -51,10 +51,10 @@ public class SideChangeEndingTests
             seed: 1);
 
         run.SimulateTick();
-        Assert.Equal(0, run.LastStandOf(TestSides.Evil));
+        Assert.Equal(0, run.LastStandOf("evil"));
 
         run.SimulateTick();
-        Assert.Null(run.LastStandOf(TestSides.Evil));
+        Assert.Null(run.LastStandOf("evil"));
 
         while (!run.IsOver)
         {

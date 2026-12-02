@@ -341,11 +341,11 @@ _Avoid_: Flight, scatter, disband
 ### Endings
 
 **Ending rule**:
-The rule that a run ends once only one side, or none, still has active characters and the fallen sides' last stands have passed.
+The rule that a run ends once a side's last stand closes and only one side, or none, still stands: the one left wins if it has active characters, and otherwise the run is a draw.
 _Avoid_: Win condition, game over
 
 **Last stand**:
-The window after a side has lost its last active character, during which any change that gives it an active character again revives it.
+The window after a side has lost its last active character, during which any change that gives it an active character again revives it. A last stand that closes with the side still empty means the side has fallen, for the rest of the run.
 _Avoid_: Grace period, overtime
 
 **Stall rule**:
