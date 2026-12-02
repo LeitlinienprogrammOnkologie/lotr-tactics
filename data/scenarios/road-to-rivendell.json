@@ -241,6 +241,7 @@
   "detection": { "reach": 1 },
   "contests": { "steepness": 0.5 },
   "fate": { "budget": 12, "costPer10Points": 1 },
+  "incidents": { "file": "../incidents/road-to-rivendell.json", "dailyChance": 0.3, "cooldown": 5 },
   "endConditions": [
     {
       "kind": "reaches",

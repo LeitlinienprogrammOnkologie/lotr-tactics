@@ -5,6 +5,7 @@ using LotrTactics.Core.Characters;
 using LotrTactics.Core.Chronicles;
 using LotrTactics.Core.Contests;
 using LotrTactics.Core.Factions;
+using LotrTactics.Core.Incidents;
 using LotrTactics.Core.Items;
 using LotrTactics.Core.Maps;
 using LotrTactics.Core.Placements;
@@ -64,6 +65,9 @@ public sealed record Scenario(
 
     /// <summary>The armies the scenario fields (design §5), where each stands when a run starts.</summary>
     public IReadOnlyList<Army> Armies { get; init; } = [];
+
+    /// <summary>The incidents companies can meet, and how often they happen (design §4.1). None by default.</summary>
+    public IncidentRules Incidents { get; init; } = IncidentRules.None;
 
     /// <summary>
     /// Every army the scenario can field in a run: <see cref="Armies"/>, then those anchors add

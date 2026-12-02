@@ -234,6 +234,7 @@
     "routThreshold": 10
   },
   "fate": { "budget": 12, "costPer10Points": 1 },
+  "incidents": { "file": "../incidents/westfold.json", "dailyChance": 0.3, "cooldown": 5 },
   "endConditions": [
     {
       "kind": "ownedBy",

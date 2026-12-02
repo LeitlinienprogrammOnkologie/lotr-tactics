@@ -1,3 +1,4 @@
+using LotrTactics.Core.Incidents;
 using LotrTactics.Core.Runs;
 using LotrTactics.Core.Scenarios;
 
@@ -6,7 +7,8 @@ namespace LotrTactics.Tests.GoldenRuns;
 /// <summary>
 /// In the milestone-1 scenario the hunted learn where their hunters are the same way the hunters learn where they are:
 /// through detection contests (design §9), which give the Free Peoples sightings of the Black Riders. A cautious
-/// character weighs only these beliefs, never where the riders truly are (ADR-0002).
+/// character weighs only these beliefs, never where the riders truly are (ADR-0002). Incidents are held off: one can
+/// also tell the Free Peoples where the riders are (design §4.1), in an entry of its own that need not name them.
 /// </summary>
 public class FreePeoplesSightingsTests
 {
@@ -17,7 +19,7 @@ public class FreePeoplesSightingsTests
     [Fact]
     public void TheFreePeoplesSightTheBlackRidersThroughTheSameDetectionContests()
     {
-        var scenario = ScenarioFile.Load(RoadToRivendellTests.ScenarioPath);
+        var scenario = ScenarioFile.Load(RoadToRivendellTests.ScenarioPath) with { Incidents = IncidentRules.None };
         var companies = scenario.Companies.Where(c => c.Members.All(m => scenario.FactionOf(m) == Mordor)).ToList();
         Assert.NotEmpty(companies);
 

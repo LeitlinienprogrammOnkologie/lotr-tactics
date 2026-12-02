@@ -25,6 +25,7 @@ const snapshot = (characters: CharacterSnapshot[]): RunSnapshot => ({
   characters,
   anchors: [],
   fate: { budget: 0, free: 0, spent: 0, refunded: 0, locked: 0 },
+  incidents: { spent: [], cooldowns: [], commonsMet: [], delays: [] },
 });
 
 test('a dominated character is "dominated by" their dominator, by name, and anyone else is in their state', () => {

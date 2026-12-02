@@ -76,14 +76,14 @@ export class Core {
   }
 
   /**
-   * Reads the scenario file at `scenario`, a full path such as "/data/scenarios/helms-deep.json", and the calendar and
-   * map it references, through `read`. The core resolves each reference (ScenarioFile.Resolve), so the files are keyed
+   * Reads the scenario file at `scenario`, a full path such as "/data/scenarios/helms-deep.json", and the calendar, map
+   * and incidents file it references, through `read`. The core resolves each reference (ScenarioFile.Resolve), so the files are keyed
    * by the paths `start` will ask for.
    */
   async readScenarioFiles(scenario: string, read: (path: string) => Promise<string>): Promise<ScenarioFiles> {
     const text = await read(scenario);
     const files: ScenarioFiles = { [scenario]: text };
-    for (const path of [this.calendarOf(scenario, text), this.mapOf(scenario, text)]) {
+    for (const path of [this.calendarOf(scenario, text), this.mapOf(scenario, text), this.incidentsOf(scenario, text)]) {
       if (path !== null) {
         files[path] = await read(path);
       }
@@ -99,6 +99,10 @@ export class Core {
 
   private calendarOf(scenario: string, text: string): string | null {
     return this.reference(scenario, (JSON.parse(text) as { calendar?: unknown }).calendar);
+  }
+
+  private incidentsOf(scenario: string, text: string): string | null {
+    return this.reference(scenario, (JSON.parse(text) as { incidents?: { file?: unknown } }).incidents?.file);
   }
 
   private reference(scenario: string, reference: unknown): string | null {

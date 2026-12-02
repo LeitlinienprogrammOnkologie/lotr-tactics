@@ -20,7 +20,12 @@ public sealed partial class Run
             [.. Scenario.Factions.Select(f => new FactionSnapshot(f.Id, f.Name, _dispositions.SideOf(f.Id), _dispositions.DispositionOf(f.Id), _leaders.Of(f.Id)))],
             [.. Scenario.Characters.Select(SnapshotOf)],
             [.. Scenario.Anchors.Select(SnapshotOf)],
-            new FateSnapshot(Fate.Budget, Fate.Free, Fate.Spent, Fate.Refunded, Fate.Locked));
+            new FateSnapshot(Fate.Budget, Fate.Free, Fate.Spent, Fate.Refunded, Fate.Locked),
+            new IncidentsSnapshot(
+                _incidents.Spent,
+                [.. _incidents.LastMet.Select(m => new CooldownSnapshot(m.Incident, m.Tick))],
+                [.. _incidents.CommonsMet.Select(m => new CommonMetSnapshot(m.Incident, m.Subject))],
+                [.. _delays.OrderBy(d => d.Key, StringComparer.Ordinal).Select(d => new DelaySnapshot(d.Key, d.Value))]));
 
     /// <param name="marchPace">How many days the company or army takes for each travel day of a route: 1 for a company.</param>
     private PositionSnapshot SnapshotOf(Position position, decimal marchPace) =>

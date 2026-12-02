@@ -40,10 +40,18 @@ public sealed record BatchReport(
     public IReadOnlyList<FactionSideTally> Sides { get; init; } = [];
 
     /// <summary>
+    /// Every incident of the scenario (design §4.1), in the scenario's order (the place incidents in the map's order of
+    /// places, then the common ones), with the number of runs in which it happened at least once. Empty when the scenario
+    /// has no incidents.
+    /// </summary>
+    public IReadOnlyList<IncidentTally> Incidents { get; init; } = [];
+
+    /// <summary>
     /// The report as text: a line naming the scenario and the seeds, then a table of the anchors and a table of the
-    /// endings, and, for a scenario with armies, a table of the places captured and a table of the armies broken. Last,
-    /// for a scenario where a faction has a leader or moves, a table of the sides. Each count is followed by its share of
-    /// the batch's runs. Every line ends in "\n" on every platform.
+    /// endings, for a scenario with armies, a table of the places captured and a table of the armies broken, for a
+    /// scenario where a faction has a leader or moves, a table of the sides, and last, for a scenario with incidents, a
+    /// table of the incidents. Each count is followed by its share of the batch's runs. Every line ends in "\n" on every
+    /// platform.
     /// </summary>
     public string ToText()
     {
@@ -89,6 +97,15 @@ public sealed record BatchReport(
                 {
                     s.Faction, Share(s.Good), Share(s.Neutral), Share(s.Evil), Share(s.ChangedSide), Seed(s.FirstSeed), Share(s.LeaderSucceeded), s.Name,
                 }));
+        }
+
+        if (Incidents.Count > 0)
+        {
+            text.Append('\n');
+            AppendTable(
+                text,
+                ["Incident", "Runs", "First seed", "Name"],
+                Incidents.Select(i => new[] { i.Incident, Share(i.Runs), Seed(i.FirstSeed), i.Name }));
         }
 
         return text.ToString();
@@ -148,6 +165,12 @@ public sealed record BrokenArmyTally(string Army, string Name, int Runs, ulong? 
 /// <param name="FirstSeed">The lowest seed in the batch whose run saw the faction change side, to replay it; null if none did.</param>
 public sealed record FactionSideTally(
     string Faction, string Name, int Good, int Neutral, int Evil, int ChangedSide, ulong? FirstSeed, int LeaderSucceeded);
+
+/// <summary>In how many runs of a batch an incident happened, once or more (design §4.1).</summary>
+/// <param name="Incident">The incident's id.</param>
+/// <param name="Name">The incident's name.</param>
+/// <param name="FirstSeed">The lowest seed in the batch whose run saw the incident happen, to replay it; null if none did.</param>
+public sealed record IncidentTally(string Incident, string Name, int Runs, ulong? FirstSeed);
 
 /// <summary>How many runs of a batch ended one way.</summary>
 /// <param name="Ending">

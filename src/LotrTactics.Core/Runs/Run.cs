@@ -34,7 +34,9 @@ namespace LotrTactics.Core.Runs;
 /// and so is an attempt to take an item from a companion and the item changing hands (<see cref="SettleLures"/>).
 /// An item being put on is known to the factions of those travelling with its holder and, through its signal, to the
 /// faction the signal goes to. A dominated character going free, at the end of the day or through an anchor, is known to
-/// their faction and their dominator's (<see cref="SettleDominations"/>).
+/// their faction and their dominator's (<see cref="SettleDominations"/>). An incident is known to the factions of the
+/// company or army that met it (<see cref="MeetIncidents"/>), and one that gives a company away also to the factions of
+/// the other side.
 /// A company's factions are those of its members who act. A faction's leader being succeeded is known to every faction
 /// (<see cref="SettleSuccessions"/>), and so is a faction changing side as it is swayed at the end of the day
 /// (<see cref="SettleSway"/>), which has no entries of its own. The ending rule's closing entries are known to every faction.
@@ -70,6 +72,7 @@ public sealed partial class Run
         _pools = new CharacterPools(scenario);
         _goals = new CharacterGoals(scenario);
         _anchors = new AnchorEngine(scenario, Fate);
+        _incidents = new IncidentDraws(scenario);
         _endingRule = new EndingRuleCheck(scenario, _states);
         Write(scenario.Templates.Start, EveryFaction);
         Fate.MakeDue(Tick);
@@ -222,7 +225,8 @@ public sealed partial class Run
     /// bring, in which no one at risk in a battle that day takes part, and the escapes of subdued characters, then the attempts of those in the grip of an item's lure to take it from a companion, then the day's
     /// item effects and the wills they spend, then rolling every anchor that is due, then ending every battle an anchor has
     /// left without one side's armies, or a change of side has, then taking the leader from every
-    /// army whose leader no longer leads it, at a cost in morale, then giving each place where only the other side's
+    /// army whose leader no longer leads it, at a cost in morale, then letting each company, then each army, meet an
+    /// incident (<see cref="MeetIncidents"/>), then giving each place where only the other side's
     /// armies stand to their faction (<see cref="Captures"/>), then freeing every dominated character whose dominator is no
     /// longer at their place (<see cref="SettleDominations"/>), then handing the leadership of every faction whose leader
     /// was killed or left for good that day to the next in its line of succession (<see cref="Successions"/>), once
@@ -259,13 +263,14 @@ public sealed partial class Run
         foreach (string id in _companies.Select(c => c.Id).ToList())
         {
             if (_companies.WithId(id) is { } company && !MarchesWithAnArmy(company)
-                && Travel.OneTick(company, decisions, movements, AtPlace, SettingOut) is { } moved)
+                && Travel.OneTick(company, decisions, movements, AtPlace, SettingOut, DelayOf(id)) is { } moved)
             {
                 _companies[_companies.IndexWithId(id)] = moved;
             }
         }
 
         var marches = MarchArmies(decisions);
+        _delays.Clear();
         ArmyLeaders.Follow(_companies, _armies, _states);
         var searches = Detection.OneTick(_companies, Scenario, _random, Tick, Date, _states);
         var (armiesSaw, armySightings) = ArmyDetection.OneTick(_companies, _armies, Scenario, _random, Tick, Date, _states, _dispositions);
@@ -330,6 +335,7 @@ public sealed partial class Run
         }
 
         SettleLeaderless();
+        MeetIncidents(movements, marches);
         SettleCaptures();
         SettleDominations();
         SettleSuccessions();
