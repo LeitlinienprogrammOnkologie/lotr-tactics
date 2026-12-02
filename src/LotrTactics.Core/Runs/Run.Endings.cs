@@ -1,5 +1,3 @@
-using LotrTactics.Core.Factions;
-
 namespace LotrTactics.Core.Runs;
 
 /// <summary>The ending rule in a run (design §10): last stands, and the stall rule.</summary>
@@ -8,10 +6,11 @@ public sealed partial class Run
     private readonly EndingRuleCheck _endingRule;
 
     /// <summary>
-    /// The tick on which <paramref name="side"/>'s last stand opened, or null if it has none open: it has an active
-    /// character, or has never had one.
+    /// The tick on which the last stand of the side with the id <paramref name="side"/> opened, if it has one open or
+    /// fell when it closed, or null: it has a character in play, or has never had one.
     /// </summary>
-    public int? LastStandOf(Side side) => _endingRule.LastStandOf(side);
+    /// <exception cref="KeyNotFoundException">The scenario declares no side with this id.</exception>
+    public int? LastStandOf(string side) => _endingRule.LastStandOf(Scenario.Sides.Named(side));
 
     /// <summary>
     /// Checks the ending rule at the end of the tick. If it ends the run, records how and writes the closing entry, which
