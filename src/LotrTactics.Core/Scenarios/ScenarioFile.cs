@@ -119,9 +119,9 @@ public static partial class ScenarioFile
         {
             var sides = SidesOf(data.Sides, data.Hostility);
             var incidents = ReadIncidents(name, data.Incidents, read, map, sides);
-            var characters = Characters(data.Characters ?? [], map, [.. (data.Factions ?? []).Select(f => f.Id)]);
+            var characters = Characters(data.Characters ?? [], map, [.. (data.Factions ?? []).Select(f => f.Id)], sides);
             var companies = Companies(data.Companies ?? [], characters, map);
-            var factions = Factions(data.Factions ?? [], characters);
+            var factions = Factions(data.Factions ?? [], characters, sides);
             CheckOwnDispositions(data.Characters ?? [], factions);
             CheckDominators(characters, companies, factions, sides);
             var templates = WithEncounterTemplates(
@@ -212,7 +212,7 @@ public static partial class ScenarioFile
             : null;
     }
 
-    private static List<Faction> Factions(IReadOnlyList<FactionData> data, List<Character> characters)
+    private static List<Faction> Factions(IReadOnlyList<FactionData> data, List<Character> characters, Sides sides)
     {
         var factions = new List<Faction>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
@@ -237,7 +237,7 @@ public static partial class ScenarioFile
 
             factions.Add(new Faction(faction.Id, faction.Name, faction.Members)
             {
-                Disposition = Disposition(faction.Disposition, $"{where}.disposition"),
+                Dispositions = DispositionsOf(faction.Disposition, faction.Dispositions, sides, where),
                 Fixed = faction.Fixed,
             });
         }
@@ -246,7 +246,7 @@ public static partial class ScenarioFile
     }
 
     /// <param name="factions">The ids of every faction in the scenario.</param>
-    private static List<Character> Characters(IReadOnlyList<CharacterData> data, Map map, IReadOnlyList<string> factions)
+    private static List<Character> Characters(IReadOnlyList<CharacterData> data, Map map, IReadOnlyList<string> factions, Sides sides)
     {
         var ids = data.Select(c => c.Id).ToList();
         var characters = new List<Character>();
@@ -265,7 +265,7 @@ public static partial class ScenarioFile
             {
                 Caution = ToCaution(character.Caution, $"{where}.caution", factions),
                 RoutePreferences = ToRoutePreferences(character.RoutePreferences, $"{where}.routePreferences", map),
-                Disposition = Disposition(character.Disposition, $"{where}.disposition"),
+                Dispositions = DispositionsOf(character.Disposition, character.Dispositions, sides, where),
                 Pools = ToPools(character.Pools, $"{where}.pools"),
                 DominatedBy = character.DominatedBy,
             });
@@ -520,7 +520,7 @@ public static partial class ScenarioFile
     private sealed record FactionData(
         string Id, string Name, IReadOnlyList<string> Members, int? Disposition = null, FactionBeliefsData? Beliefs = null,
         string? Leader = null, IReadOnlyList<string>? Succession = null, bool Fixed = false, int? Resistance = null,
-        IReadOnlyList<string>? Cares = null);
+        IReadOnlyList<string>? Cares = null, IReadOnlyDictionary<string, int>? Dispositions = null);
 
     private sealed record CharacterData(
         string Id,
@@ -531,7 +531,8 @@ public static partial class ScenarioFile
         IReadOnlyList<RoutePreferenceData>? RoutePreferences = null,
         int? Disposition = null,
         PoolsData? Pools = null,
-        string? DominatedBy = null);
+        string? DominatedBy = null,
+        IReadOnlyDictionary<string, int>? Dispositions = null);
 
     private sealed record RatingsData(int? Prowess = null, int? Stealth = null, int? Perception = null, int? Leadership = null, int? Persuasion = null);
 

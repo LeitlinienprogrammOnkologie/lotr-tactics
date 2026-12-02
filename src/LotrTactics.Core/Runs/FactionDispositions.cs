@@ -5,12 +5,12 @@ using LotrTactics.Core.Scenarios;
 namespace LotrTactics.Core.Runs;
 
 /// <summary>
-/// Each faction's disposition and side in a run (design §5), and the hostility between sides: at first, the scenario's,
-/// each faction on the side its disposition gives (<see cref="Sides.SideAt"/>). This is the one place a faction's
-/// disposition moves (<see cref="Shift"/>), and the one place its side, and whether two sides are hostile, are read from:
+/// Each faction's dispositions and side in a run (design §5), and the hostility between sides: at first, the scenario's,
+/// each faction on the side its dispositions give (<see cref="Sides.SideAt"/>). This is the one place a faction's
+/// dispositions move (<see cref="Shift"/>), and the one place its side, and whether two sides are hostile, are read from:
 /// everything in a run that depends on a faction's side, its members', its armies' or its places', reads it here as it is
 /// now, so a change of side takes effect everywhere at once (spec "What a change of side does"). A fixed faction's never
-/// moves.
+/// move.
 /// </summary>
 internal sealed class FactionDispositions
 {
@@ -23,7 +23,7 @@ internal sealed class FactionDispositions
         _sides = scenario.Sides;
         foreach (var faction in scenario.Factions)
         {
-            _factions[faction.Id] = new Standing(faction.Disposition, _sides.SideAt(faction.Disposition), faction.Fixed);
+            _factions[faction.Id] = new Standing(faction.Dispositions, _sides.SideAt(faction.Dispositions), faction.Fixed);
         }
     }
 
@@ -37,17 +37,18 @@ internal sealed class FactionDispositions
     public IReadOnlyList<Side> HostileTo(Side side) => _sides.HostileTo(side);
 
     /// <summary>
-    /// How far a move of <paramref name="points"/> toward <paramref name="side"/> moves a faction's disposition, which is
-    /// toward the first side (<see cref="Sides.Toward"/>): nothing for neutral.
+    /// How a move of <paramref name="points"/> toward <paramref name="side"/> moves a faction's dispositions: up toward
+    /// the side and down toward every side hostile to it now (<see cref="Sides.Toward"/>), the reverse for less than 0,
+    /// and nothing for neutral.
     /// </summary>
-    public int Toward(Side side, int points) => _sides.Toward(side, points);
+    public Dispositions Toward(Side side, int points) => _sides.Toward(side, points);
 
     /// <summary>Every change of a faction's side so far, in the order they happened.</summary>
     public IReadOnlyList<SideChange> Changes => _changes;
 
-    /// <summary>The disposition <paramref name="faction"/> has now toward the first side, from -100 to +100.</summary>
+    /// <summary>The dispositions <paramref name="faction"/> has now toward each side, each from -100 to +100.</summary>
     /// <exception cref="KeyNotFoundException">The scenario has no faction with this id.</exception>
-    public int DispositionOf(string faction) => Of(faction).Disposition;
+    public Dispositions DispositionsOf(string faction) => Of(faction).Dispositions;
 
     /// <summary>The side <paramref name="faction"/> is on now.</summary>
     /// <exception cref="KeyNotFoundException">The scenario has no faction with this id.</exception>
@@ -62,13 +63,13 @@ internal sealed class FactionDispositions
     public bool IsFixed(string faction) => Of(faction).Fixed;
 
     /// <summary>
-    /// Moves <paramref name="faction"/>'s disposition by <paramref name="by"/>, toward the first side for more than 0 and
-    /// away from it for less, staying from -100 to +100, and its side follows (<see cref="Sides.SideAfter"/>). A fixed
-    /// faction's disposition stays as it is.
+    /// Moves <paramref name="faction"/>'s dispositions by <paramref name="move"/> (<see cref="Toward"/>, or several such
+    /// moves added up), each staying from -100 to +100 once the whole move is made, and its side follows
+    /// (<see cref="Sides.SideAfter"/>). A fixed faction's dispositions stay as they are.
     /// </summary>
     /// <returns>The change of side this brought on <paramref name="tick"/>, or null if the faction stays on its side.</returns>
     /// <exception cref="KeyNotFoundException">The scenario has no faction with this id.</exception>
-    public SideChange? Shift(string faction, int by, int tick)
+    public SideChange? Shift(string faction, Dispositions move, int tick)
     {
         var standing = Of(faction);
         if (standing.Fixed)
@@ -76,9 +77,9 @@ internal sealed class FactionDispositions
             return null;
         }
 
-        int disposition = Math.Clamp(standing.Disposition + by, Dispositions.Lowest, Dispositions.Highest);
-        var side = _sides.SideAfter(standing.Side, disposition);
-        _factions[faction] = standing with { Disposition = disposition, Side = side };
+        var dispositions = standing.Dispositions.Plus(move).Clamped();
+        var side = _sides.SideAfter(standing.Side, dispositions);
+        _factions[faction] = standing with { Dispositions = dispositions, Side = side };
         if (side == standing.Side)
         {
             return null;
@@ -94,5 +95,5 @@ internal sealed class FactionDispositions
             ? standing
             : throw new KeyNotFoundException($"The scenario has no faction '{faction}'.");
 
-    private sealed record Standing(int Disposition, Side Side, bool Fixed);
+    private sealed record Standing(Dispositions Dispositions, Side Side, bool Fixed);
 }

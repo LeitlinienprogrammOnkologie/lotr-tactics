@@ -23,7 +23,7 @@ public class RohanAndTheEntsWithoutAnchorsTests
 
     private static readonly int HarmShift = WithoutAnchors.Sway.HarmShift;
 
-    private static readonly int Start = WithoutAnchors.Faction(RohanAndTheEnts.Fangorn).Disposition;
+    private static readonly int Start = WithoutAnchors.Faction(RohanAndTheEnts.Fangorn).Dispositions.Toward(TestSides.Good);
 
     private static readonly Scenario HobbitsSilent = WithoutAnchors with
     {

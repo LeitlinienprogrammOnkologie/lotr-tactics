@@ -65,7 +65,7 @@ public static partial class ScenarioFile
                 .Select((p, n) => Precondition(p, $"{where}.preconditions[{n}]", anchor.Id, ids, calendar, characters, map, factions, sides))
                 .ToList();
             var effects = (anchor.Effects ?? [])
-                .Select((e, n) => Effect(e, $"{where}.effects[{n}]", characters, map, items, factions))
+                .Select((e, n) => Effect(e, $"{where}.effects[{n}]", characters, map, items, factions, sides))
                 .ToList();
             anchors.Add(new Anchor(
                 anchor.Id,
@@ -143,7 +143,7 @@ public static partial class ScenarioFile
     }
 
     private static AnchorEffect Effect(
-        EffectData data, string where, List<Character> characters, Map map, List<Item> items, List<Faction> factions) =>
+        EffectData data, string where, List<Character> characters, Map map, List<Item> items, List<Faction> factions, Sides sides) =>
         data switch
         {
             MoveCharacterData move => new MoveCharacter(
@@ -165,7 +165,7 @@ public static partial class ScenarioFile
             RemoveArmyData remove => new RemoveArmy(remove.Army),
             AdjustArmyData adjust => AdjustArmyOf(adjust, where),
             RewriteArmyGoalsData rewrite => RewriteArmyGoalsOf(rewrite, where, characters, map),
-            ShiftDispositionData shift => ShiftDispositionOf(shift, where, factions),
+            ShiftDispositionData shift => ShiftDispositionOf(shift, where, factions, sides),
             _ => throw new FormatException($"{where} has a kind this version cannot read."),
         };
 

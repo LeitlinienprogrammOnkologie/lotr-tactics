@@ -51,7 +51,8 @@ public sealed partial class Run
     /// <summary>
     /// Moves each faction's disposition, in the scenario's order, by the scenario's leader's pull
     /// (<see cref="Scenarios.SwayRules.LeaderPull"/>) toward the side its leader pulls to
-    /// (<see cref="FactionLeaders.PullsToward"/>), stopping at ±100. A fixed faction never moves.
+    /// (<see cref="FactionLeaders.PullsToward"/>), and so away from every side hostile to that one, each disposition
+    /// stopping at ±100. A fixed faction never moves.
     /// </summary>
     private void PullByLeaders()
     {
@@ -63,8 +64,8 @@ public sealed partial class Run
 
         foreach (var faction in Scenario.Factions)
         {
-            int by = _dispositions.Toward(_leaders.PullsToward(faction.Id, _states), pull);
-            if (by != 0)
+            var by = _dispositions.Toward(_leaders.PullsToward(faction.Id, _states), pull);
+            if (!by.IsNone)
             {
                 Sway(faction.Id, by);
             }
@@ -72,10 +73,10 @@ public sealed partial class Run
     }
 
     /// <summary>
-    /// Moves <paramref name="faction"/>'s disposition by <paramref name="by"/> (<see cref="FactionDispositions.Shift"/>),
+    /// Moves <paramref name="faction"/>'s dispositions by <paramref name="by"/> (<see cref="FactionDispositions.Shift"/>),
     /// unless it is fixed, and writes the change of side it brings, if any.
     /// </summary>
-    private void Sway(string faction, int by)
+    private void Sway(string faction, Dispositions by)
     {
         if (_dispositions.Shift(faction, by, Tick) is { } change)
         {

@@ -36,7 +36,7 @@ public class RohanAndTheEntsCastTests
                 (RohanAndTheEnts.Isengard, "Isengard", -100, true, TestSides.Evil),
                 (RohanAndTheEnts.Fangorn, "Fangorn", 42, false, Side.Neutral),
             ],
-            Scenario.Factions.Select(f => (f.Id, f.Name, f.Disposition, f.Fixed, Scenario.StartingSideOf(f.Id))));
+            Scenario.Factions.Select(f => (f.Id, f.Name, f.Dispositions.Toward(TestSides.Good), f.Fixed, Scenario.StartingSideOf(f.Id))));
     }
 
     [Fact]

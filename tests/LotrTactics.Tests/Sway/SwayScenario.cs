@@ -147,8 +147,8 @@ internal static class SwayScenario
     {
         foreach (string faction in factions)
         {
-            string members = $"\"members\": [\"{MemberOf(faction)}\"], \"disposition\"";
-            json = TestScenario.Replace(json, members, $"\"members\": [\"{MemberOf(faction)}\"], \"leader\": \"{MemberOf(faction)}\", \"disposition\"");
+            string members = $"\"members\": [\"{MemberOf(faction)}\"], \"disposition";
+            json = TestScenario.Replace(json, members, $"\"members\": [\"{MemberOf(faction)}\"], \"leader\": \"{MemberOf(faction)}\", \"disposition");
         }
 
         return TestScenario.Replace(
@@ -179,9 +179,14 @@ internal static class SwayScenario
     public static string Anchor(string id, string effects, int day = 23, string? preconditions = null) =>
         EffectScenario.Anchor(id, effects, preconditions ?? $$"""{ "kind": "dateWindow", "from": "{{day}} September 3018", "to": "{{day}} September 3018" }""");
 
-    /// <summary>A shift-a-disposition effect: <paramref name="faction"/>'s disposition moves by <paramref name="by"/>.</summary>
+    /// <summary>
+    /// A shift-a-disposition effect: <paramref name="faction"/>'s disposition toward the good side moves by
+    /// <paramref name="by"/>, toward it for more than 0 and away from it for less, so the other way toward the evil side.
+    /// </summary>
     public static string Shift(string faction, int by) =>
-        $$"""{ "kind": "shiftDisposition", "faction": "{{faction}}", "by": {{by}} }""";
+        by < 0
+            ? $$"""{ "kind": "shiftDisposition", "faction": "{{faction}}", "awayFrom": "good", "by": {{-by}} }"""
+            : $$"""{ "kind": "shiftDisposition", "faction": "{{faction}}", "toward": "good", "by": {{by}} }""";
 
     /// <summary>A precondition that <paramref name="faction"/> is on <paramref name="side"/>: "good", "evil" or "neutral".</summary>
     public static string OnSide(string faction, string side) =>
