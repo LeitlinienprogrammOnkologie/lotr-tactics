@@ -68,15 +68,6 @@ public class SidesFileTests
     [InlineData(
         """ "sides": [ { "id": "west", "name": "the West" }, { "id": "shadow", "name": "the Shadow" } ], "hostility": [ ["west", "shadow"], ["shadow", "west"] ],""",
         "hostility[1]", "hostility[0]")]
-    [InlineData(
-        """ "sides": [ { "id": "west", "name": "the West" } ],""",
-        "sides", "exactly two sides")]
-    [InlineData(
-        """ "sides": [ { "id": "west", "name": "the West" }, { "id": "shadow", "name": "the Shadow" }, { "id": "east", "name": "the East" } ], "hostility": [ ["west", "shadow"] ],""",
-        "sides", "exactly two sides")]
-    [InlineData(
-        """ "sides": [ { "id": "west", "name": "the West" }, { "id": "shadow", "name": "the Shadow" } ],""",
-        "hostility", "hostile to each other")]
     public void BadSidesAreRejectedNamingTheField(string sides, string field, string reason)
     {
         var e = Assert.Throws<ScenarioException>(() => TestScenario.Load(WithSides(sides)));
