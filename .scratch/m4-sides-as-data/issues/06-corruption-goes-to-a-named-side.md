@@ -14,3 +14,7 @@
 - [ ] A neutral character is corrupted to the named side. A character already on the named side is corrupted but stays on it, as a Ring-bearer of Sauron's side would.
 - [ ] Tests cover corruption by drain, by claim and by anchor, a neutral character, and three sides.
 - [ ] The golden runs, target shares and speed checks pass unchanged.
+
+## Comments
+
+- 2026-12-02: The user decided the case the spec left open, a will that runs out with no corrupting item held (an anchor's `adjustPool` drained it, as the Weathertop wound lowers Frodo's will): **the effect names the side**. An anchor effect that lowers a will names `corruptsTo`, and the loader rejects one that doesn't. When a will runs out, the first corrupting item the character holds, in scenario order, decides the side; with none held, the side of the last effect that lowered their will does. The road to Rivendell fixture's two will-lowering anchors name `evil`, and its golden runs must not move.
