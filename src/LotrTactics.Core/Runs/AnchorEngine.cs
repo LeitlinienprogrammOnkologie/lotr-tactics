@@ -231,7 +231,7 @@ internal sealed class AnchorEngine
                 Skip(shift, shift.Faction, _scenario.Faction(shift.Faction).Name, firing);
                 break;
             case ShiftDisposition shift:
-                if (firing.Context.Dispositions.Shift(shift.Faction, shift.By, firing.Tick) is { } sideChange)
+                if (firing.Context.Dispositions.Shift(shift.Faction, firing.Context.Dispositions.Toward(shift.Side, shift.By), firing.Tick) is { } sideChange)
                 {
                     firing.Outcomes.Add(new SideChanged(sideChange));
                 }

@@ -4,11 +4,11 @@ namespace LotrTactics.Core.Runs;
 public sealed partial class Run
 {
     /// <summary>
-    /// Whether <paramref name="faction"/>'s disposition has moved in the run so far: it is no longer the one the faction
-    /// started with, or the faction has changed side, even if its disposition has since come back.
+    /// Whether <paramref name="faction"/>'s dispositions have moved in the run so far: any is no longer the one the
+    /// faction started with, or the faction has changed side, even if its dispositions have since come back.
     /// </summary>
     /// <exception cref="KeyNotFoundException">The scenario has no faction with this id.</exception>
     public bool DispositionMoved(string faction) =>
-        DispositionOf(faction) != Scenario.Faction(faction).Disposition
+        !DispositionsOf(faction).Equals(Scenario.Faction(faction).Dispositions)
         || SideChanges.Any(c => string.Equals(c.Faction, faction, StringComparison.Ordinal));
 }

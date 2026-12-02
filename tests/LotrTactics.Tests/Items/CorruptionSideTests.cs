@@ -125,10 +125,18 @@ public class CorruptionSideTests
     private static Scenario Load(string json, params string[] items) =>
         EncounterScenario.Load(WillScenario.WithPools(WillScenario.WithItems(json, items), "walker", "\"will\": 4"));
 
-    /// <summary><paramref name="json"/> with a third side, the shadow, hostile to good and evil.</summary>
+    /// <summary>
+    /// <paramref name="json"/> with a third side, the shadow, hostile to good and evil. Each faction's disposition of one
+    /// number, which only two sides allow, becomes the same dispositions toward good and evil, and 0 toward the shadow.
+    /// </summary>
     private static string ThreeSides(string json) =>
-        TestScenario.Replace(
-            TestScenario.Replace(json, """{ "id": "evil", "name": "evil" }""", """{ "id": "evil", "name": "evil" }, { "id": "shadow", "name": "the shadow" }"""),
-            """ ["good", "evil"] ],""",
-            """ ["good", "evil"], ["shadow", "good"], ["shadow", "evil"] ],""");
+        System.Text.RegularExpressions.Regex.Replace(
+            TestScenario.Replace(
+                TestScenario.Replace(json, """{ "id": "evil", "name": "evil" }""", """{ "id": "evil", "name": "evil" }, { "id": "shadow", "name": "the shadow" }"""),
+                """ ["good", "evil"] ],""",
+                """ ["good", "evil"], ["shadow", "good"], ["shadow", "evil"] ],"""),
+            @"""disposition"": (-?\d+)",
+            m => $$"""
+                "dispositions": { "good": {{m.Groups[1].Value}}, "evil": {{-int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture)}} }
+                """);
 }

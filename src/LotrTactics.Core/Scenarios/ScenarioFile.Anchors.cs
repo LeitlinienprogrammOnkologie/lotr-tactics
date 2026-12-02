@@ -165,7 +165,7 @@ public static partial class ScenarioFile
             RemoveArmyData remove => new RemoveArmy(remove.Army),
             AdjustArmyData adjust => AdjustArmyOf(adjust, where),
             RewriteArmyGoalsData rewrite => RewriteArmyGoalsOf(rewrite, where, characters, map),
-            ShiftDispositionData shift => ShiftDispositionOf(shift, where, factions),
+            ShiftDispositionData shift => ShiftDispositionOf(shift, where, factions, sides),
             _ => throw new FormatException($"{where} has a kind this version cannot read."),
         };
 

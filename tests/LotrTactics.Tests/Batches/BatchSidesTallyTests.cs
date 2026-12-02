@@ -27,7 +27,7 @@ public class BatchSidesTallyTests
             {
               "id": "rousing", "name": "The rousing", "probability": 0.5,
               "preconditions": [ { "kind": "dateWindow", "from": "25 September 3018" } ],
-              "effects": [ { "kind": "shiftDisposition", "faction": "woods", "by": 24 } ],
+              "effects": [ { "kind": "shiftDisposition", "faction": "woods", "toward": "good", "by": 24 } ],
               "template": "{date}: the rousing."
             }
             """);
@@ -84,7 +84,7 @@ public class BatchSidesTallyTests
             {
               "id": "stirring", "name": "The stirring", "probability": 0,
               "preconditions": [ { "kind": "dateWindow", "from": "23 September 3018" } ],
-              "effects": [ { "kind": "shiftDisposition", "faction": "woodfolk", "by": 10 } ],
+              "effects": [ { "kind": "shiftDisposition", "faction": "woodfolk", "toward": "good", "by": 10 } ],
               "template": "{date}: the stirring."
             }
             """);

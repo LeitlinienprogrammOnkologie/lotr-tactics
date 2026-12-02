@@ -141,11 +141,12 @@ public sealed record PlantHolderBelief(string Faction, string Item, string? Hold
 }
 
 /// <summary>
-/// <paramref name="Faction"/>'s disposition moves by <paramref name="By"/>, up for more than 0 and down for less, staying
-/// from -100 to +100, and its side follows (design §5). Skipped for a fixed faction, whose disposition never moves. The
-/// faction comes to know the anchor fired.
+/// <paramref name="Faction"/>'s dispositions move by <paramref name="By"/> toward <paramref name="Side"/>, or away from
+/// it for less than 0: up toward it and down toward every side hostile to it, or the reverse, each staying from -100 to
+/// +100, and its side follows (design §5). Skipped for a fixed faction, whose dispositions never move. The faction comes
+/// to know the anchor fired.
 /// </summary>
-public sealed record ShiftDisposition(string Faction, int By) : AnchorEffect
+public sealed record ShiftDisposition(string Faction, Side Side, int By) : AnchorEffect
 {
     public override IReadOnlyList<string> Involved => [];
 }

@@ -9,11 +9,11 @@ namespace LotrTactics.Core.Factions;
 public sealed record Faction(string Id, string Name, IReadOnlyList<string> Members)
 {
     /// <summary>
-    /// How far the faction leans toward the scenario's first side when a run starts, and so away from the second, which
-    /// puts its members on a side (<see cref="Sides.SideAt"/>; <c>Scenario.StartingSideOf</c>). A run can move it, unless
-    /// the faction is <see cref="Fixed"/>.
+    /// How far the faction leans toward each side when a run starts, which puts its members on a side
+    /// (<see cref="Sides.SideAt"/>; <c>Scenario.StartingSideOf</c>). A run can move them, unless the faction is
+    /// <see cref="Fixed"/>.
     /// </summary>
-    public int Disposition { get; init; }
+    public Dispositions Dispositions { get; init; } = Dispositions.None;
 
     /// <summary>Whether the faction's disposition is fixed: nothing in a run moves it (design §5).</summary>
     public bool Fixed { get; init; }

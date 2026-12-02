@@ -384,7 +384,7 @@
         { "kind": "dateWindow", "from": "1 March 3019" }
       ],
       "effects": [
-        { "kind": "shiftDisposition", "faction": "fangorn", "by": -40 }
+        { "kind": "shiftDisposition", "faction": "fangorn", "awayFrom": "good", "by": 40 }
       ],
       "template": "{date}: The Entmoot drags on and grows cold. Old Ents who have not stirred in an age say that Isengard is no business of theirs, and one by one they wander home to their own woods. Fangorn's anger sinks back into sleep."
     }

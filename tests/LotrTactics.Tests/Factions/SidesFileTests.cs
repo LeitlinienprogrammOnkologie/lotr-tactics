@@ -6,8 +6,8 @@ namespace LotrTactics.Tests.Factions;
 
 /// <summary>
 /// A scenario declares its sides, each with an id and a name, and which pairs of them are hostile (spec "Sides and
-/// hostility", ADR-0009). Neutral is on no side, not a side of its own. For now a scenario declares exactly two sides,
-/// hostile to each other, so that a single disposition still says where a faction stands.
+/// hostility", ADR-0009). Neutral is on no side, not a side of its own. A scenario may declare any number of sides, with
+/// any pairs of them hostile.
 /// </summary>
 public class SidesFileTests
 {
@@ -75,6 +75,21 @@ public class SidesFileTests
         Assert.Contains("scenario.json", e.Message, StringComparison.Ordinal);
         Assert.Contains($"{field} ", e.Message, StringComparison.Ordinal);
         Assert.Contains(reason, e.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AScenarioMayDeclareAnyNumberOfSidesWithAnyPairsOfThemHostile()
+    {
+        var one = TestScenario.Load(WithSides(""" "sides": [ { "id": "west", "name": "the West" } ],"""));
+        var three = TestScenario.Load(WithSides(
+            """ "sides": [ { "id": "west", "name": "the West" }, { "id": "north", "name": "the North" }, { "id": "shadow", "name": "the Shadow" } ], "hostility": [ ["west", "shadow"], ["shadow", "north"] ],"""));
+
+        Assert.Equal(["west"], one.Sides.Declared.Select(s => s.Id));
+        Assert.Empty(one.Sides.Hostility);
+        var (west, north, shadow) = (three.Sides.Named("west"), three.Sides.Named("north"), three.Sides.Named("shadow"));
+        Assert.False(three.Sides.AreHostile(west, north));
+        Assert.Equal([west, north], three.Sides.HostileTo(shadow));
+        Assert.Equal([shadow], three.Sides.HostileTo(north));
     }
 
     /// <summary><see cref="TestScenario.Json"/> with its sides replaced by <paramref name="sides"/>.</summary>

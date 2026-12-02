@@ -28,7 +28,7 @@ public class SideFileTests
         var side = TestSides.Of(id);
         var scenario = EncounterScenario.Load(EncounterScenario.Json(friend: new Stats(), travellersDisposition: disposition));
 
-        Assert.Equal(disposition, scenario.Factions[0].Disposition);
+        Assert.Equal(disposition, scenario.Factions[0].Dispositions.Toward(TestSides.Good));
         Assert.Equal(side, scenario.SideOf("walker"));
         Assert.Equal(side, scenario.SideOf("friend"));
         Assert.Equal(TestSides.Evil, scenario.SideOf("rider"));
@@ -41,7 +41,7 @@ public class SideFileTests
 
         var scenario = EncounterScenario.Load(json);
 
-        Assert.Equal(0, scenario.Factions[1].Disposition);
+        Assert.Equal(Dispositions.None, scenario.Factions[1].Dispositions);
         Assert.Equal(Side.Neutral, scenario.SideOf("rider"));
     }
 
