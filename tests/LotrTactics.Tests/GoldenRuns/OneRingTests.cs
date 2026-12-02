@@ -201,8 +201,8 @@ public class OneRingTests
 
         return TestScenario.LoadWithFiles(
             json,
-            File.ReadAllText(RepoPaths.At("data", "maps", "road-to-rivendell.json")),
-            ("incidents.json", File.ReadAllText(RepoPaths.At("data", "incidents", "road-to-rivendell.json")))) with
+            File.ReadAllText(RepoPaths.Fixture("road-to-rivendell", "maps", "road-to-rivendell.json")),
+            ("incidents.json", File.ReadAllText(RepoPaths.Fixture("road-to-rivendell", "incidents", "road-to-rivendell.json")))) with
         {
             Incidents = IncidentRules.None,
         };

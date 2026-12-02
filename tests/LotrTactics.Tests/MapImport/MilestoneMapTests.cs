@@ -8,14 +8,14 @@ using LotrTactics.Tests.GoldenRuns;
 namespace LotrTactics.Tests.MapImport;
 
 /// <summary>
-/// The milestone-1 map, data/maps/road-to-rivendell.json, imported from ME-GIS by the recipe beside it. These tests
+/// The milestone-1 map, tests/LotrTactics.Tests/Fixtures/road-to-rivendell/maps/road-to-rivendell.json, imported from ME-GIS by the recipe beside it. These tests
 /// read only committed files, so they pass on a fresh clone without the ME-GIS layers.
 /// </summary>
 public class MilestoneMapTests
 {
-    public static string MapPath { get; } = RepoPaths.At("data", "maps", "road-to-rivendell.json");
+    public static string MapPath { get; } = RepoPaths.Fixture("road-to-rivendell", "maps", "road-to-rivendell.json");
 
-    public static string RecipePath { get; } = RepoPaths.At("data", "maps", "road-to-rivendell.import.json");
+    public static string RecipePath { get; } = RepoPaths.Fixture("road-to-rivendell", "maps", "road-to-rivendell.import.json");
 
     private static Map MilestoneMap => MapFile.Load(MapPath);
 

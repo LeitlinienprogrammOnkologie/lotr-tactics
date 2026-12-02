@@ -2,7 +2,7 @@
 import type { Severity } from '../watch/pacing.ts';
 import type { ChronicleEntry, RunSnapshot } from './types.ts';
 
-/** The slice scenarios the page offers, by their file names in data/scenarios/. */
+/** The slice scenarios the page offers, by their fixtures' names in tests/LotrTactics.Tests/Fixtures/. */
 export const scenarios = ['road-to-rivendell', 'helms-deep', 'rohan-and-the-ents'] as const;
 export type ScenarioId = (typeof scenarios)[number];
 

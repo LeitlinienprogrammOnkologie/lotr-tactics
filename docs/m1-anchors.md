@@ -1,6 +1,6 @@
 # Milestone 1 anchors, for review
 
-The anchors of the milestone scenario, `data/scenarios/road-to-rivendell.json`, are where the game's feel lives (design §13), so they are listed here for review. Each one rolls once, on the first day all its preconditions hold, and fires if its draw falls below its probability (design §4). Fate shifts that probability at 1 point per 10 percentage points, from a budget of 12.
+The anchors of the milestone scenario, `tests/LotrTactics.Tests/Fixtures/road-to-rivendell/scenarios/road-to-rivendell.json`, are where the game's feel lives (design §13), so they are listed here for review. Each one rolls once, on the first day all its preconditions hold, and fires if its draw falls below its probability (design §4). Fate shifts that probability at 1 point per 10 percentage points, from a budget of 12.
 
 Each anchor's starting probability is the one every run starts from, before Fate moves it. Ticket 20 tuned four of them by batch runs, and the code review set the Nine at the Ford near zero; [m1-tuning.md](m1-tuning.md) gives the targets, the numbers and the reasons. A test (`AnchorReviewListTests`) checks that this list names every anchor in the scenario's order, with its starting probability and the anchors it depends on, so change both together.
 
@@ -91,7 +91,7 @@ It is listed straight after the flood, so on the day Frodo reaches the Ford the 
 
 ## What 1,000 seeds give with these values
 
-Seeds 1 to 1,000, with no fate placements (`lotr-tactics batch data/scenarios/road-to-rivendell.json`). The last column is how often the anchor fired in the runs where it rolled.
+Seeds 1 to 1,000, with no fate placements (`lotr-tactics batch tests/LotrTactics.Tests/Fixtures/road-to-rivendell/scenarios/road-to-rivendell.json`). The last column is how often the anchor fired in the runs where it rolled.
 
 | Anchor | Rolled | Fired | Fired when rolled |
 | --- | --- | --- | --- |

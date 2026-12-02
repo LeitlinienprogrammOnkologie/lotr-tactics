@@ -10,14 +10,14 @@ using LotrTactics.Tests.Build;
 namespace LotrTactics.Tests.GoldenRuns;
 
 /// <summary>
-/// The milestone-1 scenario, data/scenarios/road-to-rivendell.json, and its golden run (design §15).
+/// The milestone-1 scenario, tests/LotrTactics.Tests/Fixtures/road-to-rivendell/scenarios/road-to-rivendell.json, and its golden run (design §15).
 /// When a change to the engine or the scenario changes the chronicle on purpose, regenerate the golden file
-/// with <c>lotr-tactics run data/scenarios/road-to-rivendell.json --seed 1</c> (the run's
+/// with <c>lotr-tactics run tests/LotrTactics.Tests/Fixtures/road-to-rivendell/scenarios/road-to-rivendell.json --seed 1</c> (the run's
 /// <see cref="GoldenRun.CliArguments"/>, from golden-runs.json) and review the difference.
 /// </summary>
 public class RoadToRivendellTests
 {
-    public static string ScenarioPath { get; } = RepoPaths.At("data", "scenarios", "road-to-rivendell.json");
+    public static string ScenarioPath { get; } = RepoPaths.Fixture("road-to-rivendell", "scenarios", "road-to-rivendell.json");
 
     private static GoldenRun Golden { get; } = GoldenRun.Named("road-to-rivendell.seed-1.txt");
 
@@ -39,7 +39,7 @@ public class RoadToRivendellTests
     public void TheFourHobbitsSetOutFromHobbitonOnTheSharedMapAndEveryRunEndsOnOneOfTheScenariosEndings()
     {
         var scenario = ScenarioFile.Load(ScenarioPath);
-        var sharedMap = MapFile.Load(RepoPaths.At("data", "maps", "road-to-rivendell.json"));
+        var sharedMap = MapFile.Load(RepoPaths.Fixture("road-to-rivendell", "maps", "road-to-rivendell.json"));
 
         Assert.Equal(sharedMap.Places, scenario.Map.Places);
         var hobbits = scenario.Companies[0];

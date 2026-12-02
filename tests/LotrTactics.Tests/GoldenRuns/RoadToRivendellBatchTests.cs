@@ -3,7 +3,7 @@ using LotrTactics.Core.Scenarios;
 
 namespace LotrTactics.Tests.GoldenRuns;
 
-/// <summary>Batch runs of the milestone-1 scenario, data/scenarios/road-to-rivendell.json (design §12).</summary>
+/// <summary>Batch runs of the milestone-1 scenario, tests/LotrTactics.Tests/Fixtures/road-to-rivendell/scenarios/road-to-rivendell.json (design §12).</summary>
 public class RoadToRivendellBatchTests
 {
     [Fact]

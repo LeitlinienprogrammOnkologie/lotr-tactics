@@ -1,6 +1,6 @@
 # Milestone 1 tuning
 
-How the milestone scenario, `data/scenarios/road-to-rivendell.json`, was tuned by batch runs (ticket 20, then again after the code review), what it gives now, and why each value moved. The anchors themselves are described in [m1-anchors.md](m1-anchors.md).
+How the milestone scenario, `tests/LotrTactics.Tests/Fixtures/road-to-rivendell/scenarios/road-to-rivendell.json`, was tuned by batch runs (ticket 20, then again after the code review), what it gives now, and why each value moved. The anchors themselves are described in [m1-anchors.md](m1-anchors.md).
 
 ## The targets
 

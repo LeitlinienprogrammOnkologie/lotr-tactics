@@ -11,7 +11,7 @@ namespace LotrTactics.Tests.GoldenRuns;
 /// plays the same runs through the core in WebAssembly, so each run is defined once.
 /// </summary>
 /// <param name="File">The golden file's name in this folder.</param>
-/// <param name="Scenario">The scenario's name in data/scenarios/, without ".json".</param>
+/// <param name="Scenario">The slice's name, its fixture folder's and its scenario file's, without ".json".</param>
 internal sealed record GoldenRun(string File, string Scenario, ulong Seed, IReadOnlyList<FateInput> Fate)
 {
     public static string Folder { get; } = RepoPaths.At("tests", "LotrTactics.Tests", "GoldenRuns");
@@ -19,7 +19,7 @@ internal sealed record GoldenRun(string File, string Scenario, ulong Seed, IRead
     /// <summary>Every golden run, in the order golden-runs.json lists them.</summary>
     public static IReadOnlyList<GoldenRun> All { get; } = Read(Path.Combine(Folder, "golden-runs.json"));
 
-    public string ScenarioPath => RepoPaths.At("data", "scenarios", Scenario + ".json");
+    public string ScenarioPath => RepoPaths.Fixture(Scenario, "scenarios", Scenario + ".json");
 
     /// <summary>The golden file's text, with line endings as the command line writes them whatever git did on checkout.</summary>
     public string Output => System.IO.File.ReadAllText(Path.Combine(Folder, File)).ReplaceLineEndings("\n");

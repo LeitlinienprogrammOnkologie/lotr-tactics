@@ -65,7 +65,7 @@ the prompts are in [docs/portrait-prompts.md](../docs/portrait-prompts.md)) and 
 `src/map/portraits/`, and the map picks that up by itself. The originals stay out of git; the small JPEGs are
 committed.
 
-Every place has a description, written in the map's import recipe (`data/maps/*.import.json`), which the map import
+Every place has a description, written in the map's import recipe (`maps/*.import.json` in each slice's fixture, `tests/LotrTactics.Tests/Fixtures/<slice>/`), which the map import
 copies into the map file. Hover over a place for it, or click the place for a card with its description, who holds
 it, who is there and the ways on. When the followed company comes to a place for the first time, including where it
 starts, a card says what the place is.
@@ -74,9 +74,9 @@ The committed maps hold no coordinates (design §13), so where places lie comes 
 
 ```sh
 pwsh tools/fetch-map-data.ps1                    # or powershell -File, from the repo root
-dotnet run --project tools/LotrTactics.MapImport -- data/maps/road-to-rivendell.import.json
-dotnet run --project tools/LotrTactics.MapImport -- data/maps/westfold.import.json
-dotnet run --project tools/LotrTactics.MapImport -- data/maps/fangorn-and-the-westfold.import.json
+dotnet run --project tools/LotrTactics.MapImport -- tests/LotrTactics.Tests/Fixtures/road-to-rivendell/maps/road-to-rivendell.import.json
+dotnet run --project tools/LotrTactics.MapImport -- tests/LotrTactics.Tests/Fixtures/helms-deep/maps/westfold.import.json
+dotnet run --project tools/LotrTactics.MapImport -- tests/LotrTactics.Tests/Fixtures/rohan-and-the-ents/maps/fangorn-and-the-westfold.import.json
 ```
 
 The import writes `data/gis/positions/`: places, route lines and the rivers around the map, all gitignored.

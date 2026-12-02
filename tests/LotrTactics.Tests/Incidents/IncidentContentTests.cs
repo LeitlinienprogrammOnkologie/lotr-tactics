@@ -9,7 +9,7 @@ using LotrTactics.Tests.Build;
 namespace LotrTactics.Tests.Incidents;
 
 /// <summary>
-/// The incidents written for the two maps, data/incidents/road-to-rivendell.json and data/incidents/westfold.json
+/// The incidents written for the two maps, tests/LotrTactics.Tests/Fixtures/road-to-rivendell/incidents/road-to-rivendell.json and tests/LotrTactics.Tests/Fixtures/helms-deep/incidents/westfold.json
 /// (design §4.1, spec "Content"). Each is read with the milestone scenario on its map, given an incidents section that
 /// names the file whether or not the scenario has one yet. Every place needs at least three place incidents that some
 /// company or army of that scenario could meet. That is checked here rather than by the loader, so that a test scenario
@@ -143,7 +143,7 @@ public class IncidentContentTests
     /// </summary>
     internal static Scenario Load(string scenarioFile, string incidentsFile)
     {
-        string path = RepoPaths.At("data", "scenarios", scenarioFile);
+        string path = RepoPaths.Fixture(Path.GetFileNameWithoutExtension(scenarioFile), "scenarios", scenarioFile);
         var json = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
         json["incidents"] = new JsonObject
         {

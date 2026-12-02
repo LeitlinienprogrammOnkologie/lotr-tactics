@@ -1,6 +1,6 @@
 # Milestone 2 anchors, for review
 
-The anchors of the Helm's Deep scenario, `data/scenarios/helms-deep.json`, are where the slice's feel lives (design §13), so they are listed here for review, as milestone 1's are in [m1-anchors.md](m1-anchors.md). Each one rolls once, on the first day all its preconditions hold, and fires if its draw falls below its probability (design §4). Preconditions on the war (a battle at a place, an army at a place, who owns a place) are checked at the end of the day, after the day's battles. Fate shifts an anchor's probability at 1 point per 10 percentage points, from a budget of 12.
+The anchors of the Helm's Deep scenario, `tests/LotrTactics.Tests/Fixtures/helms-deep/scenarios/helms-deep.json`, are where the slice's feel lives (design §13), so they are listed here for review, as milestone 1's are in [m1-anchors.md](m1-anchors.md). Each one rolls once, on the first day all its preconditions hold, and fires if its draw falls below its probability (design §4). Preconditions on the war (a battle at a place, an army at a place, who owns a place) are checked at the end of the day, after the day's battles. Fate shifts an anchor's probability at 1 point per 10 percentage points, from a budget of 12.
 
 Each anchor's starting probability is the one every run starts from, before Fate moves it. The user approved the first choices on 1 December 2026 as the starting point for tuning, and ticket 16 raised the Huorns, the dawn arrival and the swallowing from 90% to 95% to meet the target shares agreed that day ([m2-tuning.md](m2-tuning.md)). A test (`HelmsDeepAnchorReviewListTests`) checks that this list names every anchor in the scenario's order, with its preconditions, its starting probability, the anchors it depends on and its canonical basis, so change both together.
 
@@ -108,7 +108,7 @@ It rolls at the end of the first day of the siege, 3 March. The morale it costs 
 
 ## What 1,000 seeds give with these values
 
-Seeds 1 to 1,000, with no fate placements (`lotr-tactics batch data/scenarios/helms-deep.json`). The last column is how often the anchor fired in the runs where it rolled.
+Seeds 1 to 1,000, with no fate placements (`lotr-tactics batch tests/LotrTactics.Tests/Fixtures/helms-deep/scenarios/helms-deep.json`). The last column is how often the anchor fired in the runs where it rolled.
 
 | Anchor | Rolled | Fired | Fired when rolled |
 | --- | --- | --- | --- |

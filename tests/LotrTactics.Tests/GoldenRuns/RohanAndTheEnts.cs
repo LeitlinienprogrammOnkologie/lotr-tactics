@@ -6,7 +6,7 @@ using LotrTactics.Tests.Build;
 namespace LotrTactics.Tests.GoldenRuns;
 
 /// <summary>
-/// The milestone-3 scenario, data/scenarios/rohan-and-the-ents.json (spec "Map and scenario data"): its path, its
+/// The milestone-3 scenario, tests/LotrTactics.Tests/Fixtures/rohan-and-the-ents/scenarios/rohan-and-the-ents.json (spec "Map and scenario data"): its path, its
 /// factions' ids, the dates of its ticks, and ways to play it with anchors settled.
 /// </summary>
 internal static class RohanAndTheEnts
@@ -19,7 +19,7 @@ internal static class RohanAndTheEnts
 
     public const string Fangorn = "fangorn";
 
-    public static string ScenarioPath { get; } = RepoPaths.At("data", "scenarios", "rohan-and-the-ents.json");
+    public static string ScenarioPath { get; } = RepoPaths.Fixture("rohan-and-the-ents", "scenarios", "rohan-and-the-ents.json");
 
     public static Scenario Scenario { get; } = ScenarioFile.Load(ScenarioPath);
 

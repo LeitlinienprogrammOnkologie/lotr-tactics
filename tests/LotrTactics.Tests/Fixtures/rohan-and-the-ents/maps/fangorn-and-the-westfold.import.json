@@ -1,12 +1,12 @@
 {
   "name": "Fangorn and the Westfold, imported from ME-GIS",
   "layers": {
-    "places": "../gis/me-gis/Combined_Placenames",
-    "roads": "../gis/me-gis/Roads",
-    "rivers": "../gis/me-gis/Rivers"
+    "places": "../../../../../data/gis/me-gis/Combined_Placenames",
+    "roads": "../../../../../data/gis/me-gis/Roads",
+    "rivers": "../../../../../data/gis/me-gis/Rivers"
   },
   "map": "fangorn-and-the-westfold.json",
-  "positions": "../gis/positions/fangorn-and-the-westfold.json",
+  "positions": "../../../../../data/gis/positions/fangorn-and-the-westfold.json",
   "maxSnapMetres": 6000,
   "joinMetres": 500,
   "calibration": {

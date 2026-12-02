@@ -30,7 +30,8 @@ const goldenRuns = JSON.parse(readFileSync(join(goldenFolder, 'golden-runs.json'
 
 const dotnetJs = pathToFileURL(join(web, 'public', '_framework', 'dotnet.js')).href;
 const core = await loadCore(dotnetJs);
-const readData = async (path: string) => readFileSync(join(repo, ...path.split('/').filter(Boolean)), 'utf8');
+// The files as the page serves them: `npm run core` copies the slices' fixtures into public/data/ before this check.
+const readData = async (path: string) => readFileSync(join(web, 'public', ...path.split('/').filter(Boolean)), 'utf8');
 
 let failed = 0;
 for (const golden of goldenRuns) {

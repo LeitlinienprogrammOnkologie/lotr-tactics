@@ -6,10 +6,10 @@ using LotrTactics.Core.Runs;
 namespace LotrTactics.Tests.GoldenRuns;
 
 /// <summary>
-/// The golden run of the milestone-3 scenario, data/scenarios/rohan-and-the-ents.json (design §15): the chronicle, the
+/// The golden run of the milestone-3 scenario, tests/LotrTactics.Tests/Fixtures/rohan-and-the-ents/scenarios/rohan-and-the-ents.json (design §15): the chronicle, the
 /// closing army lines and the closing faction lines the command line prints for seed 1. When a change to the engine or the
 /// scenario alters it on purpose, regenerate the golden file with
-/// <c>lotr-tactics run data/scenarios/rohan-and-the-ents.json --seed 1</c> (the run's <see cref="GoldenRun.CliArguments"/>,
+/// <c>lotr-tactics run tests/LotrTactics.Tests/Fixtures/rohan-and-the-ents/scenarios/rohan-and-the-ents.json --seed 1</c> (the run's <see cref="GoldenRun.CliArguments"/>,
 /// from golden-runs.json) redirected into it (the command line writes UTF-8 when redirected), and review the difference.
 /// </summary>
 public class RohanAndTheEntsGoldenRunTests
