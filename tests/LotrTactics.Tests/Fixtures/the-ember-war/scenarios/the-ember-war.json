@@ -1,0 +1,258 @@
+{
+  "name": "The Ember War",
+  "calendar": "../calendars/lantern-count.json",
+  "map": "../maps/the-vell-country.json",
+  "start": "1 Sowing 412",
+  "sides": [
+    { "id": "crown", "name": "the Crown", "templates": {
+      "joins": "{date}: {faction} hangs out the lighthouse banner and stands with the Crown.",
+      "wins": "{date}: No one is left to stand against the Crown, and the Queen's lighthouse burns over a quiet country." } },
+    { "id": "marches", "name": "the Marches", "templates": {
+      "joins": "{date}: {faction} swears to the Margrave and stands with the Marches.",
+      "wins": "{date}: No one is left to stand against the Marches, and the Margrave's banner flies from the coast to the pass." } },
+    { "id": "ashen", "name": "the Ashen Horde", "templates": {
+      "joins": "{date}: {faction} smears its doors with ash and goes over to the horde.",
+      "wins": "{date}: No one is left to stand against the horde, and the smoke of the Cinderwaste drifts over every hearth." } }
+  ],
+  "hostility": [ ["crown", "ashen"], ["marches", "ashen"] ],
+  "templates": {
+    "start": "{date}: The chronicle opens in the spring of the year. The Queen of Vellmark and the Margrave of the Sorrin Marches have sworn to drive the horde back through Scorchgate, and its raiders are burning the reed beds below Quillmere.",
+    "departure": "{date}: Leaving {from}, {company} take the way to {to}.",
+    "arrival": "{date}: {place} is reached by {company}.",
+    "sightingAtPlace": "{date}: Word reaches {searcher} of {company} at {place}.",
+    "sightingOnRoute": "{date}: Word reaches {searcher} of {company} on the way from {from} to {to}.",
+    "encounterAtPlace": "{date}: At {place}, {searcher} fall upon {company}.",
+    "encounterOnRoute": "{date}: Between {from} and {to}, {searcher} fall upon {company}.",
+    "subdued": "{date}: {character} is seized and held by {company}.",
+    "killed": "{date}: {character} is slain by {company}.",
+    "escape": "{date}: {character} gets away from {company}, and is free again.",
+    "itemTaken": "{date}: {holder} takes {item} from {character}.",
+    "corrupted": "{date}: {character} can hold out no longer, and is turned.",
+    "gaveUp": "{date}: {character} gives up the struggle.",
+    "restored": "{date}: {character} takes heart again.",
+    "succession": "{date}: The rule of {faction} passes to {character}.",
+    "fallsBackToNeutral": "{date}: {faction} draws back from the war, and will stand with no one.",
+    "becomeHostile": "{date}: {side} and {otherSide} are friends no longer, and every company of theirs must look to its own.",
+    "makePeace": "{date}: {side} and {otherSide} lay down their quarrel.",
+    "armyDeparture": "{date}: {army} march out of {from} towards {to}.",
+    "armyArrival": "{date}: {army} come to {place}.",
+    "armySightingAtPlace": "{date}: {army}, some {strength} strong, are seen at {place}, and word of them goes back from {searcher}.",
+    "armySightingOnRoute": "{date}: {army}, some {strength} strong, are seen on the road from {from} to {to}, and word of them goes back from {searcher}.",
+    "battleBegins": "{date}: Battle is joined at {place}.",
+    "siegeBegins": "{date}: The walls of {place} are ringed about, and the siege begins.",
+    "battleEnds": "{date}: The fighting at {place} is over after {days} day(s). The Crown has lost {losses:crown}, the Marches {losses:marches} and the horde {losses:ashen}.",
+    "armyDestroyed": "{date}: {army} are cut down to the last at {place}.",
+    "armyRetreats": "{date}: {army} give way and fall back from {from} towards {to}.",
+    "armyRouts": "{date}: {army} break at {place} and scatter.",
+    "killedInBattle": "{date}: {army} cut down {character} in the fighting at {place}.",
+    "takenInBattle": "{date}: {army} overpower {character} at {place} and carry the prisoner off.",
+    "placeCaptured": "{date}: {army} take {place}, and it now belongs to {faction}.",
+    "armyLeaderless": "{date}: {army} have lost {character}, and fight on without a captain.",
+    "armyAppears": "{date}: {army} take the field at {place}.",
+    "armyRemoved": "{date}: {army} are gone from the war.",
+    "effectSkipped": "{date}: {anchor}, but {subject} can play no part in it."
+  },
+  "factions": [
+    { "id": "vellmark", "name": "Vellmark", "dispositions": { "crown": 100 },
+      "members": ["isaveth", "dorrin", "tamsin"],
+      "leader": "isaveth", "succession": ["dorrin"], "resistance": 7,
+      "cares": ["vellhaven", "brannock-ford"] },
+    { "id": "sorrin", "name": "the Sorrin Marches", "dispositions": { "marches": 100 },
+      "members": ["aldric", "edda"],
+      "leader": "aldric", "resistance": 7,
+      "cares": ["sorrin-keep"] },
+    { "id": "cinderhorde", "name": "the Cinderhorde", "dispositions": { "ashen": 100 }, "fixed": true,
+      "members": ["vosk"],
+      "leader": "vosk" },
+    { "id": "quillmere", "name": "Quillmere", "dispositions": { "crown": 20, "marches": 10 },
+      "members": ["wenna"],
+      "leader": "wenna", "resistance": 5,
+      "cares": ["quillmere", "reedmarsh"] }
+  ],
+  "characters": [
+    { "id": "isaveth", "name": "Queen Isaveth",
+      "ratings": { "prowess": 5, "stealth": 3, "perception": 6, "leadership": 9, "persuasion": 8 },
+      "pools": { "will": 90, "hope": 85 },
+      "goals": [ { "kind": "holdPlace", "place": "vellhaven", "weight": 1 } ] },
+    { "id": "dorrin", "name": "Captain Dorrin",
+      "ratings": { "prowess": 8, "stealth": 4, "perception": 7, "leadership": 8, "persuasion": 4 },
+      "pools": { "will": 85, "hope": 80 },
+      "goals": [ { "kind": "holdPlace", "place": "brannock-ford", "weight": 1 } ] },
+    { "id": "tamsin", "name": "Tamsin Reed",
+      "ratings": { "prowess": 3, "stealth": 6, "perception": 6, "leadership": 4, "persuasion": 8 },
+      "pools": { "will": 80, "hope": 85 },
+      "goals": [ { "kind": "swayFaction", "faction": "quillmere", "weight": 1 } ] },
+    { "id": "aldric", "name": "Margrave Aldric",
+      "ratings": { "prowess": 6, "stealth": 1, "perception": 5, "leadership": 7, "persuasion": 6 },
+      "pools": { "will": 60, "hope": 70 },
+      "goals": [ { "kind": "holdPlace", "place": "sorrin-keep", "weight": 1 } ] },
+    { "id": "edda", "name": "Edda Marl",
+      "ratings": { "prowess": 4, "stealth": 2, "perception": 5, "leadership": 3, "persuasion": 3 },
+      "pools": { "will": 70, "hope": 75 },
+      "goals": [ { "kind": "holdPlace", "place": "quillmere", "weight": 1 } ] },
+    { "id": "vosk", "name": "Vosk the Kindler",
+      "ratings": { "prowess": 8, "stealth": 4, "perception": 7, "leadership": 8, "persuasion": 5 },
+      "pools": { "will": 95, "hope": 90 },
+      "goals": [ { "kind": "holdPlace", "place": "scorchgate", "weight": 1 } ] },
+    { "id": "wenna", "name": "Elder Wenna",
+      "ratings": { "prowess": 3, "stealth": 5, "perception": 9, "leadership": 6, "persuasion": 5 },
+      "pools": { "will": 80, "hope": 70 },
+      "goals": [ { "kind": "holdPlace", "place": "quillmere", "weight": 1 } ] },
+    { "id": "pell", "name": "Pell the lampwright",
+      "ratings": { "prowess": 2, "stealth": 2, "perception": 4, "leadership": 2, "persuasion": 3 },
+      "pools": { "will": 30, "hope": 60 },
+      "goals": [ { "kind": "holdPlace", "place": "quillmere", "weight": 1 } ] }
+  ],
+  "companies": [
+    { "id": "queens-company", "name": "the Queen's household", "members": ["isaveth"], "at": "vellhaven" },
+    { "id": "dorrins-company", "name": "Captain Dorrin", "members": ["dorrin"], "at": "brannock-ford" },
+    { "id": "embassy", "name": "the embassy to Quillmere", "members": ["tamsin", "edda"], "at": "quillmere" },
+    { "id": "margraves-company", "name": "the Margrave", "members": ["aldric"], "at": "sorrin-keep" },
+    { "id": "vosks-company", "name": "Vosk's war band", "members": ["vosk"], "at": "scorchgate" },
+    { "id": "elders-company", "name": "the elders of Quillmere", "members": ["wenna"], "at": "quillmere" },
+    { "id": "pells-company", "name": "Pell", "members": ["pell"], "at": "quillmere" }
+  ],
+  "items": [
+    { "id": "cinder-lamp", "name": "the Cinder Lamp", "holder": "pell", "corruptsTo": "ashen",
+      "effects": [ { "kind": "drain", "perDay": 5 } ] }
+  ],
+  "places": [
+    { "place": "vellhaven", "owner": "vellmark", "fortifications": 3 },
+    { "place": "brannock-ford", "owner": "vellmark" },
+    { "place": "sorrin-keep", "owner": "sorrin", "fortifications": 2 },
+    { "place": "quillmere", "owner": "quillmere" },
+    { "place": "reedmarsh", "owner": "quillmere" },
+    { "place": "scorchgate", "owner": "cinderhorde", "fortifications": 2 },
+    { "place": "cinderwaste", "owner": "cinderhorde", "fortifications": 1 }
+  ],
+  "armies": [
+    { "id": "sorrin-spears", "name": "the Sorrin spears", "faction": "sorrin",
+      "strength": 1500, "morale": 80, "at": "sorrin-keep", "marchPace": 1,
+      "goals": [ { "kind": "holdPlace", "place": "sorrin-keep", "weight": 1 } ] },
+    { "id": "vell-guard", "name": "the Vell guard", "faction": "vellmark",
+      "strength": 2500, "morale": 85, "at": "brannock-ford", "marchPace": 1, "leader": "dorrin",
+      "goals": [ { "kind": "holdPlace", "place": "brannock-ford", "weight": 1 } ] },
+    { "id": "ashen-host", "name": "the Ashen Host", "faction": "cinderhorde",
+      "strength": 2000, "morale": 80, "at": "scorchgate", "marchPace": 1, "leader": "vosk",
+      "goals": [ { "kind": "holdPlace", "place": "scorchgate", "weight": 1 } ] },
+    { "id": "cinder-raiders", "name": "the cinder raiders", "faction": "cinderhorde",
+      "strength": 300, "morale": 60, "at": "reedmarsh", "marchPace": 1,
+      "goals": [ { "kind": "holdPlace", "place": "reedmarsh", "weight": 1 } ] }
+  ],
+  "anchors": [
+    {
+      "id": "margrave-seized",
+      "name": "The Margrave is carried off",
+      "probability": 1,
+      "preconditions": [ { "kind": "dateWindow", "to": "1 Sowing 412" } ],
+      "effects": [
+        { "kind": "changeState", "character": "aldric", "state": "subdued", "byCompanyOf": "vosk" }
+      ],
+      "template": "{date}: Riders of the horde come over the crags by night and carry the Margrave off from his own hall to Scorchgate."
+    },
+    {
+      "id": "allies-march",
+      "name": "The allies march on Scorchgate",
+      "probability": 1,
+      "preconditions": [ { "kind": "dateWindow", "from": "2 Sowing 412" } ],
+      "effects": [
+        { "kind": "rewriteArmyGoals", "army": "vell-guard", "goals": [ { "kind": "capturePlace", "place": "scorchgate", "weight": 1 } ] },
+        { "kind": "rewriteArmyGoals", "army": "sorrin-spears", "goals": [ { "kind": "capturePlace", "place": "scorchgate", "weight": 1 } ] }
+      ],
+      "template": "{date}: The Queen and the Margrave's people send their soldiers against Scorchgate, to take the pass and win the Margrave back."
+    },
+    {
+      "id": "the-margraves-bargain",
+      "name": "The Margrave's bargain",
+      "probability": 1,
+      "preconditions": [ { "kind": "placeOwned", "place": "scorchgate", "faction": "sorrin" } ],
+      "effects": [
+        { "kind": "setHostility", "sides": ["crown", "marches"], "hostile": true },
+        { "kind": "setHostility", "sides": ["marches", "ashen"], "hostile": false },
+        { "kind": "rewriteArmyGoals", "army": "sorrin-spears", "goals": [ { "kind": "holdPlace", "place": "scorchgate", "weight": 1 } ] },
+        { "kind": "rewriteArmyGoals", "army": "ashen-host", "goals": [ { "kind": "holdPlace", "place": "cinderwaste", "weight": 1 } ] }
+      ],
+      "template": "{date}: In the Kindler's camp the captive Margrave strikes a bargain: his freedom, and the pass for his own, for turning his spears against the Queen."
+    },
+    {
+      "id": "quillmere-rises",
+      "name": "Quillmere seizes the lampwright",
+      "probability": 1,
+      "preconditions": [
+        { "kind": "placeOwned", "place": "scorchgate", "faction": "vellmark" },
+        { "kind": "onSide", "faction": "quillmere", "side": "crown" },
+        { "kind": "atPlace", "characters": ["wenna", "pell"], "place": "quillmere" }
+      ],
+      "effects": [
+        { "kind": "changeState", "character": "pell", "state": "subdued", "byCompanyOf": "wenna" },
+        { "kind": "destroyItem", "item": "cinder-lamp" }
+      ],
+      "template": "{date}: Hearing that Scorchgate is the Queen's again, the fisherfolk of Quillmere seize the lampwright who went over to the horde, lock him in a boathouse on the lake, and sink the Cinder Lamp in the deepest water."
+    },
+    {
+      "id": "the-margrave-yields",
+      "name": "The Margrave yields",
+      "probability": 1,
+      "preconditions": [
+        { "kind": "fired", "anchor": "the-margraves-bargain" },
+        { "kind": "placeOwned", "place": "scorchgate", "faction": "vellmark" }
+      ],
+      "effects": [
+        { "kind": "changeState", "character": "aldric", "state": "gaveUp", "permanent": true },
+        { "kind": "changeState", "character": "edda", "state": "gaveUp", "permanent": true },
+        { "kind": "rewriteArmyGoals", "army": "vell-guard", "goals": [ { "kind": "capturePlace", "place": "cinderwaste", "weight": 1 } ] }
+      ],
+      "template": "{date}: With Scorchgate lost to the Queen, the Margrave's bargain is worth nothing. He gives up his title and rides away into exile, Edda Marl leaves Quillmere to follow him, and the Vell guard go on into the Cinderwaste."
+    },
+    {
+      "id": "the-kindler-falls",
+      "name": "The Kindler falls",
+      "probability": 1,
+      "preconditions": [
+        { "kind": "battleAt", "place": "cinderwaste" },
+        { "kind": "atPlace", "characters": ["dorrin", "vosk"], "place": "cinderwaste" }
+      ],
+      "effects": [
+        { "kind": "changeState", "character": "vosk", "state": "killed", "byCompanyOf": "dorrin" }
+      ],
+      "template": "{date}: Among the smoking vents Captain Dorrin meets the Kindler blade to blade, and the Kindler falls."
+    }
+  ],
+  "detection": { "reach": 1 },
+  "contests": { "steepness": 0.5 },
+  "battles": {
+    "armyDetectionBonus": 20,
+    "armyCaution": 0.1,
+    "leadershipBonus": 0.05,
+    "leaderlessMoraleLoss": 20,
+    "battleDanger": 1,
+    "casualtyRate": 0.1,
+    "noise": 0.2,
+    "moraleLoss": 100,
+    "fortificationsFactor": 0.5,
+    "breakThreshold": 30,
+    "routThreshold": 10
+  },
+  "sway": {
+    "leaderPull": 2,
+    "envoyShift": 10,
+    "harmShift": 5
+  },
+  "fate": { "budget": 12, "costPer10Points": 1 },
+  "endingRule": {
+    "lastStandDays": 2,
+    "stallDays": 30,
+    "templates": {
+      "draw": "{date}: No one is left standing on any side, and the war burns itself out.",
+      "undecided": "{date}: The war settles into a long, quiet standoff, and the chronicle leaves it undecided."
+    }
+  },
+  "endConditions": [
+    {
+      "kind": "date",
+      "id": "out-of-time",
+      "date": "30 Blossom 412",
+      "template": "{date}: The summer comes, and the chronicle of the Ember War closes with the war still undecided."
+    }
+  ]
+}

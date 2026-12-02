@@ -50,5 +50,11 @@
       { "place": "huorns-gather", "shift": -50, "tick": 2 },
       { "place": "ents-march", "shift": 10, "tick": 6 }
     ]
+  },
+  {
+    "file": "the-ember-war.seed-1.txt",
+    "scenario": "the-ember-war",
+    "seed": "1",
+    "fate": []
   }
 ]

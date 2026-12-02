@@ -6,11 +6,11 @@ namespace LotrTactics.Tests.Scenarios;
 
 /// <summary>
 /// A scenario, and the calendar, map and incidents it references, read from text rather than from paths, as the browser
-/// must (ADR-0004, amendment of December 2026). The scenarios are the slices' fixtures, each a folder laid out as data/ is.
+/// must (ADR-0004, amendment of December 2026). The scenarios are the fixtures, the slices' and the invented test world's, each a folder laid out as data/ is.
 /// </summary>
 public class ScenarioTextTests
 {
-    private static readonly string[] SliceNames = ["road-to-rivendell", "helms-deep", "rohan-and-the-ents"];
+    private static readonly string[] SliceNames = ["road-to-rivendell", "helms-deep", "rohan-and-the-ents", "the-ember-war"];
 
     /// <summary>
     /// Every fixture's files, by slice and then by their path in the slice's folder, read up front so that reading a
