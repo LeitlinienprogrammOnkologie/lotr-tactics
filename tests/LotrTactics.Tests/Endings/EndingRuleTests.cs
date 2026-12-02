@@ -11,7 +11,8 @@ namespace LotrTactics.Tests.Endings;
 /// <summary>
 /// The ending rule (design §10), checked at the end of every tick: once a side has no active characters, its last stand
 /// opens. If it closes with the side still empty, the other side wins. Only named characters on a side count. The
-/// scenarios are <see cref="EndingScenario"/>s, whose deadline lies far beyond any last stand.
+/// scenarios are <see cref="EndingScenario"/>s, with two sides, whose deadline lies far beyond any last stand. The rule
+/// over more sides is in <see cref="ManySidesEndingRuleTests"/>.
 /// </summary>
 public class EndingRuleTests
 {
@@ -84,7 +85,7 @@ public class EndingRuleTests
                 continue; // the walker got away, or the walkers spotted the rider too and the bystander overcame them
             }
 
-            Assert.Equal((0, null), (run.LastStandOf(TestSides.Good), run.LastStandOf(TestSides.Evil)));
+            Assert.Equal((0, null), (run.LastStandOf("good"), run.LastStandOf("evil")));
             run.SimulateTick();
             if (run.StateOf("walker") != CharacterState.Active)
             {
@@ -92,7 +93,7 @@ public class EndingRuleTests
             }
 
             checkedRuns++;
-            Assert.Null(run.LastStandOf(TestSides.Good));
+            Assert.Null(run.LastStandOf("good"));
             run.SimulateTick();
             run.SimulateTick();
             Assert.False(run.IsOver);
