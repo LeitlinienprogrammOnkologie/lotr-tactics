@@ -28,8 +28,8 @@
   Six golden-run helpers and tests build `new FateRules(1000, new PercentagePrice(1))` or compare with one, so their code changed but not what they check.
 - **Docs.** design.md §3 and §4, and the format in `ScenarioFile.cs`, `.Fate.cs`, `.Anchors.cs` and `.Hinges.cs`.
 - **Wheel of Time check**: it survives. A source is text in the scenario's own words, so "a Foretelling" serves as well as "Appendix B", and every number of the price is data.
-- **Merge.** Merged `m5-one-world` with ticket 01, with no conflicts.
-- **Checks.** After the merge: Release build with 0 warnings. `dotnet test`: 2,063 passed, none skipped or failed, the target shares and speed checks among them. `baseline/compare-slices.sh` with 100 seeds and batches of 1,000: 900 runs and 9 batches, none differ. In `web/`: typecheck clean, `npm test` 46 passed, `npm run golden` 8 of 8, and `npm run smoke` passed with no long task.
+- **Merge.** Merged `m5-one-world` with ticket 01, then with ticket 05, both with no conflicts. The Ember War's golden run is the integration branch's own.
+- **Checks.** After the last merge: Release build with 0 warnings. `dotnet test`: 2,084 passed, none skipped or failed, the target shares and speed checks among them. `baseline/compare-slices.sh` with 100 seeds and batches of 1,000: 900 runs and 9 batches, none differ. In `web/`: typecheck clean, `npm test` 46 passed, `npm run golden` 8 of 8, and `npm run smoke` 43 checks ok.
 - **For later tickets:**
   - 14: switch on `scenario.Fate.Price is OddsPrice` in `FateAccount`: `CheckOnItsOwn` (±100 there, and remove the refusal), `ProbabilityOf`, `CannotMake` and `Describe`. When the Ember War moves to the odds price, each of its anchors needs a `source`, and its six at probability 1 can't be hinges.
   - 14, 18, 27: a test that settles anchors with ±100 (`Milestone.Play` and its like) does so on `scenario with { Fate = new FateRules(1000, new PercentagePrice(1)) }`. That works for a scenario with the odds price too, since only the loader checks the anchors against it.
