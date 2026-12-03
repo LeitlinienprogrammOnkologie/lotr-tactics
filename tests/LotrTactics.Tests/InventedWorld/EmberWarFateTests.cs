@@ -8,14 +8,19 @@ namespace LotrTactics.Tests.InventedWorld;
 
 /// <summary>
 /// Fate in the invented world (design §3, ADR-0010, spec "Rules"): its points are priced by the odds, and it has one hinge, the
-/// smoke the Kindler may send down on the Vell guard on the eighth day of the war, tick 7. Its other anchors are certain. So
-/// points placed by tick 2 are early, and any made by tick 7 count.
+/// smoke the Kindler may send down on the Vell guard at Scorchgate, which costs them morale. It rolls on the eighth day of the
+/// war, tick 7, if there's fighting there, as there nearly always is. So points placed by tick 2 count as early, and later ones
+/// up to tick 7 as they are. Its other anchors are certain.
 /// </summary>
 public class EmberWarFateTests
 {
     private const string Smoke = "the-smoke-at-scorchgate";
 
-    /// <summary>The golden run with placements: a point against taken back the same day, a point for that stands early, and one that doesn't.</summary>
+    /// <summary>
+    /// The golden run with placements: a point against taken back the same day, a point for that stands early, and one that
+    /// doesn't. When a change alters it on purpose, regenerate its file with <c>lotr-tactics</c> and the run's
+    /// <see cref="GoldenRun.CliArguments"/>, and review the difference.
+    /// </summary>
     private static GoldenRun Golden { get; } = GoldenRun.Named("the-ember-war.seed-1.placements.txt");
 
     [Fact]

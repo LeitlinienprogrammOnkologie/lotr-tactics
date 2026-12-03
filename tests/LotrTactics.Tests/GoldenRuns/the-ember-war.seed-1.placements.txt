@@ -52,6 +52,9 @@
 14 Sowing 412: Hearing that Scorchgate is the Queen's again, the fisherfolk of Quillmere seize the lampwright who went over to the horde, lock him in a boathouse on the lake, and sink the Cinder Lamp in the deepest water.
 14 Sowing 412: Pell the lampwright is seized and held by the elders of Quillmere.
 14 Sowing 412: Elder Wenna takes the Cinder Lamp from Pell the lampwright.
+14 Sowing 412: The fire goes out of Pell the lampwright with the Cinder Lamp, and leaves no life in him.
+14 Sowing 412: the Ashen Host feel the cold where the Cinder Lamp burned, and lose heart.
+14 Sowing 412: the cinder raiders feel the cold where the Cinder Lamp burned, and lose heart.
 14 Sowing 412: Leaving the Cinderwaste, Margrave Aldric take the way to Scorchgate.
 14 Sowing 412: Scorchgate is reached by Margrave Aldric.
 14 Sowing 412: the Sorrin spears march out of Sorrin Keep towards Scorchgate.
@@ -71,7 +74,7 @@
 14 Sowing 412: the Vell guard give way and fall back from Scorchgate towards Sorrin Keep.
 14 Sowing 412: the Sorrin spears give way and fall back from Scorchgate towards Sorrin Keep.
 14 Sowing 412: the Ashen Host give way and fall back from Scorchgate towards the Cinderwaste.
-14 Sowing 412: The fighting at Scorchgate is over after 1 day(s). The Crown has lost 20, the Marches 15 and the horde 75.
+14 Sowing 412: The fighting at Scorchgate is over after 1 day(s). The Crown has lost 17, the Marches 13 and the horde 75.
 14 Sowing 412: The red glow under the lake at Quillmere fades and goes out, and for the first time that spring the elders sleep with their shutters open.
 15 Sowing 412: the Sorrin spears come to Sorrin Keep.
 15 Sowing 412: the Vell guard come to Sorrin Keep.
@@ -85,47 +88,27 @@
 16 Sowing 412: Word reaches Captain Dorrin of Vosk's war band at Scorchgate.
 16 Sowing 412: Word reaches Vosk's war band of Captain Dorrin at Scorchgate.
 16 Sowing 412: the Ashen Host, some 1099 strong, are seen at Scorchgate, and word of them goes back from Captain Dorrin.
-16 Sowing 412: the Sorrin spears, some 856 strong, are seen at Scorchgate, and word of them goes back from Vosk's war band.
-16 Sowing 412: the Vell guard, some 1829 strong, are seen at Scorchgate, and word of them goes back from Vosk's war band.
+16 Sowing 412: the Sorrin spears, some 858 strong, are seen at Scorchgate, and word of them goes back from Vosk's war band.
+16 Sowing 412: the Vell guard, some 1832 strong, are seen at Scorchgate, and word of them goes back from Vosk's war band.
 16 Sowing 412: the Ashen Host, some 1099 strong, are seen at Scorchgate, and word of them goes back from the Sorrin spears.
 16 Sowing 412: The walls of Scorchgate are ringed about, and the siege begins.
 16 Sowing 412: the Vell guard give way and fall back from Scorchgate towards Sorrin Keep.
 16 Sowing 412: the Sorrin spears give way and fall back from Scorchgate towards Sorrin Keep.
-16 Sowing 412: the Ashen Host give way and fall back from Scorchgate towards the Cinderwaste.
-16 Sowing 412: The fighting at Scorchgate is over after 1 day(s). The Crown has lost 10, the Marches 12 and the horde 93.
+16 Sowing 412: the Ashen Host break at Scorchgate and scatter.
+16 Sowing 412: The fighting at Scorchgate is over after 1 day(s). The Crown has lost 8, the Marches 9 and the horde 94.
 17 Sowing 412: the Sorrin spears come to Sorrin Keep.
 17 Sowing 412: the Vell guard come to Sorrin Keep.
-17 Sowing 412: the Ashen Host come to the Cinderwaste.
 17 Sowing 412: Word reaches the embassy to Quillmere of the elders of Quillmere at Quillmere.
 18 Sowing 412: the Sorrin spears march out of Sorrin Keep towards Scorchgate.
 18 Sowing 412: the Sorrin spears come to Scorchgate.
 18 Sowing 412: the Vell guard march out of Sorrin Keep towards Scorchgate.
 18 Sowing 412: the Vell guard come to Scorchgate.
-18 Sowing 412: the Ashen Host march out of the Cinderwaste towards Scorchgate.
-18 Sowing 412: the Ashen Host come to Scorchgate.
 18 Sowing 412: Word reaches Captain Dorrin of Vosk's war band at Scorchgate.
 18 Sowing 412: Word reaches Vosk's war band of Captain Dorrin at Scorchgate.
 18 Sowing 412: Word reaches the Sorrin spears of Vosk's war band at Scorchgate.
-18 Sowing 412: the Ashen Host, some 1006 strong, are seen at Scorchgate, and word of them goes back from Captain Dorrin.
-18 Sowing 412: the Sorrin spears, some 844 strong, are seen at Scorchgate, and word of them goes back from Vosk's war band.
-18 Sowing 412: the Vell guard, some 1819 strong, are seen at Scorchgate, and word of them goes back from Vosk's war band.
-18 Sowing 412: the Ashen Host, some 1006 strong, are seen at Scorchgate, and word of them goes back from the Sorrin spears.
-18 Sowing 412: The walls of Scorchgate are ringed about, and the siege begins.
-18 Sowing 412: the Vell guard give way and fall back from Scorchgate towards Sorrin Keep.
-18 Sowing 412: the Sorrin spears give way and fall back from Scorchgate towards Sorrin Keep.
-18 Sowing 412: the Ashen Host break at Scorchgate and scatter.
-18 Sowing 412: The fighting at Scorchgate is over after 1 day(s). The Crown has lost 7, the Marches 8 and the horde 62.
-19 Sowing 412: the Sorrin spears come to Sorrin Keep.
-19 Sowing 412: the Vell guard come to Sorrin Keep.
-20 Sowing 412: the Sorrin spears march out of Sorrin Keep towards Scorchgate.
-20 Sowing 412: the Sorrin spears come to Scorchgate.
-20 Sowing 412: the Vell guard march out of Sorrin Keep towards Scorchgate.
-20 Sowing 412: the Vell guard come to Scorchgate.
-20 Sowing 412: Word reaches Captain Dorrin of Vosk's war band at Scorchgate.
-20 Sowing 412: Word reaches Vosk's war band of Captain Dorrin at Scorchgate.
+18 Sowing 412: the Sorrin spears, some 849 strong, are seen at Scorchgate, and word of them goes back from Vosk's war band.
+18 Sowing 412: the Vell guard, some 1824 strong, are seen at Scorchgate, and word of them goes back from Vosk's war band.
 20 Sowing 412: Word reaches the Sorrin spears of Vosk's war band at Scorchgate.
-20 Sowing 412: the Sorrin spears, some 836 strong, are seen at Scorchgate, and word of them goes back from Vosk's war band.
-20 Sowing 412: the Vell guard, some 1812 strong, are seen at Scorchgate, and word of them goes back from Vosk's war band.
 22 Sowing 412: Word reaches the embassy to Quillmere of the elders of Quillmere at Quillmere.
 23 Sowing 412: Word reaches Vosk's war band of Captain Dorrin at Scorchgate.
 25 Sowing 412: Word reaches Vosk's war band of Captain Dorrin at Scorchgate.
@@ -143,13 +126,15 @@
 14 Blossom 412: Word reaches the Sorrin spears of Vosk's war band at Scorchgate.
 14 Blossom 412: The war settles into a long, quiet standoff, and the chronicle leaves it undecided.
 
-the Sorrin spears (the Sorrin Marches): strength 836, morale 23.3, at Scorchgate.
-the Vell guard (Vellmark): strength 1812, morale 23.6, at Scorchgate.
-the Ashen Host (the Cinderhorde): strength 944, morale 7.3, routed at Scorchgate on 18 Sowing 412.
-the cinder raiders (the Cinderhorde): strength 300, morale 60, at the Reedmarsh.
+Verdict: none.
+
+the Sorrin spears (the Sorrin Marches): strength 849, morale 24.9, at Scorchgate.
+the Vell guard (Vellmark): strength 1824, morale 24.2, at Scorchgate.
+the Ashen Host (the Cinderhorde): strength 1005, morale 8.4, routed at Scorchgate on 16 Sowing 412.
+the cinder raiders (the Cinderhorde): strength 300, morale 55, at the Reedmarsh.
 
 Vellmark: disposition 100 toward the Crown, 0 toward the Marches, -88 toward the Ashen Horde, the Crown side, led by Queen Isaveth.
-the Sorrin Marches: disposition -30 toward the Crown, 100 toward the Marches, 28 toward the Ashen Horde, the Marches side, no leader.
+the Sorrin Marches: disposition -25 toward the Crown, 100 toward the Marches, 23 toward the Ashen Horde, the Marches side, no leader.
 the Cinderhorde: disposition 0 toward the Crown, 0 toward the Marches, 100 toward the Ashen Horde, the Ashen Horde side, led by Vosk the Kindler.
 Quillmere: disposition 100 toward the Crown, 100 toward the Marches, -100 toward the Ashen Horde, the Crown side, led by Elder Wenna.
 
