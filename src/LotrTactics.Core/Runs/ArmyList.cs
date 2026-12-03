@@ -30,6 +30,9 @@ internal sealed class ArmyList(IEnumerable<Army> armies, Map map, FactionDisposi
 
     public int Count => _armies.Count;
 
+    /// <summary>How often an army with a leader has joined, or one in the run taken another leader, so far.</summary>
+    public int LeadersTaken { get; private set; }
+
     /// <summary>The spots the armies are at, by their indexes.</summary>
     public Spots Spots
     {
@@ -89,7 +92,13 @@ internal sealed class ArmyList(IEnumerable<Army> armies, Map map, FactionDisposi
                 return;
             }
 
-            _filed &= string.Equals(before.Id, value.Id, StringComparison.Ordinal) && string.Equals(before.Leader, value.Leader, StringComparison.Ordinal);
+            if (!string.Equals(before.Leader, value.Leader, StringComparison.Ordinal))
+            {
+                _filed = false;
+                LeadersTaken += value.Leader is null ? 0 : 1;
+            }
+
+            _filed &= string.Equals(before.Id, value.Id, StringComparison.Ordinal);
             _armies[index] = value;
             if (!string.Equals(before.Faction, value.Faction, StringComparison.Ordinal))
             {
@@ -108,6 +117,7 @@ internal sealed class ArmyList(IEnumerable<Army> armies, Map map, FactionDisposi
     public void Add(Army army)
     {
         _armies.Add(army);
+        LeadersTaken += army.Leader is null ? 0 : 1;
         _filed = _spotsFiled = false;
     }
 
@@ -144,6 +154,21 @@ internal sealed class ArmyList(IEnumerable<Army> armies, Map map, FactionDisposi
         FileSpots();
         ForgetSidesChanged();
         return _sidesAt[place] ?? WorkOutSidesAt(place);
+    }
+
+    /// <summary>Whether a member of <paramref name="company"/> is the leader of an army, whether they can lead it now or not.</summary>
+    public bool HasLeaderFrom(Company company)
+    {
+        File();
+        for (int m = 0; m < company.Members.Count; m++)
+        {
+            if (_byLeader.First(company.Members[m]) != Chains.End)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>The last of the armies with a leader in <paramref name="company"/> who can lead it, or null if there is none.</summary>

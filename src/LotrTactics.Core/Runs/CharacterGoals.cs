@@ -16,6 +16,7 @@ internal sealed class CharacterGoals
     /// <summary>Those with a goal to sway a faction, by their indexes in the scenario's order of characters.</summary>
     private readonly SortedSet<int> _envoys = [];
     private List<string>? _envoyIds;
+    private readonly List<string> _rewritten = [];
 
     public CharacterGoals(Scenario scenario)
     {
@@ -30,6 +31,9 @@ internal sealed class CharacterGoals
     /// <summary>The characters with a goal to sway a faction (<see cref="SwayFactionGoal"/>), in the scenario's order.</summary>
     public IReadOnlyList<string> Envoys => _envoyIds ??= [.. _envoys.Select(i => _scenario.Characters[i].Id)];
 
+    /// <summary>The characters whose goals have been rewritten so far, each as often as they were, in the order it happened.</summary>
+    public IReadOnlyList<string> Rewritten => _rewritten;
+
     /// <exception cref="KeyNotFoundException">The scenario has no character with this id.</exception>
     public IReadOnlyList<Goal> Of(string character) =>
         _goals.TryGetValue(character, out var goals) ? goals : throw new KeyNotFoundException($"The scenario has no character '{character}'.");
@@ -40,6 +44,7 @@ internal sealed class CharacterGoals
     {
         _ = Of(character);
         _goals[character] = goals;
+        _rewritten.Add(character);
         NoteEnvoy(character, goals);
     }
 

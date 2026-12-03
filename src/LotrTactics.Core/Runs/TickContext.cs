@@ -64,6 +64,7 @@ internal sealed record TickContext(
                     ? Goals.Of
                     : character => pulls.TryGetValue(character, out var pulled) ? [.. Goals.Of(character), .. pulled] : Goals.Of(character),
                 WhereLeaderIs = faction => leaders[Scenario.IndexOfFaction(faction)],
+                Pulled = pulls.Keys,
             };
         }
     }

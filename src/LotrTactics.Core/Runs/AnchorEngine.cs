@@ -91,6 +91,12 @@ internal sealed class AnchorEngine
     public IReadOnlyList<SkippedEffect> Skipped => _skipped;
 
     /// <summary>
+    /// Whether an anchor that has yet to roll needs a member of <paramref name="company"/> at the place it stands at, whatever
+    /// else it waits for. Once none does, none ever will while the company stays as it is.
+    /// </summary>
+    public bool MayNeedOneOf(Company company) => _pending.MayNeedOneOf(company);
+
+    /// <summary>
     /// Rolls every anchor that is due now, on the tick of <paramref name="context"/> with the companies where they stand,
     /// and applies the effects of those that fire to the run's companies, states, items, pools, goals, beliefs and armies.
     /// </summary>

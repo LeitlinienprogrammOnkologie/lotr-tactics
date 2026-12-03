@@ -501,6 +501,26 @@ public class WorkCountTests
         Assert.Equal((100, 1), (run.DispositionOf(SwayScenario.West), run.Work.SidesWorkedOut));
     }
 
+    /// <summary>
+    /// The warden, the raider and the elder want nothing, so each takes a turn to travel on the first day and is at rest from
+    /// then on, until on the third day's evening the elder, who is the last, is told to make for Coldwell.
+    /// </summary>
+    [Fact]
+    public void ACompanyAtRestTakesNoTurnUntilSomethingDisturbsIt()
+    {
+        string goals = """{ "kind": "rewriteGoals", "character": "elder", "goals": [{ "kind": "reachPlace", "place": "coldwell", "weight": 1 }] }""";
+        var run = Run.Start(SwayScenario.Load(SwayScenario.Json(), SwayScenario.Anchor("summons", goals, day: 25)), seed: 1);
+
+        run.SimulateTick();
+        run.SimulateTick();
+        run.SimulateTick();
+        Assert.Equal(3, run.Work.TurnsTaken);
+
+        run.SimulateTick();
+        Assert.Equal((new AtPlace("ashford"), new AtPlace("coldwell"), 4), (run.Companies[0].Position, run.Companies[1].Position, run.Work.TurnsTaken));
+        Assert.IsType<OnRoute>(run.Companies[2].Position);
+    }
+
     [Fact]
     public void ReadingARunAddsNoWork()
     {

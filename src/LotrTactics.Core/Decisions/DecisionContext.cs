@@ -31,6 +31,9 @@ internal sealed record DecisionContext(
     /// </summary>
     public Func<string, IReadOnlyList<Goal>> GoalsOf { get; init; } = character => Scenario.Character(character).Goals;
 
+    /// <summary>The characters whom the lure of an item gives goals beside their own, as at the start of the tick.</summary>
+    public IReadOnlyCollection<string> Pulled { get; init; } = [];
+
     /// <summary>
     /// The faction a character is in, as at the start of the tick: the one the scenario puts them in, unless the run says
     /// otherwise, as for a corrupted character, who serves the side they switched to.

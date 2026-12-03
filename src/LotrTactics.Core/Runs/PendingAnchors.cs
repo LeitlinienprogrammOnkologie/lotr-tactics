@@ -78,6 +78,23 @@ internal sealed class PendingAnchors
         return _due;
     }
 
+    /// <summary>Whether any anchor yet to roll, on whatever dates, needs a member of <paramref name="company"/> at the place it stands at.</summary>
+    public bool MayNeedOneOf(Company company)
+    {
+        if (company.Position is AtPlace at && _byPlace.TryGetValue(at.Place, out var there))
+        {
+            for (int i = 0; i < company.Members.Count; i++)
+            {
+                if (there.TryGetValue(company.Members[i], out var needing) && !needing.TrueForAll(e => _hasRolled(e.Anchor.Id)))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>
     /// The anchors yet to roll whose dates <paramref name="date"/> is not outside. Dates only move on, so an anchor whose last
     /// date is past can never roll, and is not looked at again. The list is good until the next call.

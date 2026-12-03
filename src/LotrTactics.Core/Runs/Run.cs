@@ -61,6 +61,7 @@ public sealed partial class Run
     private readonly Lookout _lookout;
     private readonly Parties _parties;
     private readonly RoutesWeighed _routes;
+    private readonly RestingCompanies _resting;
     private TickContext? _now;
     private readonly WorkCounter _work = new();
 
@@ -90,6 +91,7 @@ public sealed partial class Run
         _lookout = new Lookout(scenario.Map, scenario.DetectionReach, _companies, _armies, _work);
         _parties = new Parties(_companies, _armies, _states, _dispositions, _random);
         _routes = new RoutesWeighed(scenario, _work);
+        _resting = new RestingCompanies(_companies, _armies, _states, _goals, _anchors);
         Write(scenario.Templates.Start, EveryFaction);
         Fate.MakeDue(Tick);
     }
@@ -311,6 +313,11 @@ public sealed partial class Run
         var movements = new List<Movement>();
         var travelling = new List<(int AfterMovements, AnchorFiring Firing)>();
         var decisions = Now.Decisions;
+        foreach (string pulled in decisions.Pulled)
+        {
+            _resting.Disturb(pulled);
+        }
+
         int turn = 0;
         Func<Company, Company?> atPlace = AtPlace;
         Func<Company, Company> settingOut = SettingOut;
@@ -319,10 +326,16 @@ public sealed partial class Run
         // Each is where it was in the order as long as none has come or gone.
         for (; turn < ids.Count; turn++)
         {
-            if (_companies.IndexWithId(ids[turn], turn) is var index and >= 0 && _companies[index] is var company && !MarchesWithAnArmy(company)
-                && Travel.OneTick(company, decisions, movements, atPlace, settingOut, DelayOf(company.Id)) is { } moved)
+            if (_companies.IndexWithId(ids[turn], turn) is var index and >= 0 && _companies[index] is var company && !_resting.Has(company, index))
             {
-                _companies[_companies.IndexWithId(moved.Id, turn)] = moved;
+                _work.TookTurn();
+                if (!MarchesWithAnArmy(company)
+                    && Travel.OneTick(company, decisions, movements, atPlace, settingOut, DelayOf(company.Id)) is { } moved)
+                {
+                    index = _companies.IndexWithId(moved.Id, turn);
+                    _companies[index] = moved;
+                    _resting.Note(moved, index);
+                }
             }
         }
 
