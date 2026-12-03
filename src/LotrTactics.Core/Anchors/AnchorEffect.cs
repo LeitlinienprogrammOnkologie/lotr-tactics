@@ -103,7 +103,8 @@ public sealed record DestroyItem(string Item, string? Holder = null, bool ByForc
 
 /// <summary>
 /// <paramref name="Character"/>'s <paramref name="Pool"/> moves by <paramref name="By"/>, staying from 0 to 100 (design
-/// §5). A will this spends fails on the same day. Skipped for a character who is killed.
+/// §5). A will this spends fails on the same day, and one whose hope it spends gives up. Skipped for a character who is
+/// killed.
 /// </summary>
 /// <param name="CorruptsTo">
 /// For an effect that lowers a will, the side named as what lowered it: a will this spends fails to that side, unless the
