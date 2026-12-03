@@ -3,6 +3,7 @@
 // The slowest speeds follow the grand-strategy games (about 2 s a day at their slowest), and the default lets the
 // road to Rivendell play in about a minute rather than eight seconds.
 import type { AnchorSnapshot, ChronicleEntry, RunSnapshot, SideSnapshot } from '../core/types.ts';
+import { canEverPlace } from './fate.ts';
 
 /** How long a quiet day lasts at 1×, in milliseconds. */
 export const DAY_MS = 1500;
@@ -140,13 +141,17 @@ export function beatOf(after: RunSnapshot, entries: readonly ChronicleEntry[], d
 
 /**
  * The anchors Fate is to be warned of now, since she can still shift them: those of `rolls`, the coming ones, that roll
- * with the next step, unless she was `warned` already. None once the run has ended, since she is closed then.
+ * with the next step, unless she was `warned` already. Where the odds price her points, that's hinges alone. None once the
+ * run has ended, since she is closed then.
  */
-export const momentOf = <Roll extends { anchor: string; inDays: number }>(
-  run: Pick<RunSnapshot, 'endedBy'>,
+export function momentOf<Roll extends { anchor: string; inDays: number }>(
+  run: Pick<RunSnapshot, 'endedBy' | 'anchors' | 'fate'>,
   rolls: readonly Roll[],
   warned: ReadonlySet<string>,
-): Roll[] => (run.endedBy !== null ? [] : rolls.filter((r) => r.inDays === 1 && !warned.has(r.anchor)));
+): Roll[] {
+  const closed = new Set(run.anchors.filter((a) => !canEverPlace(a, run.fate)).map((a) => a.id));
+  return run.endedBy !== null ? [] : rolls.filter((r) => r.inDays === 1 && !warned.has(r.anchor) && !closed.has(r.anchor));
+}
 
 /** The entries a card has room for: the strongest first, as many as `room`, and how many more there are. */
 export function strongest(entries: readonly ChronicleEntry[], room: number): { shown: ChronicleEntry[]; more: number } {

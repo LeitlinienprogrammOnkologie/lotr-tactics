@@ -6,8 +6,10 @@
 import type { Request } from '../core/protocol.ts';
 import type { AnchorSnapshot, RunSnapshot } from '../core/types.ts';
 import type { MapData, MapPlace } from '../map/mapData.ts';
-import { FatePips, percent, ShiftButtons } from './FatePanel.tsx';
+import { FatePips, ShiftButtons } from './FatePanel.tsx';
+import { PointButtons } from './WarAnchors.tsx';
 import { verdictText } from './ending.ts';
+import { percent } from './fate.ts';
 import { strongest, toneOf, withoutDate, type Beat } from './pacing.ts';
 
 /** How many entries a card lists; the rest are in the chronicle. */
@@ -103,7 +105,11 @@ export function CardView({
             <div className="chance-bar" aria-hidden="true">
               <span style={{ width: percent(Math.min(Math.max(a.probability, 0), 1)) }} />
             </div>
-            <ShiftButtons anchor={a} disabled={false} send={send} />
+            {snapshot.fate.odds === undefined ? (
+              <ShiftButtons anchor={a} disabled={false} send={send} />
+            ) : (
+              <PointButtons anchor={a} fate={snapshot.fate} disabled={false} send={send} />
+            )}
           </div>
         ))}
         <FatePips snapshot={snapshot} />
@@ -214,7 +220,8 @@ export function Summary({
       {verdict !== null && <p data-testid="summary-verdict">{verdict}</p>}
       <p>
         {fired.length} of {snapshot.anchors.length} anchors came to pass. Fate spent {fate.spent} of {fate.budget} points
-        {fate.locked > 0 ? `, and ${fate.locked} stay locked on anchors that never came` : ''}.
+        {fate.locked > 0 ? `, and ${fate.locked} stay locked on anchors that never came` : ''}
+        {fate.lost === undefined ? '' : `, and lost ${fate.lost} to withdrawals`}.
       </p>
       <ul className="summary-anchors">
         {snapshot.anchors.map((a) => (
