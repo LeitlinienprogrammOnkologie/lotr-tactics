@@ -238,6 +238,23 @@
       "template": "{date}: Among the smoking vents Captain Dorrin meets the Kindler blade to blade, and the Kindler falls."
     }
   ],
+  "verdicts": [
+    {
+      "id": "horde-broken",
+      "side": "crown",
+      "conditions": [
+        { "kind": "itemDestruction", "item": "cinder-lamp", "destroyed": true },
+        { "kind": "placeOwned", "place": "cinderwaste", "side": "crown" }
+      ],
+      "template": "{date}: With the Cinder Lamp under the lake and the Cinderwaste in the Queen's hands, the horde has lost its fire and its hearth, and from the coast to the pass they say that the war is won."
+    },
+    {
+      "id": "lighthouse-dark",
+      "side": "ashen",
+      "conditions": [ { "kind": "placeOwned", "place": "vellhaven", "side": "ashen" } ],
+      "template": "{date}: The Queen's lighthouse at Vellhaven is put out, and all along the dark coast they say that the horde has won the war."
+    }
+  ],
   "detection": { "reach": 1 },
   "contests": { "steepness": 0.5 },
   "battles": {

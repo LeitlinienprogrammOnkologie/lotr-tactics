@@ -83,12 +83,12 @@ public static partial class ScenarioFile
         return made;
     }
 
-    /// <param name="self">The id of the anchor the precondition belongs to.</param>
+    /// <param name="self">The id of the anchor the precondition belongs to, or null for a verdict's condition.</param>
     /// <param name="anchors">The ids of all the scenario's anchors.</param>
     private static AnchorPrecondition Precondition(
         PreconditionData data,
         string where,
-        string self,
+        string? self,
         HashSet<string> anchors,
         Calendar calendar,
         List<Character> characters,
@@ -138,7 +138,7 @@ public static partial class ScenarioFile
         return new DateWindow(from, to);
     }
 
-    private static string OtherAnchor(HashSet<string> anchors, string self, string anchor, string where)
+    private static string OtherAnchor(HashSet<string> anchors, string? self, string anchor, string where)
     {
         if (string.Equals(anchor, self, StringComparison.Ordinal))
         {

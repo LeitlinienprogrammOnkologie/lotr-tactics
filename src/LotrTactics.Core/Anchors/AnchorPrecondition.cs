@@ -3,7 +3,10 @@ using LotrTactics.Core.Factions;
 
 namespace LotrTactics.Core.Anchors;
 
-/// <summary>Something that must be true of a run on a tick for an anchor to roll on it (design §4).</summary>
+/// <summary>
+/// Something that must be true of a run on a tick for an anchor to roll on it (design §4), or for a verdict condition to
+/// decide the war on it (<see cref="Verdicts.VerdictCondition"/>), which is considered at the end of the day.
+/// </summary>
 public abstract record AnchorPrecondition;
 
 /// <summary>
