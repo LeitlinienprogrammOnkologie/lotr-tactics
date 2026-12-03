@@ -16,6 +16,9 @@ namespace LotrTactics.Core.Decisions;
 internal sealed record DecisionContext(
     Scenario Scenario, int Tick, KeyedRandom Random, IReadOnlyList<FactionBeliefs> Beliefs, RoutesWeighed Routes, WorkCounter Work)
 {
+    /// <summary>Where the goals of the company that is deciding lead (<see cref="CompanyDecisions"/>). Each one clears it first.</summary>
+    public List<Aim> Aims { get; } = [];
+
     /// <summary>
     /// Whether a character acts (<see cref="Characters.StateRules.Acts"/>), as at the start of the tick. Only their goals
     /// count, and a company none of whose members act stays where it is. Everyone acts unless the run says otherwise.

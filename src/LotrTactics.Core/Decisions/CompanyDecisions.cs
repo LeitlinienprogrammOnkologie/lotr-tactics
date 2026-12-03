@@ -4,6 +4,9 @@ using LotrTactics.Core.Runs;
 
 namespace LotrTactics.Core.Decisions;
 
+/// <summary>Where a goal of <paramref name="Member"/>'s leads, and how much it matters.</summary>
+internal readonly record struct Aim(string Member, string Destination, double Weight);
+
 /// <summary>
 /// The utility AI (design §7, ADR-0002), for a company at a place. Each possible action, staying there or setting out
 /// along one of the place's routes, is scored against the weighted goals of every member, and the company takes the action
@@ -30,14 +33,11 @@ namespace LotrTactics.Core.Decisions;
 /// </remarks>
 internal static class CompanyDecisions
 {
-    /// <summary>Where a goal of <paramref name="Member"/>'s leads, and how much it matters.</summary>
-    private readonly record struct Aim(string Member, string Destination, double Weight);
-
     /// <returns>The route <paramref name="company"/> sets out along, or null if it stays at <paramref name="place"/>.</returns>
     public static Route? Choose(Company company, string place, DecisionContext context)
     {
-        var aims = AimsOf(company, place, context);
-        if (!aims.Exists(aim => !string.Equals(aim.Destination, place, StringComparison.Ordinal)))
+        var aims = context.Aims;
+        if (!FindAims(aims, company, place, context))
         {
             return null;
         }
@@ -68,13 +68,17 @@ internal static class CompanyDecisions
     }
 
     /// <summary>
-    /// Where the goals of the members of <paramref name="company"/> who act lead, in order, without those that lead nowhere.
+    /// Finds where the goals of the members of <paramref name="company"/> who act lead, in order, without those that lead
+    /// nowhere, and puts that in <paramref name="aims"/> in place of what was there.
     /// </summary>
-    private static List<Aim> AimsOf(Company company, string place, DecisionContext context)
+    /// <returns>Whether any leads away from <paramref name="place"/>, where the company is.</returns>
+    private static bool FindAims(List<Aim> aims, Company company, string place, DecisionContext context)
     {
-        var aims = new List<Aim>();
-        foreach (string member in company.Members)
+        bool leadAway = false;
+        aims.Clear();
+        for (int m = 0; m < company.Members.Count; m++)
         {
+            string member = company.Members[m];
             if (!context.Acts(member))
             {
                 continue;
@@ -86,11 +90,12 @@ internal static class CompanyDecisions
                 if (DestinationOf(goals[i], member, company, place, context) is { } destination)
                 {
                     aims.Add(new Aim(member, destination, goals[i].Weight));
+                    leadAway |= !string.Equals(destination, place, StringComparison.Ordinal);
                 }
             }
         }
 
-        return aims;
+        return leadAway;
     }
 
     /// <summary>

@@ -136,16 +136,17 @@ internal sealed class ArmyList(IEnumerable<Army> armies, Map map, FactionDisposi
     }
 
     /// <summary>The last of the armies with a leader in <paramref name="company"/> who can lead it, or null if there is none.</summary>
-    public Army? LastLedFrom(Company company, Func<Army, bool> canBeLed)
+    /// <param name="states">The states and sides of characters, which say who can lead.</param>
+    public Army? LastLedFrom(Company company, CharacterStates states)
     {
         File();
         int last = Chains.End;
-        foreach (string member in company.Members)
+        for (int m = 0; m < company.Members.Count; m++)
         {
-            for (int i = _byLeader.First(member); i > last; i = _byLeader.After(i))
+            for (int i = _byLeader.First(company.Members[m]); i > last; i = _byLeader.After(i))
             {
                 work.LookedAtOne();
-                if (canBeLed(_armies[i]))
+                if (ArmyLeaders.CanLead(_armies[i], states))
                 {
                     last = i;
                 }

@@ -5,9 +5,7 @@ internal static class BeliefLists
 {
     /// <summary>What <paramref name="faction"/> believes.</summary>
     /// <exception cref="KeyNotFoundException">There are no beliefs for a faction with this id.</exception>
-    public static FactionBeliefs Of(this IReadOnlyList<FactionBeliefs> beliefs, string faction) =>
-        beliefs.FirstOrDefault(b => string.Equals(b.Faction, faction, StringComparison.Ordinal))
-        ?? throw new KeyNotFoundException($"The scenario has no faction '{faction}'.");
+    public static FactionBeliefs Of(this IReadOnlyList<FactionBeliefs> beliefs, string faction) => beliefs[beliefs.IndexOf(faction)];
 
     /// <summary>
     /// Replaces what <paramref name="faction"/> believes with what it believes after <paramref name="learn"/>, since
@@ -16,7 +14,20 @@ internal static class BeliefLists
     /// <exception cref="KeyNotFoundException">There are no beliefs for a faction with this id.</exception>
     public static void Teach(this List<FactionBeliefs> beliefs, string faction, Func<FactionBeliefs, FactionBeliefs> learn)
     {
-        int i = beliefs.FindIndex(b => string.Equals(b.Faction, faction, StringComparison.Ordinal));
-        beliefs[i >= 0 ? i : throw new KeyNotFoundException($"The scenario has no faction '{faction}'.")] = learn(beliefs[i]);
+        int i = beliefs.IndexOf(faction);
+        beliefs[i] = learn(beliefs[i]);
+    }
+
+    private static int IndexOf(this IReadOnlyList<FactionBeliefs> beliefs, string faction)
+    {
+        for (int i = 0; i < beliefs.Count; i++)
+        {
+            if (string.Equals(beliefs[i].Faction, faction, StringComparison.Ordinal))
+            {
+                return i;
+            }
+        }
+
+        throw new KeyNotFoundException($"The scenario has no faction '{faction}'.");
     }
 }

@@ -60,7 +60,7 @@ internal static class Travel
                 company = there;
             }
 
-            if (!company.Members.Any(context.Acts))
+            if (!AnyActs(company, context))
             {
                 return company; // with no one to act, a company stops where it is, even part way along a route
             }
@@ -90,5 +90,18 @@ internal static class Travel
         }
 
         return company;
+    }
+
+    private static bool AnyActs(Company company, DecisionContext context)
+    {
+        for (int i = 0; i < company.Members.Count; i++)
+        {
+            if (context.Acts(company.Members[i]))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

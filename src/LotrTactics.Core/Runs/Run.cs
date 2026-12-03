@@ -277,12 +277,18 @@ public sealed partial class Run
         var movements = new List<Movement>();
         var travelling = new List<(int AfterMovements, AnchorFiring Firing)>();
         var decisions = Now.Decisions;
-        foreach (string id in _companies.Select(c => c.Id).ToList())
+        int turn = 0;
+        Func<Company, Company?> atPlace = AtPlace;
+        Func<Company, Company> settingOut = SettingOut;
+        List<string> ids = [.. _companies.Select(c => c.Id)];
+
+        // Each is where it was in the order as long as none has come or gone.
+        for (; turn < ids.Count; turn++)
         {
-            if (_companies.WithId(id) is { } company && !MarchesWithAnArmy(company)
-                && Travel.OneTick(company, decisions, movements, AtPlace, SettingOut, DelayOf(id)) is { } moved)
+            if (_companies.IndexWithId(ids[turn], turn) is var index and >= 0 && _companies[index] is var company && !MarchesWithAnArmy(company)
+                && Travel.OneTick(company, decisions, movements, atPlace, settingOut, DelayOf(company.Id)) is { } moved)
             {
-                _companies[_companies.IndexWithId(id)] = moved;
+                _companies[_companies.IndexWithId(moved.Id, turn)] = moved;
             }
         }
 
@@ -382,8 +388,14 @@ public sealed partial class Run
         // A company stands at a place about to choose its way: it is there for the anchors to see, and those due roll.
         Company? AtPlace(Company company)
         {
-            _companies[_companies.IndexWithId(company.Id)] = company;
-            foreach (var firing in _anchors.Roll(Now, company))
+            _companies[_companies.IndexWithId(company.Id, turn)] = company;
+            var fired = _anchors.Roll(Now, company);
+            if (fired.Count == 0)
+            {
+                return company;
+            }
+
+            foreach (var firing in fired)
             {
                 travelling.Add((movements.Count, firing));
             }
@@ -394,7 +406,7 @@ public sealed partial class Run
         // A company sets out from a place: the dominated in it stay behind.
         Company SettingOut(Company company)
         {
-            _companies[_companies.IndexWithId(company.Id)] = company;
+            _companies[_companies.IndexWithId(company.Id, turn)] = company;
             _states.LeaveDominatedBehind(_companies, company.Id);
             return _companies.WithId(company.Id)!;
         }

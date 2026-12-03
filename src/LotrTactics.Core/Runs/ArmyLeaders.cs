@@ -38,7 +38,7 @@ internal static class ArmyLeaders
 
     /// <summary>The army <paramref name="company"/> marches with, its leader travelling in it, or null if none.</summary>
     public static Army? MarchedWith(Company company, ArmyList armies, CharacterStates states) =>
-        armies.LastLedFrom(company, a => CanLead(a, states));
+        armies.LastLedFrom(company, states);
 
     /// <summary>Puts the company of every army's leader where the army stands now.</summary>
     public static void Follow(CompanyList companies, ArmyList armies, CharacterStates states)
@@ -122,6 +122,6 @@ internal static class ArmyLeaders
     }
 
     /// <summary>Whether <paramref name="army"/> has a leader who acts for its side, both as they are now, and so can lead it.</summary>
-    private static bool CanLead(Army army, CharacterStates states) =>
+    public static bool CanLead(Army army, CharacterStates states) =>
         army.Leader is { } leader && states.Acts(leader) && states.SideOf(leader) == states.SideOf(army);
 }

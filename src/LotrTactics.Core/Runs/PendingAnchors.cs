@@ -45,21 +45,8 @@ internal sealed class PendingAnchors
     /// The anchors yet to roll that need someone at <paramref name="place"/>, whatever else they wait for. One that rolls while
     /// they are gone through is not come to again.
     /// </summary>
-    public IEnumerable<Anchor> NeedingSomeoneAt(string place)
-    {
-        if (!_byPlace.TryGetValue(place, out var there))
-        {
-            yield break;
-        }
-
-        foreach (var anchor in there)
-        {
-            if (!_hasRolled(anchor.Id))
-            {
-                yield return anchor;
-            }
-        }
-    }
+    public IEnumerable<Anchor> NeedingSomeoneAt(string place) =>
+        _byPlace.TryGetValue(place, out var there) ? there.Where(anchor => !_hasRolled(anchor.Id)) : [];
 
     /// <summary>
     /// The anchors yet to roll whose dates <paramref name="date"/> is not outside. Dates only move on, so an anchor whose last

@@ -38,6 +38,11 @@ internal sealed class CompanyList(IEnumerable<Company> companies, Map map, WorkC
         set
         {
             var before = _companies[index];
+            if (ReferenceEquals(before, value))
+            {
+                return;
+            }
+
             _filed &= ReferenceEquals(before.Members, value.Members) && string.Equals(before.Id, value.Id, StringComparison.Ordinal);
             _companies[index] = value;
             if (_spotsFiled && !Spots.AreSame(before.Position, value.Position))
@@ -70,6 +75,13 @@ internal sealed class CompanyList(IEnumerable<Company> companies, Map map, WorkC
 
     /// <summary>The index of the company with the id <paramref name="id"/>, or -1 if it is gone, having lost its last member.</summary>
     public int IndexWithId(string id) => Find(_byId, id);
+
+    /// <summary>As <see cref="IndexWithId(string)"/>, without searching for it if it is at <paramref name="likely"/>.</summary>
+    public int IndexWithId(string id, int likely)
+    {
+        work.LookedAtOne();
+        return likely < _companies.Count && ReferenceEquals(_companies[likely].Id, id) ? likely : IndexWithId(id);
+    }
 
     /// <summary>The company with the id <paramref name="id"/>, or null if it is gone, having lost its last member.</summary>
     public Company? WithId(string id) =>
