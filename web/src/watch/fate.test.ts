@@ -4,6 +4,7 @@ import type { AnchorSnapshot, FateSnapshot, OddsSnapshot, PlacementSnapshot } fr
 import { groupsOf } from './anchors.ts';
 import {
   canEverPlace,
+  canWithdraw,
   chancesText,
   describePlacement,
   followersText,
@@ -133,7 +134,22 @@ test('the price says what a point does, how many can stand on a hinge, when they
   assert.equal(
     priceText(odds),
     "A point doubles or halves a hinge's odds, and at most 4 stand on one. " +
-      'Points that have stood for 30 days when it rolls count 1.5 times. Taken back after the day they were placed, half of them are lost.',
+      'Points that have stood for 30 days when it rolls count 1.5 times. Taken back after the day they were placed, half of them are lost, rounded up.',
   );
   assert.match(priceText({ ...odds, perPoint: 3 }), /^A point multiplies or divides a hinge's odds by 3, and /);
+});
+
+test('where the scenario gives early points no bonus, nothing is said of one', () => {
+  const noBonus = { ...odds, earlyFactor: 1 };
+  assert.equal(
+    priceText(noBonus),
+    "A point doubles or halves a hinge's odds, and at most 4 stand on one. Taken back after the day they were placed, half of them are lost, rounded up.",
+  );
+  assert.equal(chancesText(hinge('turn', { probability: 0.8571, earlyProbability: 0.8571, placements: [placed(+1, 4)] }), noBonus), null);
+});
+
+test('a hinge that can no longer roll has no chances to say, though its points can still be taken back', () => {
+  const passed = hinge('turn', { passed: true, probability: 0.8571, earlyProbability: 0.8946, placements: [placed(+1, 4)] });
+  assert.equal(chancesText(passed, odds), null);
+  assert.equal(canWithdraw(passed), true);
 });
