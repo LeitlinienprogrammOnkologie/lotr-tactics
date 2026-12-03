@@ -123,9 +123,10 @@ internal static class Lures
                         continue;
                     }
 
+                    context.Work.WeighedLure();
                     var company = companies.CompanyOf(character)!;
                     if (string.Equals(company.Id, held.Id, StringComparison.Ordinal)
-                        || TravelDays(company.Position, held.Position, scenario.Map) <= lure.Range)
+                        || TravelDays(company.Position, held.Position, scenario.Map, context.Work) <= lure.Range)
                     {
                         pulls.Add(new Pull(character, new AcquireItemGoal(item.Id, pull)));
                     }
@@ -137,14 +138,14 @@ internal static class Lures
     }
 
     /// <summary>The fewest travel days between two positions along the map's routes, or null if no way joins them.</summary>
-    private static decimal? TravelDays(Position from, Position to, Map map)
+    private static decimal? TravelDays(Position from, Position to, Map map, WorkCounter work)
     {
         decimal? best = from is OnRoute a && to is OnRoute b && string.Equals(a.Route, b.Route, StringComparison.Ordinal)
             ? Math.Abs(DaysFromFirstEnd(a, map) - DaysFromFirstEnd(b, map))
             : null;
         foreach (var (toPlace, toDays) in Ends(to, map))
         {
-            var daysTo = map.TravelDaysTo(toPlace);
+            var daysTo = map.TravelDaysTo(toPlace, work);
             foreach (var (fromPlace, fromDays) in Ends(from, map))
             {
                 if (daysTo.TryGetValue(fromPlace, out decimal between) && !(best <= fromDays + between + toDays))
