@@ -143,10 +143,23 @@ public sealed record AnchorSnapshot(
 /// price, the points it moves the anchor by, the tick it is made on, what it costs, and where it stands.
 /// </summary>
 /// <param name="SettledOn">The tick it was spent or refunded on, or null if it was neither.</param>
-public sealed record PlacementSnapshot(int Shift, int Tick, decimal Cost, PlacementState State, int? SettledOn);
+public sealed record PlacementSnapshot(int Shift, int Tick, decimal Cost, PlacementState State, int? SettledOn)
+{
+    /// <summary>
+    /// How much of its cost withdrawing it lost (<see cref="Placements.PlacementRecord.Lost"/>). The JSON leaves out a 0, as it
+    /// always is with percentage points.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public decimal Lost { get; init; }
+}
 
 /// <summary>Fate's points (<see cref="Placements.FateAccount"/>): the budget, and how much of it is free, spent, refunded and locked.</summary>
-public sealed record FateSnapshot(decimal Budget, decimal Free, decimal Spent, decimal Refunded, decimal Locked);
+public sealed record FateSnapshot(decimal Budget, decimal Free, decimal Spent, decimal Refunded, decimal Locked)
+{
+    /// <summary>The points withdrawals lost. The JSON leaves out a 0, as it always is with percentage points.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public decimal Lost { get; init; }
+}
 
 /// <summary>
 /// The run's incident state (design §4.1): what decides which incidents can still happen.

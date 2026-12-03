@@ -124,6 +124,8 @@ export interface PlacementSnapshot {
   cost: number;
   state: 'pending' | 'standing' | 'spent' | 'refunded' | 'locked' | 'tooLate' | 'overBudget';
   settledOn: number | null;
+  /** How much of its cost withdrawing it lost, if any. Only where points are priced by the odds. */
+  lost?: number;
 }
 
 export interface FateSnapshot {
@@ -132,6 +134,8 @@ export interface FateSnapshot {
   spent: number;
   refunded: number;
   locked: number;
+  /** The points withdrawals lost, if any. Only where points are priced by the odds. */
+  lost?: number;
 }
 
 /** What decides which incidents can still happen (design §4.1). */

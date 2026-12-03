@@ -19,6 +19,8 @@ public sealed record Placement(string Anchor, int Shift, int Tick) : FateInput(A
 
 /// <summary>
 /// Takes back every placement standing on <paramref name="Anchor"/>. If the anchor has not rolled yet, their points are
-/// refunded. If it has, they were spent on the roll and the withdrawal changes nothing.
+/// refunded: all of them with a <see cref="PercentagePrice"/>, and with an <see cref="OddsPrice"/> those placed that day and
+/// half of the rest, rounded down over all of the rest together. If it has rolled, they were spent on the roll and the
+/// withdrawal changes nothing.
 /// </summary>
 public sealed record Withdrawal(string Anchor, int Tick) : FateInput(Anchor, Tick);

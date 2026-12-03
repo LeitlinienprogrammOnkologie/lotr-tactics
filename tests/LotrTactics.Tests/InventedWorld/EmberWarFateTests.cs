@@ -59,15 +59,41 @@ public class EmberWarFateTests
         Assert.Equal(Golden.Chronicle, run.Chronicle.ToText());
     }
 
+    /// <summary>
+    /// Three points placed on the first day and one on the third are withdrawn on the fourth: half of the four comes back.
+    /// On the fifth, one for the smoke is withdrawn and comes back, since it's the same day.
+    /// </summary>
     [Fact]
-    public void TheGoldenRunWithPlacementsPinsTheChronicleAndFatesAccount()
+    public void TakingPointsBackFromTheSmokeCostsHalfOfThemAfterTheDayTheyWerePlacedAndTheAccountSaysWhatWasLost()
+    {
+        string output = Output(
+            "run", Golden.ScenarioPath,
+            "--place", $"{Smoke}:-3@0", "--place", $"{Smoke}:-1@2", "--withdraw", $"{Smoke}@3",
+            "--place", $"{Smoke}:+1@4", "--withdraw", $"{Smoke}@4");
+
+        Assert.Equal(
+            """
+            Fate points: budget 12, spent 0, refunded 3, lost 2, locked 0, unused 10.
+            the-smoke-at-scorchgate:-3@0 refunded 1 and lost 2 on 4 Sowing 412 (tick 3).
+            the-smoke-at-scorchgate:-1@2 refunded 1 on 4 Sowing 412 (tick 3).
+            the-smoke-at-scorchgate:+1@4 refunded 1 on 5 Sowing 412 (tick 4).
+
+            """.ReplaceLineEndings("\n"),
+            output[output.IndexOf("Fate points:", StringComparison.Ordinal)..]);
+        Assert.StartsWith(Play().Chronicle.ToText(), output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheGoldenRunWithPlacementsPinsTheChronicleAndFatesAccount() => Assert.Equal(Golden.Output, Output(Golden.CliArguments));
+
+    private static string Output(params string[] arguments)
     {
         using var output = new StringWriter();
         using var error = new StringWriter();
 
-        int exit = Program.Run(Golden.CliArguments, output, error);
+        int exit = Program.Run(arguments, output, error);
 
         Assert.Equal((Program.Success, ""), (exit, error.ToString()));
-        Assert.Equal(Golden.Output, output.ToString());
+        return output.ToString();
     }
 }

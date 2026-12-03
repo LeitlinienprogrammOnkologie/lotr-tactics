@@ -158,7 +158,7 @@ public sealed partial class Run
     /// <exception cref="FateException">
     /// An input cannot be made in the scenario: a placement is on none of its anchors, is one the scenario's price never
     /// allows or doesn't allow beside those standing (<see cref="FatePrice"/>), is on a tick before 0, or goes over the fate
-    /// budget even if every withdrawal is refunded; or a withdrawal finds no placement standing.
+    /// budget even if every withdrawal comes before its anchor rolls; or a withdrawal finds no placement standing.
     /// </exception>
     public static Run Start(Scenario scenario, ulong seed, IReadOnlyList<FateInput> fate)
     {
@@ -187,14 +187,17 @@ public sealed partial class Run
     public Placement Place(string anchor, int shift) => MakeNow(new Placement(anchor, shift, Tick));
 
     /// <summary>
-    /// Fate takes back every placement standing on <paramref name="anchor"/> now, on the current tick, for a refund. It
-    /// takes effect from the start of this tick, before the day is simulated, as a withdrawal given to
+    /// Fate takes back every placement standing on <paramref name="anchor"/> now, on the current tick, for a refund, in full
+    /// or not as the scenario's price says (<see cref="Withdrawal"/>). It takes effect from the start of this tick, before
+    /// the day is simulated, as a withdrawal given to
     /// <see cref="Start(Scenario, ulong, IReadOnlyList{FateInput})"/> for this tick does.
     /// </summary>
     /// <returns>The withdrawal made, timestamped with the current tick. It joins <see cref="FateInputs"/>.</returns>
     /// <exception cref="FateException">
     /// The run cannot take it, and is unchanged: the anchor is not one of the scenario's, or no placement stands on it,
-    /// because none was made or those made were spent when it rolled.
+    /// because none was made or those made were spent when it rolled. Nor can the run take it if starting the run with
+    /// <see cref="FateInputs"/> and it would be rejected: when a withdrawal given for a later tick would find nothing
+    /// standing, or what is lost leaves too little for a placement given for one.
     /// </exception>
     /// <exception cref="InvalidOperationException">The run is over.</exception>
     public Withdrawal Withdraw(string anchor) => MakeNow(new Withdrawal(anchor, Tick));
