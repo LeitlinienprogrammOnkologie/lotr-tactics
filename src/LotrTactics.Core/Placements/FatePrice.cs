@@ -38,6 +38,12 @@ public abstract record FatePrice
     /// <paramref name="standing"/>, the placements standing on it.
     /// </summary>
     internal abstract double ProbabilityOf(Anchor anchor, IReadOnlyList<Placement> standing, int tick);
+
+    /// <summary>
+    /// How many of the points of each of <paramref name="standing"/>, the placements standing on an anchor, are lost when they
+    /// are withdrawn together on <paramref name="tick"/>, in the same order. The rest of them come back.
+    /// </summary>
+    internal abstract IReadOnlyList<decimal> LostByWithdrawing(IReadOnlyList<Placement> standing, int tick);
 }
 
 /// <summary>
@@ -71,6 +77,9 @@ public sealed record PercentagePrice(decimal CostPer10Points) : FatePrice
         // In decimal, so that 0.85 and 10 percentage points make 0.95 and not 0.9499999999999999.
         return (double)Math.Clamp((decimal)anchor.Probability + (shift / 100m), 0m, 1m);
     }
+
+    /// <summary>None: a withdrawal refunds them in full, on any day.</summary>
+    internal override IReadOnlyList<decimal> LostByWithdrawing(IReadOnlyList<Placement> standing, int tick) => new decimal[standing.Count];
 }
 
 /// <summary>
@@ -127,6 +136,27 @@ public sealed record OddsPrice(double PerPoint, int Limit, int EarlyDays, double
         double strength = standing.Sum(p => StrengthOf(p, tick));
         double odds = anchor.Probability / (1 - anchor.Probability) * Maths.Exp(strength * Maths.Log(PerPoint));
         return double.IsPositiveInfinity(odds) ? 1 : odds / (1 + odds);
+    }
+
+    /// <summary>
+    /// None of those placed on <paramref name="tick"/> itself, and of all the others together half, rounded up, since half
+    /// comes back, rounded down. Which of the others an odd point is lost from is only bookkeeping: it's the first.
+    /// </summary>
+    internal override IReadOnlyList<decimal> LostByWithdrawing(IReadOnlyList<Placement> standing, int tick)
+    {
+        var lost = new decimal[standing.Count];
+        decimal older = 0;
+        for (int i = 0; i < standing.Count; i++)
+        {
+            if (standing[i].Tick < tick)
+            {
+                decimal before = older;
+                older += CostOf(standing[i].Shift);
+                lost[i] = Math.Ceiling(older / 2) - Math.Ceiling(before / 2);
+            }
+        }
+
+        return lost;
     }
 
     /// <summary>
