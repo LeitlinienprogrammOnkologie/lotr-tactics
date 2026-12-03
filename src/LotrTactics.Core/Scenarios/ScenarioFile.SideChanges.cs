@@ -24,7 +24,7 @@ public static partial class ScenarioFile
     /// it first says something that can corrupt a character (<see cref="WhatCorrupts"/>).
     /// </summary>
     private static string? WhatPutsCharactersOnASide(
-        List<Character> characters, List<Faction> factions, List<Item> items, List<Anchor> anchors, Sides sides, string? movedBy) =>
+        List<Character> characters, List<Faction> factions, ScenarioList<Item> items, ScenarioList<Anchor> anchors, Sides sides, string? movedBy) =>
         HasSides(characters, factions, sides) ? null
         : (factions.Exists(f => !f.Fixed && f.Members.Count > 0) ? movedBy : null) ?? WhatCorrupts(items, anchors);
 
@@ -32,8 +32,8 @@ public static partial class ScenarioFile
     /// Where the scenario first names a side a character can be corrupted to, or null if nothing can corrupt one: an item
     /// that can corrupt, such as "items[0].corruptsTo", or else an anchor effect that corrupts a character or lowers a will.
     /// </summary>
-    private static string? WhatCorrupts(List<Item> items, List<Anchor> anchors) =>
-        items.Select((item, i) => item.CanCorrupt ? $"items[{i}].corruptsTo" : null).OfType<string>()
+    private static string? WhatCorrupts(ScenarioList<Item> items, ScenarioList<Anchor> anchors) =>
+        items.Select((item, i) => item.CanCorrupt ? $"{items.WhereIs(i)}.corruptsTo" : null).OfType<string>()
             .Concat(EffectsOf(anchors)
                 .Where(e => e.Effect is ChangeState { To: CharacterState.Corrupted } or AdjustPool { CorruptsTo: not null })
                 .Select(e => e.Where))

@@ -22,19 +22,19 @@ namespace LotrTactics.Core.Scenarios;
 public static partial class ScenarioFile
 {
     /// <summary><paramref name="factions"/> with the resistances <paramref name="data"/> gives them.</summary>
-    private static List<Faction> WithResistances(List<Faction> factions, IReadOnlyList<FactionData> data) =>
-        [.. factions.Select((faction, i) => data[i].Resistance switch
+    private static ScenarioList<Faction> WithResistances(ScenarioList<Faction> factions, IReadOnlyList<FactionData> data) =>
+        factions.As(factions.Select((faction, i) => data[i].Resistance switch
         {
             null => faction,
             >= Ratings.Lowest and <= Ratings.Highest => faction with { Resistance = data[i].Resistance!.Value },
-            var resistance => throw new FormatException($"factions[{i}].resistance must be from {Ratings.Lowest} to {Ratings.Highest}, but is {resistance}."),
-        })];
+            var resistance => throw new FormatException($"{factions.WhereIs(i)}.resistance must be from {Ratings.Lowest} to {Ratings.Highest}, but is {resistance}."),
+        }));
 
     /// <summary>
     /// Checks that every goal to sway a faction, a character's or one an anchor gives them, names one of the scenario's
     /// factions, and not a fixed one, which no envoy can sway.
     /// </summary>
-    private static void CheckSwayGoals(List<Character> characters, List<Anchor> anchors, List<Faction> factions)
+    private static void CheckSwayGoals(ScenarioList<Character> characters, ScenarioList<Anchor> anchors, List<Faction> factions)
     {
         foreach (var (goal, where) in SwayGoalsOf(characters, anchors))
         {
@@ -51,9 +51,9 @@ public static partial class ScenarioFile
     /// Every goal to sway a faction in the scenario, with where it is written, such as "characters[3].goals[0]": the
     /// characters' own, in order, then those the anchors' effects give, in order.
     /// </summary>
-    private static IEnumerable<(SwayFactionGoal Goal, string Where)> SwayGoalsOf(List<Character> characters, List<Anchor> anchors) =>
+    private static IEnumerable<(SwayFactionGoal Goal, string Where)> SwayGoalsOf(ScenarioList<Character> characters, ScenarioList<Anchor> anchors) =>
         characters
-            .SelectMany((character, i) => GoalsIn(character.Goals, $"characters[{i}]"))
+            .SelectMany((character, i) => GoalsIn(character.Goals, characters.WhereIs(i)))
             .Concat(EffectsOf(anchors).SelectMany(e => e.Effect is RewriteGoals rewrite ? GoalsIn(rewrite.Goals, e.Where) : []));
 
     private static IEnumerable<(SwayFactionGoal Goal, string Where)> GoalsIn(IReadOnlyList<Goal> goals, string where) =>

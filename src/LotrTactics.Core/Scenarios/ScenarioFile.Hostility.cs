@@ -58,7 +58,7 @@ public static partial class ScenarioFile
     /// Reads the templates for a change of hostility: two sides becoming hostile, needed once an anchor can make two
     /// sides hostile, and making peace, needed once one can end their hostility. The error names the first such effect.
     /// </summary>
-    private static ScenarioTemplates WithHostilityTemplates(ScenarioTemplates templates, TemplatesData data, List<Anchor> anchors)
+    private static ScenarioTemplates WithHostilityTemplates(ScenarioTemplates templates, TemplatesData data, ScenarioList<Anchor> anchors)
     {
         var effects = EffectsOf(anchors);
         return templates with

@@ -30,10 +30,12 @@ rmSync(publicData, { recursive: true, force: true });
 for (const slice of readdirSync(fixtures)) {
   for (const folder of ['scenarios', 'maps', 'calendars', 'incidents']) {
     mkdirSync(join(publicData, folder), { recursive: true });
-    const files = existsSync(join(fixtures, slice, folder)) ? readdirSync(join(fixtures, slice, folder)) : [];
+    const from = join(fixtures, slice, folder);
+    // With subfolders: a scenario may be a folder of files.
+    const files = existsSync(from) ? readdirSync(from, { recursive: true, encoding: 'utf8' }) : [];
     for (const file of files) {
       if (file.endsWith('.json') && !file.endsWith('.import.json')) {
-        cpSync(join(fixtures, slice, folder, file), join(publicData, folder, file));
+        cpSync(join(from, file), join(publicData, folder, file));
       }
     }
   }

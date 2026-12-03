@@ -86,15 +86,16 @@ public static partial class ScenarioFile
     /// leader for its envoys to argue with (one that is fixed fails to load), the leader of a faction that is not fixed,
     /// who pulls it (design §5), or the places a faction that is not fixed cares about (design §8).
     /// </summary>
-    private static string? WhatMovesADisposition(List<Character> characters, List<Anchor> anchors, List<Faction> factions) =>
+    private static string? WhatMovesADisposition(
+        ScenarioList<Character> characters, ScenarioList<Anchor> anchors, ScenarioList<Faction> factions) =>
         EffectsOf(anchors)
             .Where(e => e.Effect is ShiftDisposition shift && !factions.Exists(f => string.Equals(f.Id, shift.Faction, StringComparison.Ordinal) && f.Fixed))
             .Select(e => e.Where)
             .Concat(SwayGoalsOf(characters, anchors)
                 .Where(g => factions.Exists(f => string.Equals(f.Id, g.Goal.Faction, StringComparison.Ordinal) && f.Leader is not null))
                 .Select(g => g.Where))
-            .Concat(factions.Select((f, i) => f.Leader is not null && !f.Fixed ? $"factions[{i}].leader" : null).OfType<string>())
-            .Concat(factions.Select((f, i) => !f.Fixed && f.Cares.Count > 0 ? $"factions[{i}].cares" : null).OfType<string>())
+            .Concat(factions.Select((f, i) => f.Leader is not null && !f.Fixed ? $"{factions.WhereIs(i)}.leader" : null).OfType<string>())
+            .Concat(factions.Select((f, i) => !f.Fixed && f.Cares.Count > 0 ? $"{factions.WhereIs(i)}.cares" : null).OfType<string>())
             .FirstOrDefault();
 
     private sealed record ShiftDispositionData(string Faction, int By, string? Toward = null, string? AwayFrom = null) : EffectData;

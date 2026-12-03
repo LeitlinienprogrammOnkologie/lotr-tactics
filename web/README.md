@@ -111,7 +111,8 @@ npm run dev        # publishes the core, copies it and the data into public/, an
 - `npm run golden`: plays the golden runs that `tests/LotrTactics.Tests/GoldenRuns/golden-runs.json` defines, as the
   .NET golden-run tests do, through the core in WebAssembly under Node, with Fate's inputs made live on their ticks,
   and compares each chronicle with the golden file's, byte for byte. The CLI's army and Fate reports after the
-  chronicle are not compared: they are the CLI's, not the core's.
+  chronicle are not compared: they are the CLI's, not the core's. The Ember War is played twice, the second time from a
+  folder the check splits its scenario file into.
 - `npm run smoke`: builds the page and drives it in headless Microsoft Edge or Chrome, whichever is installed
   (playwright-core, no browser download). It plays a run to its end at 4× without stopping, places while it plays,
   checks that the map drew the places and tokens, that the hobbits' company moved on it, that the faction panel shows
@@ -138,6 +139,8 @@ npm run dev        # publishes the core, copies it and the data into public/, an
 
 - `src/LotrTactics.Browser` (in the solution) compiles the core to WebAssembly with the interpreter and exports
   `RunExports` to JavaScript: start, step, place, withdraw, snapshot and chronicle pages, strings and JSON in and out.
+  It also says which files a scenario file references, its listed files among them (design §2), so the page fetches a
+  scenario in a folder without listing the folder.
 - `npm run core` (`scripts/core.ts`) publishes it in Release and copies `_framework/` into `public/`, with the
   scenario, map, incident and calendar files from the fixtures, and the positions in `data/gis/positions/` if the map import wrote
   them. Positions derived from ME-GIS stay local (design §13): every copy is gitignored, the raw layers are never

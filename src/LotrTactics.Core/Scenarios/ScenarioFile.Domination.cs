@@ -31,7 +31,7 @@ public static partial class ScenarioFile
     /// place, who isn't on the same side as the sides stand at the start, and who doesn't start dominated themselves.
     /// Neutral is no side, so a neutral may dominate a neutral.
     /// </summary>
-    private static void CheckDominators(List<Character> characters, List<Company> companies, List<Faction> factions, Sides sides)
+    private static void CheckDominators(ScenarioList<Character> characters, List<Company> companies, List<Faction> factions, Sides sides)
     {
         for (int i = 0; i < characters.Count; i++)
         {
@@ -41,7 +41,7 @@ public static partial class ScenarioFile
                 continue;
             }
 
-            string where = $"characters[{i}].dominatedBy";
+            string where = $"{characters.WhereIs(i)}.dominatedBy";
             var holding = characters.Find(c => string.Equals(c.Id, CharacterIn(characters, dominator, where), StringComparison.Ordinal))!;
             if (string.Equals(dominator, character.Id, StringComparison.Ordinal))
             {
@@ -70,7 +70,7 @@ public static partial class ScenarioFile
     }
 
     /// <summary>Reads the template for a dominated character going free, needed once a character starts dominated.</summary>
-    private static ScenarioTemplates WithDominationTemplate(ScenarioTemplates templates, TemplatesData data, List<Character> characters)
+    private static ScenarioTemplates WithDominationTemplate(ScenarioTemplates templates, TemplatesData data, ScenarioList<Character> characters)
     {
         int dominated = characters.FindIndex(c => c.DominatedBy is not null);
         return templates with
@@ -78,7 +78,7 @@ public static partial class ScenarioFile
             DominationEnds = NeededTemplate(
                 "dominationEnds",
                 data.DominationEnds,
-                dominated >= 0 ? $"characters[{dominated}].dominatedBy" : null,
+                dominated >= 0 ? $"{characters.WhereIs(dominated)}.dominatedBy" : null,
                 ChronicleSlots.Date, ChronicleSlots.Character, ChronicleSlots.Dominator, ChronicleSlots.Place),
         };
     }
