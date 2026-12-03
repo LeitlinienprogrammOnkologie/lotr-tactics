@@ -56,7 +56,9 @@ internal sealed record Skipped(SkippedEffect Effect, string SubjectName) : Effec
 /// anchor later in the list already sees them, and sees it as fired. An effect that can no longer apply, such as one on
 /// a character who has been killed, is skipped (<see cref="Skipped"/>), and the others still apply. Once they have, the
 /// pools as they stand are settled (<see cref="ItemEffects.SettlePools"/>), so a will an anchor spends fails that day, a
-/// character whose hope it spends gives up, and a holder of low will claims an item an anchor hands them at once.
+/// character whose hope it spends gives up, and a holder of low will claims an item an anchor hands them at once. An item
+/// it destroys brings down those bound to it there and then (<see cref="BoundToItems"/>), and one it brings back to its
+/// maker is settled just before the pools (<see cref="ReturnedItems"/>).
 /// </summary>
 /// <remarks>
 /// An anchor's draw is keyed by its id alone, not by the tick it rolls on (<see cref="Draw"/>), so for one seed an

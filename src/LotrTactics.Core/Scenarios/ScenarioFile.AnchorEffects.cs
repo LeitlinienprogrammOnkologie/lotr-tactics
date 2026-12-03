@@ -20,7 +20,8 @@ namespace LotrTactics.Core.Scenarios;
 /// { "kind": "transferItem", "item": "item-id", "to": "character-id",
 ///   "from": "character-id",          // optional: only if this character still holds it
 ///   "byForce": true }                // optional: taken, even if the holder has claimed it; otherwise handed over
-/// { "kind": "destroyItem", "item": "item-id",            // an item with restrictedDestruction: only at its place
+/// { "kind": "destroyItem", "item": "item-id",            // an item with restrictedDestruction: only at its place; one
+///                                  // with bound: brings down those it names (see ScenarioFile.Bound.cs)
 ///   "holder": "character-id",        // optional: only if this character still holds it
 ///   "byForce": true }                // optional: destroyed even if the holder has claimed it
 /// { "kind": "adjustPool", "character": "character-id", "pool": "will" | "hope",

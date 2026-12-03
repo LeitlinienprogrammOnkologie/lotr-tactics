@@ -11,7 +11,8 @@ namespace LotrTactics.Core.Runs;
 /// holder who has claimed the item refuses, and <see cref="Take"/>, by force, which a claim does not stop. Every item
 /// starts with the holder the scenario gives it. Whatever passes an item on (captors taking it, an anchor, later the
 /// lure of an item) goes through one of them, so claims and the record of transfers are kept in one place. An anchor can
-/// also destroy an item (<see cref="Destroy"/>), after which no one holds it.
+/// also destroy an item (<see cref="Destroy"/>), after which no one holds it. An item that comes back to its maker is
+/// recorded once (<see cref="Return"/>).
 /// </summary>
 internal sealed class ItemHolders
 {
