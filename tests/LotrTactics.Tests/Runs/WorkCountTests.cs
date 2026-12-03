@@ -330,6 +330,27 @@ public class WorkCountTests
         Assert.Equal(1, run.Work.ChancesWorkedOut);
     }
 
+    /// <summary>
+    /// The raiders, the riders and the guards stand at Ashford. The East sees two armies there and the West one, with both of
+    /// its own.
+    /// </summary>
+    [Fact]
+    public void AFactionsBeliefsAreMadeAnewOnceForAllItSeesOnADay()
+    {
+        string json = ArmyScenario.Json(
+            armies:
+            [
+                ArmyScenario.Army("riders", "west", "ashford"), ArmyScenario.Army("guards", "west", "ashford"),
+                ArmyScenario.Army("raiders", "east", "ashford"),
+            ]);
+        var run = Run.Start(ArmyScenario.Load(json), seed: 1);
+
+        run.SimulateTick();
+
+        Assert.Equal((1, 2), (run.BeliefsOf("west").Armies.Count, run.BeliefsOf("east").Armies.Count));
+        Assert.Equal(2, run.Work.BeliefsRevised);
+    }
+
     [Fact]
     public void ReadingARunAddsNoWork()
     {

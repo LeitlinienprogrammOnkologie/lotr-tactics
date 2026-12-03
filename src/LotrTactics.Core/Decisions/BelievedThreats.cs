@@ -55,11 +55,11 @@ internal sealed class BelievedThreats
             return HostileStrengths(beliefs, except: army.Id, context);
         }
 
-        if (!_byFaction.TryGetValue(army.Faction, out var believed) || !ReferenceEquals(believed.Armies, beliefs.Armies))
+        if (!_byFaction.TryGetValue(army.Faction, out var believed) || !ReferenceEquals(believed.Armies, beliefs.OfArmies))
         {
             // Armies seen again where they were and as strong as they were are no other threat.
             var hostile = HostileStrengths(beliefs, except: null, context);
-            believed = new Believed(beliefs.Armies, believed is not null && believed.Hostile.SequenceEqual(hostile) ? believed.Hostile : hostile);
+            believed = new Believed(beliefs.OfArmies, believed is not null && believed.Hostile.SequenceEqual(hostile) ? believed.Hostile : hostile);
             _byFaction[army.Faction] = believed;
         }
 
@@ -100,16 +100,18 @@ internal sealed class BelievedThreats
     /// <param name="except">An army that is no threat, since it is the one that decides.</param>
     private static List<(string Place, int Strength)> HostileStrengths(FactionBeliefs beliefs, string? except, DecisionContext context)
     {
-        if (beliefs.Armies.Count == 0)
+        var armies = beliefs.OfArmies;
+        if (armies.Count == 0)
         {
             return NoOne;
         }
 
         var strengths = new List<(string Place, int Strength)>();
         var side = context.SideOf(beliefs.Faction);
-        foreach (var (army, belief) in beliefs.Armies)
+        for (int k = 0; k < armies.Count; k++)
         {
-            if (string.Equals(army, except, StringComparison.Ordinal) || !context.AreHostile(side, context.SideOf(belief.Faction)))
+            var belief = armies.Beliefs[k];
+            if (string.Equals(armies.Ids[k], except, StringComparison.Ordinal) || !context.AreHostile(side, context.SideOf(belief.Faction)))
             {
                 continue;
             }
@@ -133,7 +135,7 @@ internal sealed class BelievedThreats
         return strengths;
     }
 
-    private sealed record Believed(IReadOnlyDictionary<string, ArmyBelief> Armies, List<(string Place, int Strength)> Hostile);
+    private sealed record Believed(BeliefsById<ArmyBelief> Armies, List<(string Place, int Strength)> Hostile);
 
     private sealed record Decision(Army Army, List<(string Place, int Strength)> Hostile, Route? Route);
 }

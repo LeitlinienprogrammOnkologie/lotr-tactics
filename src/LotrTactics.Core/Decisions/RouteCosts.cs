@@ -109,10 +109,12 @@ internal sealed class RouteCosts
             return near;
         }
 
-        foreach (var (hunter, belief) in beliefs.Characters)
+        var known = beliefs.OfCharacters;
+        for (int k = 0; k < known.Count; k++)
         {
+            var belief = known.Beliefs[k];
             if (belief.IsStaleOn(context.Tick, caution.StaleAfter)
-                || context.FactionOf(hunter) is not { } faction
+                || context.FactionOf(known.Ids[k]) is not { } faction
                 || !caution.HunterFactions.Contains(faction, StringComparer.Ordinal))
             {
                 continue;

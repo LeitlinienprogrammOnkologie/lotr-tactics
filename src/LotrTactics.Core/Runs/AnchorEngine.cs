@@ -414,7 +414,7 @@ internal sealed class AnchorEngine
 
         public ItemHolders Items => Context.Items;
 
-        public List<FactionBeliefs> Beliefs => Context.Beliefs;
+        public BeliefList Beliefs => Context.Beliefs;
 
         public ArmyList Armies => Context.Armies;
     }

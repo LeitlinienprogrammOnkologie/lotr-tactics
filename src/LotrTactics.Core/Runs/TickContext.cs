@@ -34,7 +34,7 @@ internal sealed record TickContext(
     ItemHolders Items,
     CharacterPools Pools,
     CharacterGoals Goals,
-    List<FactionBeliefs> Beliefs,
+    BeliefList Beliefs,
     ArmyList Armies,
     PlaceOwners Owners,
     Battles Battles,
@@ -54,7 +54,7 @@ internal sealed record TickContext(
         {
             var pulls = Lures.Pulls(this);
             var leaders = WhereLeadersAre();
-            return new DecisionContext(Scenario, Tick, Random, [.. Beliefs], Routes, Work)
+            return new DecisionContext(Scenario, Tick, Random, Beliefs.AsTheyStand, Routes, Work)
             {
                 Acts = States.Acts,
                 FactionOf = States.FactionOf,

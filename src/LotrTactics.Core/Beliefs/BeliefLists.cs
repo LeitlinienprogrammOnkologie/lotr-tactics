@@ -1,24 +1,15 @@
 namespace LotrTactics.Core.Beliefs;
 
-/// <summary>A run's beliefs, one <see cref="FactionBeliefs"/> for each faction, in the scenario's faction order.</summary>
+/// <summary>Finds a faction's beliefs among one <see cref="FactionBeliefs"/> for each.</summary>
 internal static class BeliefLists
 {
     /// <summary>What <paramref name="faction"/> believes.</summary>
     /// <exception cref="KeyNotFoundException">There are no beliefs for a faction with this id.</exception>
     public static FactionBeliefs Of(this IReadOnlyList<FactionBeliefs> beliefs, string faction) => beliefs[beliefs.IndexOf(faction)];
 
-    /// <summary>
-    /// Replaces what <paramref name="faction"/> believes with what it believes after <paramref name="learn"/>, since
-    /// beliefs are immutable.
-    /// </summary>
+    /// <summary>Where the beliefs of <paramref name="faction"/> are among <paramref name="beliefs"/>.</summary>
     /// <exception cref="KeyNotFoundException">There are no beliefs for a faction with this id.</exception>
-    public static void Teach(this List<FactionBeliefs> beliefs, string faction, Func<FactionBeliefs, FactionBeliefs> learn)
-    {
-        int i = beliefs.IndexOf(faction);
-        beliefs[i] = learn(beliefs[i]);
-    }
-
-    private static int IndexOf(this IReadOnlyList<FactionBeliefs> beliefs, string faction)
+    public static int IndexOf(this IReadOnlyList<FactionBeliefs> beliefs, string faction)
     {
         for (int i = 0; i < beliefs.Count; i++)
         {

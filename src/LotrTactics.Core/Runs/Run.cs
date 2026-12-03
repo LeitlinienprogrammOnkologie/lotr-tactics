@@ -49,7 +49,7 @@ public sealed partial class Run
 {
     private readonly CompanyList _companies;
     private readonly ArmyList _armies;
-    private readonly List<FactionBeliefs> _beliefs;
+    private readonly BeliefList _beliefs;
     private readonly KeyedRandom _random;
     private readonly AnchorEngine _anchors;
     private readonly CharacterStates _states;
@@ -69,7 +69,7 @@ public sealed partial class Run
         _companies = new CompanyList(scenario.Companies, scenario.Map, _work);
 
         _fielded.AddRange(scenario.Armies);
-        _beliefs = [.. scenario.Factions.Select(StartingBeliefs)];
+        _beliefs = new BeliefList(scenario.Factions.Select(StartingBeliefs), _work);
         _random = new KeyedRandom(seed, _work);
         Fate = new FateAccount(scenario, fate);
         _dispositions = new FactionDispositions(scenario, _work);
@@ -325,18 +325,7 @@ public sealed partial class Run
         ArmyLeaders.Follow(_companies, _armies, _states);
         var (searches, armiesSaw, armySightings) = Detection.OneTick(Now, _lookout);
         List<Sighting> sightings = [.. searches, .. armiesSaw];
-        var news = sightings.Where(s => BeliefsOf(s.Faction).IsNews(s)).DistinctBy(s => (s.Faction, s.Company)).ToList();
-        var armyNews = armySightings.Where(s => BeliefsOf(s.Faction).IsNews(s)).DistinctBy(s => (s.Faction, s.Army)).ToList();
-        foreach (var sighting in sightings)
-        {
-            _beliefs.Teach(sighting.Faction, beliefs => beliefs.Learn(sighting));
-        }
-
-        foreach (var sighting in armySightings)
-        {
-            _beliefs.Teach(sighting.Faction, beliefs => beliefs.Learn(sighting));
-        }
-
+        var (news, armyNews) = _beliefs.Learn(sightings, armySightings);
         int written = 0;
         foreach (var (after, firing) in travelling)
         {
