@@ -208,7 +208,53 @@ All from design §3 and ADR-0010.
 
 ## Decided during implementation
 
-Where building the milestone settled something this spec left open, or chose differently from it. Each points to where it's recorded. 5A's and 5C's come with their closing tickets.
+Where building the milestone settled something this spec left open, or chose differently from it. Each points to where it's recorded. 5C's come with its closing ticket.
+
+### 5A, an engine for one world
+
+The data:
+
+- **A listed file holds only lists**: `factions`, `characters`, `companies`, `items`, `places`, `armies` and `anchors`, in any mix. Sides, templates, end conditions, verdicts and the settings stay in `scenario.json`, whose own lists come first (ticket 04, design §2).
+- **An arc is a name to show, not an id.** A file with anchors must give its `arc`, two files may give the same one, and an anchor written in `scenario.json` has none (ticket 04, glossary).
+- **The Ember War stays one file.** The tests split it into a folder and check that it plays the same to the byte, so there's no second copy to keep in step. The browser asks the core which files to fetch (`ScenarioFile.References`) (ticket 04).
+- **A path that can't be read**, such as a listed folder, is a load error naming it (ticket 12).
+- **Any `members`, even an empty one, or any `faction` counts as using that form.** A scenario that uses neither has factions without members. The generated world kept `members` (ticket 05, design §5).
+- **Regions are geography only.** No rule reads them yet, an empty `regions` declares none, and a region may have no places. The viewer reads them from the map file, so the snapshot didn't change (ticket 06).
+- **Restricted destruction is an item effect**, `{ "kind": "restrictedDestruction", "place" }`, not the field the notes suggested, as ADR-0005 has an item's effects in a list. An item has one at most (ticket 08, design §5).
+
+The rules:
+
+- **An edge place keeps the owner the scenario gives it.** A capture goal on one is refused wherever goals are read, those an anchor adds or rewrites among them. Reach, hold and protect goals load, and an `ownedBy` end condition or a `placeOwned` precondition may still name one (ticket 06, design §9).
+- **Will comes before hope**, and no one both corrupts and gives up on one day. A subdued character with no hope left gives up once free (ticket 07, design §5).
+- **One who gives up stays in their company**, with what they carry, and goes where companions who act take it. An anchor restores them only by raising their hope too, which the format says and no load error checks (tickets 07 and 12, design §5).
+- **An item is where its holder's company stands**, at no place on a route or with a killed holder. No one holds a destroyed item, and a holder counts in any state (ticket 08).
+- **An anchor that asks whether a character holds an item is known to that character's faction**, as one that asks where characters are (ticket 12).
+- **An item is back with its maker only once it has passed to them during the run.** A maker who holds it from the start gets neither the gain nor the drain until they have lost it and hold it again. The gain comes once a run, and the drain every day they hold it (ticket 09, design §5).
+- **A morale broken outside battle** does nothing until the army's next round of battle, as `adjustArmy` already did (ticket 09).
+- **Bound effects settle at once**: the characters die first, in the scenario's order and captives too, then the armies lose morale, down to 0 (ticket 09).
+
+Verdicts and playing on:
+
+- **Verdicts are written only in `scenario.json`**, with the conditions of anchors' preconditions, `fired` and `armyAt` among them, and are checked by the same test (ticket 10).
+- **They're checked after the sway phase**, so a verdict sees the day's captures and changes of side, which anchors see only the next day (ticket 10, design §8 and §10).
+- **The ending rule's verdict has the ending's id and no entry of its own.** It's recorded only in a scenario that lists verdicts, and a draw, an undecided run or an end condition gives none (ticket 10, design §10).
+- **Verdict conditions are still checked while a run is played on**, so a war that ended undecided can be decided then. Only endings and Fate are switched off (ticket 11, design §10).
+- **A run is played on a number of days, which is one of its inputs**, so it stays a pure function of them (ticket 11, ADR-0004 amended, glossary).
+
+Cost and speed:
+
+- **The spec's speed figures were too low.** 1,000 half-year runs took about 50 minutes, 1,430 to 1,490 times the reference batch, so P2 needed 28 to 30 times the speed, not 4 to 5 (ticket 01). Ticket 02 brought them to 41 to 45 times, about 20 seconds. The reference got faster too, so the margin is about 12 to 15%, and there was nothing for the user to choose (ticket 02, design §14).
+- **`WorldSpeedTests` times both by CPU time**, in 8 turns of the whole reference batch and 20 of the world's runs, 160 seeds in all, once both have settled and the other tests have finished (ticket 02, design §15).
+- **The counts are on `Run.Work` only**, 21 of them. What is worked out once for a map or a scenario is in none, so a run's counts never depend on the runs before it. The cost report is asked for with `LOTR_TACTICS_REPORT=1` (tickets 01 and 02, design §12 and §15).
+- **A day does again only what something has changed**, so a rule changes companies, armies, states, sides, goals and dispositions only through the classes that keep them. Ticket 02 lists them (ticket 02, design §12).
+- **Speed-ups that lowered a count and no time that could be measured were dropped** (ticket 02).
+
+The CLI, the snapshot and the viewer:
+
+- **`batch --processes`** shares the seeds out and adds no tallies itself: the runs come back in seed order and are reported as one, so the report is the same to the byte (ticket 03, design §12).
+- **`batch --aftermath`** plays each run to its ending. Without it, the endings gain a row for runs stopped at their verdict, and a table of verdicts follows (ticket 11, design §12).
+- **`run` prints a `Verdict:` line only for a scenario with verdicts**, and the snapshot leaves out `verdict` and `daysPlayedOn` while they're empty, so the slices' JSON didn't change (tickets 10 and 11).
+- **The ending rule's verdict has no card**, as it has no entry, and the summary says it. Nor does a verdict condition met on the day the run ends, as the summary opens before that day's cards (tickets 11 and 12).
 
 ### 5B, Fate's new rules
 
