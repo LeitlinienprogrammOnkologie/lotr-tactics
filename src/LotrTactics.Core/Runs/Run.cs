@@ -50,6 +50,8 @@ public sealed partial class Run
     private readonly CompanyList _companies;
     private readonly ArmyList _armies;
     private readonly BeliefList _beliefs;
+    private readonly SightedCompanies _sighted = new();
+    private (int Tick, string Text) _dateInWords;
     private readonly KeyedRandom _random;
     private readonly AnchorEngine _anchors;
     private readonly CharacterStates _states;
@@ -85,6 +87,7 @@ public sealed partial class Run
         _endingRule = new EndingRuleCheck(scenario, _states, _dispositions, _work);
         _lookout = new Lookout(scenario.Map, scenario.DetectionReach, _companies, _armies, _work);
         _routes = new RoutesWeighed(scenario.Map, _work);
+        _dateInWords = (Tick, scenario.Calendar.Format(Date));
         Write(scenario.Templates.Start, EveryFaction);
         Fate.MakeDue(Tick);
     }
@@ -326,12 +329,13 @@ public sealed partial class Run
         var (searches, armiesSaw, armySightings) = Detection.OneTick(Now, _lookout);
         List<Sighting> sightings = [.. searches, .. armiesSaw];
         var (news, armyNews) = _beliefs.Learn(sightings, armySightings);
+        _sighted.Take(sightings);
         int written = 0;
         foreach (var (after, firing) in travelling)
         {
             for (; written < after; written++)
             {
-                Write(movements[written], KnowersOf(movements[written], sightings));
+                Write(movements[written], KnowersOf(movements[written]));
             }
 
             Write(firing);
@@ -339,7 +343,7 @@ public sealed partial class Run
 
         for (; written < movements.Count; written++)
         {
-            Write(movements[written], KnowersOf(movements[written], sightings));
+            Write(movements[written], KnowersOf(movements[written]));
         }
 
         foreach (var march in marches)
@@ -347,15 +351,8 @@ public sealed partial class Run
             Write(march);
         }
 
-        foreach (var detection in news.GroupBy(s => (s.Searcher, s.Company)))
-        {
-            Write(detection.First(), Scenario.InFactionOrder(detection.Select(s => s.Faction)));
-        }
-
-        foreach (var detection in armyNews.GroupBy(s => (s.Searcher, s.Army)))
-        {
-            Write(detection.First(), Scenario.InFactionOrder(detection.Select(s => s.Faction)));
-        }
+        WriteEachOnce(news);
+        WriteEachOnce(armyNews);
 
         var inBattle = FightBattles();
         ArmyLeaders.Follow(_companies, _armies, _states);
@@ -383,7 +380,7 @@ public sealed partial class Run
         SettleVerdict();
         if (!IsOver)
         {
-            SettleEnding(movements, sightings);
+            SettleEnding(movements);
         }
 
         // A company stands at a place about to choose its way: it is there for the anchors to see, and those due roll.
@@ -415,15 +412,14 @@ public sealed partial class Run
 
     /// <summary>Ends the run on this tick by the first of its end conditions to hold, or else by the ending rule, if either does.</summary>
     /// <param name="movements">What the companies did this tick.</param>
-    /// <param name="sightings">The companies sighted this tick, whose factions know where they are.</param>
-    private void SettleEnding(List<Movement> movements, List<Sighting> sightings)
+    private void SettleEnding(List<Movement> movements)
     {
         foreach (var condition in Scenario.EndConditions)
         {
             if (Holds(condition, movements))
             {
                 EndedBy = condition.Id;
-                WriteEnd(condition, sightings);
+                WriteEnd(condition);
                 Fate.Close();
                 return;
             }
@@ -452,17 +448,19 @@ public sealed partial class Run
     /// The factions that know what <paramref name="company"/> did this tick: its own members' factions, and those that
     /// sighted it.
     /// </summary>
-    private List<string> KnowersOf(Company company, List<Sighting> sightings) =>
-        Scenario.InFactionOrder([
-            .. _states.FactionsOf(company),
-            .. sightings.Where(s => string.Equals(s.Company, company.Id, StringComparison.Ordinal)).Select(s => s.Faction)]);
+    private IReadOnlyList<string> KnowersOf(Company company)
+    {
+        var own = _states.FactionsOf(company);
+        var others = _sighted.FactionsThatSaw(company.Id);
+        return others.Count == 0 ? own : Scenario.InFactionOrder([.. own, .. others]);
+    }
 
     /// <summary>
     /// The factions that know of <paramref name="movement"/>: those of its company as it stands at the end of the day, or
     /// as it was when it moved if it is gone, and those that sighted it.
     /// </summary>
-    private List<string> KnowersOf(Movement movement, List<Sighting> sightings) =>
-        KnowersOf(_companies.WithId(movement.Company.Id) ?? movement.Company, sightings);
+    private IReadOnlyList<string> KnowersOf(Movement movement) =>
+        KnowersOf(_companies.WithId(movement.Company.Id) ?? movement.Company);
 
     /// <summary>
     /// The factions that know <paramref name="anchor"/> fired: those of the characters it names in its preconditions and
@@ -504,7 +502,7 @@ public sealed partial class Run
     /// Writes the closing entry. Reaching a place is known to those who know where the character's company is this
     /// tick; any other ending, such as a date passing, to every faction.
     /// </summary>
-    private void WriteEnd(EndCondition condition, List<Sighting> sightings)
+    private void WriteEnd(EndCondition condition)
     {
         switch (condition)
         {
@@ -512,7 +510,7 @@ public sealed partial class Run
                 var company = _companies.CompanyOf(reaches.Character)!;
                 Write(
                     reaches.Template,
-                    KnowersOf(company, sightings),
+                    KnowersOf(company),
                     (ChronicleSlots.Character, Scenario.Character(reaches.Character).Name),
                     (ChronicleSlots.Place, Scenario.Map.Place(reaches.Place).Name));
                 break;
@@ -531,7 +529,7 @@ public sealed partial class Run
         }
     }
 
-    private void Write(Movement movement, List<string> knownTo)
+    private void Write(Movement movement, IReadOnlyList<string> knownTo)
     {
         var map = Scenario.Map;
         switch (movement)
@@ -556,7 +554,24 @@ public sealed partial class Run
         }
     }
 
-    private void Write(Sighting sighting, List<string> knownTo) =>
+    /// <summary>
+    /// Writes each detection among <paramref name="news"/>, known to the factions that made it. Their sightings follow each
+    /// other, in the scenario's faction order (<see cref="Detection.OneTick"/>).
+    /// </summary>
+    private void WriteEachOnce(List<Sighting> news)
+    {
+        for (int next, i = 0; i < news.Count; i = next)
+        {
+            var first = news[i];
+            for (next = i + 1; next < news.Count && first.IsOfTheSameDetectionAs(news[next]); next++)
+            {
+            }
+
+            Write(first, next == i + 1 ? [first.Faction] : news[i..next].ConvertAll(s => s.Faction));
+        }
+    }
+
+    private void Write(Sighting sighting, IReadOnlyList<string> knownTo) =>
         WriteWhere(
             Scenario.Templates.SightingAtPlace!,
             Scenario.Templates.SightingOnRoute!,
@@ -572,7 +587,7 @@ public sealed partial class Run
     /// making for.
     /// </summary>
     private void WriteWhere(
-        ChronicleTemplate atPlace, ChronicleTemplate onRoute, Position where, List<string> knownTo, string searcher, string company)
+        ChronicleTemplate atPlace, ChronicleTemplate onRoute, Position where, IReadOnlyList<string> knownTo, string searcher, string company)
     {
         var map = Scenario.Map;
         switch (where)
@@ -600,9 +615,21 @@ public sealed partial class Run
     }
 
     /// <param name="knownTo">The ids of the factions that know about the event, in the scenario's faction order.</param>
-    private void Write(ChronicleTemplate template, List<string> knownTo, params ReadOnlySpan<(string Slot, string Value)> values)
+    private void Write(ChronicleTemplate template, IReadOnlyList<string> knownTo, params ReadOnlySpan<(string Slot, string Value)> values) =>
+        Chronicle.Add(new ChronicleEntry(Tick, DateInWords, template.Render(DateInWords, values)) { KnownTo = knownTo, Kind = template.Kind });
+
+    /// <summary>The date of the current tick as the chronicle has it, written once for all the day's entries.</summary>
+    private string DateInWords
     {
-        string date = Scenario.Calendar.Format(Date);
-        Chronicle.Add(new ChronicleEntry(Tick, date, template.Render([(ChronicleSlots.Date, date), .. values])) { KnownTo = knownTo, Kind = template.Kind });
+        get
+        {
+            if (_dateInWords.Tick != Tick)
+            {
+                _work.WroteDate();
+                _dateInWords = (Tick, Scenario.Calendar.Format(Date));
+            }
+
+            return _dateInWords.Text;
+        }
     }
 }

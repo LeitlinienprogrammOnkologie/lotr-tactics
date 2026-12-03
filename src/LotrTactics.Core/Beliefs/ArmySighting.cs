@@ -17,4 +17,9 @@ public sealed record ArmySighting(
     int Strength,
     Position Position,
     int Tick,
-    CalendarDate Date);
+    CalendarDate Date)
+{
+    /// <summary>Whether another faction gained <paramref name="other"/> when this one was, as its searcher spotted the army.</summary>
+    internal bool IsOfTheSameDetectionAs(ArmySighting other) =>
+        string.Equals(Searcher, other.Searcher, StringComparison.Ordinal) && string.Equals(Army, other.Army, StringComparison.Ordinal);
+}

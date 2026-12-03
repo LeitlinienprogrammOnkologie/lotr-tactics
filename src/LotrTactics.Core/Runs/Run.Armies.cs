@@ -56,7 +56,7 @@ public sealed partial class Run
     /// <summary>Writes an army's departure or arrival, known to the army's own faction.</summary>
     private void Write(ArmyMovement movement)
     {
-        List<string> knownTo = [movement.Army.Faction];
+        IReadOnlyList<string> knownTo = [movement.Army.Faction];
         var map = Scenario.Map;
         switch (movement)
         {
@@ -80,11 +80,25 @@ public sealed partial class Run
         }
     }
 
+    /// <summary>Writes each detection among <paramref name="news"/>, as <see cref="WriteEachOnce(List{Sighting})"/> does.</summary>
+    private void WriteEachOnce(List<ArmySighting> news)
+    {
+        for (int next, i = 0; i < news.Count; i = next)
+        {
+            var first = news[i];
+            for (next = i + 1; next < news.Count && first.IsOfTheSameDetectionAs(news[next]); next++)
+            {
+            }
+
+            Write(first, next == i + 1 ? [first.Faction] : news[i..next].ConvertAll(s => s.Faction));
+        }
+    }
+
     /// <summary>
     /// Writes a sighting of an army where it stood, with the strength it was seen with, known to
     /// <paramref name="knownTo"/>: the factions that made it.
     /// </summary>
-    private void Write(ArmySighting sighting, List<string> knownTo)
+    private void Write(ArmySighting sighting, IReadOnlyList<string> knownTo)
     {
         var map = Scenario.Map;
         string army = _armies.WithId(sighting.Army).Name;

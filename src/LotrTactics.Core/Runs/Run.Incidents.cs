@@ -45,7 +45,7 @@ public sealed partial class Run
         {
             if (_companies.WithId(id) is { } company && company.Members.Any(_states.Acts) && !MarchesWithAnArmy(company))
             {
-                var subject = new IncidentSubject(company.Id, company.Name, company.Position, KnowersOf(company, []))
+                var subject = new IncidentSubject(company.Id, company.Name, company.Position, _states.FactionsOf(company))
                 {
                     Sides = [.. company.Members.Where(_states.Acts).Select(_states.SideOf).Distinct()],
                     CameTo = cameTo.GetValueOrDefault(company.Id),
