@@ -39,12 +39,13 @@ internal static class ArmyDetection
     /// <paramref name="searcher"/> searches <paramref name="target"/>, which is in its sight. At least one of them is an army.
     /// The sightings follow each other in the order of the searcher's factions.
     /// </summary>
+    /// <param name="index">The index of <paramref name="target"/>, as <see cref="Parties.At"/> has it.</param>
     /// <param name="learners">An empty list, for the factions that would learn of the other.</param>
     /// <param name="sightings">Takes the sightings made.</param>
-    public static void Search(Party searcher, Party target, TickContext context, List<string> learners, DaysSightings sightings)
+    public static void Search(Party searcher, Party target, int index, TickContext context, List<string> learners, DaysSightings sightings)
     {
         var (scenario, tick, date) = (context.Scenario, context.Tick, context.Date);
-        for (int i = 0; i < searcher.Factions.Count; i++)
+        for (int i = 0; i < searcher.Factions.Length; i++)
         {
             if (IsHostileToAny(searcher.Sides[i], target.Sides, context.Dispositions))
             {
@@ -57,28 +58,32 @@ internal static class ArmyDetection
             return;
         }
 
-        var key = new DrawKey(Stream, context.Random.KeyOf(searcher.Id), (ulong)tick, context.Random.KeyOf(target.Id));
-        double bonus = target.Army is null ? 0 : scenario.Battles.ArmyDetectionBonus;
+        var key = new DrawKey(Stream, searcher.Key, (ulong)tick, target.Key);
+        double bonus = target.IsArmy ? scenario.Battles.ArmyDetectionBonus : 0;
         if (!scenario.ContestCurve.Succeeds(context.Random, key, searcher.Perception, target.Stealth, bonus))
         {
             return;
         }
 
-        foreach (string learner in learners)
+        if (target.IsArmy)
         {
-            if (target.Army is { } army)
+            var army = context.Armies[index - context.Companies.Count];
+            foreach (string learner in learners)
             {
                 sightings.OfArmies.Add(new ArmySighting(learner, searcher.Id, army.Id, army.Faction, army.Strength, army.Position, tick, date));
             }
-            else
+        }
+        else
+        {
+            var company = context.Companies[index];
+            foreach (string learner in learners)
             {
-                var company = target.Company!;
                 sightings.ByArmies.Add(new Sighting(learner, searcher.Id, company.Id, company.Members, company.Position, tick, date));
             }
         }
     }
 
-    private static bool IsHostileToAny(Side side, ReadOnlySpan<Side> others, FactionDispositions sides)
+    private static bool IsHostileToAny(Side side, Side[] others, FactionDispositions sides)
     {
         foreach (var other in others)
         {

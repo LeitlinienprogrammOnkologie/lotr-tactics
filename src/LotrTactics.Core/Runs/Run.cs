@@ -59,6 +59,7 @@ public sealed partial class Run
     private readonly PlaceOwners _owners;
     private readonly FactionLeaders _leaders;
     private readonly Lookout _lookout;
+    private readonly Parties _parties;
     private readonly RoutesWeighed _routes;
     private TickContext? _now;
     private readonly WorkCounter _work = new();
@@ -86,6 +87,7 @@ public sealed partial class Run
         _incidents = new IncidentDraws(scenario);
         _endingRule = new EndingRuleCheck(scenario, _states, _dispositions, _work);
         _lookout = new Lookout(scenario.Map, scenario.DetectionReach, _companies, _armies, _work);
+        _parties = new Parties(_companies, _armies, _states, _dispositions, _random);
         _routes = new RoutesWeighed(scenario, _work);
         Write(scenario.Templates.Start, EveryFaction);
         Fate.MakeDue(Tick);
@@ -326,7 +328,7 @@ public sealed partial class Run
         var marches = MarchArmies(decisions);
         _delays.Clear();
         ArmyLeaders.Follow(_companies, _armies, _states);
-        var (searches, armiesSaw, armySightings) = Detection.OneTick(Now, _lookout);
+        var (searches, armiesSaw, armySightings) = Detection.OneTick(Now, _lookout, _parties);
         List<Sighting> sightings = [.. searches, .. armiesSaw];
         var (news, armyNews) = _beliefs.Learn(sightings, armySightings);
         _sighted.Take(sightings);

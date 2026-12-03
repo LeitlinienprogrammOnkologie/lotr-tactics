@@ -40,26 +40,33 @@ internal static class Detection
     /// scenario's faction order.
     /// </summary>
     /// <param name="lookout">Finds who is in sight.</param>
-    public static DaysSightings OneTick(TickContext context, Lookout lookout)
+    /// <param name="parties">What each of them searches for, and how well.</param>
+    public static DaysSightings OneTick(TickContext context, Lookout lookout, Parties parties)
     {
-        // Most have no one in sight, and need no looking into.
-        var parties = new Party?[context.Companies.Count + context.Armies.Count];
         var learners = new List<string>();
         var sightings = new DaysSightings([], [], []);
-        for (int i = 0; i < parties.Length; i++)
+        int count = context.Companies.Count + context.Armies.Count;
+        for (int i = 0; i < count; i++)
         {
-            foreach (int inSight in lookout.InSightOf(i))
+            // Most have no one in sight, and need no looking into.
+            var inSight = lookout.InSightOf(i);
+            if (inSight.Count == 0)
             {
-                var searcher = parties[i] ??= PartyAt(i, context);
-                var target = parties[inSight] ??= PartyAt(inSight, context);
+                continue;
+            }
+
+            var searcher = parties.At(i);
+            foreach (int other in inSight)
+            {
+                var target = parties.At(other);
                 learners.Clear();
-                if (searcher.Army is null && target.Army is null)
+                if (searcher.IsArmy || target.IsArmy)
                 {
-                    Search(searcher, target, context, learners, sightings);
+                    ArmyDetection.Search(searcher, target, other, context, learners, sightings);
                 }
                 else
                 {
-                    ArmyDetection.Search(searcher, target, context, learners, sightings);
+                    Search(searcher, target, context.Companies[other], context, learners, sightings);
                 }
             }
         }
@@ -67,22 +74,17 @@ internal static class Detection
         return sightings;
     }
 
-    /// <summary>The company with the index <paramref name="index"/>, or the army with the index after those of the companies.</summary>
-    private static Party PartyAt(int index, TickContext context) =>
-        index < context.Companies.Count
-            ? new Party(context.Companies[index], context)
-            : new Party(context.Armies[index - context.Companies.Count], context);
-
     /// <summary>The company <paramref name="searcher"/> searches the company <paramref name="target"/>, which is in its sight.</summary>
+    /// <param name="spotted">The company it searches, as it stands.</param>
     /// <param name="learners">An empty list, for the factions that would learn of the other.</param>
     /// <param name="sightings">Takes the sightings made.</param>
-    private static void Search(Party searcher, Party target, TickContext context, List<string> learners, DaysSightings sightings)
+    private static void Search(Party searcher, Party target, Company spotted, TickContext context, List<string> learners, DaysSightings sightings)
     {
-        for (int i = 0; i < searcher.Factions.Count; i++)
+        foreach (string faction in searcher.Factions)
         {
-            if (!target.Factions.Contains(searcher.Factions[i]))
+            if (Array.IndexOf(target.Factions, faction) < 0)
             {
-                learners.Add(searcher.Factions[i]);
+                learners.Add(faction);
             }
         }
 
@@ -91,8 +93,7 @@ internal static class Detection
             return;
         }
 
-        var spotted = target.Company!;
-        var key = new DrawKey(Stream, context.Random.KeyOf(searcher.Id), (ulong)context.Tick, context.Random.KeyOf(target.Id));
+        var key = new DrawKey(Stream, searcher.Key, (ulong)context.Tick, target.Key);
         if (context.Scenario.ContestCurve.Succeeds(context.Random, key, searcher.Perception, target.Stealth))
         {
             foreach (string learner in learners)

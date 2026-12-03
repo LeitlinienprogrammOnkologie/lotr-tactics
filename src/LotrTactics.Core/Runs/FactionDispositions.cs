@@ -20,6 +20,12 @@ internal sealed class FactionDispositions
     private readonly WorkCounter _work;
     private Sides _sides;
 
+    /// <summary>
+    /// Whether each declared side is hostile to each other now, by their indexes, the rows one after another. No rule asks
+    /// about anything as often, so it is worked out once for as long as it holds.
+    /// </summary>
+    private bool[] _hostile;
+
     /// <summary>The moves toward a side worked out since hostility last changed. There are only a few.</summary>
     private readonly List<(Side Side, int Points, Dispositions Move)> _moves = [];
 
@@ -28,6 +34,7 @@ internal sealed class FactionDispositions
     {
         _work = work;
         _sides = scenario.Sides;
+        _hostile = HostileAmong(_sides);
         foreach (var faction in scenario.Factions)
         {
             _factions[faction.Id] = new Standing(faction.Dispositions, _sides.SideAt(faction.Dispositions), faction.Fixed);
@@ -40,11 +47,21 @@ internal sealed class FactionDispositions
     /// <summary>The pairs of sides hostile to each other now (<see cref="Sides.Hostility"/>).</summary>
     public IReadOnlyList<HostilePair> Hostility => _sides.Hostility;
 
-    /// <summary>Whether <paramref name="side"/> and <paramref name="other"/> are hostile to each other now. Neutral is hostile to no one.</summary>
+    /// <summary>
+    /// Whether <paramref name="side"/> and <paramref name="other"/> are hostile to each other now. Neutral is hostile to no one,
+    /// and no side to itself.
+    /// </summary>
     public bool AreHostile(Side side, Side other)
     {
+        if (ReferenceEquals(side, other))
+        {
+            return false;
+        }
+
         _work.ComparedSides();
-        return _sides.AreHostile(side, other);
+        int row = IndexOf(side);
+        int column = IndexOf(other);
+        return row >= 0 && column >= 0 && _hostile[(row * Declared.Count) + column];
     }
 
     /// <summary>Whether any of <paramref name="sides"/> and any of <paramref name="others"/> are hostile to each other now.</summary>
@@ -106,6 +123,7 @@ internal sealed class FactionDispositions
         }
 
         _sides = _sides.WithHostility(side, other, hostile);
+        _hostile = HostileAmong(_sides);
         _moves.Clear();
         var change = new HostilityChange(tick, side, other, hostile);
         _hostilityChanges.Add(change);
@@ -156,6 +174,33 @@ internal sealed class FactionDispositions
         var change = new SideChange(tick, faction, standing.Side, side);
         _changes.Add(change);
         return change;
+    }
+
+    private static bool[] HostileAmong(Sides sides)
+    {
+        int count = sides.Declared.Count;
+        var hostile = new bool[count * count];
+        for (int i = 0; i < hostile.Length; i++)
+        {
+            hostile[i] = sides.AreHostile(sides.Declared[i / count], sides.Declared[i % count]);
+        }
+
+        return hostile;
+    }
+
+    /// <summary>The index of <paramref name="side"/> among the declared sides, or -1 for neutral.</summary>
+    private int IndexOf(Side side)
+    {
+        var declared = Declared;
+        for (int i = 0; i < declared.Count; i++)
+        {
+            if (declared[i] == side)
+            {
+                return i;
+            }
+        }
+
+        return -1;
     }
 
     private Standing Of(string faction) =>

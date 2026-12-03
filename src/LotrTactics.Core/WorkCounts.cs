@@ -47,7 +47,7 @@ namespace LotrTactics.Core;
 /// The times the ratings a company has as one, the best or the weakest of its members', were worked out, as for a search,
 /// or for whether it slips away.
 /// </param>
-/// <param name="SidesCompared">The times a rule asked whether two sides are hostile to each other.</param>
+/// <param name="SidesCompared">The times a rule asked whether two different sides are hostile to each other.</param>
 /// <param name="DispositionsWorkedOut">The times a faction's dispositions were worked out anew, as when its leader pulls it.</param>
 /// <param name="ChancesWorkedOut">The times the chance of a contest that a draw settles was worked out.</param>
 /// <param name="BeliefsRevised">The times a faction's beliefs were made anew, with what it learned.</param>
