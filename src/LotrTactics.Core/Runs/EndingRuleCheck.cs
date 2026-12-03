@@ -8,7 +8,7 @@ namespace LotrTactics.Core.Runs;
 /// The ending rule of a run (design §10), checked at the end of every tick: the last stands of the sides
 /// (<see cref="LastStands"/>), and the stall rule. Only named characters on a side count, and only while they are in play
 /// for it (<see cref="StateRules.Acts"/>): active, or corrupted and so on the side they switched to. Neutrals never hold a
-/// last stand open. Sides are counted as they are at the end of each tick (<see cref="CharacterStates.SideOf"/>), so a
+/// last stand open. Sides are counted as they are at the end of each tick (<see cref="CharacterStates.SideOf(string)"/>), so a
 /// side that gains its first character during a run, as a faction joins it, can fall from then on, and one whose
 /// characters' faction falls back to neutral can fall (spec "What a change of side does").
 /// </summary>

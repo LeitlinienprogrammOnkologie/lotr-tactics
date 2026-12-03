@@ -14,7 +14,7 @@ namespace LotrTactics.Core.Beliefs;
 /// every company, that is in sight as <see cref="Detection"/> has it, at the scenario's reach. Only enemies search each
 /// other: a sighting goes to each of the searcher's factions that is on a side hostile to one of the other's, each on
 /// its side as it is now. An army's faction is the one it fights for; a company's are those of its members who act
-/// (<see cref="Detection.FactionsOf"/>).
+/// (<see cref="CharacterStates.FactionsOf(Company)"/>).
 /// </summary>
 /// <remarks>
 /// <para>

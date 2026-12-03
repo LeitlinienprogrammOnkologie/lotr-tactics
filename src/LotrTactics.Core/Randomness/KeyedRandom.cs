@@ -38,6 +38,8 @@ public readonly record struct DrawKey(RandomStream Stream, ulong Entity, ulong T
 /// Because every draw is addressed rather than sequenced, the same key always gives the same draw:
 /// the order in which a run evaluates things never changes a draw, and two runs of one scenario and
 /// seed that differ only in their fate placements still share every draw they both make.
+/// It also keeps the chances of the contests it has worked out (<see cref="ChanceAt"/>) and the keys of the ids it has
+/// turned into words of a key, for the run whose draws these are. Neither changes a draw.
 /// </summary>
 public sealed class KeyedRandom
 {

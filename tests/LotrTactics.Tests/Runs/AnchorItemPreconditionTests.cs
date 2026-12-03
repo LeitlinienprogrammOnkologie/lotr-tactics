@@ -1,4 +1,5 @@
 using LotrTactics.Core.Runs;
+using LotrTactics.Tests.Encounters;
 using LotrTactics.Tests.Items;
 
 namespace LotrTactics.Tests.Runs;
@@ -74,6 +75,17 @@ public class AnchorItemPreconditionTests
             Waiting("good-has-it-not", HeldBy(Map, "side", "good", held: false)));
 
         Assert.Equal([("unmaking", 2), ("walker-has-it-not", 2), ("good-has-it-not", 2)], RolledOn(run));
+    }
+
+    [Theory]
+    [InlineData("walker", true)]
+    [InlineData("friend", false)]
+    public void AnAnchorOnWhetherACharacterHoldsAnItemIsKnownToThatCharactersFaction(string character, bool held)
+    {
+        // As with an anchor on where characters are, the factions of the characters it names know it fired, and no others.
+        var run = Play(Waiting("asked", HeldBy(Map, "character", character, held) + """, { "kind": "dateWindow", "from": "26 September 3018" }"""));
+
+        Assert.Equal([EncounterScenario.Travellers], Assert.Single(run.Chronicle.Entries, e => e.Text == "26 September 3018: asked fires.").KnownTo);
     }
 
     private static string Destroyed(string item, bool destroyed) =>

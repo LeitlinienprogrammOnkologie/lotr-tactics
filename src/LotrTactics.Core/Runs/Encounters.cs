@@ -3,6 +3,7 @@ using LotrTactics.Core.Contests;
 using LotrTactics.Core.Decisions;
 using LotrTactics.Core.Factions;
 using LotrTactics.Core.Items;
+using LotrTactics.Core.Maps;
 using LotrTactics.Core.Beliefs;
 using LotrTactics.Core.Randomness;
 using LotrTactics.Core.Scenarios;
@@ -97,10 +98,10 @@ internal static class Encounters
                 continue;
             }
 
-            // Most enemies are only seen from afar.
+            // Most enemies are only seen from afar. Those at the same place, or on the same route, meet.
             if (companies.WithId(detection.Searcher, detection.SearcherAt) is not { } a
                 || companies.WithId(detection.Spotted, detection.SpottedAt) is not { } b
-                || !Detection.Meet(a.Position, b.Position) || !AreEnemies(a, b, states)
+                || !Spots.AreSame(a.Position, b.Position) || !AreEnemies(a, b, states)
                 || AnyIn(a, inBattle, engaged) || AnyIn(b, inBattle, engaged))
             {
                 continue;

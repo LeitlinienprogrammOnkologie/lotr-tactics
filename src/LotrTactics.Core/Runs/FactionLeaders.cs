@@ -88,7 +88,7 @@ internal sealed class FactionLeaders
     /// <item>while they are active, the side the faction started on, so that a faction swayed off it comes back once its
     /// leader is free; or, for a faction that started neutral, the side it is on now, so that a leader holds a faction
     /// that was won on the side it joined, and pulls a faction that was never won nowhere;</item>
-    /// <item>once they are corrupted, the side they switched to (<see cref="CharacterStates.SideOf"/>);</item>
+    /// <item>once they are corrupted, the side they switched to (<see cref="CharacterStates.SideOf(string)"/>);</item>
     /// <item>while they are dominated, their dominator's side (<see cref="CharacterStates.DominatorOf"/>).</item>
     /// </list>
     /// It is neutral, a pull toward nowhere, for a leader who is otherwise subdued, such as captured, or has given up, and
@@ -105,7 +105,7 @@ internal sealed class FactionLeaders
 
     /// <summary>
     /// The side the active <paramref name="leader"/> of <paramref name="faction"/> pulls it toward: the side it started
-    /// on, or if it started neutral, the side it is on now, which is their own (<see cref="CharacterStates.SideOf"/>).
+    /// on, or if it started neutral, the side it is on now, which is their own (<see cref="CharacterStates.SideOf(string)"/>).
     /// </summary>
     private static Side ActiveLeaderPullsToward(string faction, string leader, CharacterStates states, FactionDispositions sides) =>
         sides.StartingSideOf(faction) is { IsNeutral: false } started ? started : states.SideOf(leader);
