@@ -143,6 +143,7 @@ public static partial class ScenarioFile
             var anchors = Anchors(data.Anchors ?? [], calendar, characters, map, items, factions, sides);
             CheckSwayGoals(characters, anchors, factions);
             templates = WithAnchorTemplates(templates, data.Templates, anchors);
+            CheckGaveUpTemplate(templates, characters, anchors);
             templates = WithHostilityTemplates(templates, data.Templates, anchors);
             string? movedBy = WhatMovesADisposition(characters, anchors, factions);
             templates = WithJoinTemplates(templates, data.Templates, data.Sides!, sides, movedBy);

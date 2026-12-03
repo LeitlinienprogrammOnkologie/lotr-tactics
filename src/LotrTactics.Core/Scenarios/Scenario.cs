@@ -243,7 +243,7 @@ public sealed record ScenarioTemplates(
 
     /// <summary>
     /// A character giving up (design §5). Slots: <c>{date}</c> and <c>{character}</c>. Required when an anchor can make a
-    /// character give up.
+    /// character give up, or a hope can run out.
     /// </summary>
     public ChronicleTemplate? GaveUp { get; init; }
 

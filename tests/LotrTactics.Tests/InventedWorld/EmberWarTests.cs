@@ -2,6 +2,7 @@ using LotrTactics.Core.Characters;
 using LotrTactics.Core.Factions;
 using LotrTactics.Core.Items;
 using LotrTactics.Core.Runs;
+using LotrTactics.Tests.Items;
 using static LotrTactics.Tests.InventedWorld.EmberWar;
 
 namespace LotrTactics.Tests.InventedWorld;
@@ -130,9 +131,40 @@ public class EmberWarTests
     }
 
     [Fact]
+    public void EddaMarlsHopeRunsOutAndSheGivesUpWhereSheStandsTheDayTheMargraveYields()
+    {
+        // Her hope of 75 falls by 45 the day her lord turns on the Queen, and by 30 the day he yields. The anchor changes
+        // only the Margrave's state, and he leaves for good. She gives up because her hope is spent, so she could be restored.
+        var dayOfTheBargain = PlayDays(BargainTick() + 1);
+        var run = PlayUntil(r => r.StateOf("edda") == CharacterState.GaveUp);
+
+        Assert.Equal((CharacterState.Active, 30), (dayOfTheBargain.StateOf("edda"), dayOfTheBargain.PoolsOf("edda").Hope));
+        Assert.Equal(0, run.PoolsOf("edda").Hope);
+        Assert.Equal(
+            [
+                new StateChange(run.Tick - 1, "aldric", CharacterState.Active, CharacterState.GaveUp, Permanent: true),
+                new StateChange(run.Tick - 1, "edda", CharacterState.Active, CharacterState.GaveUp),
+            ],
+            run.StateChanges.TakeLast(2));
+        Assert.Equal(["edda"], run.Companies.Single(c => c.Members.Contains("edda")).Members);
+    }
+
+    [Fact]
+    public void WithSomeHopeLeftEddaMarlStaysInTheWarAndTheMarchesDoNotFall()
+    {
+        // The control: the same war, where the Margrave's yielding costs her 10 less.
+        var scenario = With(json => ItemScenario.Replace(json, "\"pool\": \"hope\", \"by\": -30", "\"pool\": \"hope\", \"by\": -20"));
+        var run = PlayUntil(r => r.Tick > 18, scenario: scenario);
+
+        Assert.Equal((CharacterState.Active, 10), (run.StateOf("edda"), run.PoolsOf("edda").Hope));
+        Assert.Equal((CharacterState.GaveUp, false), (run.StateOf("aldric"), run.IsOver));
+        Assert.Null(run.LastStandOf("marches"));
+    }
+
+    [Fact]
     public void TheCrownIsTheLastSideStandingAndWins()
     {
-        // The Margrave and Edda Marl give up and leave the war, so the Marches fall once their last stand of two days
+        // The Margrave leaves the war and Edda Marl gives up, so the Marches fall once their last stand of two days
         // closes, while the horde still stands and the war goes on. Then the Kindler is slain and the lampwright held, the
         // horde falls in its turn, and the Crown, the one side left, wins.
         var run = Play();
