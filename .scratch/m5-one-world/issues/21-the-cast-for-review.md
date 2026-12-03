@@ -22,3 +22,4 @@
 - **Checked in the engine.** The tables as a scenario, on an invented map with no anchors, load and play to 2 March 3019. The effects of a dominated Théoden, of Gríma arguing, of the tree-fellers standing at the eaves and of an army at Edoras were each played on seed 1.
 - **Sources.** Appendix B's dates for 3018 and the people it names were checked against a timeline on the web. The other sources (chapters, *Unfinished Tales*, *Letters*) are from memory. Ratings and pools of new characters, and places the books don't give, are estimates and say so.
 - **Not settled here.** The place ids wait for ticket 20's list, which wasn't committed when this was. Route preferences for Gandalf, Boromir, Legolas and Gimli wait for the routes (25).
+- **Changed by ticket 22, 3 December 2026.** The place ids are the place list's now. There are eleven questions: the new one is where Duinhir and Dervorin start. The list still uses 40 places that no slice has.
