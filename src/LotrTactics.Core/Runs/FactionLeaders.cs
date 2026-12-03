@@ -91,10 +91,11 @@ internal sealed class FactionLeaders
     /// for a faction with no leader.
     /// </summary>
     /// <exception cref="KeyNotFoundException">The scenario has no faction with this id.</exception>
-    public Side PullsToward(string faction, CharacterStates states) =>
+    /// <param name="sides">The side each faction started on.</param>
+    public Side PullsToward(string faction, CharacterStates states, FactionDispositions sides) =>
         Of(faction) is not { } leader ? Side.Neutral
         : states.DominatorOf(leader) is { } dominator ? states.SideOf(dominator)
-        : states.Of(leader) == CharacterState.Active ? ActiveLeaderPullsToward(faction, leader, states)
+        : states.Of(leader) == CharacterState.Active ? ActiveLeaderPullsToward(faction, leader, states, sides)
         : states.Acts(leader) ? states.SideOf(leader)
         : Side.Neutral;
 
@@ -102,8 +103,8 @@ internal sealed class FactionLeaders
     /// The side the active <paramref name="leader"/> of <paramref name="faction"/> pulls it toward: the side it started
     /// on, or if it started neutral, the side it is on now, which is their own (<see cref="CharacterStates.SideOf"/>).
     /// </summary>
-    private Side ActiveLeaderPullsToward(string faction, string leader, CharacterStates states) =>
-        _scenario.StartingSideOf(faction) is { IsNeutral: false } started ? started : states.SideOf(leader);
+    private static Side ActiveLeaderPullsToward(string faction, string leader, CharacterStates states, FactionDispositions sides) =>
+        sides.StartingSideOf(faction) is { IsNeutral: false } started ? started : states.SideOf(leader);
 
     /// <summary>
     /// Hands the leadership of every faction, in the scenario's order, whose leader has been killed or has left

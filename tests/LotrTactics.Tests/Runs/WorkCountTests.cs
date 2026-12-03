@@ -484,6 +484,23 @@ public class WorkCountTests
         Assert.Equal((SwayScenario.East, 3 + 1), (run.OwnerOf("brookend"), run.Work.PlacesChecked));
     }
 
+    /// <summary>
+    /// The warden, who pulls the West toward the side it started on, moves it on the first day, from +95 to +100, and no further
+    /// on the next two. Which side it is on then is worked out once, and which it started on is known.
+    /// </summary>
+    [Fact]
+    public void WhichSideAFactionStartedOnIsNotWorkedOutAgainForItsLeadersPull()
+    {
+        string json = SwayScenario.WithSway(SwayScenario.Led(SwayScenario.Json(west: 95), SwayScenario.West), "\"leaderPull\": 5");
+        var run = Run.Start(SwayScenario.Load(json), seed: 1);
+
+        run.SimulateTick();
+        run.SimulateTick();
+        run.SimulateTick();
+
+        Assert.Equal((100, 1), (run.DispositionOf(SwayScenario.West), run.Work.SidesWorkedOut));
+    }
+
     [Fact]
     public void ReadingARunAddsNoWork()
     {

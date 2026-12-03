@@ -58,7 +58,7 @@ internal static class Envoys
                     || context.Leaders.Of(faction) is not { } leader
                     || companies.CompanyOf(leader) is not { Position: AtPlace there }
                     || !string.Equals(here.Place, there.Place, StringComparison.Ordinal)
-                    || goals.Take(j).Any(g => g is SwayFactionGoal earlier && string.Equals(earlier.Faction, faction, StringComparison.Ordinal)))
+                    || IsSwayedAlready(faction, goals, j))
                 {
                     continue;
                 }
@@ -75,14 +75,42 @@ internal static class Envoys
         return wins;
     }
 
+    /// <summary>Whether one of the first <paramref name="count"/> of <paramref name="goals"/> is to sway <paramref name="faction"/>.</summary>
+    private static bool IsSwayedAlready(string faction, IReadOnlyList<Goal> goals, int count)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            if (goals[i] is SwayFactionGoal earlier && string.Equals(earlier.Faction, faction, StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>
     /// The best persuasion among the characters at <paramref name="place"/> who act and are on a side hostile to
     /// <paramref name="side"/>, or null if there are none.
     /// </summary>
-    private static int? BestRival(string place, Side side, TickContext context) =>
-        context.Companies.At(place)
-            .SelectMany(c => c.Members)
-            .Where(m => context.States.Acts(m) && context.Dispositions.AreHostile(context.States.SideOf(m), side))
-            .Select(m => (int?)context.Scenario.Character(m).Ratings.Persuasion)
-            .Max();
+    private static int? BestRival(string place, Side side, TickContext context)
+    {
+        int? best = null;
+        foreach (var company in context.Companies.At(place))
+        {
+            for (int i = 0; i < company.Members.Count; i++)
+            {
+                string member = company.Members[i];
+                if (context.States.Acts(member)
+                    && context.Scenario.Character(member).Ratings.Persuasion is var persuasion
+                    && !(persuasion <= best)
+                    && context.Dispositions.AreHostile(context.States.SideOf(member), side))
+                {
+                    best = persuasion;
+                }
+            }
+        }
+
+        return best;
+    }
 }

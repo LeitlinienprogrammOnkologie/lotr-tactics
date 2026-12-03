@@ -18,6 +18,7 @@ internal sealed class FactionDispositions
     private readonly List<SideChange> _changes = [];
     private readonly List<HostilityChange> _hostilityChanges = [];
     private readonly WorkCounter _work;
+
     private Sides _sides;
 
     /// <summary>
@@ -33,11 +34,13 @@ internal sealed class FactionDispositions
     public FactionDispositions(Scenario scenario, WorkCounter work)
     {
         _work = work;
+
         _sides = scenario.Sides;
         _hostile = HostileAmong(_sides);
         foreach (var faction in scenario.Factions)
         {
-            _factions[faction.Id] = new Standing(faction.Dispositions, _sides.SideAt(faction.Dispositions), faction.Fixed);
+            var started = _sides.SideAt(faction.Dispositions);
+            _factions[faction.Id] = new Standing(faction.Dispositions, started, faction.Fixed, started);
         }
     }
 
@@ -138,6 +141,10 @@ internal sealed class FactionDispositions
     /// <exception cref="KeyNotFoundException">The scenario has no faction with this id.</exception>
     public Side SideOf(string faction) => Of(faction).Side;
 
+    /// <summary>The side <paramref name="faction"/> started the run on (<see cref="Scenario.StartingSideOf"/>).</summary>
+    /// <exception cref="KeyNotFoundException">The scenario has no faction with this id.</exception>
+    public Side StartingSideOf(string faction) => Of(faction).Started;
+
     /// <summary>The side <paramref name="army"/> fights for now: its faction's.</summary>
     /// <exception cref="KeyNotFoundException">The scenario has no faction with the army's faction's id.</exception>
     public Side SideOf(Army army) => SideOf(army.Faction);
@@ -163,6 +170,7 @@ internal sealed class FactionDispositions
         }
 
         _work.WorkedOutDispositions();
+        _work.WorkedOutSide();
         var dispositions = standing.Dispositions.Plus(move).Clamped();
         var side = _sides.SideAfter(standing.Side, dispositions);
         _factions[faction] = standing with { Dispositions = dispositions, Side = side };
@@ -208,5 +216,6 @@ internal sealed class FactionDispositions
             ? standing
             : throw new KeyNotFoundException($"The scenario has no faction '{faction}'.");
 
-    private sealed record Standing(Dispositions Dispositions, Side Side, bool Fixed);
+    /// <param name="Started">The side it started the run on.</param>
+    private sealed record Standing(Dispositions Dispositions, Side Side, bool Fixed, Side Started);
 }

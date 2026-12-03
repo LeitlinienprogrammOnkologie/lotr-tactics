@@ -96,8 +96,9 @@ public sealed record Sides(IReadOnlyList<Side> Declared, IReadOnlyList<HostilePa
         int own = dispositions.Toward(side);
         Side? best = null;
         int highest = 0;
-        foreach (var other in Declared)
+        for (int i = 0; i < Declared.Count; i++)
         {
+            var other = Declared[i];
             int toward = dispositions.Toward(other);
             if (other != side && toward >= Dispositions.JoinsSideAt && (side.IsNeutral || toward > own) && (best is null || toward > highest))
             {
@@ -202,17 +203,32 @@ public sealed class Dispositions : IEquatable<Dispositions>
     /// <summary>These dispositions moved by <paramref name="move"/>, side by side, with no limit: see <see cref="Clamped"/>.</summary>
     public Dispositions Plus(Dispositions move)
     {
-        var sum = this;
-        foreach (var (side, by) in move._bySide)
+        // Both are in the order of the sides' ids.
+        var sum = new (string Side, int Toward)[_bySide.Length + move._bySide.Length];
+        int count = 0;
+        int i = 0;
+        int j = 0;
+        while (i < _bySide.Length || j < move._bySide.Length)
         {
-            sum = sum.With(side, sum.Toward(side) + by);
+            int order = i == _bySide.Length ? 1
+                : j == move._bySide.Length ? -1
+                : string.CompareOrdinal(_bySide[i].Side, move._bySide[j].Side);
+            var (side, toward) = order > 0 ? (move._bySide[j].Side, 0) : _bySide[i++];
+            toward += order >= 0 ? move._bySide[j++].Toward : 0;
+            if (toward != 0)
+            {
+                sum[count++] = (side, toward);
+            }
         }
 
-        return sum;
+        return new(count == sum.Length ? sum : sum[..count]);
     }
 
     /// <summary>These dispositions, each kept from <see cref="Lowest"/> to <see cref="Highest"/>.</summary>
-    public Dispositions Clamped() => new([.. _bySide.Select(d => (d.Side, Math.Clamp(d.Toward, Lowest, Highest)))]);
+    public Dispositions Clamped() =>
+        Array.Exists(_bySide, d => d.Toward is < Lowest or > Highest)
+            ? new(Array.ConvertAll(_bySide, d => (d.Side, Math.Clamp(d.Toward, Lowest, Highest))))
+            : this;
 
     public bool Equals(Dispositions? other) => other is not null && _bySide.SequenceEqual(other._bySide);
 

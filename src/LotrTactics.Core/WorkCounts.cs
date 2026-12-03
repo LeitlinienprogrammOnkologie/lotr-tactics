@@ -52,6 +52,7 @@ namespace LotrTactics.Core;
 /// <param name="ChancesWorkedOut">The times the chance of a contest that a draw settles was worked out.</param>
 /// <param name="BeliefsRevised">The times a faction's beliefs were made anew, with what it learned.</param>
 /// <param name="PlacesChecked">The places looked at for what armies do there: whom they put at risk, whether they take it, and whether they harm a faction that cares about it.</param>
+/// <param name="SidesWorkedOut">The times the side a faction's dispositions put it on was worked out.</param>
 public sealed record WorkCounts(
     long Decisions = 0,
     long PathsSearched = 0,
@@ -68,7 +69,8 @@ public sealed record WorkCounts(
     long DispositionsWorkedOut = 0,
     long ChancesWorkedOut = 0,
     long BeliefsRevised = 0,
-    long PlacesChecked = 0);
+    long PlacesChecked = 0,
+    long SidesWorkedOut = 0);
 
 /// <summary>
 /// Counts a run's work as its rules do it. A run has one for as long as it lasts, and hands it to them with the context
@@ -92,12 +94,13 @@ internal sealed class WorkCounter
     private long _chancesWorkedOut;
     private long _beliefsRevised;
     private long _placesChecked;
+    private long _sidesWorkedOut;
 
     /// <summary>The work counted so far.</summary>
     public WorkCounts Counts => new(
         _decisions, _pathsSearched, _placesReached, _pairsChecked, _anchorsConsidered, _luresWeighed, _lookedThrough,
         _factionsWorkedOut, _charactersChecked, _idsHashed, _ratingsWorkedOut, _sidesCompared, _dispositionsWorkedOut, _chancesWorkedOut,
-        _beliefsRevised, _placesChecked);
+        _beliefsRevised, _placesChecked, _sidesWorkedOut);
 
     /// <summary>What <paramref name="read"/> gives, without its work: reading a run is none of the run's work.</summary>
     public T Uncounted<T>(Func<T> read)
@@ -106,7 +109,7 @@ internal sealed class WorkCounter
         var given = read();
         (_decisions, _pathsSearched, _placesReached, _pairsChecked, _anchorsConsidered, _luresWeighed, _lookedThrough,
             _factionsWorkedOut, _charactersChecked, _idsHashed, _ratingsWorkedOut, _sidesCompared, _dispositionsWorkedOut, _chancesWorkedOut,
-            _beliefsRevised, _placesChecked) = before;
+            _beliefsRevised, _placesChecked, _sidesWorkedOut) = before;
         return given;
     }
 
@@ -143,4 +146,6 @@ internal sealed class WorkCounter
     public void RevisedBeliefs() => _beliefsRevised++;
 
     public void CheckedPlace() => _placesChecked++;
+
+    public void WorkedOutSide() => _sidesWorkedOut++;
 }

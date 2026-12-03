@@ -28,6 +28,7 @@ internal static class Harm
     {
         int shift = now.Scenario.Sway.HarmShift;
         var moves = new List<(string Faction, Dispositions By)>();
+        List<Side> several = [];
         foreach (var faction in now.Scenario.Factions)
         {
             var own = now.Dispositions.SideOf(faction.Id);
@@ -35,7 +36,7 @@ internal static class Harm
             for (int i = 0; i < faction.Cares.Count; i++)
             {
                 now.Work.CheckedPlace();
-                var harmed = SidesThatHarmed(faction.Cares[i], now, captures);
+                var harmed = SidesThatHarmed(faction.Cares[i], now, captures, several);
                 for (int j = 0; j < harmed.Count; j++)
                 {
                     if (!harmed[j].IsNeutral && harmed[j] != own)
@@ -59,16 +60,38 @@ internal static class Harm
     /// there: those with an army standing there at the end of the day, the sides that fought a battle there, and the sides
     /// of the factions that captured it.
     /// </summary>
-    private static IReadOnlyList<Side> SidesThatHarmed(string place, TickContext now, IReadOnlyList<Capture> captures)
+    /// <param name="several">A list to put them together in.</param>
+    private static IReadOnlyList<Side> SidesThatHarmed(string place, TickContext now, IReadOnlyList<Capture> captures, List<Side> several)
     {
         var standing = now.Armies.SidesAt(place);
         var fought = now.Battles.SidesThatFought(place, now.Tick);
-        return captures.Count == 0 && fought.Count == 0 ? standing : AllOf(standing, fought, place, now, captures);
+        if (captures.Count == 0 && fought.Count == 0)
+        {
+            return standing;
+        }
+
+        several.Clear();
+        AddNew(several, standing);
+        AddNew(several, fought);
+        for (int i = 0; i < captures.Count; i++)
+        {
+            if (string.Equals(captures[i].Place, place, StringComparison.Ordinal))
+            {
+                AddNew(several, [now.Dispositions.SideOf(captures[i].To)]);
+            }
+        }
+
+        return several;
     }
 
-    private static List<Side> AllOf(IReadOnlyList<Side> standing, IReadOnlyList<Side> fought, string place, TickContext now, IReadOnlyList<Capture> captures) =>
-        [.. standing
-            .Concat(fought)
-            .Concat(captures.Where(c => string.Equals(c.Place, place, StringComparison.Ordinal)).Select(c => now.Dispositions.SideOf(c.To)))
-            .Distinct()];
+    private static void AddNew(List<Side> sides, IReadOnlyList<Side> more)
+    {
+        for (int i = 0; i < more.Count; i++)
+        {
+            if (!sides.Contains(more[i]))
+            {
+                sides.Add(more[i]);
+            }
+        }
+    }
 }

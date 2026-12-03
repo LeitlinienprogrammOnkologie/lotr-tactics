@@ -70,7 +70,7 @@ public sealed partial class Run
 
         foreach (var faction in Scenario.Factions)
         {
-            var by = _dispositions.Toward(_leaders.PullsToward(faction.Id, _states), pull);
+            var by = _dispositions.Toward(_leaders.PullsToward(faction.Id, _states, _dispositions), pull);
             if (!by.IsNone)
             {
                 Sway(faction.Id, by);
