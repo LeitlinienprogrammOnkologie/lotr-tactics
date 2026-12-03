@@ -244,6 +244,22 @@ public class WorkCountTests
     }
 
     /// <summary>
+    /// The anchor needs the walker at Ashford, where they are, from the second day on. It isn't considered on the first, neither
+    /// as they stand there about to choose their way nor at the end of the day.
+    /// </summary>
+    [Fact]
+    public void AnAnchorIsNotConsideredForACompanyBeforeItsFirstDate()
+    {
+        string needsTheWalker = EffectScenario.Anchor(
+            "meeting", "", """{ "kind": "atPlace", "characters": ["walker"], "place": "ashford" }, { "kind": "dateWindow", "from": "24 September 3018" }""");
+        var run = Run.Start(TestScenario.Load(TestScenario.TravelJson(walkerGoes: null), TestScenario.TravelMap, needsTheWalker), seed: 1);
+
+        run.SimulateTick();
+
+        Assert.Equal(0, run.Work.AnchorsConsidered);
+    }
+
+    /// <summary>
     /// The walker and the friend wait at Ashford for the loner, who stays at Dunmere, so the anchor never rolls. It is
     /// considered as the walkers stand at Ashford about to choose their way, and at the end of the day, but not as the loner
     /// stands at Dunmere.

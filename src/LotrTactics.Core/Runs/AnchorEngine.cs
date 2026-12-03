@@ -102,7 +102,7 @@ internal sealed class AnchorEngine
     public IReadOnlyList<AnchorFiring> Roll(TickContext context, Company? standing = null)
     {
         List<AnchorFiring>? fired = null;
-        foreach (var anchor in standing is null ? _pending.OpenOn(context.Date) : _pending.NeedingOneOf(standing))
+        foreach (var (anchor, _, _, _) in standing is null ? _pending.OpenOn(context.Date) : _pending.NeedingOneOf(standing, context.Date))
         {
             context.Work.ConsideredAnchor();
             if (!Hold(anchor.Preconditions, context))
@@ -392,7 +392,7 @@ internal sealed class AnchorEngine
             AnchorNotFired notFired => !HasFired(notFired.Anchor),
             BattleAt battle => context.Battles.IsFoughtAt(battle.Place, context.Tick),
             PlaceOwned owned => context.Owners.Pass(owned.Owner),
-            ArmyAt army => context.Armies.At(army.Place).Any(a => string.Equals(a.Id, army.Army, StringComparison.Ordinal)),
+            ArmyAt army => Stands(army, context.Armies),
             FactionOnSide onSide => context.Dispositions.SideOf(onSide.Faction) == onSide.Side,
             SidesHostile hostile => context.Dispositions.AreHostile(hostile.First, hostile.Second) == hostile.Hostile,
             ItemDestroyed destroyed => context.Items.IsDestroyed(destroyed.Item) == destroyed.Destroyed,
@@ -400,6 +400,9 @@ internal sealed class AnchorEngine
             ItemHeldOnSide held => context.Items.IsHeldOn(held.Item, held.Side, context.States) == held.Held,
             _ => throw new NotSupportedException($"A {precondition.GetType().Name} cannot be checked yet."),
         };
+
+    private static bool Stands(ArmyAt wanted, ArmyList armies) =>
+        armies.IndexWithId(wanted.Army) is var i and >= 0 && armies[i].Position is AtPlace at && string.Equals(at.Place, wanted.Place, StringComparison.Ordinal);
 
     private static bool AreAt(CharactersAtPlace wanted, TickContext context)
     {

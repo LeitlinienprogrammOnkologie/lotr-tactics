@@ -21,6 +21,9 @@ internal sealed class PendingAnchors
     /// <summary>Those whose first date is still to come, the soonest last.</summary>
     private readonly List<Entry> _toOpen = [];
 
+    /// <summary>What <see cref="NeedingOneOf"/> last found.</summary>
+    private readonly List<Entry> _due = [];
+
     /// <param name="hasRolled">Whether the anchor with this id has rolled, as the run goes on.</param>
     public PendingAnchors(IReadOnlyList<Anchor> anchors, Func<string, bool> hasRolled)
     {
@@ -54,50 +57,74 @@ internal sealed class PendingAnchors
     }
 
     /// <summary>
-    /// The anchors yet to roll that need a member of <paramref name="company"/> at the place it stands at, whatever else they
-    /// wait for. On a route it stands nowhere, and none do.
+    /// The anchors yet to roll whose dates <paramref name="date"/> is not outside, and that need a member of
+    /// <paramref name="company"/> at the place it stands at. On a route it stands nowhere, and none do. The list is good until
+    /// the next call.
     /// </summary>
-    public IReadOnlyList<Anchor> NeedingOneOf(Company company)
+    public List<Entry> NeedingOneOf(Company company, CalendarDate date)
     {
-        if (company.Position is not AtPlace at || !_byPlace.TryGetValue(at.Place, out var there))
+        _due.Clear();
+        if (company.Position is AtPlace at && _byPlace.TryGetValue(at.Place, out var there))
         {
-            return [];
-        }
-
-        List<Entry>? due = null;
-        for (int i = 0; i < company.Members.Count; i++)
-        {
-            if (there.TryGetValue(company.Members[i], out var needing))
+            for (int i = 0; i < company.Members.Count; i++)
             {
-                (due ??= []).AddRange(needing);
+                if (there.TryGetValue(company.Members[i], out var needing))
+                {
+                    AddDue(needing, date);
+                }
             }
         }
 
-        return due is null ? [] : [.. due.Where(e => !_hasRolled(e.Anchor.Id)).DistinctBy(e => e.Order).OrderBy(e => e.Order).Select(e => e.Anchor)];
+        return _due;
     }
 
     /// <summary>
     /// The anchors yet to roll whose dates <paramref name="date"/> is not outside. Dates only move on, so an anchor whose last
-    /// date is past can never roll, and is not looked at again.
+    /// date is past can never roll, and is not looked at again. The list is good until the next call.
     /// </summary>
-    public IEnumerable<Anchor> OpenOn(CalendarDate date)
+    public List<Entry> OpenOn(CalendarDate date)
     {
         while (_toOpen is [.., var next] && next.From <= date)
         {
             _toOpen.RemoveAt(_toOpen.Count - 1);
-            int after = _open.FindIndex(e => e.Order > next.Order);
-            _open.Insert(after < 0 ? _open.Count : after, next);
+            Insert(_open, next);
         }
 
         _open.RemoveAll(e => e.To < date || _hasRolled(e.Anchor.Id));
-        foreach (var entry in _open)
+        return _open;
+    }
+
+    /// <summary>Adds those of <paramref name="needing"/> yet to roll that aren't due already, in the scenario's order.</summary>
+    private void AddDue(List<Entry> needing, CalendarDate date)
+    {
+        foreach (var entry in needing)
         {
-            yield return entry.Anchor;
+            if (!(entry.From > date) && !(entry.To < date) && !_hasRolled(entry.Anchor.Id) && !_due.Contains(entry))
+            {
+                Insert(_due, entry);
+            }
         }
     }
 
+    private static void Insert(List<Entry> entries, Entry entry)
+    {
+        int after = entries.Count;
+        while (after > 0 && entries[after - 1].Order > entry.Order)
+        {
+            after--;
+        }
+
+        entries.Insert(after, entry);
+    }
+
+    /// <summary>An anchor of a run that has yet to roll.</summary>
     /// <param name="Order">Where the scenario lists the anchor.</param>
     /// <param name="From">The first date it can roll on, or null if it has none.</param>
     /// <param name="To">The last date it can roll on, or null if it has none.</param>
-    private readonly record struct Entry(Anchor Anchor, int Order, CalendarDate? From, CalendarDate? To);
+    internal sealed record Entry(Anchor Anchor, int Order, CalendarDate? From, CalendarDate? To)
+    {
+        public bool Equals(Entry? other) => ReferenceEquals(this, other);
+
+        public override int GetHashCode() => Order;
+    }
 }

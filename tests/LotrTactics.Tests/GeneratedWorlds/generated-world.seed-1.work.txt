@@ -2,9 +2,9 @@ Decisions: 905
 PathsSearched: 48
 PlacesReached: 3330
 PairsChecked: 6552
-AnchorsConsidered: 227
+AnchorsConsidered: 56
 LuresWeighed: 148
-LookedThrough: 23455
+LookedThrough: 23289
 FactionsWorkedOut: 178
 CharactersChecked: 326
 IdsHashed: 162

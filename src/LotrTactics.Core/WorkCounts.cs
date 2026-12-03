@@ -25,9 +25,9 @@ namespace LotrTactics.Core;
 /// pairs.
 /// </param>
 /// <param name="AnchorsConsidered">
-/// The times an anchor that had yet to roll was looked at, to see whether it was due: for each company that stands at a
-/// place the anchor needs one of its members at, about to choose its way, and at the end of each day from the anchor's first
-/// date to its last.
+/// The times an anchor that had yet to roll was looked at, to see whether it was due, on each day from its first date to its
+/// last: for each company that stands at a place the anchor needs one of its members at, about to choose its way, and at the
+/// end of the day.
 /// </param>
 /// <param name="LuresWeighed">
 /// The times the pull of an item's lure was worked out for a character within its range whom it could pull: for where they
