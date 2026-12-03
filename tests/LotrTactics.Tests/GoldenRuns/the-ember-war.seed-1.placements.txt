@@ -138,7 +138,7 @@ the Sorrin Marches: disposition -25 toward the Crown, 100 toward the Marches, 23
 the Cinderhorde: disposition 0 toward the Crown, 0 toward the Marches, 100 toward the Ashen Horde, the Ashen Horde side, led by Vosk the Kindler.
 Quillmere: disposition 100 toward the Crown, 100 toward the Marches, -100 toward the Ashen Horde, the Crown side, led by Elder Wenna.
 
-Fate points: budget 12, spent 2, refunded 1, locked 0, unused 10.
+Fate points: budget 12, spent 2, refunded 1, lost 0, locked 0, unused 10.
 the-smoke-at-scorchgate:-1@0 refunded 1 on 1 Sowing 412 (tick 0).
 the-smoke-at-scorchgate:+1@1 spent 1 on 8 Sowing 412 (tick 7), when the anchor rolled at 84.98% and fired.
 the-smoke-at-scorchgate:+1@4 spent 1 on 8 Sowing 412 (tick 7), when the anchor rolled at 84.98% and fired.
