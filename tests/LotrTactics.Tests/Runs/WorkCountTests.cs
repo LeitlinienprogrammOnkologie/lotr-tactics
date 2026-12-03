@@ -488,6 +488,26 @@ public class WorkCountTests
     }
 
     /// <summary>
+    /// The horde hold Brookend, which the West cares about, and harm it each day, which moves it away from their side and so
+    /// toward its own. They take it on the first. The third day is like the second, with no battle, capture or army coming or
+    /// going, so what harms the West is known. Besides, the place is looked at once each day for whom they put at risk there,
+    /// and once for whether they take it.
+    /// </summary>
+    [Fact]
+    public void WhatHarmsAFactionIsNotLookedAtAgainWhileItsPlacesStayAsTheyWere()
+    {
+        string json = SwayScenario.Json(
+            cares: [(SwayScenario.West, ["brookend"])], armies: [ArmyScenario.Army("horde", SwayScenario.East, "brookend")]);
+        var run = Run.Start(SwayScenario.Load(json), seed: 1);
+
+        run.SimulateTick();
+        run.SimulateTick();
+        run.SimulateTick();
+
+        Assert.Equal((80 + (3 * 5), 2 + 3 + 1), (run.DispositionOf(SwayScenario.West), run.Work.PlacesChecked));
+    }
+
+    /// <summary>
     /// The warden, who pulls the West toward the side it started on, moves it on the first day, from +95 to +100, and no further
     /// on the next two. Which side it is on then is worked out once, and which it started on is known.
     /// </summary>

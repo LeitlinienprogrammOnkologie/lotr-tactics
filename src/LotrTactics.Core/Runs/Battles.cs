@@ -84,6 +84,7 @@ internal sealed class Battles
 
     private readonly List<Battle> _ongoing = [];
     private readonly Dictionary<string, (int Tick, IReadOnlyList<Side> Sides)> _lastRounds = new(StringComparer.Ordinal);
+    private int? _lastRoundOn;
 
     /// <summary>The battle being fought at <paramref name="place"/>, or null if there is none.</summary>
     public Battle? At(string place) => _ongoing.Find(b => string.Equals(b.Place, place, StringComparison.Ordinal));
@@ -94,6 +95,9 @@ internal sealed class Battles
     /// </summary>
     public bool IsFoughtAt(string place, int tick) =>
         At(place) is not null || (_lastRounds.TryGetValue(place, out var last) && last.Tick == tick);
+
+    /// <summary>Whether a round was fought anywhere on <paramref name="tick"/>, the last that rounds were settled for.</summary>
+    public bool WereAnyFoughtOn(int tick) => _lastRoundOn == tick;
 
     /// <summary>
     /// The sides that fought the round at <paramref name="place"/> on <paramref name="tick"/>, in declaration order: those
@@ -157,6 +161,7 @@ internal sealed class Battles
             _ongoing.Add(battle);
         }
 
+        _lastRoundOn = now.Tick;
         _lastRounds[place] = (now.Tick, fronts.FindAll(f => f.Hostile.Count > 0).ConvertAll(f => f.Side));
         List<Army> broken = [];
         battle = Round(battle with { Rounds = battle.Rounds + 1 }, fronts, now, events, broken);

@@ -83,6 +83,7 @@ public sealed partial class Run
         _items = new ItemHolders(scenario);
         _owners = new PlaceOwners(scenario, _dispositions);
         _takingPlaces = new Captures(_armies, _owners, _dispositions, scenario.Map, _work);
+        _harm = new Harm(scenario, _work);
         _leaders = new FactionLeaders(scenario);
         _pools = new CharacterPools(scenario);
         _goals = new CharacterGoals(scenario);

@@ -13,7 +13,7 @@ SidesCompared: 1650
 DispositionsWorkedOut: 286
 ChancesWorkedOut: 31
 BeliefsRevised: 407
-PlacesChecked: 2136
+PlacesChecked: 1718
 SidesWorkedOut: 286
 TurnsTaken: 1537
 KnowersListed: 127
