@@ -9,7 +9,7 @@ FactionsWorkedOut: 178
 CharactersChecked: 326
 IdsHashed: 162
 RatingsWorkedOut: 149
-SidesCompared: 2065
+SidesCompared: 1899
 DispositionsWorkedOut: 286
 ChancesWorkedOut: 31
 BeliefsRevised: 407

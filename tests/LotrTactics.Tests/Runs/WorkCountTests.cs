@@ -91,6 +91,27 @@ public class WorkCountTests
     }
 
     /// <summary>
+    /// The raiders are on their way from Dunmere to Ashford, and the riders there see them each day, and they the riders, which
+    /// compares their sides twice a day. On the second day the riders know of the raiders, and ask whether they are hostile. On
+    /// the third they have seen them come no stronger for the same place, so they have the same to fear.
+    /// </summary>
+    [Fact]
+    public void AnArmySeenAgainMakingForTheSamePlaceIsNoNewThreat()
+    {
+        string json = ArmyScenario.Json(
+            armies: [ArmyScenario.Army("riders", "west", "ashford", goes: "ashford"), ArmyScenario.Army("raiders", "east", "dunmere", marchPace: 3, goes: "ashford")],
+            reach: 5);
+        var run = Run.Start(ArmyScenario.Load(json), seed: 1);
+
+        run.SimulateTick();
+        run.SimulateTick();
+        run.SimulateTick();
+
+        Assert.Equal(new AtPlace("ashford"), run.Armies[0].Position);
+        Assert.Equal((2 * 3) + 1, run.Work.SidesCompared);
+    }
+
+    /// <summary>
     /// The same walker, who weighs the danger on each route too, sets out from Ashford for Coldwell, and decides again at
     /// Brookend on the second day. The cheapest ways are their own, but without hunters they follow from the scenario alone and
     /// are worked out once for all its runs, as travel days are.

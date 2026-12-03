@@ -57,13 +57,41 @@ internal sealed class BelievedThreats
 
         if (!_byFaction.TryGetValue(army.Faction, out var believed) || !ReferenceEquals(believed.Armies, beliefs.OfArmies))
         {
-            // Armies seen again where they were and as strong as they were are no other threat.
-            var hostile = HostileStrengths(beliefs, except: null, context);
-            believed = new Believed(beliefs.OfArmies, believed is not null && believed.Hostile.SequenceEqual(hostile) ? believed.Hostile : hostile);
-            _byFaction[army.Faction] = believed;
+            _byFaction[army.Faction] = believed = new Believed(
+                beliefs.OfArmies,
+                believed is null ? HostileStrengths(beliefs, except: null, context)
+                : AreAsThreatening(believed.Armies, beliefs.OfArmies) ? believed.Hostile
+                : HostileStrengths(beliefs, except: null, context) is var hostile && believed.Hostile.SequenceEqual(hostile) ? believed.Hostile
+                : hostile);
         }
 
         return believed.Hostile;
+    }
+
+    /// <summary>
+    /// Whether what is believed of armies now is as much of a threat as what was believed <paramref name="before"/>, whatever
+    /// side one is on: the same armies, seen since or not, making for the same places as strong as they were.
+    /// </summary>
+    private static bool AreAsThreatening(BeliefsById<ArmyBelief> before, BeliefsById<ArmyBelief> now)
+    {
+        if (before.Ids != now.Ids)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < now.Count; i++)
+        {
+            var (was, belief) = (before.Beliefs[i], now.Beliefs[i]);
+            if (!ReferenceEquals(was, belief)
+                && !(was.Strength == belief.Strength
+                    && string.Equals(was.Place, belief.Place, StringComparison.Ordinal)
+                    && string.Equals(was.Faction, belief.Faction, StringComparison.Ordinal)))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /// <summary>
@@ -85,17 +113,37 @@ internal sealed class BelievedThreats
         return threats;
     }
 
-    /// <summary>Whether what <paramref name="army"/> decided last still holds, fearing the same <paramref name="hostile"/> armies.</summary>
+    /// <summary>Whether what <paramref name="army"/> decided last still holds, fearing the same armies now.</summary>
     /// <param name="route">The route it decided to set out along, or null if it stays.</param>
-    public bool StillHolds(Army army, List<(string Place, int Strength)> hostile, out Route? route)
+    public bool StillHolds(Army army, DecisionContext context, out Route? route)
     {
-        bool holds = _decisions.TryGetValue(army.Id, out var last) && ReferenceEquals(last.Army, army) && ReferenceEquals(last.Hostile, hostile);
-        route = holds ? last!.Route : null;
-        return holds;
+        route = null;
+        if (!_decisions.TryGetValue(army.Id, out var last) || !ReferenceEquals(last.Army, army))
+        {
+            return false;
+        }
+
+        var armies = context.Beliefs[last.Faction].OfArmies;
+        if (!ReferenceEquals(last.Armies, armies))
+        {
+            if (!ReferenceEquals(last.Hostile, HostileTo(army, context)))
+            {
+                return false;
+            }
+
+            _decisions[army.Id] = last with { Armies = armies };
+        }
+
+        route = last.Route;
+        return true;
     }
 
     /// <summary>Keeps what <paramref name="army"/> decided, fearing <paramref name="hostile"/> armies.</summary>
-    public void Keep(Army army, List<(string Place, int Strength)> hostile, Route? route) => _decisions[army.Id] = new Decision(army, hostile, route);
+    public void Keep(Army army, List<(string Place, int Strength)> hostile, Route? route, DecisionContext context)
+    {
+        int faction = context.Beliefs.IndexOf(army.Faction);
+        _decisions[army.Id] = new Decision(army, faction, context.Beliefs[faction].OfArmies, hostile, route);
+    }
 
     /// <param name="except">An army that is no threat, since it is the one that decides.</param>
     private static List<(string Place, int Strength)> HostileStrengths(FactionBeliefs beliefs, string? except, DecisionContext context)
@@ -137,5 +185,7 @@ internal sealed class BelievedThreats
 
     private sealed record Believed(BeliefsById<ArmyBelief> Armies, List<(string Place, int Strength)> Hostile);
 
-    private sealed record Decision(Army Army, List<(string Place, int Strength)> Hostile, Route? Route);
+    /// <param name="Faction">The index of the army's faction among the beliefs.</param>
+    /// <param name="Armies">The armies the faction believed in when the decision was last known to hold.</param>
+    private sealed record Decision(Army Army, int Faction, BeliefsById<ArmyBelief> Armies, List<(string Place, int Strength)> Hostile, Route? Route);
 }

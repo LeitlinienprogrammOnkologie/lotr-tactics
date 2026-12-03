@@ -54,11 +54,11 @@ internal static class ArmyDecisions
     /// <returns>The route <paramref name="army"/> sets out along, or null if it stays at <paramref name="place"/>.</returns>
     public static Route? Choose(Army army, string place, DecisionContext context, BelievedThreats threats)
     {
-        var hostile = threats.HostileTo(army, context);
-        if (!threats.StillHolds(army, hostile, out var route))
+        if (!threats.StillHolds(army, context, out var route))
         {
+            var hostile = threats.HostileTo(army, context);
             route = Choose(army, place, context, BelievedThreats.Outnumbering(army, hostile, context.Scenario.Map));
-            threats.Keep(army, hostile, route);
+            threats.Keep(army, hostile, route, context);
         }
 
         return route;
