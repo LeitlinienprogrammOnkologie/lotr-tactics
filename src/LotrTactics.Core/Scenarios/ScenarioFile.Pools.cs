@@ -1,3 +1,4 @@
+using LotrTactics.Core.Anchors;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Chronicles;
 using LotrTactics.Core.Items;
@@ -17,6 +18,9 @@ namespace LotrTactics.Core.Scenarios;
 ///   "claim": "{date}: {holder} ... {item} ..."     // a holder claims an item; needed once an item has a claim effect
 /// }
 /// </code>
+/// A character whose hope is spent gives up, so a scenario where a hope can run out, because an anchor lowers one or one
+/// starts at 0, needs the "gaveUp" template (see ScenarioFile.AnchorEffects.cs). Incidents never spend a pool, and items
+/// drain only will.
 /// </summary>
 public static partial class ScenarioFile
 {
@@ -68,6 +72,21 @@ public static partial class ScenarioFile
                 throw new FormatException(
                     $"characters[{i}].pools.will starts at 0, so '{id}' is corrupted at once, but holds no item that can corrupt to name the side they switch to.");
             }
+        }
+    }
+
+    /// <summary>
+    /// Checks that a scenario where a hope can run out has the template for giving up, which is read with those for anchors'
+    /// effects (<see cref="WithAnchorTemplates"/>).
+    /// </summary>
+    private static void CheckGaveUpTemplate(ScenarioTemplates templates, List<Character> characters, List<Anchor> anchors)
+    {
+        string? hopeRunsOut =
+            EffectsOf(anchors).Where(e => e.Effect is AdjustPool { Pool: Pool.Hope, By: < 0 }).Select(e => $"{e.Where} lowers it").FirstOrDefault()
+            ?? characters.Select((c, i) => (c.Pools, i)).Where(c => c.Pools.IsSpent(Pool.Hope)).Select(c => $"characters[{c.i}].pools.hope starts at 0").FirstOrDefault();
+        if (templates.GaveUp is null && hopeRunsOut is not null)
+        {
+            throw new FormatException($"templates.gaveUp is needed, because a hope can run out: {hopeRunsOut}.");
         }
     }
 
