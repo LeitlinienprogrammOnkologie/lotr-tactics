@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using LotrTactics.Core.Scenarios;
 using LotrTactics.Tests.Armies;
 using LotrTactics.Tests.Build;
+using LotrTactics.Tests.InventedWorld;
 using LotrTactics.Tests.Runs;
 
 namespace LotrTactics.Tests.Scenarios;
@@ -239,6 +240,25 @@ public class ScenarioFolderTests
         var e = Assert.Throws<ScenarioException>(() => Folder.Replace("scenario.json", "\"people/west.json\"", $"\"{again}\"").Load());
 
         Assert.Contains($"files[1] names '{again}', which files[0] names already.", e.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AListedFolderIsALoadErrorThatNamesIt()
+    {
+        // The scenario is read from disk, as the command line reads it, and a folder is no file to read.
+        var directory = Directory.CreateTempSubdirectory("lotr-tactics-test-");
+        try
+        {
+            ScenarioFolder.Split(EmberWar.ScenarioPath).Replace("scenario.json", "\"characters/1.json\"", "\"characters\"").WriteTo(directory.FullName);
+
+            var e = Assert.Throws<ScenarioException>(() => ScenarioFile.Load(Path.Combine(directory.FullName, "scenario.json")));
+
+            Assert.StartsWith($"Could not read the file '{Path.Combine(directory.FullName, "characters")}': ", e.Message, StringComparison.Ordinal);
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
     }
 
     [Fact]
