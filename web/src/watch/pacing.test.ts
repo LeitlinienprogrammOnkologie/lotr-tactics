@@ -51,6 +51,12 @@ test('travel is routine, a sighting worth noticing, and anchors, encounters and 
   );
 });
 
+test('a death with a destroyed item and an item back with its maker are turning points, and an army shaken with it worth noticing', () => {
+  const items = ['boundKilled', 'returnedToMaker', 'boundMoraleLost'];
+  assert.deepEqual(items.map(severityOf), [2, 2, 1]);
+  assert.deepEqual(items.map((kind) => toneOf(kind, goodAndEvil)), ['danger', 'danger', 'danger']);
+});
+
 test('a change of side, a domination ending and a succession are turning points, coloured by what they mean', () => {
   const politics = ['joins:good', 'joins:evil', 'fallsBackToNeutral', 'dominationEnds', 'succession'];
   assert.deepEqual(politics.map(severityOf), [2, 2, 2, 2, 2]);

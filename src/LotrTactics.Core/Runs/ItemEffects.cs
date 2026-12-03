@@ -26,7 +26,8 @@ internal sealed record PoolFailure(StateChange? Change, IReadOnlyList<ItemClaim>
 /// <remarks>
 /// <para>
 /// First the drains: in the scenario's order of items, each drain lowers its holder's will by its rate, unless the
-/// holder is killed. Then each character who put on an item that day loses its worn effect's extra drain as well.
+/// holder is killed. Then each character who put on an item that day loses its worn effect's extra drain as well. Then
+/// each item that has come back to its maker lowers the hope of those hostile to them (<see cref="ReturnedItems.DrainHope"/>).
 /// </para>
 /// <para>
 /// Then, in the scenario's order of characters, each who acts claims every item they hold whose claim threshold their
@@ -50,6 +51,7 @@ internal static class ItemEffects
     {
         Drain(context);
         DrainWearers(context);
+        ReturnedItems.DrainHope(context);
         return SettlePools(context);
     }
 

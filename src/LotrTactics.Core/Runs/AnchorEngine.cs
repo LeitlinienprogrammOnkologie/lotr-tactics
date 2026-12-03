@@ -56,7 +56,9 @@ internal sealed record Skipped(SkippedEffect Effect, string SubjectName) : Effec
 /// anchor later in the list already sees them, and sees it as fired. An effect that can no longer apply, such as one on
 /// a character who has been killed, is skipped (<see cref="Skipped"/>), and the others still apply. Once they have, the
 /// pools as they stand are settled (<see cref="ItemEffects.SettlePools"/>), so a will an anchor spends fails that day, a
-/// character whose hope it spends gives up, and a holder of low will claims an item an anchor hands them at once.
+/// character whose hope it spends gives up, and a holder of low will claims an item an anchor hands them at once. An item
+/// it destroys brings down those bound to it there and then (<see cref="BoundToItems"/>), and one it brings back to its
+/// maker is settled just before the pools (<see cref="ReturnedItems"/>).
 /// </summary>
 /// <remarks>
 /// An anchor's draw is keyed by its id alone, not by the tick it rolls on (<see cref="Draw"/>), so for one seed an
@@ -125,6 +127,7 @@ internal sealed class AnchorEngine
                     Apply(effect, firing);
                 }
 
+                firing.Outcomes.AddRange(ReturnedItems.Settle(context));
                 firing.Outcomes.AddRange(ItemEffects.SettlePools(context).Select(f => new PoolFailed(f)));
 
                 fired.Add(new AnchorFiring(anchor, firing.Outcomes));
@@ -215,6 +218,7 @@ internal sealed class AnchorEngine
                     && firing.Items.Destroy(destroy.Item, firing.Tick, destroy.ByForce, companies) is not null)
                 {
                     TellTheHunters(destroy.Item, firing);
+                    firing.Outcomes.AddRange(BoundToItems.Fall(destroy.Item, firing.Context));
                     break;
                 }
 
@@ -230,12 +234,7 @@ internal sealed class AnchorEngine
                 firing.Armies.RemoveAt(gone);
                 break;
             case AdjustArmy adjust when IndexOfArmy(adjust.Army, firing) is >= 0 and int i:
-                var army = firing.Armies[i];
-                firing.Armies[i] = army with
-                {
-                    Strength = Math.Max(0, army.Strength + adjust.StrengthBy),
-                    Morale = Math.Clamp(army.Morale + adjust.MoraleBy, Army.LowestMorale, Army.HighestMorale),
-                };
+                firing.Armies[i] = firing.Armies[i].Adjust(adjust.StrengthBy, adjust.MoraleBy);
                 break;
             case RewriteArmyGoals rewrite when IndexOfArmy(rewrite.Army, firing) is >= 0 and int r:
                 firing.Armies[r] = firing.Armies[r] with { Goals = rewrite.Goals };

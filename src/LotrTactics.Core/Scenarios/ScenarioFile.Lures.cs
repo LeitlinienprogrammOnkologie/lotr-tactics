@@ -22,11 +22,7 @@ public static partial class ScenarioFile
 
     private static ScenarioTemplates WithLureTemplates(ScenarioTemplates templates, TemplatesData data, ScenarioList<Item> items)
     {
-        string? lures = items
-            .SelectMany((item, i) => item.Effects.Select((effect, n) => (Effect: effect, Where: $"{items.WhereIs(i)}.effects[{n}]")))
-            .Where(e => e.Effect is Lure)
-            .Select(e => e.Where)
-            .FirstOrDefault();
+        string? lures = EffectsOf<Lure>(items).Select(e => e.Where).FirstOrDefault();
 
         return templates with
         {

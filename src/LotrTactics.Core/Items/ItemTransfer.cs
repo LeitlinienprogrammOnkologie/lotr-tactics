@@ -11,3 +11,9 @@ public sealed record ItemTransfer(int Tick, string Item, string From, string To)
 /// No one holds it from then on. Plain data (ADR-0004).
 /// </summary>
 public sealed record ItemDestruction(int Tick, string Item, string Holder);
+
+/// <summary>
+/// On <paramref name="Tick"/>, <paramref name="Item"/> came back to <paramref name="Maker"/>, who made it and holds it again
+/// for the first time in the run (design §5). Plain data (ADR-0004).
+/// </summary>
+public sealed record ItemReturn(int Tick, string Item, string Maker);
