@@ -236,7 +236,7 @@ The Ember War:
 The CLI, the snapshot and the viewer:
 
 - **`--place` reads a whole number for either price**, before the scenario is read. The core says what it means and refuses what the price doesn't allow (ticket 16).
-- **The snapshot also says** which price applies, with all its numbers, what was lost, and what a withdrawal would return and lose, with either price. Its JSON leaves out what isn't so or isn't there, so the slices' gained only `withdrawal` and `opens` (tickets 15 to 17).
+- **The snapshot also says** which price applies, with all its numbers, what was lost, and what a withdrawal would return and lose, with either price. Its JSON leaves out what isn't so or isn't there, so the slices' gained only `withdrawal`, `opens` and `passed`, where they apply (tickets 15 to 17).
 - **`opens` and `passed`**: "near ones first" needed more than the two days the worker looks ahead, so the core works out from which tick an anchor's dates, and those of the anchors it needs, let it roll. `passed`, that it can't roll any more, wasn't asked for. Without it the branches a run hasn't taken would stay among those that could roll any day, and a point placed there would be locked (ticket 17, design §11).
 - **An anchor folds under any anchor of its own arc that it follows**, whether or not that's a hinge. A hinge never folds, since Fate acts on it, and an anchor that follows one of another arc stands by itself. Both say what they follow (ticket 17, design §11).
 - **A hinge with no points on it says one chance**, since the early bonus has nothing to count for there (ticket 17).
