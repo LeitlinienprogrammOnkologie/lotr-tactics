@@ -65,6 +65,9 @@ public sealed class Map
     /// </summary>
     private readonly decimal[]?[] _daysTo;
 
+    /// <summary>The indexes of the places with a way to each place, from the nearest, once they have been worked out.</summary>
+    private readonly int[]?[] _nearestTo;
+
     /// <exception cref="ArgumentException">
     /// An id is empty or used twice, a place names no region though the map declares some, or one the map lacks, a route
     /// leads to a place the map lacks or back to where it starts, or a route's travel days, terrain or danger are out of
@@ -157,6 +160,7 @@ public sealed class Map
         _waysFrom = [.. waysFrom.Select(ways => ways.ToArray())];
         _travelDays = [.. routes.Select(r => r.TravelDays)];
         _daysTo = new decimal[places.Count][];
+        _nearestTo = new int[places.Count][];
     }
 
     /// <summary>
@@ -212,21 +216,35 @@ public sealed class Map
     /// <paramref name="pace"/> days for each travel day, such as an army at its march pace (<see cref="Armies.Army.MarchPace"/>).
     /// </summary>
     /// <exception cref="KeyNotFoundException">The map has no place with this id.</exception>
-    internal CostsToPlace DaysTo(string place, decimal pace = 1)
+    internal CostsToPlace DaysTo(string place, decimal pace = 1) => DaysTo(IndexOfPlace(place), pace);
+
+    /// <summary>As <see cref="DaysTo(string, decimal)"/>, for the place with the index <paramref name="place"/> in the map's order.</summary>
+    internal CostsToPlace DaysTo(int place, decimal pace = 1)
     {
-        int to = IndexOfPlace(place);
-        if (Volatile.Read(ref _daysTo[to]) is not { } days)
+        if (Volatile.Read(ref _daysTo[place]) is not { } days)
         {
-            (days, _) = Search(to, _travelDays);
-            Volatile.Write(ref _daysTo[to], days);
+            (days, _) = Search(place, _travelDays);
+            Volatile.Write(ref _daysTo[place], days);
         }
 
         return new CostsToPlace(_placeIndexes, days, pace);
     }
 
-    /// <summary>The fewest travel days from <paramref name="from"/> to <paramref name="to"/> along the map's routes, or null if no way joins them.</summary>
-    /// <exception cref="KeyNotFoundException">The map has no place with one of these ids.</exception>
-    internal decimal? DaysBetween(string from, string to) => DaysTo(to).From(from);
+    /// <summary>
+    /// The places with a way to the one with the index <paramref name="place"/>, itself first, from the nearest to the
+    /// furthest in travel days: their indexes in the map's order, which also decides between two as far.
+    /// </summary>
+    internal ReadOnlySpan<int> NearestTo(int place)
+    {
+        if (Volatile.Read(ref _nearestTo[place]) is not { } nearest)
+        {
+            var days = DaysTo(place);
+            nearest = [.. Enumerable.Range(0, Places.Count).Where(p => days.From(p) is not null).OrderBy(p => days.From(p))];
+            Volatile.Write(ref _nearestTo[place], nearest);
+        }
+
+        return nearest;
+    }
 
     /// <summary>
     /// The least cost of getting from each place to <paramref name="place"/> along the map's routes, where taking a

@@ -127,6 +127,9 @@ public sealed record Scenario(
     /// </summary>
     internal double ProtectionAt(string place) => 1 + (Battles.FortificationsFactor * FortificationsOf(place));
 
+    /// <summary>Where the scenario lists <paramref name="character"/>, or -1 if it has no such character.</summary>
+    internal int IndexOfCharacter(string character) => _index.Of(this).IndexOfCharacter(character);
+
     /// <summary>The id of the faction <paramref name="character"/> is in, or null if they are factionless.</summary>
     public string? FactionOf(string character) => _index.Of(this).FactionOf(character)?.Id;
 

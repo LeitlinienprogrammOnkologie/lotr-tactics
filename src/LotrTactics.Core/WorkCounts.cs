@@ -29,12 +29,12 @@ namespace LotrTactics.Core;
 /// its last.
 /// </param>
 /// <param name="LuresWeighed">
-/// The times it was worked out whether a character an item could pull stands within its lure's range. The lures are
-/// worked out several times a day.
+/// The times the pull of an item's lure was worked out for a character within its range whom it could pull: for where they
+/// go, and for a companion of the holder, for whether they try to take the item.
 /// </param>
 /// <param name="LookedThrough">
 /// The companies and armies looked at to find those wanted among a run's: the one with an id, the one a character is in,
-/// those at a place, or the army whose leader a company has.
+/// those at a place or near one, or the army whose leader a company has.
 /// </param>
 public sealed record WorkCounts(
     long Decisions = 0,

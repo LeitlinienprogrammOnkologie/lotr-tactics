@@ -9,17 +9,17 @@ namespace LotrTactics.Core.Runs;
 /// A run's armies as they stand, in their order. Like the companies (<see cref="CompanyList"/>), the one wanted is found by
 /// its id, its leader or the place it stands at without going through the others.
 /// </summary>
-/// <param name="map">The map they stand on, for the order of its places.</param>
+/// <param name="map">The map they are on.</param>
 /// <param name="work">Counts the armies looked at, to file them and to find those wanted.</param>
 internal sealed class ArmyList(IEnumerable<Army> armies, Map map, WorkCounter work) : IReadOnlyList<Army>
 {
     private readonly List<Army> _armies = [.. armies];
     private readonly Dictionary<string, int> _byId = new(StringComparer.Ordinal);
     private readonly Chains _byLeader = new();
-    private readonly Chains _byPlace = new();
+    private readonly Spots _spots = new(map);
     private bool _filed;
-    private bool _placesFiled;
-    private List<string> _places = [];
+    private bool _spotsFiled;
+    private List<string>? _places;
 
     public int Count => _armies.Count;
 
@@ -30,7 +30,19 @@ internal sealed class ArmyList(IEnumerable<Army> armies, Map map, WorkCounter wo
     {
         get
         {
-            FilePlaces();
+            FileSpots();
+            if (_places is null)
+            {
+                _places = [];
+                for (int place = 0; place < map.Places.Count; place++)
+                {
+                    if (_spots.First(place) != Spots.NoOne)
+                    {
+                        _places.Add(map.Places[place].Id);
+                    }
+                }
+            }
+
             return _places;
         }
     }
@@ -42,21 +54,25 @@ internal sealed class ArmyList(IEnumerable<Army> armies, Map map, WorkCounter wo
         {
             var before = _armies[index];
             _filed &= string.Equals(before.Id, value.Id, StringComparison.Ordinal) && string.Equals(before.Leader, value.Leader, StringComparison.Ordinal);
-            _placesFiled &= string.Equals(PlaceOf(before), PlaceOf(value), StringComparison.Ordinal);
             _armies[index] = value;
+            if (_spotsFiled && !Spots.AreSame(before.Position, value.Position))
+            {
+                _spots.Move(index, value.Position, work);
+                _places = null;
+            }
         }
     }
 
     public void Add(Army army)
     {
         _armies.Add(army);
-        _filed = _placesFiled = false;
+        _filed = _spotsFiled = false;
     }
 
     public void RemoveAt(int index)
     {
         _armies.RemoveAt(index);
-        _filed = _placesFiled = false;
+        _filed = _spotsFiled = false;
     }
 
     /// <summary>The index of the army with the id <paramref name="id"/>, or -1 if it is gone from the run.</summary>
@@ -74,8 +90,8 @@ internal sealed class ArmyList(IEnumerable<Army> armies, Map map, WorkCounter wo
     /// <summary>The armies that stand at <paramref name="place"/>, in their order.</summary>
     public IEnumerable<Army> At(string place)
     {
-        FilePlaces();
-        for (int i = _byPlace.First(place); i != Chains.End; i = _byPlace.After(i))
+        FileSpots();
+        for (int i = _spots.First(map.IndexOfPlace(place)); i != Spots.NoOne; i = _spots.After(i))
         {
             work.LookedAtOne();
             yield return _armies[i];
@@ -131,33 +147,22 @@ internal sealed class ArmyList(IEnumerable<Army> armies, Map map, WorkCounter wo
         _filed = true;
     }
 
-    /// <summary>Files the armies under the places they stand at, if one has come or gone since.</summary>
-    private void FilePlaces()
+    /// <summary>Files the armies under the spots they are at, if one has come or gone since.</summary>
+    private void FileSpots()
     {
-        if (_placesFiled)
+        if (_spotsFiled)
         {
             return;
         }
 
-        _byPlace.Clear(_armies.Count);
-        _places = [];
+        _spots.Clear(_armies.Count);
         for (int i = _armies.Count - 1; i >= 0; i--)
         {
             work.LookedAtOne();
-            if (PlaceOf(_armies[i]) is { } place)
-            {
-                if (_byPlace.First(place) == Chains.End)
-                {
-                    _places.Add(place);
-                }
-
-                _byPlace.Add(place, i);
-            }
+            _spots.AddFirst(i, _armies[i].Position);
         }
 
-        _places.Sort((a, b) => map.IndexOfPlace(a).CompareTo(map.IndexOfPlace(b)));
-        _placesFiled = true;
+        _places = null;
+        _spotsFiled = true;
     }
-
-    private static string? PlaceOf(Army army) => army.Position is AtPlace at ? at.Place : null;
 }

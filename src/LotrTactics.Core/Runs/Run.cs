@@ -64,7 +64,7 @@ public sealed partial class Run
         Scenario = scenario;
         Seed = seed;
         Date = scenario.Start;
-        _companies = new CompanyList(scenario.Companies, _work);
+        _companies = new CompanyList(scenario.Companies, scenario.Map, _work);
         _armies = new ArmyList(scenario.Armies, scenario.Map, _work);
         _fielded.AddRange(scenario.Armies);
         _beliefs = [.. scenario.Factions.Select(StartingBeliefs)];

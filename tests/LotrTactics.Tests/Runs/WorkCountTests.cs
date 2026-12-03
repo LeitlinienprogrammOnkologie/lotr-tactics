@@ -164,23 +164,44 @@ public class WorkCountTests
 
     /// <summary>
     /// The walker holds the trinket at Ashford, with the friend, whose will is full, so that nothing pulls them. The rider
-    /// could be pulled, but waits at Coldwell, beyond the lure's range. The lures are worked out for the day's decisions,
-    /// for the encounters' and for the attempts to take an item.
+    /// could be pulled, but waits at Coldwell, two and a half days off, beyond the lure's range.
     /// </summary>
     [Fact]
-    public void ALureIsWeighedForEachCharacterItCouldPullThreeTimesADay()
+    public void ALureIsNotWeighedForThoseBeyondItsRange()
     {
-        var run = Run.Start(LuredScenario(), seed: 1);
+        var run = Run.Start(LuredScenario(ridersAt: "coldwell", range: 2.4), seed: 1);
 
         run.SimulateTick();
 
-        Assert.Equal((3, 0), (run.Work.LuresWeighed, run.Work.PathsSearched));
+        Assert.Equal((0, 0), (run.Work.LuresWeighed, run.Work.PathsSearched));
+    }
+
+    /// <summary>The rider is within the range, and no companion of the walker's who could try to take the trinket.</summary>
+    [Fact]
+    public void ALureIsWeighedOnceADayForEachCharacterItDrawsFromAfar()
+    {
+        var run = Run.Start(LuredScenario(ridersAt: "coldwell", range: 2.5), seed: 1);
+
+        run.SimulateTick();
+
+        Assert.Equal(1, run.Work.LuresWeighed);
+    }
+
+    /// <summary>The friend's will is low too: what they feel is weighed for where they go, and for whether they take the trinket.</summary>
+    [Fact]
+    public void ALureIsWeighedOnceMoreADayForACompanionOfTheHolder()
+    {
+        var run = Run.Start(LuredScenario(ridersAt: "coldwell", range: 2.4, friendsWill: 99), seed: 1);
+
+        run.SimulateTick();
+
+        Assert.Equal(2, run.Work.LuresWeighed);
     }
 
     [Fact]
     public void ReadingARunAddsNoWork()
     {
-        var run = Run.Start(LuredScenario(), seed: 1);
+        var run = Run.Start(LuredScenario(ridersAt: "coldwell", range: 1), seed: 1);
         run.SimulateTick();
         var simulated = run.Work;
 
@@ -189,11 +210,12 @@ public class WorkCountTests
         Assert.Equal(simulated, run.Work);
     }
 
-    private static Scenario LuredScenario()
+    private static Scenario LuredScenario(string ridersAt, double range, int friendsWill = 100)
     {
         string json = LureScenario.WithItems(
-            EncounterScenario.Json(friend: new Stats(), ridersAt: "coldwell", riderHunts: null, huntersDisposition: 100),
-            WillScenario.Item("trinket", holder: "walker", LureScenario.Lure(strength: 4, range: 1)));
-        return EncounterScenario.Load(WillScenario.WithPools(json, "rider", "\"will\": 50"));
+            EncounterScenario.Json(friend: new Stats(), ridersAt: ridersAt, riderHunts: null, huntersDisposition: 100),
+            WillScenario.Item("trinket", holder: "walker", LureScenario.Lure(strength: 4, range)));
+        json = WillScenario.WithPools(json, "rider", "\"will\": 50");
+        return EncounterScenario.Load(WillScenario.WithPools(json, "friend", $"\"will\": {friendsWill}"));
     }
 }

@@ -19,7 +19,7 @@ internal sealed class ScenarioIndex
     private readonly IReadOnlyList<Army> _armyList;
     private readonly IReadOnlyList<Anchor> _anchorList;
 
-    private readonly Dictionary<string, Character> _characters = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, int> _characters = new(StringComparer.Ordinal);
     private readonly Dictionary<string, int> _factions = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Faction> _factionsOfMembers = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Item> _items = new(StringComparer.Ordinal);
@@ -34,9 +34,9 @@ internal sealed class ScenarioIndex
         _placeList = scenario.Places;
         _armyList = scenario.Armies;
         _anchorList = scenario.Anchors;
-        foreach (var character in _characterList)
+        for (int i = 0; i < _characterList.Count; i++)
         {
-            _characters.TryAdd(character.Id, character);
+            _characters.TryAdd(_characterList[i].Id, i);
         }
 
         for (int i = 0; i < _factionList.Count; i++)
@@ -73,7 +73,10 @@ internal sealed class ScenarioIndex
         && ReferenceEquals(_armyList, scenario.Armies)
         && ReferenceEquals(_anchorList, scenario.Anchors);
 
-    public Character? Character(string id) => _characters.GetValueOrDefault(id);
+    public Character? Character(string id) => IndexOfCharacter(id) is var i and >= 0 ? _characterList[i] : null;
+
+    /// <summary>Where the scenario lists the character with the id <paramref name="id"/>, or -1 if it has none.</summary>
+    public int IndexOfCharacter(string id) => _characters.TryGetValue(id, out int index) ? index : -1;
 
     /// <summary>Where the scenario lists the faction with the id <paramref name="id"/>, or -1 if it has none.</summary>
     public int IndexOfFaction(string id) => _factions.TryGetValue(id, out int index) ? index : -1;

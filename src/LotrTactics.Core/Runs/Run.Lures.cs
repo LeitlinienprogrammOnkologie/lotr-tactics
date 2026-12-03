@@ -20,8 +20,7 @@ public sealed partial class Run
     public IReadOnlyList<AcquireItemGoal> LureGoalsOf(string character)
     {
         _ = Scenario.Character(character);
-        var pulls = _work.Uncounted(() => Lures.Pulls(Now));
-        return [.. pulls.Where(p => string.Equals(p.Character, character, StringComparison.Ordinal)).Select(p => p.Goal)];
+        return _work.Uncounted(() => Lures.Pulls(Now)).TryGetValue(character, out var pulls) ? [.. pulls.Cast<AcquireItemGoal>()] : [];
     }
 
     /// <summary>

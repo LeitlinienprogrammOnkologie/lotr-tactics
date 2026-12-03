@@ -5,19 +5,20 @@ using LotrTactics.Core.Maps;
 namespace LotrTactics.Core.Runs;
 
 /// <summary>
-/// A run's companies as they stand, in their order. The one wanted is found by its id, by a member or by the place it stands
-/// at without going through the others: the companies are filed under these, and filed anew when someone asks after they have
-/// changed in a way that matters, which is seldom for ids and members.
+/// A run's companies as they stand, in their order. The one wanted is found by its id, by a member or by where it is without
+/// going through the others: the companies are filed under these. One that moves on is filed anew alone, and all of them
+/// are when someone asks after one has come or gone or its members have changed, which is seldom.
 /// </summary>
+/// <param name="map">The map they are on.</param>
 /// <param name="work">Counts the companies looked at, to file them and to find those wanted.</param>
-internal sealed class CompanyList(IEnumerable<Company> companies, WorkCounter work) : IReadOnlyList<Company>
+internal sealed class CompanyList(IEnumerable<Company> companies, Map map, WorkCounter work) : IReadOnlyList<Company>
 {
     private readonly List<Company> _companies = [.. companies];
     private readonly Dictionary<string, int> _byId = new(StringComparer.Ordinal);
     private readonly Dictionary<string, int> _byMember = new(StringComparer.Ordinal);
-    private readonly Chains _byPlace = new();
+    private readonly Spots _spots = new(map);
     private bool _filed;
-    private bool _placesFiled;
+    private bool _spotsFiled;
 
     public int Count => _companies.Count;
 
@@ -28,21 +29,24 @@ internal sealed class CompanyList(IEnumerable<Company> companies, WorkCounter wo
         {
             var before = _companies[index];
             _filed &= ReferenceEquals(before.Members, value.Members) && string.Equals(before.Id, value.Id, StringComparison.Ordinal);
-            _placesFiled &= string.Equals(PlaceOf(before), PlaceOf(value), StringComparison.Ordinal);
             _companies[index] = value;
+            if (_spotsFiled && !Spots.AreSame(before.Position, value.Position))
+            {
+                _spots.Move(index, value.Position, work);
+            }
         }
     }
 
     public void Add(Company company)
     {
         _companies.Add(company);
-        _filed = _placesFiled = false;
+        _filed = _spotsFiled = false;
     }
 
     public void RemoveAt(int index)
     {
         _companies.RemoveAt(index);
-        _filed = _placesFiled = false;
+        _filed = _spotsFiled = false;
     }
 
     /// <summary>
@@ -64,25 +68,59 @@ internal sealed class CompanyList(IEnumerable<Company> companies, WorkCounter wo
     /// <summary>The companies that stand at <paramref name="place"/>, in their order.</summary>
     public IEnumerable<Company> At(string place)
     {
-        if (!_placesFiled)
-        {
-            _byPlace.Clear(_companies.Count);
-            for (int i = _companies.Count - 1; i >= 0; i--)
-            {
-                work.LookedAtOne();
-                if (PlaceOf(_companies[i]) is { } at)
-                {
-                    _byPlace.Add(at, i);
-                }
-            }
-
-            _placesFiled = true;
-        }
-
-        for (int i = _byPlace.First(place); i != Chains.End; i = _byPlace.After(i))
+        FileSpots();
+        for (int i = _spots.First(map.IndexOfPlace(place)); i != Spots.NoOne; i = _spots.After(i))
         {
             work.LookedAtOne();
             yield return _companies[i];
+        }
+    }
+
+    /// <summary>
+    /// The companies no more than <paramref name="days"/> travel days from <paramref name="position"/>
+    /// (<see cref="MapDistances.TravelDaysBetween"/>), in their order.
+    /// </summary>
+    public List<Company> Within(decimal days, Position position)
+    {
+        FileSpots();
+        var indexes = new SortedSet<int>();
+        if (position is OnRoute on)
+        {
+            AddOn(_spots.OfRoute(map.IndexOfRoute(on.Route)));
+        }
+
+        // Whoever is near enough is at a place near enough, or on a route from one.
+        Span<(int Place, decimal Days)> ends = stackalloc (int, decimal)[MapDistances.MostEnds];
+        foreach (var (end, toEnd) in ends[..map.EndsOf(position, ends)])
+        {
+            var daysToEnd = map.DaysTo(end);
+            foreach (int place in map.NearestTo(end))
+            {
+                if (toEnd + daysToEnd.From(place) > days)
+                {
+                    break;
+                }
+
+                AddOn(place);
+                foreach (var (route, _) in map.WaysFrom(place))
+                {
+                    AddOn(_spots.OfRoute(route));
+                }
+            }
+        }
+
+        return [.. indexes.Select(i => _companies[i])];
+
+        void AddOn(int spot)
+        {
+            for (int i = _spots.First(spot); i != Spots.NoOne; i = _spots.After(i))
+            {
+                work.LookedAtOne();
+                if (map.TravelDaysBetween(_companies[i].Position, position) <= days)
+                {
+                    indexes.Add(i);
+                }
+            }
         }
     }
 
@@ -115,5 +153,20 @@ internal sealed class CompanyList(IEnumerable<Company> companies, WorkCounter wo
         return filed.TryGetValue(id, out int found) ? found : -1;
     }
 
-    private static string? PlaceOf(Company company) => company.Position is AtPlace at ? at.Place : null;
+    private void FileSpots()
+    {
+        if (_spotsFiled)
+        {
+            return;
+        }
+
+        _spots.Clear(_companies.Count);
+        for (int i = _companies.Count - 1; i >= 0; i--)
+        {
+            work.LookedAtOne();
+            _spots.AddFirst(i, _companies[i].Position);
+        }
+
+        _spotsFiled = true;
+    }
 }

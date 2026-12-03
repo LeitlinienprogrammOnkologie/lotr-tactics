@@ -103,7 +103,7 @@ internal static class Encounters
             }
         }
 
-        var decisions = context.Decisions;
+        DecisionContext? decisions = null;
         var encounters = new List<Encounter>();
         var engaged = new HashSet<string>(inBattle, StringComparer.Ordinal);
         foreach (var (first, second) in pairs)
@@ -115,6 +115,8 @@ internal static class Encounters
                 continue;
             }
 
+            // What anyone believes and which goals they have stay as they are while encounters are settled.
+            decisions ??= context.Decisions;
             bool aFallsUponB = detections.Contains((a.Id, b.Id)) && CompanyDecisions.FallsUpon(a, b, decisions);
             bool bFallsUponA = detections.Contains((b.Id, a.Id)) && CompanyDecisions.FallsUpon(b, a, decisions);
             if (!aFallsUponB && !bFallsUponA)
