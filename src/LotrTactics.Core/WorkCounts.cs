@@ -22,7 +22,8 @@ namespace LotrTactics.Core;
 /// </param>
 /// <param name="AnchorsConsidered">
 /// The times an anchor that had yet to roll was looked at, to see whether it was due: for each company that stands at a
-/// place about to choose its way, and once more at the end of the day.
+/// place the anchor needs someone at, about to choose its way, and at the end of each day from the anchor's first date to
+/// its last.
 /// </param>
 /// <param name="LuresWeighed">
 /// The times it was worked out whether a character an item could pull stands within its lure's range. The lures are

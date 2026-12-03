@@ -97,11 +97,11 @@ public class WorkCountTests
     }
 
     /// <summary>
-    /// One anchor rolls on the first day and the other a month on, and one company stays where it stands, at a place
-    /// neither anchor needs anyone at.
+    /// One anchor rolls on the first day and the other a month on, so there is nothing left to consider until then. Neither
+    /// needs anyone at the place where the one company stays.
     /// </summary>
     [Fact]
-    public void AnAnchorIsConsideredForEachCompanyThatStandsAtAPlaceAndAtTheEndOfTheDayUntilItHasRolled()
+    public void AnAnchorIsConsideredAtTheEndOfEachDayFromItsFirstDateUntilItHasRolled()
     {
         var scenario = TestScenario.Load(
             TestScenario.TravelJson(walkerGoes: null),
@@ -111,10 +111,28 @@ public class WorkCountTests
         var run = Run.Start(scenario, seed: 1);
 
         run.SimulateTick();
-        Assert.Equal(4, run.Work.AnchorsConsidered);
+        Assert.Equal(1, run.Work.AnchorsConsidered);
 
         run.SimulateTick();
-        Assert.Equal(6, run.Work.AnchorsConsidered);
+        Assert.Equal(1, run.Work.AnchorsConsidered);
+    }
+
+    /// <summary>
+    /// The walker and the friend wait at Ashford for the loner, who stays at Dunmere, so the anchor never rolls. It is
+    /// considered as the walkers stand at Ashford about to choose their way, and at the end of the day, but not as the loner
+    /// stands at Dunmere.
+    /// </summary>
+    [Fact]
+    public void AnAnchorIsConsideredForACompanyThatStandsWhereItNeedsSomeone()
+    {
+        string needsAllAtAshford = EffectScenario.Anchor(
+            "meeting", "", """{ "kind": "atPlace", "characters": ["walker", "loner"], "place": "ashford" }""");
+        var scenario = TestScenario.Load(TestScenario.TravelJson(walkerGoes: null, withLoner: true), TestScenario.TravelMap, needsAllAtAshford);
+        var run = Run.Start(scenario, seed: 1);
+
+        run.SimulateTick();
+
+        Assert.Equal(2, run.Work.AnchorsConsidered);
     }
 
     /// <summary>

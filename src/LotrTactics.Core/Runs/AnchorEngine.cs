@@ -72,12 +72,14 @@ internal sealed class AnchorEngine
     private readonly List<AnchorRoll> _rolls = [];
     private readonly Dictionary<string, AnchorRoll> _rolled = new(StringComparer.Ordinal);
     private readonly List<SkippedEffect> _skipped = [];
+    private readonly PendingAnchors _pending;
 
     /// <param name="fate">Fate's placements, which shift the probabilities anchors roll at.</param>
     public AnchorEngine(Scenario scenario, FateAccount fate)
     {
         _scenario = scenario;
         _fate = fate;
+        _pending = new PendingAnchors(scenario.Anchors, _rolled.ContainsKey);
     }
 
     /// <summary>Every roll so far, in the order they happened.</summary>
@@ -95,16 +97,14 @@ internal sealed class AnchorEngine
     /// that need one of its members at that place are due.
     /// </param>
     /// <returns>The anchors that fired, in the order they fired, each with what came of its effects.</returns>
-    public List<AnchorFiring> Roll(TickContext context, Company? standing = null)
+    public IReadOnlyList<AnchorFiring> Roll(TickContext context, Company? standing = null)
     {
-        var fired = new List<AnchorFiring>();
-        foreach (var anchor in _scenario.Anchors)
+        List<AnchorFiring>? fired = null;
+        var due = standing is null ? _pending.OpenOn(context.Date)
+            : standing.Position is AtPlace at ? _pending.NeedingSomeoneAt(at.Place)
+            : [];
+        foreach (var anchor in due)
         {
-            if (_rolled.ContainsKey(anchor.Id))
-            {
-                continue;
-            }
-
             context.Work.ConsideredAnchor();
             if ((standing is not null && !NeedsThere(anchor, standing))
                 || !Hold(anchor.Preconditions, context))
@@ -127,11 +127,11 @@ internal sealed class AnchorEngine
 
                 firing.Outcomes.AddRange(ItemEffects.SettlePools(context).Select(f => new PoolFailed(f)));
 
-                fired.Add(new AnchorFiring(anchor, firing.Outcomes));
+                (fired ??= []).Add(new AnchorFiring(anchor, firing.Outcomes));
             }
         }
 
-        return fired;
+        return fired ?? (IReadOnlyList<AnchorFiring>)[];
     }
 
     /// <summary>
