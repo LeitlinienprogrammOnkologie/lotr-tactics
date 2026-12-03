@@ -2,6 +2,7 @@ using System.Globalization;
 using LotrTactics.Core.Placements;
 using LotrTactics.Core.Runs;
 using LotrTactics.Core.Scenarios;
+using LotrTactics.Core.Snapshots;
 using LotrTactics.Tests.Scenarios;
 
 namespace LotrTactics.Tests.Runs;
@@ -126,6 +127,109 @@ public class OddsPlacementTests
             run.Fate.Placements.Select(p => (p.Cost, p.State)));
         Assert.Equal((3m, 1m, 1m), (run.Fate.Spent, run.Fate.Locked, run.Fate.Free));
         Assert.Equal("The placement of +2 points on 'never' on tick 2 costs 2 fate points, but only 1 of the fate budget of 5 are free then.", e.Message);
+    }
+
+    /// <summary>
+    /// Points placed on ticks 0, 2 and 5, and withdrawn on tick 5. Those placed that day come back in full, and of the others
+    /// together half does, rounded down (design §3): a single point is lost, two return one, and three lose two.
+    /// </summary>
+    [Theory]
+    [InlineData(new[] { 0, 0, 4 }, 4, 0)]
+    [InlineData(new[] { 1, 0, 0 }, 0, 1)]
+    [InlineData(new[] { 2, 0, 0 }, 1, 1)]
+    [InlineData(new[] { 1, 1, 0 }, 1, 1)]
+    [InlineData(new[] { 3, 0, 0 }, 1, 2)]
+    [InlineData(new[] { 1, 2, 0 }, 1, 2)]
+    [InlineData(new[] { 1, 0, 1 }, 1, 1)]
+    [InlineData(new[] { 1, 1, 2 }, 3, 1)]
+    [InlineData(new[] { -1, -2, -1 }, 2, 2)]
+    public void AWithdrawalReturnsThePointsPlacedThatDayAndHalfOfTheRestRoundedDownOverAllOfThemTogether(
+        int[] placedOnTicks0And2And5, int refunded, int lost)
+    {
+        int[] ticks = [0, 2, 5];
+        var placements = placedOnTicks0And2And5.Zip(ticks, (points, tick) => new Placement("turn", points, tick)).Where(p => p.Shift != 0);
+
+        var run = Run.Complete(Scenario(Hinge("turn", 0.5, Tick30)), seed: 1, [.. placements, new Withdrawal("turn", Tick: 5)]);
+
+        Assert.Equal((refunded, lost, 12m - lost), (run.Fate.Refunded, run.Fate.Lost, run.Fate.Free));
+        Assert.All(run.Fate.Placements, p => Assert.Equal((PlacementState.Refunded, (int?)5), (p.State, p.SettledOn)));
+        Assert.Equal(lost, run.Fate.Placements.Sum(p => p.Lost));
+        Assert.Equal(0.5, Assert.Single(run.AnchorRolls).Probability);
+    }
+
+    [Fact]
+    public void LostPointsCannotBePlacedAgainWhetherTheWithdrawalWasGivenAtTheStartOrMadeLive()
+    {
+        // Of the budget of 4, three points stood from tick 0, so one of them comes back on tick 2 and two are lost.
+        var scenario = Scenario(budget: 4, Hinge("turn", 0.5, Tick30), Hinge("other", 0.5, Tick30));
+        FateInput[] withdrawn = [new Placement("turn", -3, Tick: 0), new Withdrawal("turn", Tick: 2)];
+        const string reason = "The placement of +3 points on 'other' on tick 2 costs 3 fate points, but only 2 of the fate budget of 4 are free then.";
+        var run = Run.Start(scenario, seed: 1, [withdrawn[0]]);
+        run.SimulateTicks(2);
+        run.Withdraw("turn");
+
+        var atTheStart = Assert.Throws<FateException>(() => Run.Start(scenario, seed: 1, [.. withdrawn, new Placement("other", +3, Tick: 2)]));
+        var live = Assert.Throws<FateException>(() => run.Place("other", +3));
+        run.Place("other", +2);
+
+        Assert.Equal((reason, reason), (atTheStart.Message, live.Message));
+        Assert.Equal((2m, 1m, 0m), (run.Fate.Lost, run.Fate.Refunded, run.Fate.Free));
+        Assert.Equal([.. withdrawn, new Placement("other", +2, Tick: 2)], run.FateInputs);
+    }
+
+    [Fact]
+    public void AWithdrawalMadeLiveIsRefusedIfWhatItLosesLeavesTooLittleForAPlacementGivenForALaterTick()
+    {
+        // Given alone, the withdrawal on tick 5 takes back two old points and loses one, so the four for the other hinge are
+        // there. With one made live on tick 1 as well, each of the two points is lost on its own.
+        var scenario = Scenario(budget: 5, Hinge("turn", 0.5, Tick30), Hinge("other", 0.5, Tick30));
+        FateInput[] given =
+        [
+            new Placement("turn", +1, Tick: 0),
+            new Placement("turn", +1, Tick: 2),
+            new Withdrawal("turn", Tick: 5),
+            new Placement("other", +4, Tick: 5),
+        ];
+        var run = Run.Start(scenario, seed: 1, given);
+        run.SimulateTick();
+
+        var e = Assert.Throws<FateException>(() => run.Withdraw("turn"));
+
+        Assert.Equal(
+            "The withdrawal from 'turn' on tick 1 cannot be taken, because Fate's inputs could not be replayed with it: " +
+            "The placement of +4 points on 'other' on tick 5 costs 4 fate points, but only 3 of the fate budget of 5 are free then.",
+            e.Message);
+        Assert.Equal(given, run.FateInputs);
+        Assert.Equal(0, run.Fate.Lost);
+    }
+
+    [Fact]
+    public void AWithdrawalAfterItsHingeHasRolledLosesNothingMoreAndPointsOnAHingeThatNeverRollsStayLocked()
+    {
+        var scenario = Scenario(Hinge("turn", 0.5, Tick30), Hinge("never", 0.5, "1 December 3018"));
+
+        var run = Run.Complete(
+            scenario, seed: 1, [new Placement("turn", +2, Tick: 0), new Placement("never", +3, Tick: 0), new Withdrawal("turn", Tick: 31)]);
+
+        Assert.Equal([PlacementState.Spent, PlacementState.Locked], run.Fate.Placements.Select(p => p.State));
+        Assert.Equal((2m, 0m, 0m, 3m, 7m), (run.Fate.Spent, run.Fate.Refunded, run.Fate.Lost, run.Fate.Locked, run.Fate.Free));
+    }
+
+    [Fact]
+    public void TheSnapshotSaysWhatWithdrawalsLostOnceOneHasLostAPointAndReadsBackAsItWasWritten()
+    {
+        var run = Run.Start(Scenario(Hinge("turn", 0.5, Tick30)), seed: 1, [new Placement("turn", +3, Tick: 0)]);
+        run.SimulateTick();
+
+        var before = run.Snapshot();
+        run.Withdraw("turn");
+        var after = run.Snapshot();
+
+        Assert.Equal((0m, 0m), (before.Fate.Lost, before.Anchors[0].Placements[0].Lost));
+        Assert.DoesNotContain("\"lost\"", RunJson.Write(before), StringComparison.Ordinal);
+        Assert.Equal(new FateSnapshot(Budget: 12, Free: 10, Spent: 0, Refunded: 1, Locked: 0) { Lost = 2 }, after.Fate);
+        Assert.Equal([new PlacementSnapshot(Shift: +3, Tick: 0, Cost: 3, PlacementState.Refunded, SettledOn: 1) { Lost = 2 }], after.Anchors[0].Placements);
+        Assert.Equivalent(after, RunJson.ReadSnapshot(RunJson.Write(after)), strict: true);
     }
 
     [Fact]
