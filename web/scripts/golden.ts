@@ -5,7 +5,8 @@
 // and this check alike. Run `npm run golden`, which publishes the core first.
 //
 // Where golden-runs.json gives the probabilities anchors rolled at, they are compared to the last bit. Fate's points move a
-// hinge's odds by a power (ADR-0010), and a chronicle would hardly show one worked out a little differently here.
+// hinge's odds by a power (ADR-0010), and a chronicle would hardly show one worked out a little differently here. Where it gives
+// part of a snapshot, what the exports say on that tick, once Fate's inputs for it are made, is compared with that.
 //
 // The invented world's runs are also played from a folder (spec "Scenarios in folders"): its scenario file split here into a
 // scenario.json and the files it lists, which the core names and nothing lists a directory for.
@@ -16,7 +17,9 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 import { loadCore } from '../src/core/core.ts';
+import type { AnchorSnapshot, FateSnapshot, RunSnapshot } from '../src/core/types.ts';
 
 const web = fileURLToPath(new URL('..', import.meta.url));
 const repo = join(web, '..');
@@ -29,6 +32,7 @@ interface GoldenRun {
   seed: string;
   fate: Input[];
   rolledAt?: { anchor: string; probability: number }[];
+  snapshot?: { tick: number; anchors: AnchorSnapshot[]; fate: FateSnapshot };
 }
 
 // The golden runs and their inputs, as the .NET golden-run tests read them (GoldenRuns/GoldenRun.cs).
@@ -40,6 +44,9 @@ const core = await loadCore(dotnetJs);
 // The files as the page serves them: `npm run core` copies the slices' fixtures into public/data/ before this check.
 const readData = async (path: string) => readFileSync(join(web, 'public', ...path.split('/').filter(Boolean)), 'utf8');
 
+/** The arc every anchor belongs to in the folder form, as its file there names it. */
+const folderArc = 'The war';
+
 /**
  * The texts of the single-file scenario `text` as a folder at `folder`, one level below the file's own, by full path: a file
  * for each of its lists, and scenario.json, which lists them and holds the rest.
@@ -49,7 +56,7 @@ function asFolder(text: string, folder: string): Record<string, string> {
   const files: Record<string, string> = {};
   const lists = ['factions', 'characters', 'companies', 'items', 'places', 'armies', 'anchors'].filter((list) => list in scenario);
   for (const list of lists) {
-    files[`${folder}/lists/${list}.json`] = JSON.stringify({ [list]: scenario[list], ...(list === 'anchors' ? { arc: 'The war' } : {}) });
+    files[`${folder}/lists/${list}.json`] = JSON.stringify({ [list]: scenario[list], ...(list === 'anchors' ? { arc: folderArc } : {}) });
     delete scenario[list];
   }
 
@@ -60,23 +67,34 @@ function asFolder(text: string, folder: string): Record<string, string> {
 const runs = [];
 for (const golden of goldenRuns) {
   const path = `/data/scenarios/${golden.scenario}.json`;
-  runs.push({ golden, name: golden.file, scenario: path, read: readData });
+  runs.push({ golden, name: golden.file, scenario: path, read: readData, arc: undefined });
   if (golden.scenario === 'the-ember-war') {
     const folder = `/data/scenarios/${golden.scenario}`;
     const texts = asFolder(await readData(path), folder);
     const read = async (file: string) => texts[file] ?? (await readData(file));
-    runs.push({ golden, name: `${golden.file} from a folder`, scenario: `${folder}/scenario.json`, read });
+    runs.push({ golden, name: `${golden.file} from a folder`, scenario: `${folder}/scenario.json`, read, arc: folderArc });
   }
 }
 
+/** What `snapshot` holds of what `golden` pins, where it differs: each as the two JSON texts. `arc` is what its anchors' arc should be. */
+function snapshotDifferences(golden: NonNullable<GoldenRun['snapshot']>, snapshot: RunSnapshot | null, arc: string | undefined) {
+  const pairs: [unknown, unknown][] = [[golden.fate, snapshot?.fate]];
+  for (const anchor of golden.anchors) {
+    pairs.push([arc === undefined ? anchor : { ...anchor, arc }, snapshot?.anchors.find((a) => a.id === anchor.id)]);
+  }
+
+  return pairs.filter(([expected, actual]) => !isDeepStrictEqual(expected, actual)).map((pair) => pair.map((side) => JSON.stringify(side)));
+}
+
 let failed = 0;
-for (const { golden, name, scenario, read: readFile } of runs) {
+for (const { golden, name, scenario, read: readFile, arc } of runs) {
   const started = performance.now();
   const run = core.start(scenario, await core.readScenarioFiles(scenario, readFile), golden.seed);
   let chronicle = '';
   let seen = 0;
   let tick = 0;
   let endedBy: string | null = null;
+  let pinned: RunSnapshot | null = null;
   const read = () => {
     const page = run.chronicleAfter(seen);
     chronicle += page.entries.map((entry) => entry.text + '\n').join('');
@@ -93,6 +111,10 @@ for (const { golden, name, scenario, read: readFile } of runs) {
       }
     }
 
+    if (tick === golden.snapshot?.tick) {
+      pinned = run.snapshot();
+    }
+
     ({ tick, endedBy } = run.step(1));
     read();
   }
@@ -101,6 +123,7 @@ for (const { golden, name, scenario, read: readFile } of runs) {
   const rolled = run.snapshot().anchors.filter((a) => a.rolledOn !== null);
   const rolls = (golden.rolledAt ?? []).map((r) => ({ ...r, here: rolled.find((a) => a.id === r.anchor)?.probability }));
   const rolledOtherwise = rolls.filter((r) => r.here !== r.probability);
+  const toldOtherwise = golden.snapshot === undefined ? [] : snapshotDifferences(golden.snapshot, pinned, arc);
   run.end();
 
   const file = readFileSync(join(goldenFolder, golden.file), 'utf8').replaceAll('\r\n', '\n');
@@ -108,8 +131,10 @@ for (const { golden, name, scenario, read: readFile } of runs) {
   const expected = Buffer.from(blank < 0 ? file : file.slice(0, blank + 1), 'utf8');
   const actual = Buffer.from(chronicle, 'utf8');
   const ms = Math.round(performance.now() - started);
-  if (actual.equals(expected) && unplayed.length === 0 && rolledOtherwise.length === 0) {
-    const at = rolls.map((r) => `, ${r.anchor} rolled at ${r.here}`).join('');
+  if (actual.equals(expected) && unplayed.length === 0 && rolledOtherwise.length === 0 && toldOtherwise.length === 0) {
+    const at =
+      rolls.map((r) => `, ${r.anchor} rolled at ${r.here}`).join('') +
+      (golden.snapshot === undefined ? '' : `, the snapshot on tick ${golden.snapshot.tick} as pinned`);
     console.log(`ok    ${name}: ${actual.length} bytes, ${tick} ticks, ended by ${endedBy}${at}, ${ms} ms`);
     continue;
   }
@@ -122,6 +147,12 @@ for (const { golden, name, scenario, read: readFile } of runs) {
 
   for (const roll of rolledOtherwise) {
     console.log(`      ${roll.anchor} rolled at ${roll.here ?? 'no probability, as it never rolled'}, and at ${roll.probability} natively`);
+  }
+
+  for (const [there, here] of toldOtherwise) {
+    console.log(`      the snapshot on tick ${golden.snapshot?.tick} differs:`);
+    console.log(`      golden: ${there}`);
+    console.log(`      core:   ${here ?? 'nothing'}`);
   }
 
   if (actual.equals(expected)) {

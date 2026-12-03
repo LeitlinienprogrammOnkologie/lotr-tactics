@@ -114,8 +114,24 @@ export interface AnchorSnapshot {
   name: string;
   rolledOn: number | null;
   fired: boolean;
+  /** The chance it would roll at now, with the placements standing on it, or the one it rolled at. */
   probability: number;
   placements: PlacementSnapshot[];
+  /** Whether the story swings on it. Left out if not. Where points are priced by the odds, Fate can place only on these. */
+  hinge?: boolean;
+  /** Where the event comes from, in the scenario's own words. Left out if the scenario doesn't say. */
+  source?: string;
+  /** The name of the arc it belongs to. Left out in a scenario of a single file. */
+  arc?: string;
+  /** The id of the anchor it follows from, which need not be a hinge and may follow another itself. Left out if none. */
+  follows?: string;
+  /**
+   * The chance a hinge yet to roll would roll at once the early bonus counts for every point standing on it now, which is
+   * `probability` if it does already or none stands there. Only where points are priced by the odds.
+   */
+  earlyProbability?: number;
+  /** What withdrawing from it now would return and lose, with either price. Left out while no placement stands on it. */
+  withdrawal?: { returns: number; loses: number };
 }
 
 export interface PlacementSnapshot {
@@ -136,6 +152,20 @@ export interface FateSnapshot {
   locked: number;
   /** The points withdrawals lost, if any. Only where points are priced by the odds. */
   lost?: number;
+  /** The price, where points are priced by the odds. Without it, a placement shifts any anchor by percentage points. */
+  odds?: OddsSnapshot;
+}
+
+/** Points priced by the odds: a placement is a whole number of points on a hinge, for (+) or against (−), never both. */
+export interface OddsSnapshot {
+  /** What a point for a hinge multiplies its odds by, and one against divides them by. */
+  perPoint: number;
+  /** The most points that can stand on one hinge, for or against. */
+  limit: number;
+  /** The days a placement must have stood when its hinge rolls to count as early. */
+  earlyDays: number;
+  /** How many times each point of an early placement counts. */
+  earlyFactor: number;
 }
 
 /** What decides which incidents can still happen (design §4.1). */

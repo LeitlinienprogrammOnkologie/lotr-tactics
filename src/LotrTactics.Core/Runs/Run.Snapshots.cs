@@ -2,6 +2,7 @@ using LotrTactics.Core.Anchors;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Factions;
 using LotrTactics.Core.Maps;
+using LotrTactics.Core.Placements;
 using LotrTactics.Core.Snapshots;
 
 namespace LotrTactics.Core.Runs;
@@ -23,7 +24,11 @@ public sealed partial class Run
             [.. Scenario.Factions.Select(SnapshotOf)],
             [.. Scenario.Characters.Select(SnapshotOf)],
             [.. Scenario.Anchors.Select(SnapshotOf)],
-            new FateSnapshot(Fate.Budget, Fate.Free, Fate.Spent, Fate.Refunded, Fate.Locked) { Lost = Fate.Lost },
+            new FateSnapshot(Fate.Budget, Fate.Free, Fate.Spent, Fate.Refunded, Fate.Locked)
+            {
+                Lost = Fate.Lost,
+                Odds = Scenario.Fate.Price is OddsPrice odds ? new OddsSnapshot(odds.PerPoint, odds.Limit, odds.EarlyDays, odds.EarlyFactor) : null,
+            },
             new IncidentsSnapshot(
                 _incidents.Spent,
                 [.. _incidents.LastMet.Select(m => new CooldownSnapshot(m.Incident, m.Tick))],
@@ -54,7 +59,15 @@ public sealed partial class Run
             roll?.Fired ?? false,
             roll?.Probability ?? Fate.ProbabilityOf(anchor, Tick),
             [.. Fate.PlacementsOn(anchor.Id).Select(p =>
-                new PlacementSnapshot(p.Placement.Shift, p.Placement.Tick, p.Cost, p.State, p.SettledOn) { Lost = p.Lost })]);
+                new PlacementSnapshot(p.Placement.Shift, p.Placement.Tick, p.Cost, p.State, p.SettledOn) { Lost = p.Lost })])
+        {
+            Hinge = anchor.Hinge,
+            Source = anchor.Source,
+            Arc = anchor.Arc,
+            Follows = anchor.Follows,
+            EarlyProbability = roll is null ? Fate.EarlyProbabilityOf(anchor) : null,
+            Withdrawal = Fate.WithdrawalFrom(anchor.Id, Tick) is { } withdrawal ? new WithdrawalSnapshot(withdrawal.Returns, withdrawal.Loses) : null,
+        };
     }
 
     /// <summary>The faction, with its dispositions toward every declared side, in declaration order, 0 included.</summary>

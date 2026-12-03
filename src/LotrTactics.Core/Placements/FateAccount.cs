@@ -206,6 +206,28 @@ public sealed class FateAccount
     /// </summary>
     internal double ProbabilityOf(Anchor anchor, int tick) => _rules.Price.ProbabilityOf(anchor, StandingOn(anchor.Id), tick);
 
+    /// <summary>
+    /// The probability <paramref name="anchor"/> would roll at once every placement standing on it now counts as early, or
+    /// null where the scenario's price has no such bonus.
+    /// </summary>
+    internal double? EarlyProbabilityOf(Anchor anchor) => _rules.Price.EarlyProbabilityOf(anchor, StandingOn(anchor.Id));
+
+    /// <summary>
+    /// What a withdrawal from <paramref name="anchor"/> on <paramref name="tick"/> would return of the points standing there now,
+    /// and what it would lose, or null if none stand there.
+    /// </summary>
+    internal (decimal Returns, decimal Loses)? WithdrawalFrom(string anchor, int tick)
+    {
+        var standing = StandingOn(anchor);
+        if (standing.Count == 0)
+        {
+            return null;
+        }
+
+        decimal lost = _rules.Price.LostByWithdrawing(standing, tick).Sum();
+        return (standing.Sum(p => _rules.CostOf(p.Shift)) - lost, lost);
+    }
+
     /// <summary>Spends the placements standing on <paramref name="anchor"/>, which has just rolled on <paramref name="tick"/>.</summary>
     internal void Rolled(string anchor, int tick)
     {

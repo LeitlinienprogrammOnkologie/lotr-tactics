@@ -1,6 +1,8 @@
+using System.Text.Json.Nodes;
 using LotrTactics.Cli;
 using LotrTactics.Core.Placements;
 using LotrTactics.Core.Runs;
+using LotrTactics.Core.Snapshots;
 using LotrTactics.Tests.GoldenRuns;
 using LotrTactics.Tests.Runs;
 using static LotrTactics.Tests.InventedWorld.EmberWar;
@@ -11,7 +13,7 @@ namespace LotrTactics.Tests.InventedWorld;
 /// Fate in the invented world (design §3, ADR-0010, spec "Rules"): its points are priced by the odds, and it has one hinge, the
 /// smoke the Kindler may send down on the Vell guard at Scorchgate, which costs them morale. It rolls on the eighth day of the
 /// war, tick 7, if there's fighting there, as there nearly always is. So points placed by tick 2 count as early, and later ones
-/// up to tick 7 as they are. Its other anchors are certain.
+/// up to tick 7 as they are. Its other anchors are certain, and three of them say which anchor they follow.
 /// </summary>
 public class EmberWarFateTests
 {
@@ -80,6 +82,27 @@ public class EmberWarFateTests
         Assert.All(lateFor, s => Assert.InRange(s.Shift, -0.15, -0.08));
         Assert.All(lateAgainst, s => Assert.InRange(s.Shift, 0.08, 0.15));
         Assert.All(earlyAgainst, s => Assert.InRange(s.Shift, 0.15, 0.23));
+    }
+
+    /// <summary>
+    /// What Fate's panel reads on tick 4 of the golden run, once the late point is placed: the odds are 4 to 1, and 8 to 1 once
+    /// both points count as early. Withdrawing would return that day's point and lose the other. The web's golden-run check
+    /// compares the same with what the browser's exports say, where Fate's inputs are made live.
+    /// </summary>
+    [Fact]
+    public void TheGoldenRunsSnapshotTellsFatesPanelOfTheHingeOfWhatFollowsAnotherAnchorAndOfThePrice()
+    {
+        var run = Run.Start(Scenario, Golden.Seed, Golden.Fate);
+        run.SimulateTicks((int)Golden.Snapshot!["tick"]!);
+
+        var snapshot = JsonNode.Parse(RunJson.Write(run.Snapshot()))!;
+
+        Assert.True(JsonNode.DeepEquals(Golden.Snapshot["fate"], snapshot["fate"]), $"Fate is {snapshot["fate"]}.");
+        Assert.All(Golden.Snapshot["anchors"]!.AsArray(), expected =>
+        {
+            var actual = snapshot["anchors"]!.AsArray().Single(a => (string?)a!["id"] == (string?)expected!["id"]);
+            Assert.True(JsonNode.DeepEquals(expected, actual), $"The anchor is {actual}.");
+        });
     }
 
     /// <summary>

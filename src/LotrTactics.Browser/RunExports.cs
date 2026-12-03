@@ -97,7 +97,10 @@ public static partial class RunExports
         return Standing(run);
     }
 
-    /// <summary>Fate places on <paramref name="anchor"/> now (<see cref="Run.Place"/>): <c>{"anchor", "shift", "tick"}</c>.</summary>
+    /// <summary>
+    /// Fate places on <paramref name="anchor"/> now (<see cref="Run.Place"/>), with <paramref name="shift"/> in percentage points
+    /// or in fate points, as the scenario's price says: <c>{"anchor", "shift", "tick"}</c>.
+    /// </summary>
     [JSExport]
     public static string Place(int number, string anchor, int shift)
     {

@@ -227,7 +227,7 @@ public class OddsPlacementTests
 
         Assert.Equal((0m, 0m), (before.Fate.Lost, before.Anchors[0].Placements[0].Lost));
         Assert.DoesNotContain("\"lost\"", RunJson.Write(before), StringComparison.Ordinal);
-        Assert.Equal(new FateSnapshot(Budget: 12, Free: 10, Spent: 0, Refunded: 1, Locked: 0) { Lost = 2 }, after.Fate);
+        Assert.Equal(new FateSnapshot(Budget: 12, Free: 10, Spent: 0, Refunded: 1, Locked: 0) { Lost = 2, Odds = before.Fate.Odds }, after.Fate);
         Assert.Equal([new PlacementSnapshot(Shift: +3, Tick: 0, Cost: 3, PlacementState.Refunded, SettledOn: 1) { Lost = 2 }], after.Anchors[0].Placements);
         Assert.Equivalent(after, RunJson.ReadSnapshot(RunJson.Write(after)), strict: true);
     }
