@@ -29,6 +29,9 @@
     "itemTaken": "{date}: {holder} takes {item} from {character}.",
     "corrupted": "{date}: {character} can hold out no longer, and is turned.",
     "gaveUp": "{date}: {character} gives up the struggle.",
+    "boundKilled": "{date}: The fire goes out of {character} with {item}, and leaves no life in him.",
+    "boundMoraleLost": "{date}: {army} feel the cold where {item} burned, and lose heart.",
+    "returnedToMaker": "{date}: {holder} has {item} again, and it burns as on the day it was made.",
     "restored": "{date}: {character} takes heart again.",
     "succession": "{date}: The rule of {faction} passes to {character}.",
     "fallsBackToNeutral": "{date}: {faction} draws back from the war, and will stand with no one.",
@@ -109,8 +112,11 @@
     { "id": "pells-company", "name": "Pell", "members": ["pell"], "at": "quillmere" }
   ],
   "items": [
-    { "id": "cinder-lamp", "name": "the Cinder Lamp", "holder": "pell", "corruptsTo": "ashen",
-      "effects": [ { "kind": "drain", "perDay": 5 }, { "kind": "restrictedDestruction", "place": "quillmere" } ] }
+    { "id": "cinder-lamp", "name": "the Cinder Lamp", "holder": "pell", "maker": "vosk", "corruptsTo": "ashen",
+      "effects": [
+        { "kind": "bound", "characters": ["pell"], "factions": ["cinderhorde"], "moraleLoss": 5 },
+        { "kind": "returnedToMaker", "strengthBy": 250, "moraleBy": 10, "hopeDrainPerDay": 3 },
+        { "kind": "drain", "perDay": 5 }, { "kind": "restrictedDestruction", "place": "quillmere" } ] }
   ],
   "places": [
     { "place": "vellhaven", "owner": "vellmark", "fortifications": 3 },
