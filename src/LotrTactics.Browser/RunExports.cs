@@ -13,7 +13,7 @@ namespace LotrTactics.Browser;
 
 /// <summary>
 /// What JavaScript can do with runs (ADR-0004): start one from a scenario's text and a seed, step it, let Fate place and
-/// withdraw on its current tick, and read its snapshot and the chronicle entries after a given one. Strings in and out,
+/// withdraw on its current tick, play it on after its ending, and read its snapshot and the chronicle entries after a given one. Strings in and out,
 /// JSON where they carry records. Each run is known to JavaScript by a number <see cref="Start"/> gives. A call the core
 /// rejects throws, and JavaScript gets an <c>Error</c> with the core's message.
 /// </summary>
@@ -82,11 +82,19 @@ public static partial class RunExports
             run.SimulateTick();
         }
 
-        return Json(w =>
-        {
-            w.WriteNumber("tick", run.Tick);
-            w.WriteString("endedBy", run.EndedBy);
-        });
+        return Standing(run);
+    }
+
+    /// <summary>
+    /// Plays the run on by a day after its ending (<see cref="Run.PlayOn"/>), and says where it stands, as
+    /// <see cref="Step"/> does.
+    /// </summary>
+    [JSExport]
+    public static string PlayOn(int number)
+    {
+        var run = RunNumbered(number);
+        run.PlayOn();
+        return Standing(run);
     }
 
     /// <summary>Fate places on <paramref name="anchor"/> now (<see cref="Run.Place"/>): <c>{"anchor", "shift", "tick"}</c>.</summary>
@@ -132,6 +140,13 @@ public static partial class RunExports
     /// <summary>Forgets the run, so its number names nothing.</summary>
     [JSExport]
     public static void End(int number) => Runs.Remove(number);
+
+    private static string Standing(Run run) =>
+        Json(w =>
+        {
+            w.WriteNumber("tick", run.Tick);
+            w.WriteString("endedBy", run.EndedBy);
+        });
 
     private static Run RunNumbered(int number) =>
         Runs.TryGetValue(number, out var run) ? run : throw new ArgumentException($"No run is numbered {number}.", nameof(number));

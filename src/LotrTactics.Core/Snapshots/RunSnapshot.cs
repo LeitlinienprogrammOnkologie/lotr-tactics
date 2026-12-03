@@ -48,6 +48,13 @@ public sealed record RunSnapshot(
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public VerdictSnapshot? Verdict { get; init; }
+
+    /// <summary>
+    /// How many days the run has been played on past its ending (<see cref="Runs.Run.DaysPlayedOn"/>). The JSON leaves it out
+    /// while it is 0, so that of a run no one has played on is as it was before anyone could.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int DaysPlayedOn { get; init; }
 }
 
 /// <summary>
