@@ -261,6 +261,18 @@ public class WorkCountTests
         Assert.Equal((2, 2), (run.Work.FactionsWorkedOut, run.Work.RatingsWorkedOut));
     }
 
+    /// <summary>The same walkers and riders, whose ratings are all alike, so that every search has the same chance.</summary>
+    [Fact]
+    public void AContestsChanceIsWorkedOutOnceForRatingsAsFarApart()
+    {
+        var run = Run.Start(EncounterScenario.Load(EncounterScenario.Json(riderHunts: null)), seed: 1);
+
+        run.SimulateTick();
+        run.SimulateTick();
+
+        Assert.Equal(1, run.Work.ChancesWorkedOut);
+    }
+
     [Fact]
     public void ReadingARunAddsNoWork()
     {

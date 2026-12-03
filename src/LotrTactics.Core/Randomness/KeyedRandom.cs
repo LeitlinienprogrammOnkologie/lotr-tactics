@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text;
+using LotrTactics.Core.Contests;
 using LotrTactics.Core.Numerics;
 
 namespace LotrTactics.Core.Randomness;
@@ -44,13 +45,15 @@ public sealed class KeyedRandom
 
     private readonly WorkCounter _work;
     private readonly Dictionary<string, ulong> _keys = new(StringComparer.Ordinal);
+    private readonly Dictionary<double, double> _chances = [];
+    private ContestCurve? _curve;
 
     public KeyedRandom(ulong seed)
         : this(seed, new WorkCounter())
     {
     }
 
-    /// <param name="work">Counts the ids turned into keys, for the run whose draws these are.</param>
+    /// <param name="work">Counts the ids turned into keys and the chances worked out, for the run whose draws these are.</param>
     internal KeyedRandom(ulong seed, WorkCounter work)
     {
         Seed = seed;
@@ -60,6 +63,27 @@ public sealed class KeyedRandom
     public ulong Seed { get; }
 
     public static ulong SeedFromText(string text) => RandomStream.HashToUInt64(text);
+
+    /// <summary>
+    /// The chance <paramref name="curve"/> gives a contest with <paramref name="difference"/> between its ratings, modifiers
+    /// among them. It is kept for the next such contest, since most are between ratings a few points apart.
+    /// </summary>
+    internal double ChanceAt(double difference, ContestCurve curve)
+    {
+        if (!ReferenceEquals(curve, _curve))
+        {
+            _chances.Clear();
+            _curve = curve;
+        }
+
+        if (!_chances.TryGetValue(difference, out double chance))
+        {
+            _work.WorkedOutChance();
+            _chances.Add(difference, chance = curve.ChanceAt(difference));
+        }
+
+        return chance;
+    }
 
     /// <summary>
     /// <paramref name="id"/> as a word of a <see cref="DrawKey"/> (<see cref="EntityKey"/>), kept for the next draw with it.
