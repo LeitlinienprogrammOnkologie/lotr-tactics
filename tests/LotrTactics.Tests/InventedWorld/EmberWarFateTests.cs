@@ -13,7 +13,7 @@ namespace LotrTactics.Tests.InventedWorld;
 /// Fate in the invented world (design §3, ADR-0010, spec "Rules"): its points are priced by the odds, and it has one hinge, the
 /// smoke the Kindler may send down on the Vell guard at Scorchgate, which costs them morale. It rolls on the eighth day of the
 /// war, tick 7, if there's fighting there, as there nearly always is. So points placed by tick 2 count as early, and later ones
-/// up to tick 7 as they are. Its other anchors are certain.
+/// up to tick 7 as they are. Its other anchors are certain, and three of them say which anchor they follow.
 /// </summary>
 public class EmberWarFateTests
 {
