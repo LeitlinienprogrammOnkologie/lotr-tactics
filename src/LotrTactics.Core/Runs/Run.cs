@@ -341,6 +341,7 @@ public sealed partial class Run
         SettleSuccessions();
         SettleSway();
         PartHostileCompanions();
+        SettleVerdict();
 
         foreach (var condition in Scenario.EndConditions)
         {

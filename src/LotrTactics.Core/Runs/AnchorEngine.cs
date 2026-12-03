@@ -102,7 +102,7 @@ internal sealed class AnchorEngine
         {
             if (_rolled.ContainsKey(anchor.Id)
                 || (standing is not null && !NeedsThere(anchor, standing))
-                || !anchor.Preconditions.All(p => Holds(p, context)))
+                || !Hold(anchor.Preconditions, context))
             {
                 continue;
             }
@@ -128,6 +128,12 @@ internal sealed class AnchorEngine
 
         return fired;
     }
+
+    /// <summary>
+    /// Whether all of <paramref name="preconditions"/> hold now, with the run as <paramref name="context"/> has it: what an
+    /// anchor needs to roll, and a verdict condition to decide the war (design §10).
+    /// </summary>
+    public bool Hold(IReadOnlyList<AnchorPrecondition> preconditions, TickContext context) => preconditions.All(p => Holds(p, context));
 
     private bool HasFired(string anchor) => _rolled.TryGetValue(anchor, out var roll) && roll.Fired;
 

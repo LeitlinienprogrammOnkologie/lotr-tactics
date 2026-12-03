@@ -71,6 +71,7 @@ namespace LotrTactics.Core.Scenarios;
 ///   "battles": { ... },                                 // optional, see ScenarioFile.Battles.cs
 ///   "sway": { ... },                                    // optional, see ScenarioFile.Sway.cs
 ///   "incidents": { "file": "../incidents/....json", "dailyChance": 0.15, "cooldown": 5 },  // optional, see ScenarioFile.Incidents.cs
+///   "verdicts": [ ... ],                                // optional: what decides the war for a side, see ScenarioFile.Verdicts.cs
 ///   "endingRule": { ... }                               // optional unless its runs can reach it, see ScenarioFile.EndingRule.cs
 /// }
 /// </code>
@@ -206,7 +207,8 @@ public static partial class ScenarioFile
                 Armies = armies.ToList(),
                 Incidents = IncidentRulesOf(data.Incidents, incidents),
             };
-            return scenario with { EndingRule = EndingRule(data.EndingRule, data.Sides!, scenario, onSidesBy) };
+            scenario = scenario with { EndingRule = EndingRule(data.EndingRule, data.Sides!, scenario, onSidesBy) };
+            return scenario with { Verdicts = Verdicts(data.Verdicts ?? [], scenario) };
         }
         catch (FormatException e)
         {
@@ -490,7 +492,8 @@ public static partial class ScenarioFile
         BattlesData? Battles = null,
         SwayData? Sway = null,
         IncidentsSectionData? Incidents = null,
-        IReadOnlyList<string>? Files = null);
+        IReadOnlyList<string>? Files = null,
+        IReadOnlyList<VerdictData>? Verdicts = null);
 
     private sealed record TemplatesData(
         string Start,

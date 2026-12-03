@@ -40,7 +40,21 @@ public sealed record RunSnapshot(
     IReadOnlyList<CharacterSnapshot> Characters,
     IReadOnlyList<AnchorSnapshot> Anchors,
     FateSnapshot Fate,
-    IncidentsSnapshot Incidents);
+    IncidentsSnapshot Incidents)
+{
+    /// <summary>
+    /// The run's verdict (<see cref="Runs.Run.Verdict"/>), or null while it has none. The JSON has no verdict then, so that
+    /// of a scenario without verdict conditions is as it was before there were any.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public VerdictSnapshot? Verdict { get; init; }
+}
+
+/// <summary>
+/// The side the war was decided for, by its id, what decided it, a verdict condition's id or the ending rule's ending, and
+/// the tick it was decided on. The date is that of the tick's chronicle entries.
+/// </summary>
+public sealed record VerdictSnapshot(string Id, string Side, int Tick);
 
 /// <summary>A company, its members' character ids, and where it stands.</summary>
 public sealed record CompanySnapshot(string Id, string Name, IReadOnlyList<string> Members, PositionSnapshot Position);
