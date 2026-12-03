@@ -2,7 +2,15 @@ namespace LotrTactics.Core.Maps;
 
 /// <summary>A named location on the map.</summary>
 /// <param name="Description">What the place is, for a viewer to show; null if the map gives none.</param>
-public sealed record Place(string Id, string Name, string? Description = null);
+/// <param name="Region">The id of the region the place belongs to; null if the map declares no regions.</param>
+/// <param name="Edge">
+/// Whether this is an edge place, standing for a land beyond the theatre (design §5): an ordinary place, except that no
+/// army can capture it.
+/// </param>
+public sealed record Place(string Id, string Name, string? Description = null, string? Region = null, bool Edge = false);
+
+/// <summary>A named group of places on the map (design §5), such as a forest or a range of hills. Nothing in a run reads it yet.</summary>
+public sealed record Region(string Id, string Name);
 
 /// <summary>
 /// A way between two places, travelled in either direction. A company spends <paramref name="TravelDays"/> days of
@@ -35,10 +43,12 @@ public sealed class Map
     private readonly Dictionary<string, List<Route>> _routesFrom = new(StringComparer.Ordinal);
 
     /// <exception cref="ArgumentException">
-    /// An id is empty or used twice, a route leads to a place the map lacks or back to where it starts, or a route's
-    /// travel days, terrain or danger are out of range.
+    /// An id is empty or used twice, a place names no region though the map declares some, or one the map lacks, a route
+    /// leads to a place the map lacks or back to where it starts, or a route's travel days, terrain or danger are out of
+    /// range.
     /// </exception>
-    public Map(string name, IReadOnlyList<Place> places, IReadOnlyList<Route> routes)
+    /// <param name="regions">The regions the places are grouped into; null or empty if the map declares none.</param>
+    public Map(string name, IReadOnlyList<Place> places, IReadOnlyList<Route> routes, IReadOnlyList<Region>? regions = null)
     {
         ArgumentNullException.ThrowIfNull(places);
         ArgumentNullException.ThrowIfNull(routes);
@@ -46,6 +56,16 @@ public sealed class Map
         Name = name;
         Places = places;
         Routes = routes;
+        Regions = regions ?? [];
+
+        var regionIds = new HashSet<string>(StringComparer.Ordinal);
+        for (int i = 0; i < Regions.Count; i++)
+        {
+            if (UniqueIds.Problem(Regions[i].Id, $"regions[{i}]", regionIds.Add) is { } problem)
+            {
+                throw new ArgumentException(problem, nameof(regions));
+            }
+        }
 
         for (int i = 0; i < places.Count; i++)
         {
@@ -53,6 +73,11 @@ public sealed class Map
             if (UniqueIds.Problem(place.Id, $"places[{i}]", id => _places.TryAdd(id, place)) is { } problem)
             {
                 throw new ArgumentException(problem, nameof(places));
+            }
+
+            if (RegionProblem(place, regionIds) is { } regionProblem)
+            {
+                throw new ArgumentException($"places[{i}].region {regionProblem}.", nameof(places));
             }
 
             _routesFrom.Add(place.Id, []);
@@ -100,6 +125,16 @@ public sealed class Map
         }
     }
 
+    /// <summary>
+    /// What is wrong with the region <paramref name="place"/> names, or null if nothing is: on a map with regions, every
+    /// place names exactly one of them, and on a map without, none does.
+    /// </summary>
+    private string? RegionProblem(Place place, HashSet<string> regionIds) =>
+        place.Region is not { } region ? Regions.Count > 0 ? "must be present, because the map declares regions" : null
+        : Regions.Count == 0 ? $"names '{region}', but the map declares no regions"
+        : !regionIds.Contains(region) ? $"names '{region}', which is not one of the map's regions ({string.Join(", ", Regions.Select(r => $"'{r.Id}'"))})"
+        : null;
+
     /// <summary>A map with no places, for scenarios that need none.</summary>
     public static Map Empty { get; } = new("No map", [], []);
 
@@ -108,6 +143,9 @@ public sealed class Map
     public IReadOnlyList<Place> Places { get; }
 
     public IReadOnlyList<Route> Routes { get; }
+
+    /// <summary>The regions the places are grouped into, in the order the data lists them; empty if the map declares none.</summary>
+    public IReadOnlyList<Region> Regions { get; }
 
     public bool HasPlace(string id) => _places.ContainsKey(id);
 

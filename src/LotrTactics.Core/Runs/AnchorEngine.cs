@@ -25,8 +25,8 @@ internal abstract record EffectOutcome;
 /// </summary>
 internal sealed record StateChanged(StateChange Change, string? ByName, IReadOnlyList<ItemTransfer> Taken) : EffectOutcome;
 
-/// <summary>A character's will failed, or they claimed an item, once the anchor's effects had applied (design §5).</summary>
-internal sealed record WillFailed(WillFailure Failure) : EffectOutcome;
+/// <summary>A character's will failed, they claimed an item or they gave up, once the anchor's effects had applied (design §5).</summary>
+internal sealed record PoolFailed(PoolFailure Failure) : EffectOutcome;
 
 /// <summary>An item changed hands.</summary>
 internal sealed record ItemPassed(ItemTransfer Transfer) : EffectOutcome;
@@ -55,8 +55,8 @@ internal sealed record Skipped(SkippedEffect Effect, string SubjectName) : Effec
 /// all, and fires if its draw falls below its probability. A firing anchor applies its effects at once, in order, so an
 /// anchor later in the list already sees them, and sees it as fired. An effect that can no longer apply, such as one on
 /// a character who has been killed, is skipped (<see cref="Skipped"/>), and the others still apply. Once they have, the
-/// wills as they stand are settled (<see cref="ItemEffects.SettleWills"/>), so a will an anchor spends fails that day,
-/// and a holder of low will claims an item an anchor hands them at once.
+/// pools as they stand are settled (<see cref="ItemEffects.SettlePools"/>), so a will an anchor spends fails that day, a
+/// character whose hope it spends gives up, and a holder of low will claims an item an anchor hands them at once.
 /// </summary>
 /// <remarks>
 /// An anchor's draw is keyed by its id alone, not by the tick it rolls on (<see cref="Draw"/>), so for one seed an
@@ -125,7 +125,7 @@ internal sealed class AnchorEngine
                     Apply(effect, firing);
                 }
 
-                firing.Outcomes.AddRange(ItemEffects.SettleWills(context).Select(f => new WillFailed(f)));
+                firing.Outcomes.AddRange(ItemEffects.SettlePools(context).Select(f => new PoolFailed(f)));
 
                 fired.Add(new AnchorFiring(anchor, firing.Outcomes));
             }
@@ -205,7 +205,8 @@ internal sealed class AnchorEngine
                 firing.Beliefs.Teach(plant.Faction, beliefs => beliefs.LearnHolder(plant.Item, new HolderBelief(holder, firing.Tick, firing.Date)));
                 break;
             case DestroyItem destroy:
-                if (IsHeldAsNamed(destroy.Item, destroy.Holder, firing.Items) && firing.Items.Destroy(destroy.Item, firing.Tick, destroy.ByForce) is not null)
+                if (IsHeldAsNamed(destroy.Item, destroy.Holder, firing.Items)
+                    && firing.Items.Destroy(destroy.Item, firing.Tick, destroy.ByForce, companies) is not null)
                 {
                     TellTheHunters(destroy.Item, firing);
                     break;
@@ -351,7 +352,7 @@ internal sealed class AnchorEngine
 
     /// <summary>Whether <paramref name="item"/> still exists and, if <paramref name="holder"/> is given, they hold it.</summary>
     private static bool IsHeldAsNamed(string item, string? holder, ItemHolders items) =>
-        !items.IsDestroyed(item) && (holder is null || string.Equals(items.HolderOf(item), holder, StringComparison.Ordinal));
+        holder is null ? !items.IsDestroyed(item) : items.IsHeldBy(item, holder);
 
     private void SkipForCharacter(AnchorEffect effect, string character, Firing firing) =>
         Skip(effect, character, _scenario.Character(character).Name, firing);
@@ -388,6 +389,9 @@ internal sealed class AnchorEngine
             ArmyAt army => context.Armies.At(army.Place).Any(a => string.Equals(a.Id, army.Army, StringComparison.Ordinal)),
             FactionOnSide onSide => context.Dispositions.SideOf(onSide.Faction) == onSide.Side,
             SidesHostile hostile => context.Dispositions.AreHostile(hostile.First, hostile.Second) == hostile.Hostile,
+            ItemDestroyed destroyed => context.Items.IsDestroyed(destroyed.Item) == destroyed.Destroyed,
+            ItemHeldBy held => context.Items.IsHeldBy(held.Item, held.Character) == held.Held,
+            ItemHeldOnSide held => context.Items.IsHeldOn(held.Item, held.Side, context.States) == held.Held,
             _ => throw new NotSupportedException($"A {precondition.GetType().Name} cannot be checked yet."),
         };
 

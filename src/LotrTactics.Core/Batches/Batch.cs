@@ -23,11 +23,33 @@ public static class Batch
     /// </summary>
     /// <param name="play">Plays the run of the scenario for a seed to its end.</param>
     /// <exception cref="InvalidOperationException"><paramref name="play"/> gave a run that is not over, or of another seed.</exception>
-    public static BatchReport Complete(Scenario scenario, SeedRange seeds, Func<ulong, Run> play)
+    public static BatchReport Complete(Scenario scenario, SeedRange seeds, Func<ulong, Run> play) =>
+        Report(scenario, seeds, Play(seeds, play));
+
+    /// <summary>
+    /// Plays one run for each seed in <paramref name="seeds"/> with <paramref name="play"/>, in seed order, each when it is
+    /// asked for, and gives what a batch tallies of it. <see cref="Report"/> tallies them, in this process or another.
+    /// </summary>
+    /// <param name="play">Plays the run of the scenario for a seed to its end.</param>
+    /// <exception cref="InvalidOperationException"><paramref name="play"/> gave a run that is not over.</exception>
+    public static IEnumerable<BatchedRun> Play(SeedRange seeds, Func<ulong, Run> play)
+    {
+        ArgumentNullException.ThrowIfNull(seeds);
+        ArgumentNullException.ThrowIfNull(play);
+        return seeds.InOrder().Select(seed => BatchedRun.Of(play(seed)));
+    }
+
+    /// <summary>
+    /// Tallies <paramref name="runs"/> of <paramref name="scenario"/>: one for each seed in <paramref name="seeds"/>, in
+    /// seed order. The report depends on nothing else, so it is the same whichever process played which run (ADR-0004,
+    /// amended December 2026).
+    /// </summary>
+    /// <exception cref="InvalidOperationException"><paramref name="runs"/> does not give the run of the next seed.</exception>
+    public static BatchReport Report(Scenario scenario, SeedRange seeds, IEnumerable<BatchedRun> runs)
     {
         ArgumentNullException.ThrowIfNull(scenario);
         ArgumentNullException.ThrowIfNull(seeds);
-        ArgumentNullException.ThrowIfNull(play);
+        ArgumentNullException.ThrowIfNull(runs);
 
         var rolled = new int[scenario.Anchors.Count];
         var fired = new int[scenario.Anchors.Count];
@@ -39,30 +61,30 @@ public static class Batch
         // A scenario where no faction has a leader or moves has no sides worth tallying, and reports as it always did.
         bool sidesTallied = scenario.Factions.Any(f => f.Leader is not null);
         var incidents = scenario.Incidents.Incidents.Select(i => new Tally(i.Id, i.Name)).ToList();
+        using var inOrder = runs.GetEnumerator();
         foreach (ulong seed in seeds.InOrder())
         {
-            var run = play(seed);
-            if (!run.IsOver || run.Seed != seed)
+            var run = inOrder.MoveNext() ? inOrder.Current : null;
+            if (run?.Seed != seed)
             {
                 throw new InvalidOperationException(
-                    $"A batch needs the finished run of seed {seed}, but was given the {(run.IsOver ? "finished" : "unfinished")} run of seed {run.Seed}.");
+                    $"A batch needs the run of seed {seed}, but was given {(run is null ? "no more runs" : $"the run of seed {run.Seed}")}.");
             }
 
-            foreach (var roll in run.AnchorRolls)
+            foreach (string anchor in run.Rolled)
             {
-                int index = IndexOf(scenario, roll.Anchor);
-                rolled[index]++;
-                if (roll.Fired)
-                {
-                    fired[index]++;
-                }
+                rolled[IndexOf(scenario, anchor)]++;
             }
 
-            string endedBy = run.EndedBy!;
-            var ending = endings.Find(e => string.Equals(e.Id, endedBy, StringComparison.Ordinal));
+            foreach (string anchor in run.Fired)
+            {
+                fired[IndexOf(scenario, anchor)]++;
+            }
+
+            var ending = endings.Find(e => string.Equals(e.Id, run.EndedBy, StringComparison.Ordinal));
             if (ending is null)
             {
-                ending = new Tally(endedBy);
+                ending = new Tally(run.EndedBy);
                 endings.Add(ending);
             }
 
@@ -70,7 +92,7 @@ public static class Batch
 
             foreach (var place in captures)
             {
-                if (run.Captures.Any(c => string.Equals(c.Place, place.Id, StringComparison.Ordinal)))
+                if (run.CapturedPlaces.Contains(place.Id))
                 {
                     place.Saw(seed);
                 }
@@ -78,7 +100,7 @@ public static class Batch
 
             foreach (var incident in incidents)
             {
-                if (run.Incidents.Any(i => string.Equals(i.Incident, incident.Id, StringComparison.Ordinal)))
+                if (run.Incidents.Contains(incident.Id))
                 {
                     incident.Saw(seed);
                 }
@@ -86,13 +108,12 @@ public static class Batch
 
             foreach (var army in brokenArmies)
             {
-                var broken = run.BrokenArmies.Where(b => string.Equals(b.Army, army.Id, StringComparison.Ordinal)).ToList();
-                if (broken.Count > 0)
+                if (run.BrokenArmies.Contains(army.Id))
                 {
                     army.Saw(seed);
                 }
 
-                if (broken.Exists(b => b.How == Broken.Removed))
+                if (run.RemovedArmies.Contains(army.Id))
                 {
                     army.Removed++;
                 }
@@ -100,8 +121,9 @@ public static class Batch
 
             foreach (var faction in sides)
             {
-                faction.Saw(run, seed);
-                sidesTallied |= run.DispositionMoved(faction.Id);
+                var stood = run.Factions.First(f => string.Equals(f.Faction, faction.Id, StringComparison.Ordinal));
+                faction.Saw(stood, seed);
+                sidesTallied |= stood.DispositionMoved;
             }
         }
 
@@ -149,7 +171,7 @@ public static class Batch
         /// <summary>For an army, the runs, so far, in which an anchor removed it.</summary>
         public int Removed { get; set; }
 
-        /// <summary>Counts the run of <paramref name="seed"/>, played after every run counted so far.</summary>
+        /// <summary>Counts the run of <paramref name="seed"/>, which comes after every run counted so far.</summary>
         public void Saw(ulong seed)
         {
             Runs++;
@@ -181,42 +203,41 @@ public static class Batch
 
         public int LeaderSucceeded { get; private set; }
 
-        /// <summary>Counts the finished run of <paramref name="seed"/>, played after every run counted so far.</summary>
-        public void Saw(Run run, ulong seed)
+        /// <summary>Counts the run of <paramref name="seed"/>, which comes after every run counted so far, and where the faction <paramref name="stood"/> in it.</summary>
+        public void Saw(BatchedFaction stood, ulong seed)
         {
-            var side = run.SideOfFaction(Id);
-            if (side.IsNeutral)
+            if (string.Equals(stood.Side, Side.NeutralId, StringComparison.Ordinal))
             {
                 Neutral++;
             }
             else
             {
-                _onSide[IndexOf(side)]++;
+                _onSide[IndexOf(stood.Side)]++;
             }
 
-            if (run.SideChanges.Any(c => string.Equals(c.Faction, Id, StringComparison.Ordinal)))
+            if (stood.ChangedSide)
             {
                 ChangedSide++;
                 FirstSeed ??= seed;
             }
 
-            if (run.Successions.Any(s => string.Equals(s.Faction, Id, StringComparison.Ordinal)))
+            if (stood.LeaderSucceeded)
             {
                 LeaderSucceeded++;
             }
         }
 
-        private int IndexOf(Side side)
+        private int IndexOf(string side)
         {
             for (int i = 0; i < declared.Count; i++)
             {
-                if (declared[i] == side)
+                if (string.Equals(declared[i].Id, side, StringComparison.Ordinal))
                 {
                     return i;
                 }
             }
 
-            throw new KeyNotFoundException($"The scenario declares no side '{side.Id}'.");
+            throw new KeyNotFoundException($"The scenario declares no side '{side}'.");
         }
     }
 }

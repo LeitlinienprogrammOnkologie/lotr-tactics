@@ -93,7 +93,8 @@ public sealed record TransferItem(string Item, string To, string? From = null, b
 /// <summary>
 /// <paramref name="Item"/> is destroyed: from then on no one holds it and its effects stop. Its holder refuses if they
 /// have claimed it (design §5), unless it is destroyed <paramref name="ByForce"/>. Skipped if the holder refuses, the item
-/// has been destroyed already, or <paramref name="Holder"/> is given and no longer holds it.
+/// has been destroyed already, its destruction is restricted to another place than where it is
+/// (<see cref="Items.RestrictedDestruction"/>), or <paramref name="Holder"/> is given and no longer holds it.
 /// </summary>
 /// <param name="Holder">The id of the character who must hold the item for it to be destroyed, or null if anyone may.</param>
 public sealed record DestroyItem(string Item, string? Holder = null, bool ByForce = false) : AnchorEffect
@@ -103,7 +104,8 @@ public sealed record DestroyItem(string Item, string? Holder = null, bool ByForc
 
 /// <summary>
 /// <paramref name="Character"/>'s <paramref name="Pool"/> moves by <paramref name="By"/>, staying from 0 to 100 (design
-/// §5). A will this spends fails on the same day. Skipped for a character who is killed.
+/// §5). A will this spends fails on the same day, and one whose hope it spends gives up. Skipped for a character who is
+/// killed.
 /// </summary>
 /// <param name="CorruptsTo">
 /// For an effect that lowers a will, the side named as what lowered it: a will this spends fails to that side, unless the

@@ -20,7 +20,7 @@ namespace LotrTactics.Core.Scenarios;
 /// { "kind": "transferItem", "item": "item-id", "to": "character-id",
 ///   "from": "character-id",          // optional: only if this character still holds it
 ///   "byForce": true }                // optional: taken, even if the holder has claimed it; otherwise handed over
-/// { "kind": "destroyItem", "item": "item-id",
+/// { "kind": "destroyItem", "item": "item-id",            // an item with restrictedDestruction: only at its place
 ///   "holder": "character-id",        // optional: only if this character still holds it
 ///   "byForce": true }                // optional: destroyed even if the holder has claimed it
 /// { "kind": "adjustPool", "character": "character-id", "pool": "will" | "hope",
@@ -41,10 +41,13 @@ namespace LotrTactics.Core.Scenarios;
 /// <code>
 /// "templates": {
 ///   "effectSkipped": "{date}: ... {anchor} ... {subject} ...",   // needed once an anchor has effects; {subject} is a character or item
-///   "gaveUp": "{date}: {character} ...",                          // needed once an anchor can make a character give up
+///   "gaveUp": "{date}: {character} ...",                          // needed once an anchor can make a character give up, or a hope can run out
 ///   "restored": "{date}: {character} ..."                         // needed once an anchor can make a character active again
 /// }
 /// </code>
+/// Once a firing anchor's effects have all applied, the pools as they stand are settled: a spent will fails, and an active
+/// character whose hope is spent gives up. So an anchor that restores a character whose hope or will is spent also has to
+/// raise it, before or after, or they give up or are corrupted again at once.
 /// An anchor that subdues needs the "subdued" and "escape" templates, one that kills the "killed" template, and one that
 /// corrupts or lowers a will the "corrupted" template (see ScenarioFile.Sides.cs and ScenarioFile.Pools.cs).
 /// </summary>

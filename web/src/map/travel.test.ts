@@ -8,11 +8,12 @@ import { daysBetween, daysText, defaultFocus, nearestFoe, pathBetween, placesPas
 // a --2 days-- b --4 days-- c, in a straight line east, 10 m a day; and d, 1 day north of b.
 const map: MapData = {
   name: 'test',
+  regions: [],
   places: [
-    { id: 'a', name: 'A', description: null, at: [0, 0] },
-    { id: 'b', name: 'B', description: null, at: [20, 0] },
-    { id: 'c', name: 'C', description: null, at: [60, 0] },
-    { id: 'd', name: 'D', description: null, at: [20, 10] },
+    { id: 'a', name: 'A', description: null, region: null, edge: false, at: [0, 0] },
+    { id: 'b', name: 'B', description: null, region: null, edge: false, at: [20, 0] },
+    { id: 'c', name: 'C', description: null, region: null, edge: false, at: [60, 0] },
+    { id: 'd', name: 'D', description: null, region: null, edge: false, at: [20, 10] },
   ],
   routes: [
     { id: 'ab', between: ['a', 'b'], line: [[0, 0], [20, 0]], terrain: 'road', travelDays: 2 },

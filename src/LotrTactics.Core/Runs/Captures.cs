@@ -20,7 +20,8 @@ public sealed record Capture(string Place, string? From, string To, string Army,
 /// faction of the first army there when armies of only one side stand there, so not while allies hold it together. Armies on routes take nothing, a
 /// neutral army takes nothing, and a place a neutral faction owns is taken by no one, since neutrals fight no one. Armies
 /// and owners are on their factions' sides as they are now, so a place can be taken from a faction that has just joined a
-/// side, and an army whose faction has just left one takes nothing.
+/// side, and an army whose faction has just left one takes nothing. No army takes an edge place (<see cref="Maps.Place.Edge"/>),
+/// so one keeps the owner the scenario gives it, or none.
 /// </summary>
 /// <remarks>
 /// Places are settled in map order. Where armies of several factions could take a place, even of several sides hostile to
@@ -36,6 +37,11 @@ internal static class Captures
         var captures = new List<Capture>();
         foreach (var place in scenario.Map.Places)
         {
+            if (place.Edge)
+            {
+                continue;
+            }
+
             var present = armies.At(place.Id).ToList();
             if (present.Count == 0)
             {

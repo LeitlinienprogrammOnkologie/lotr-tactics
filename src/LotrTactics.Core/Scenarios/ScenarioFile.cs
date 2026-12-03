@@ -127,7 +127,7 @@ public static partial class ScenarioFile
             var templates = WithEncounterTemplates(
                 Templates(data.Templates, companies.Count > 0, factions.Count > 0), data.Templates, HasSides(characters, factions, sides));
             templates = WithDominationTemplate(templates, data.Templates, characters);
-            var items = Items(data.Items ?? [], characters, sides);
+            var items = Items(data.Items ?? [], characters, map, sides);
             CheckHuntedItems(characters, items);
             templates = WithItemTemplates(templates, data.Templates, items.Count > 0);
             templates = WithWillTemplates(templates, data.Templates, characters, items);
@@ -143,6 +143,7 @@ public static partial class ScenarioFile
             var anchors = Anchors(data.Anchors ?? [], calendar, characters, map, items, factions, sides);
             CheckSwayGoals(characters, anchors, factions);
             templates = WithAnchorTemplates(templates, data.Templates, anchors);
+            CheckGaveUpTemplate(templates, characters, anchors);
             templates = WithHostilityTemplates(templates, data.Templates, anchors);
             string? movedBy = WhatMovesADisposition(characters, anchors, factions);
             templates = WithJoinTemplates(templates, data.Templates, data.Sides!, sides, movedBy);
@@ -309,7 +310,7 @@ public static partial class ScenarioFile
         {
             ReachPlaceGoalData reach => new ReachPlaceGoal(PlaceOn(map, reach.Place, $"{where}.place"), reach.Weight),
             HoldPlaceGoalData hold => new HoldPlaceGoal(PlaceOn(map, hold.Place, $"{where}.place"), hold.Weight),
-            CapturePlaceGoalData capture => new CapturePlaceGoal(PlaceOn(map, capture.Place, $"{where}.place"), capture.Weight),
+            CapturePlaceGoalData capture => new CapturePlaceGoal(CapturablePlaceOn(map, capture.Place, $"{where}.place"), capture.Weight),
             ProtectPlaceGoalData protect => new ProtectPlaceGoal(PlaceOn(map, protect.Place, $"{where}.place"), protect.Weight),
             HuntGoalData hunt => ToHuntGoal(hunt, where, owner, characters),
             SwayFactionGoalData sway => new SwayFactionGoal(sway.Faction, sway.Weight),

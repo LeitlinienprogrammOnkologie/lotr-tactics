@@ -114,7 +114,7 @@
   ],
   "items": [
     { "id": "cinder-lamp", "name": "the Cinder Lamp", "holder": "pell", "corruptsTo": "ashen",
-      "effects": [ { "kind": "drain", "perDay": 5 } ] }
+      "effects": [ { "kind": "drain", "perDay": 5 }, { "kind": "restrictedDestruction", "place": "quillmere" } ] }
   ],
   "places": [
     { "place": "vellhaven", "owner": "vellmark", "fortifications": 3 },
@@ -175,19 +175,43 @@
       "template": "{date}: In the Kindler's camp the captive Margrave strikes a bargain: his freedom, and the pass for his own, for turning his spears against the Queen."
     },
     {
+      "id": "word-of-the-bargain",
+      "name": "Word of the bargain reaches Edda Marl",
+      "probability": 1,
+      "preconditions": [
+        { "kind": "fired", "anchor": "the-margraves-bargain" },
+        { "kind": "atPlace", "characters": ["edda"], "place": "quillmere" }
+      ],
+      "effects": [
+        { "kind": "adjustPool", "character": "edda", "pool": "hope", "by": -45 }
+      ],
+      "template": "{date}: Edda Marl, who came to Quillmere as the Queen's friend, hears what her lord has sold, and the heart goes out of her."
+    },
+    {
       "id": "quillmere-rises",
       "name": "Quillmere seizes the lampwright",
       "probability": 1,
       "preconditions": [
         { "kind": "placeOwned", "place": "scorchgate", "faction": "vellmark" },
         { "kind": "onSide", "faction": "quillmere", "side": "crown" },
-        { "kind": "atPlace", "characters": ["wenna", "pell"], "place": "quillmere" }
+        { "kind": "atPlace", "characters": ["wenna", "pell"], "place": "quillmere" },
+        { "kind": "heldBy", "item": "cinder-lamp", "side": "ashen", "held": true }
       ],
       "effects": [
         { "kind": "changeState", "character": "pell", "state": "subdued", "byCompanyOf": "wenna" },
         { "kind": "destroyItem", "item": "cinder-lamp" }
       ],
       "template": "{date}: Hearing that Scorchgate is the Queen's again, the fisherfolk of Quillmere seize the lampwright who went over to the horde, lock him in a boathouse on the lake, and sink the Cinder Lamp in the deepest water."
+    },
+    {
+      "id": "the-lamp-goes-out",
+      "name": "The Cinder Lamp goes out",
+      "probability": 1,
+      "preconditions": [ { "kind": "itemDestruction", "item": "cinder-lamp", "destroyed": true } ],
+      "effects": [
+        { "kind": "adjustPool", "character": "wenna", "pool": "hope", "by": 20 }
+      ],
+      "template": "{date}: The red glow under the lake at Quillmere fades and goes out, and for the first time that spring the elders sleep with their shutters open."
     },
     {
       "id": "the-margrave-yields",
@@ -199,10 +223,10 @@
       ],
       "effects": [
         { "kind": "changeState", "character": "aldric", "state": "gaveUp", "permanent": true },
-        { "kind": "changeState", "character": "edda", "state": "gaveUp", "permanent": true },
+        { "kind": "adjustPool", "character": "edda", "pool": "hope", "by": -30 },
         { "kind": "rewriteArmyGoals", "army": "vell-guard", "goals": [ { "kind": "capturePlace", "place": "cinderwaste", "weight": 1 } ] }
       ],
-      "template": "{date}: With Scorchgate lost to the Queen, the Margrave's bargain is worth nothing. He gives up his title and rides away into exile, Edda Marl leaves Quillmere to follow him, and the Vell guard go on into the Cinderwaste."
+      "template": "{date}: With Scorchgate lost to the Queen, the Margrave's bargain is worth nothing. He gives up his title and rides away into exile, leaving Edda Marl at Quillmere with no lord to speak for, and the Vell guard go on into the Cinderwaste."
     },
     {
       "id": "the-kindler-falls",
