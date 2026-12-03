@@ -28,7 +28,7 @@ internal static class Domination
     /// <summary>
     /// Frees, in the scenario's order, every dominated character whose dominator isn't at their place at the end of the
     /// day, for whatever reason: gone on their way or moved off, killed, or taken. The dominator is at the place as an
-    /// anchor's presence test sees it (<see cref="Whereabouts.IsAt(string, string, IReadOnlyList{Company}, Func{string, bool})"/>):
+    /// anchor's presence test sees it (<see cref="Whereabouts.IsAt(string, string, CompanyList, Func{string, bool})"/>):
     /// their company stands there, and they act. So a dominator who is subdued, has given up or is killed holds no one,
     /// even where they stand.
     /// </summary>

@@ -113,30 +113,8 @@ public sealed class FactionBeliefs
     /// <summary>Where the faction believes <paramref name="company"/> is, or null if it has never learned.</summary>
     public PositionBelief? WhereIsCompany(string company) => _companies.Find(company);
 
-    /// <summary>
-    /// Whether <paramref name="sighting"/> tells the faction something it didn't already believe: it had never seen the
-    /// company, or not on the day before, or it saw the company then at another place, or on another route or heading
-    /// another way. Seeing a company where it was yesterday only renews the belief.
-    /// </summary>
-    public bool IsNews(Sighting sighting)
-    {
-        ArgumentNullException.ThrowIfNull(sighting);
-        return IsNews(WhereIsCompany(sighting.Company), sighting);
-    }
-
     /// <summary>What the faction believes about <paramref name="army"/>, or null if it has never sighted it.</summary>
     public ArmyBelief? WhereIsArmy(string army) => _armies.Find(army);
-
-    /// <summary>
-    /// Whether <paramref name="sighting"/> tells the faction something it didn't already believe: it had never seen the
-    /// army, or not on the day before, or it saw the army then at another place, or on another route or heading another
-    /// way. Seeing an army where it was yesterday only renews the belief, whatever its strength now.
-    /// </summary>
-    public bool IsNews(ArmySighting sighting)
-    {
-        ArgumentNullException.ThrowIfNull(sighting);
-        return IsNews(WhereIsArmy(sighting.Army), sighting);
-    }
 
     /// <summary>
     /// These beliefs after learning <paramref name="sighting"/>: the army was where it was seen on the sighting's tick,
@@ -193,9 +171,19 @@ public sealed class FactionBeliefs
         return learner.Learned();
     }
 
+    /// <summary>
+    /// Whether <paramref name="sighting"/> tells a faction that believed <paramref name="known"/> something it didn't already
+    /// believe: it had never seen the company, or not on the day before, or it saw the company then at another place, or on
+    /// another route or heading another way. Seeing a company where it was yesterday only renews the belief.
+    /// </summary>
     private static bool IsNews(PositionBelief? known, Sighting sighting) =>
         known is null || known.Tick < sighting.Tick - 1 || !SameWhereabouts(known.Position, sighting.Position);
 
+    /// <summary>
+    /// Whether <paramref name="sighting"/> tells a faction that believed <paramref name="known"/> something it didn't already
+    /// believe: it had never seen the army, or not on the day before, or it saw the army then at another place, or on another
+    /// route or heading another way. Seeing an army where it was yesterday only renews the belief, whatever its strength now.
+    /// </summary>
     private static bool IsNews(ArmyBelief? known, ArmySighting sighting) =>
         known is null || known.Tick < sighting.Tick - 1 || !SameWhereabouts(known.Position, sighting.Position);
 
@@ -211,7 +199,7 @@ public sealed class FactionBeliefs
 
         /// <summary>Learns <paramref name="sighting"/>, as <see cref="FactionBeliefs.Learn(Sighting)"/> says.</summary>
         /// <returns>
-        /// Whether it is news (<see cref="FactionBeliefs.IsNews(Sighting)"/>). Seeing a company a second time on one day never is.
+        /// Whether it is news (<see cref="IsNews(PositionBelief?, Sighting)"/>). Seeing a company a second time on one day never is.
         /// </returns>
         public bool Learn(Sighting sighting)
         {
@@ -227,7 +215,7 @@ public sealed class FactionBeliefs
 
         /// <summary>Learns <paramref name="sighting"/>, as <see cref="FactionBeliefs.Learn(ArmySighting)"/> says.</summary>
         /// <returns>
-        /// Whether it is news (<see cref="FactionBeliefs.IsNews(ArmySighting)"/>). Seeing an army a second time on one day never is.
+        /// Whether it is news (<see cref="IsNews(ArmyBelief?, ArmySighting)"/>). Seeing an army a second time on one day never is.
         /// </returns>
         public bool Learn(ArmySighting sighting) =>
             IsNews(_armies.Set(sighting.Army, new ArmyBelief(sighting.ArmyFaction, sighting.Position, sighting.Strength, sighting.Tick, sighting.Date)), sighting);

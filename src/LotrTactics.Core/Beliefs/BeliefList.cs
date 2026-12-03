@@ -42,7 +42,7 @@ internal sealed class BeliefList(IEnumerable<FactionBeliefs> beliefs, WorkCounte
     /// Teaches each faction its sightings of a day, all at once: <paramref name="ofCompanies"/>, then <paramref name="ofArmies"/>.
     /// </summary>
     /// <returns>
-    /// Those that are news to their faction (<see cref="FactionBeliefs.IsNews(Sighting)"/>), only the first that day of the same
+    /// Those that are news to their faction (<see cref="FactionBeliefs.Learner.Learn(Sighting)"/>), only the first that day of the same
     /// company or army, each list in its order.
     /// </returns>
     public (List<Sighting> OfCompanies, List<ArmySighting> OfArmies) Learn(List<Sighting> ofCompanies, List<ArmySighting> ofArmies)

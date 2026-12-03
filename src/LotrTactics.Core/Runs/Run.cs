@@ -281,7 +281,7 @@ public sealed partial class Run
     /// the sightings. A company formed during the
     /// day, such as by a character leaving theirs, first travels the next day, and one whose members have all joined
     /// another company that travelled is gone. Every sighting renews its faction's beliefs, but the chronicle only has an
-    /// entry for one that is news to the faction (<see cref="FactionBeliefs.IsNews"/>), and only for the first company to
+    /// entry for one that is news to the faction (<see cref="BeliefList.Learn"/>), and only for the first company to
     /// make it that day.
     /// </remarks>
     /// <exception cref="InvalidOperationException">The run is over.</exception>

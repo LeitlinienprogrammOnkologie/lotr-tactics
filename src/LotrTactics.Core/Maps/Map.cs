@@ -58,7 +58,7 @@ public sealed class Map
 
     /// <summary>
     /// For each place, by index, the travel days to it from each place in the map's order, or
-    /// <see cref="CostsToPlace.Unreachable"/>; null until someone asks (<see cref="DaysTo"/>).
+    /// <see cref="CostsToPlace.Unreachable"/>; null until someone asks (<see cref="DaysTo(int, decimal)"/>).
     /// </summary>
     private readonly decimal[]?[] _daysTo;
 
