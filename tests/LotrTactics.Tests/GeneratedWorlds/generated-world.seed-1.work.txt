@@ -3,8 +3,8 @@ PathsSearched: 48
 PlacesReached: 3330
 PairsChecked: 6552
 AnchorsConsidered: 56
-LuresWeighed: 148
-LookedThrough: 23289
+LuresWeighed: 101
+LookedThrough: 23106
 FactionsWorkedOut: 178
 CharactersChecked: 326
 IdsHashed: 162

@@ -130,8 +130,28 @@ internal static class CompanyDecisions
     /// the spotted company holds it. A company that wants nothing of the other, such as one fleeing its hunters, only
     /// learns where it is.
     /// </summary>
-    public static bool FallsUpon(Company company, Company spotted, DecisionContext context) =>
-        company.Members.Where(context.Acts).Any(member => context.GoalsOf(member).Any(goal => Serves(goal, member, spotted, context)));
+    public static bool FallsUpon(Company company, Company spotted, DecisionContext context)
+    {
+        for (int m = 0; m < company.Members.Count; m++)
+        {
+            string member = company.Members[m];
+            if (!context.Acts(member))
+            {
+                continue;
+            }
+
+            var goals = context.GoalsOf(member);
+            for (int i = 0; i < goals.Count; i++)
+            {
+                if (Serves(goals[i], member, spotted, context))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
 
     /// <summary>Whether falling upon <paramref name="spotted"/> serves <paramref name="member"/>'s <paramref name="goal"/>.</summary>
     private static bool Serves(Goal goal, string member, Company spotted, DecisionContext context) =>

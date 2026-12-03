@@ -67,4 +67,19 @@ internal sealed record TickContext(
             };
         }
     }
+
+    /// <summary>
+    /// As <see cref="Decisions"/>, for a company that decides whether to fall upon another it has met
+    /// (<see cref="CompanyDecisions.FallsUpon"/>). Few do, so the pull of lures is worked out for those whose goals are asked
+    /// for (<see cref="Lures.PullsOn"/>), and no goal to find a faction's leader bears on it, so where they are is left out.
+    /// </summary>
+    public DecisionContext DecisionsToFallUpon =>
+        new(Scenario, Tick, Random, Beliefs.AsTheyStand, Routes, Work)
+        {
+            Acts = States.Acts,
+            FactionOf = States.FactionOf,
+            SideOf = Dispositions.SideOf,
+            AreHostile = Dispositions.AreHostile,
+            GoalsOf = character => Lures.PullsOn(character, this) is { } pulled ? [.. Goals.Of(character), .. pulled] : Goals.Of(character),
+        };
 }

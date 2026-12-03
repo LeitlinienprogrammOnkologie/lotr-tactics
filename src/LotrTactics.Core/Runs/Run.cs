@@ -328,7 +328,7 @@ public sealed partial class Run
         var marches = MarchArmies(decisions);
         _delays.Clear();
         ArmyLeaders.Follow(_companies, _armies, _states);
-        var (searches, armiesSaw, armySightings) = Detection.OneTick(Now, _lookout, _parties);
+        var (searches, armiesSaw, armySightings, detections) = Detection.OneTick(Now, _lookout, _parties);
         List<Sighting> sightings = [.. searches, .. armiesSaw];
         var (news, armyNews) = _beliefs.Learn(sightings, armySightings);
         _sighted.Take(sightings);
@@ -358,7 +358,7 @@ public sealed partial class Run
 
         var inBattle = FightBattles();
         ArmyLeaders.Follow(_companies, _armies, _states);
-        SettleEncountersAndEscapes(searches, inBattle);
+        SettleEncountersAndEscapes(detections, inBattle);
         SettleLures();
         SettleItemEffects();
 

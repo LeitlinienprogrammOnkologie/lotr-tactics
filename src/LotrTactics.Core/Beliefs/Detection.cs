@@ -44,7 +44,7 @@ internal static class Detection
     public static DaysSightings OneTick(TickContext context, Lookout lookout, Parties parties)
     {
         var learners = new List<string>();
-        var sightings = new DaysSightings([], [], []);
+        var sightings = new DaysSightings([], [], [], []);
         int count = context.Companies.Count + context.Armies.Count;
         for (int i = 0; i < count; i++)
         {
@@ -64,9 +64,9 @@ internal static class Detection
                 {
                     ArmyDetection.Search(searcher, target, other, context, learners, sightings);
                 }
-                else
+                else if (Search(searcher, target, context.Companies[other], context, learners, sightings))
                 {
-                    Search(searcher, target, context.Companies[other], context, learners, sightings);
+                    sightings.Detections.Add(new CompanyDetected(searcher.Id, target.Id, i, other));
                 }
             }
         }
@@ -78,7 +78,8 @@ internal static class Detection
     /// <param name="spotted">The company it searches, as it stands.</param>
     /// <param name="learners">An empty list, for the factions that would learn of the other.</param>
     /// <param name="sightings">Takes the sightings made.</param>
-    private static void Search(Party searcher, Party target, Company spotted, TickContext context, List<string> learners, DaysSightings sightings)
+    /// <returns>Whether it spotted it, and has someone to tell.</returns>
+    private static bool Search(Party searcher, Party target, Company spotted, TickContext context, List<string> learners, DaysSightings sightings)
     {
         foreach (string faction in searcher.Factions)
         {
@@ -90,17 +91,21 @@ internal static class Detection
 
         if (learners.Count == 0)
         {
-            return;
+            return false;
         }
 
         var key = new DrawKey(Stream, searcher.Key, (ulong)context.Tick, target.Key);
-        if (context.Scenario.ContestCurve.Succeeds(context.Random, key, searcher.Perception, target.Stealth))
+        if (!context.Scenario.ContestCurve.Succeeds(context.Random, key, searcher.Perception, target.Stealth))
         {
-            foreach (string learner in learners)
-            {
-                sightings.Searches.Add(new Sighting(learner, searcher.Id, spotted.Id, spotted.Members, spotted.Position, context.Tick, context.Date));
-            }
+            return false;
         }
+
+        foreach (string learner in learners)
+        {
+            sightings.Searches.Add(new Sighting(learner, searcher.Id, spotted.Id, spotted.Members, spotted.Position, context.Tick, context.Date));
+        }
+
+        return true;
     }
 
     /// <summary>

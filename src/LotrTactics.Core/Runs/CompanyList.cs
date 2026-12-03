@@ -113,6 +113,10 @@ internal sealed class CompanyList(IEnumerable<Company> companies, Map map, WorkC
     public Company? WithId(string id) =>
         IndexWithId(id) is var i and >= 0 ? _companies[i] : null;
 
+    /// <summary>As <see cref="WithId(string)"/>, without searching for it if it is at <paramref name="likely"/>.</summary>
+    public Company? WithId(string id, int likely) =>
+        IndexWithId(id, likely) is var i and >= 0 ? _companies[i] : null;
+
     /// <summary>The companies that stand at <paramref name="place"/>, in their order.</summary>
     public AtSpot<Company> At(string place) => new(_companies, Spots, map.IndexOfPlace(place), work);
 

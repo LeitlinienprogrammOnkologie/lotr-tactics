@@ -122,6 +122,31 @@ internal static class Lures
         return pulls;
     }
 
+    /// <summary>The goals that <see cref="Pulls"/> gives <paramref name="character"/>, or null if it gives them none.</summary>
+    public static List<Goal>? PullsOn(string character, TickContext context)
+    {
+        List<Goal>? pulls = null;
+        foreach (var item in context.Scenario.Items)
+        {
+            if (CompanyLuringWith(item, context) is not { } held
+                || string.Equals(character, context.Items.HolderOf(item.Id), StringComparison.Ordinal)
+                || context.Companies.CompanyOf(character) is not { } company)
+            {
+                continue;
+            }
+
+            foreach (var lure in item.Effects.OfType<Lure>())
+            {
+                if (context.Scenario.Map.TravelDaysBetween(company.Position, held.Position) <= lure.Range && PullOn(character, lure, context) is var pull and > 0)
+                {
+                    (pulls ??= []).Add(new AcquireItemGoal(item.Id, pull));
+                }
+            }
+        }
+
+        return pulls;
+    }
+
     /// <summary>The holder's companions who feel a pull of <paramref name="item"/>'s lures, in the scenario's order of characters, each with all they feel.</summary>
     private static List<(string Character, double Pull)> PullsOnCompanions(Item item, TickContext context)
     {

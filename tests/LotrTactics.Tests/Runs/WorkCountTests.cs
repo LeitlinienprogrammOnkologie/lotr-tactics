@@ -335,6 +335,24 @@ public class WorkCountTests
     }
 
     /// <summary>
+    /// The rider, whom nothing pulls, spots the walkers at Ashford and wants nothing of them. Whether they do is decided
+    /// without weighing again what draws the champion from afar, which was weighed for where they go.
+    /// </summary>
+    [Fact]
+    public void ALureIsNotWeighedForThoseWhoMeetNoOneWhenOthersMeet()
+    {
+        string json = LureScenario.WithItems(
+            EncounterScenario.Json(walker: new Stats(Stealth: 1), rider: new Stats(Perception: 10), riderHunts: null, champion: new Stats(), guardAt: "coldwell"),
+            WillScenario.Item("trinket", holder: "walker", LureScenario.Lure(strength: 4, range: 2.5)));
+        var run = Run.Start(EncounterScenario.Load(WillScenario.WithPools(json, "champion", "\"will\": 50")), seed: 1);
+
+        run.SimulateTick();
+
+        Assert.Contains(run.Chronicle.Entries, e => e.Text.Contains("The riders spot The walkers", StringComparison.Ordinal));
+        Assert.Equal(1, run.Work.LuresWeighed);
+    }
+
+    /// <summary>
     /// The walkers and the loner stay where they are, and no one's state or side changes. Who is in play on each side is found
     /// out on the first day, and no one is held, dominated or an envoy, or has a pool that could fail them. With no one in
     /// sight, no one needs to know which factions a company searches for.

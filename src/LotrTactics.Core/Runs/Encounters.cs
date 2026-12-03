@@ -73,7 +73,7 @@ internal static class Encounters
     private static readonly RandomStream SlipStream = RandomStream.Named("encounter slip");
 
     /// <summary>
-    /// Settles the encounters that <paramref name="sightings"/>, the day's detections, bring about. They change the
+    /// Settles the encounters that <paramref name="detections"/>, the day's, bring about. They change the
     /// companies, where they stand at the end of the tick, and who holds each item, as the winners take what those they
     /// overcame carried; holders weigh the cost of wearing an item against their wills.
     /// </summary>
@@ -81,23 +81,25 @@ internal static class Encounters
     /// The characters who made a risk contest at a battle or in an overrun today (<see cref="BattleRisk"/>), who, as if
     /// they had met in an encounter already, take part in none.
     /// </param>
-    public static List<Encounter> OneTick(List<Sighting> sightings, TickContext context, IReadOnlySet<string> inBattle)
+    public static List<Encounter> OneTick(List<CompanyDetected> detections, TickContext context, IReadOnlySet<string> inBattle)
     {
-        var (scenario, states, items, companies) = (context.Scenario, context.States, context.Items, context.Companies);
+        var (states, companies) = (context.States, context.Companies);
         DecisionContext? decisions = null;
         var encounters = new List<Encounter>();
         HashSet<string>? engaged = null;
-        for (int i = 0; i < sightings.Count; i++)
+        for (int i = 0; i < detections.Count; i++)
         {
-            // Each pair of companies once, in the order of its first detection. The sightings of one detection follow each other.
-            var (first, second) = (sightings[i].Searcher, sightings[i].Company);
-            if ((i > 0 && sightings[i].IsOfTheSameDetectionAs(sightings[i - 1])) || Spotted(sightings, i, second, first))
+            // Each pair of companies once, in the order of its first detection.
+            var detection = detections[i];
+            int other = IndexOfMutual(detections, detection);
+            if (other >= 0 && other < i)
             {
                 continue;
             }
 
             // Most enemies are only seen from afar.
-            if (companies.WithId(first) is not { } a || companies.WithId(second) is not { } b
+            if (companies.WithId(detection.Searcher, detection.SearcherAt) is not { } a
+                || companies.WithId(detection.Spotted, detection.SpottedAt) is not { } b
                 || !Detection.Meet(a.Position, b.Position) || !AreEnemies(a, b, states)
                 || AnyIn(a, inBattle, engaged) || AnyIn(b, inBattle, engaged))
             {
@@ -105,61 +107,68 @@ internal static class Encounters
             }
 
             // What anyone believes and which goals they have stay as they are while encounters are settled.
-            decisions ??= context.Decisions;
+            decisions ??= context.DecisionsToFallUpon;
             bool aFallsUponB = CompanyDecisions.FallsUpon(a, b, decisions);
-            bool bFallsUponA = Spotted(sightings, sightings.Count, second, first) && CompanyDecisions.FallsUpon(b, a, decisions);
+            bool bFallsUponA = other >= 0 && CompanyDecisions.FallsUpon(b, a, decisions);
             if (!aFallsUponB && !bFallsUponA)
             {
                 continue;
             }
 
-            var (searcher, spotted) = aFallsUponB ? (a, b) : (b, a);
             engaged ??= new HashSet<string>(StringComparer.Ordinal);
             engaged.UnionWith(a.Members.Concat(b.Members).Where(states.Acts));
-            var atRisk = new List<(string Character, Company Own, Company Enemy)>();
-            if (aFallsUponB)
-            {
-                atRisk.AddRange(b.Members.Where(states.Acts).Select(c => (c, b, a)));
-            }
-
-            if (bFallsUponA)
-            {
-                atRisk.AddRange(a.Members.Where(states.Acts).Select(c => (c, a, b)));
-            }
-
-            var knownTo = scenario.InFactionOrder(
-                [.. states.FactionsOf(searcher), .. states.FactionsOf(spotted)]);
-            var putOns = new List<PutOn>();
-            var outcomes = new List<(string Character, CharacterState Outcome, string By)>();
-            foreach (var (character, own, enemy) in atRisk)
-            {
-                double escape = scenario.ContestCurve.Chance(Prowess(character, scenario), BestProwess(enemy, context), Bonus(own, enemy, context));
-                string? item = Wearing.ToEscape(character, enemy, escape, context);
-                var worn = item is null ? null : Wearing.EffectOf(scenario.Item(item));
-                if (item is not null && items.Wear(item, context.Tick) is { } use)
-                {
-                    putOns.Add(new PutOn(use, own, scenario.InFactionOrder([.. states.FactionsOf(own), worn!.SignalTo])));
-                }
-
-                outcomes.Add((character, Outcome(character, own, enemy, worn, context), enemy.Id));
-            }
-
-            var changes = new List<StateChange>();
-            foreach (var (character, outcome, by) in outcomes)
-            {
-                if (outcome != CharacterState.Active && states.Change(character, outcome, context.Tick, companies, by) is { } change)
-                {
-                    changes.Add(change);
-                }
-            }
-
-            var transfers = changes
-                .SelectMany(change => items.TakeFrom(change, atRisk.First(r => r.Character == change.Character).Own.Members, companies, states, context.Tick))
-                .ToList();
-            encounters.Add(new Encounter(searcher, spotted, changes, knownTo, transfers) { PutOns = putOns });
+            encounters.Add(Settle(a, b, aFallsUponB, bFallsUponA, context));
         }
 
         return encounters;
+    }
+
+    /// <summary>Settles the encounter of <paramref name="a"/> and <paramref name="b"/>, one of which, or each, falls upon the other.</summary>
+    private static Encounter Settle(Company a, Company b, bool aFallsUponB, bool bFallsUponA, TickContext context)
+    {
+        var (scenario, states, items, companies) = (context.Scenario, context.States, context.Items, context.Companies);
+        var (searcher, spotted) = aFallsUponB ? (a, b) : (b, a);
+        var atRisk = new List<(string Character, Company Own, Company Enemy)>();
+        if (aFallsUponB)
+        {
+            atRisk.AddRange(b.Members.Where(states.Acts).Select(c => (c, b, a)));
+        }
+
+        if (bFallsUponA)
+        {
+            atRisk.AddRange(a.Members.Where(states.Acts).Select(c => (c, a, b)));
+        }
+
+        var knownTo = scenario.InFactionOrder(
+            [.. states.FactionsOf(searcher), .. states.FactionsOf(spotted)]);
+        var putOns = new List<PutOn>();
+        var outcomes = new List<(string Character, CharacterState Outcome, string By)>();
+        foreach (var (character, own, enemy) in atRisk)
+        {
+            double escape = scenario.ContestCurve.Chance(Prowess(character, scenario), BestProwess(enemy, context), Bonus(own, enemy, context));
+            string? item = Wearing.ToEscape(character, enemy, escape, context);
+            var worn = item is null ? null : Wearing.EffectOf(scenario.Item(item));
+            if (item is not null && items.Wear(item, context.Tick) is { } use)
+            {
+                putOns.Add(new PutOn(use, own, scenario.InFactionOrder([.. states.FactionsOf(own), worn!.SignalTo])));
+            }
+
+            outcomes.Add((character, Outcome(character, own, enemy, worn, context), enemy.Id));
+        }
+
+        var changes = new List<StateChange>();
+        foreach (var (character, outcome, by) in outcomes)
+        {
+            if (outcome != CharacterState.Active && states.Change(character, outcome, context.Tick, companies, by) is { } change)
+            {
+                changes.Add(change);
+            }
+        }
+
+        var transfers = changes
+            .SelectMany(change => items.TakeFrom(change, atRisk.First(r => r.Character == change.Character).Own.Members, companies, states, context.Tick))
+            .ToList();
+        return new Encounter(searcher, spotted, changes, knownTo, transfers) { PutOns = putOns };
     }
 
     /// <summary>
@@ -208,19 +217,18 @@ internal static class Encounters
     private static bool AreEnemies(Company a, Company b, CharacterStates states) =>
         states.AreAnyHostile(states.ActingIn(a).Sides, states.ActingIn(b).Sides);
 
-    /// <summary>Whether <paramref name="searcher"/> spotted <paramref name="company"/> in one of the first <paramref name="count"/> sightings.</summary>
-    private static bool Spotted(List<Sighting> sightings, int count, string searcher, string company)
+    /// <summary>Where the detection of <paramref name="detection"/>'s searcher by the company it spotted is, or -1 if it wasn't spotted itself.</summary>
+    private static int IndexOfMutual(List<CompanyDetected> detections, in CompanyDetected detection)
     {
-        for (int i = 0; i < count; i++)
+        for (int i = 0; i < detections.Count; i++)
         {
-            if (string.Equals(sightings[i].Searcher, searcher, StringComparison.Ordinal)
-                && string.Equals(sightings[i].Company, company, StringComparison.Ordinal))
+            if (detections[i].IsMutualWith(detection))
             {
-                return true;
+                return i;
             }
         }
 
-        return false;
+        return -1;
     }
 
     /// <summary>Whether a member of <paramref name="company"/> is in one of the two sets.</summary>
