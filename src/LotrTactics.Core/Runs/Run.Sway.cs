@@ -5,8 +5,6 @@ namespace LotrTactics.Core.Runs;
 /// <summary>A run's sway phase (design §5, §8): what moves factions' dispositions at the end of each day.</summary>
 public sealed partial class Run
 {
-    private readonly Harm _harm;
-
     /// <summary>
     /// In the scenario's order of factions, the dispositions each had when its leader's pull was found to move none of them, or
     /// null. While everything else the pull follows from stays the same, it still moves none.
@@ -43,7 +41,7 @@ public sealed partial class Run
             today--;
         }
 
-        foreach (var (faction, by) in _harm.OneTick(Now, _captures[today..]))
+        foreach (var (faction, by) in Harm.OneTick(Now, _captures[today..]))
         {
             Sway(faction, by);
         }
