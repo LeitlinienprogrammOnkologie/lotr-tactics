@@ -78,11 +78,11 @@ internal static class ArmyDetection
         }
     }
 
-    private static bool IsHostileToAny(Side side, IReadOnlyList<Side> others, FactionDispositions sides)
+    private static bool IsHostileToAny(Side side, ReadOnlySpan<Side> others, FactionDispositions sides)
     {
-        for (int i = 0; i < others.Count; i++)
+        foreach (var other in others)
         {
-            if (sides.AreHostile(side, others[i]))
+            if (sides.AreHostile(side, other))
             {
                 return true;
             }

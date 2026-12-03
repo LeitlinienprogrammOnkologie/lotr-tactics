@@ -13,22 +13,24 @@ namespace LotrTactics.Core.Beliefs;
 internal sealed class Party
 {
     private readonly ActingCompany? _acting;
+    private readonly FactionDispositions _sides;
+    private Side[]? _sidesNow;
 
     public Party(Company company, TickContext context)
     {
         Id = company.Id;
         Company = company;
         _acting = context.States.ActingIn(company);
+        _sides = context.Dispositions;
         Factions = _acting.Factions;
-        Sides = [.. Factions.Select(context.Dispositions.SideOf)];
     }
 
     public Party(Army army, TickContext context)
     {
         Id = army.Id;
         Army = army;
+        _sides = context.Dispositions;
         Factions = [army.Faction];
-        Sides = [context.Dispositions.SideOf(army)];
     }
 
     public string Id { get; }
@@ -40,7 +42,7 @@ internal sealed class Party
     public IReadOnlyList<string> Factions { get; }
 
     /// <summary>The side each of <see cref="Factions"/> is on now, in the same order.</summary>
-    public IReadOnlyList<Side> Sides { get; }
+    public ReadOnlySpan<Side> Sides => _sidesNow ??= [.. Factions.Select(_sides.SideOf)];
 
     public int Perception => _acting?.Ratings.Perception ?? Ratings.Unrated;
 

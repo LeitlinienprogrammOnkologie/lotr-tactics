@@ -24,7 +24,10 @@ internal sealed partial class CharacterStates
     /// <summary>The subdued, by their indexes in the scenario's order of characters.</summary>
     private readonly SortedSet<int> _subdued = [];
 
-    /// <summary>By company id, what its members who act are together, as worked out for a list of members since anything last changed.</summary>
+    /// <summary>
+    /// By company id, what its members who act are together, as worked out for a list of members. Once one of those members
+    /// changes, it is taken out, and once a faction changes side, everything is.
+    /// </summary>
     private readonly Dictionary<string, ActingCompany> _acting = new(StringComparer.Ordinal);
     private int _actingAsOf;
 
@@ -107,10 +110,10 @@ internal sealed partial class CharacterStates
     /// </summary>
     public ActingCompany ActingIn(Company company)
     {
-        if (_actingAsOf != Version)
+        if (_actingAsOf != _sides.Changes.Count)
         {
             _acting.Clear();
-            _actingAsOf = Version;
+            _actingAsOf = _sides.Changes.Count;
         }
 
         if (!_acting.TryGetValue(company.Id, out var known) || !ReferenceEquals(known.Members, company.Members))
@@ -249,6 +252,15 @@ internal sealed partial class CharacterStates
 
         var change = new StateChange(tick, character, from.State, to, by, permanent || StateRules.IsAlwaysPermanent(to));
         _standings[character] = new Standing(to, change.Permanent, tick, switchedTo, keptSide, by);
+        foreach (var (company, acting) in _acting)
+        {
+            _work.LookedAtOne();
+            if (acting.Members.Contains(character))
+            {
+                _acting.Remove(company);
+            }
+        }
+
         NoteSubdued(character, to);
         _changes.Add(change);
         return change;
