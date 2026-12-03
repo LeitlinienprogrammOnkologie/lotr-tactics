@@ -132,6 +132,13 @@ export interface AnchorSnapshot {
   earlyProbability?: number;
   /** What withdrawing from it now would return and lose, with either price. Left out while no placement stands on it. */
   withdrawal?: { returns: number; loses: number };
+  /**
+   * The first tick the scenario's dates let it roll on, its own or those of an anchor it needs to have fired. Left out once
+   * they do, and once it has rolled.
+   */
+  opens?: number;
+  /** Whether it has not rolled and never will, by its dates or by what the anchors it depends on did. Left out if not. */
+  passed?: boolean;
 }
 
 export interface PlacementSnapshot {

@@ -169,6 +169,21 @@ public sealed record AnchorSnapshot(
     /// <summary>What withdrawing from it on the run's tick would do, with either price, or null if no placement stands on it.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public WithdrawalSnapshot? Withdrawal { get; init; }
+
+    /// <summary>
+    /// The first tick the scenario's dates let it roll on, while that is still to come, or null: that of its own date windows,
+    /// and no sooner than that of any anchor it needs to have fired. What else it waits for, such as someone coming to a
+    /// place, may be days away even then.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Opens { get; init; }
+
+    /// <summary>
+    /// Whether it has not rolled and never will: a date window of its own has closed, an anchor it needs to have fired missed
+    /// or has passed itself, or one that must not have fired did.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Passed { get; init; }
 }
 
 /// <summary>

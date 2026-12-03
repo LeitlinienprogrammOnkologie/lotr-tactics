@@ -361,6 +361,9 @@ The war is decided by a **verdict**, and the run plays on past it until one side
   - the chronicle
   - a **faction panel** showing each faction's side, its leader and its leaning across the sides: its disposition toward each side, marked where it joins a side (+60) and falls back to neutral (inside +30). It holds the War of the Ring's fifteen or so factions
   - an **anchor panel** showing pending anchors, their current probabilities and where fate has been placed. On the whole world it shows every anchor from the first day, grouped by arc, near ones first, with the anchors that follow a hinge folded under it and no buttons. A hinge has −1 and +1, "less likely" and "more likely", its source, and its chance now and once the early bonus counts. It never says how much a hinge would move the war
+    - Near is when an anchor rolls. The lookahead knows it for the next two days, and before that an anchor's date windows, and those of the anchors it needs, say from which day it could. The core works that out, and whether an anchor can no longer come to pass, from nothing but dates and what has already rolled, so it gives nothing away
+    - A hinge never folds: one that follows from another anchor stands by itself and says which. An anchor folds only within its own arc
+    - On the slices, whose points buy percentage points on any anchor, the panel lists the anchors in the scenario's order, each with its buttons
   - time controls: pause, speed and step one tick
 
   A dominated character is shown as dominated by their dominator, by name. A change of side, two sides becoming hostile or making peace, a dominated character going free and a succession hold the watch longer, get a card over the map and stop the clock, as anchors rolling, deaths and battles do.

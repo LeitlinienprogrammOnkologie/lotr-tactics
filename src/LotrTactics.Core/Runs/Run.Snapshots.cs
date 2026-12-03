@@ -11,8 +11,10 @@ namespace LotrTactics.Core.Runs;
 public sealed partial class Run
 {
     /// <summary>What the run looks like now, as plain data. Taking it changes nothing in the run.</summary>
-    public RunSnapshot Snapshot() =>
-        new(
+    public RunSnapshot Snapshot()
+    {
+        var prospects = new AnchorProspects(Scenario, AnchorRolls, Date);
+        return new RunSnapshot(
             Tick,
             Scenario.Calendar.Format(Date),
             EndedBy,
@@ -23,7 +25,7 @@ public sealed partial class Run
             [.. Hostility.Select(p => (IReadOnlyList<string>)[p.First.Id, p.Second.Id])],
             [.. Scenario.Factions.Select(SnapshotOf)],
             [.. Scenario.Characters.Select(SnapshotOf)],
-            [.. Scenario.Anchors.Select(SnapshotOf)],
+            [.. Scenario.Anchors.Select(a => SnapshotOf(a, prospects))],
             new FateSnapshot(Fate.Budget, Fate.Free, Fate.Spent, Fate.Refunded, Fate.Locked)
             {
                 Lost = Fate.Lost,
@@ -38,6 +40,7 @@ public sealed partial class Run
             Verdict = Verdict is { } verdict ? new VerdictSnapshot(verdict.Id, verdict.Side.Id, verdict.Tick) : null,
             DaysPlayedOn = DaysPlayedOn,
         };
+    }
 
     /// <param name="marchPace">How many days the company or army takes for each travel day of a route: 1 for a company.</param>
     private PositionSnapshot SnapshotOf(Position position, decimal marchPace) =>
@@ -49,9 +52,10 @@ public sealed partial class Run
         };
 
     /// <summary>The anchor as the anchor panel shows it: once it has rolled, with the probability it rolled at.</summary>
-    private AnchorSnapshot SnapshotOf(Anchor anchor)
+    private AnchorSnapshot SnapshotOf(Anchor anchor, AnchorProspects prospects)
     {
         var roll = _anchors.Rolls.FirstOrDefault(r => string.Equals(r.Anchor, anchor.Id, StringComparison.Ordinal));
+        var prospect = roll is null ? prospects.Of(anchor) : (AnchorProspect?)null;
         return new AnchorSnapshot(
             anchor.Id,
             anchor.Name,
@@ -67,6 +71,8 @@ public sealed partial class Run
             Follows = anchor.Follows,
             EarlyProbability = roll is null ? Fate.EarlyProbabilityOf(anchor) : null,
             Withdrawal = Fate.WithdrawalFrom(anchor.Id, Tick) is { } withdrawal ? new WithdrawalSnapshot(withdrawal.Returns, withdrawal.Loses) : null,
+            Opens = prospect is { OpensIn: > 0 } ? Tick + prospect.Value.OpensIn : null,
+            Passed = prospect is { Passed: true },
         };
     }
 
