@@ -87,6 +87,20 @@ test("the verdict is a turning point: the clock slows and stops for it, and it r
   assert.equal(stopsFor(decided, [], new Set()), true);
 });
 
+test("where Fate's points go only on hinges, she is warned of those alone, and the clock stops for the others once they roll", () => {
+  const odds = { perPoint: 2, limit: 4, earlyDays: 30, earlyFactor: 1.5 };
+  const anchors = [{ ...anchor('beds', null), hinge: true }, anchor('raid', null)];
+  const coming = [{ anchor: 'raid', inDays: 1 }, { anchor: 'beds', inDays: 1 }];
+  const percentages = snapshot(anchors);
+  const whole = { ...percentages, fate: { ...percentages.fate, odds } };
+  assert.deepEqual(momentOf(percentages, coming, new Set()).map((r) => r.anchor), ['raid', 'beds']);
+  assert.deepEqual(momentOf(whole, coming, new Set()).map((r) => r.anchor), ['beds']);
+
+  const warned = new Set(['beds']);
+  assert.equal(stopsFor(beatOf(snapshot([anchor('beds', 3)]), [], 'd3'), [], warned), false);
+  assert.equal(stopsFor(beatOf(snapshot([anchor('raid', 3)]), [], 'd3'), [], warned), true);
+});
+
 test('a day played on past the ending is a day like any other, but for Fate, who is closed', () => {
   // The snapshot after a day played on keeps that day as its tick: the run is on no later day until it is played on again.
   const after = { ...snapshot([anchor('ford', 4, true), anchor('weathertop', 2, true)], 'reached'), daysPlayedOn: 2 };

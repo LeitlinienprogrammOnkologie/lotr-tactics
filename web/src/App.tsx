@@ -121,7 +121,7 @@ export function App() {
           lastSnapshot.current = s;
           if (started) {
             ended.current = s.endedBy !== null;
-            warned.current = new Set(coming.rolls.filter((r) => r.inDays === 1).map((r) => r.anchor));
+            warned.current = new Set(momentOf(s, coming.rolls, new Set()).map((r) => r.anchor));
             visited.current = new Set();
             const focusNow = defaultFocus(s);
             live.current = { ...live.current, focus: focusNow };

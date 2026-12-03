@@ -205,3 +205,58 @@ All from design §3 and ADR-0010.
 - **The speed figures** come from a throwaway generator, on one machine, with no anchors and no items. The generator in the tests replaces it, and its figures replace these.
 - **ADRs.** Verdicts and playing on are in ADR-0003's amendment, the folder layout in design §2, and Fate in ADR-0010. P3 amends ADR-0004. No other new ADR is foreseen.
 - **Milestone 4's leftovers** that belong here: `FactionSnapshot.disposition` can go, the One Ring gets a corruption power if a second item that corrupts joins it, and the snapshot could carry a character's side, so that a corrupted character in no faction doesn't read as neutral in the viewer.
+
+## Decided during implementation
+
+Where building the milestone settled something this spec left open, or chose differently from it. Each points to where it's recorded. 5A's and 5C's come with their closing tickets.
+
+### 5B, Fate's new rules
+
+The data:
+
+- **A budget with the odds price is a whole number.** Placements are whole points, so a half could never be spent (ticket 13).
+- **`hinge`, `source` and `follows` are allowed with the percentage price too**, and none is needed there, even for a hinge at 0% or 100%. They say what the anchor is, not what Fate pays, so a scenario can be tried with either price without rewriting its anchors (ticket 13).
+- **`follows`** must name one of the scenario's anchors, in any of its files, and never go round in a circle. It need not name a hinge, and a hinge may follow an anchor too (ticket 13).
+- **An early factor of 1** is allowed, and is no bonus (ticket 13). The panel then says nothing of one (ticket 19).
+
+The rules:
+
+- **A placement keeps its `shift`**, which means whole points with the odds price, so the inputs, `golden-runs.json` and the browser's exports keep their shape (ticket 14).
+- **A placement made too late can be refused.** What Fate gives a run is checked as if no anchor ever rolls, as before, so the limit, and points for and against not standing together, count points already spent on a hinge. Live placements go through the same check, so that a run's inputs always replay it (tickets 14 and 15, design §3).
+- **A placement that's withdrawn counts as refunded**, with what it lost beside that, even a single point that's lost whole. The half is worked out over all the older placements together, and an odd point is put down to the first of them (ticket 15).
+- **The half that a withdrawal returns isn't scenario data**: see the open question below.
+
+The Ember War:
+
+- **It moved to the odds price with ticket 14**, not 18, since the check that native and WebAssembly runs agree needs a hinge. Of its nine anchors, two of them 5A's, eight are certain, and the ninth is its hinge, the smoke at Scorchgate, at 50% (tickets 14 and 18).
+- **Its early days are 5**, not 30, as its war lasts 18 days at seed 1 (ticket 14).
+- **Its golden run without placements didn't change**, since seed 1 misses the smoke. A second golden run has points on it. `golden-runs.json` pins the probability the smoke rolls at there to the last bit, and part of the snapshot, and the browser's check compares both (tickets 14 and 16).
+- **It isn't tuned to an arc's reach.** Its whole war turns on one hinge, so three early points move how often the Crown wins by 28 to 31 percentage points, not 10 to 20 (ticket 18).
+
+The CLI, the snapshot and the viewer:
+
+- **`--place` reads a whole number for either price**, before the scenario is read. The core says what it means and refuses what the price doesn't allow (ticket 16).
+- **The snapshot also says** which price applies, with all its numbers, what was lost, and what a withdrawal would return and lose, with either price. Its JSON leaves out what isn't so or isn't there, so the slices' gained only `withdrawal`, `opens` and `passed`, where they apply (tickets 15 to 17).
+- **`opens` and `passed`**: "near ones first" needed more than the two days the worker looks ahead, so the core works out from which tick an anchor's dates, and those of the anchors it needs, let it roll. `passed`, that it can't roll any more, wasn't asked for. Without it the branches a run hasn't taken would stay among those that could roll any day, and a point placed there would be locked (ticket 17, design §11).
+- **An anchor folds under any anchor of its own arc that it follows**, whether or not that's a hinge. A hinge never folds, since Fate acts on it, and an anchor that follows one of another arc stands by itself. Both say what they follow (ticket 17, design §11).
+- **A hinge with no points on it says one chance**, since the early bonus has nothing to count for there (ticket 17).
+- **Fate's moment offers only hinges**, so the clock gives no warning before any other anchor and stops once it has rolled (ticket 17, design §11).
+- **The lookahead is still replayed from day 0 on every placement.** On a generated world of the planned size a placement on day 150 took 35.7 s to show, before ticket 02's speed. Ticket 28 measures it again and has two ideas to try (ticket 17).
+
+Reach:
+
+- **`FateReach` plays each seed with the placements and without**, and can stop a run once its outcome is settled. An arc's outcome in a whole war needs that, or every run is played to its ending (ticket 18).
+
+### Open question for the user: the half that a withdrawal returns
+
+ADR-0010 says that every number in it is scenario data, and the half that a withdrawal returns after the first day is one of them. This spec's accepted data shape has no field for it. So it's a rule of the engine's `OddsPrice` (`LostByWithdrawing`), and the same half is written in the panel's line on the price (`priceText` in `web/src/watch/fate.ts`), the CLI's usage and design §3. Neither the ADR nor the data shape has been changed.
+
+**Proposal**: make it data, before 5C writes the War of the Ring's `fate` (ticket 27 at the latest) and ticket 29 tunes it:
+
+```json
+"odds": { "perPoint": 2, "limit": 4, "early": { "days": 30, "factor": 1.5 }, "withdrawal": { "returns": 0.5 } }
+```
+
+`returns` is the share, from 0 to 1, that comes back of the points placed on an earlier day, rounded down over all of them together. It would be needed, as the other fields are, and the snapshot's `fate.odds` would carry it, so the panel reads it instead of repeating it. It's a small ticket: the loader and its tests, `OddsPrice`, the snapshot, the panel's and the usage's words, and one line in the Ember War, whose golden runs wouldn't change. The slices have no such rule.
+
+The alternative is to leave it in the engine and amend ADR-0010 to say so. The half is the least likely of these numbers to need tuning, since it's what makes placing early a gamble at all, and the early bonus can be tuned against it.

@@ -644,6 +644,11 @@ kbd {
   background: transparent;
 }
 
+.pip.lost {
+  border-style: dashed;
+  opacity: 0.6;
+}
+
 .summary-anchors {
   list-style: none;
   padding: 0;
@@ -828,6 +833,76 @@ kbd {
 
 .anchor-actions > button {
   font-size: 0.8rem;
+}
+
+/* The anchors of a whole war: an arc's fold open and shut, a hinge stands out, and what follows one folds under it. */
+
+.arc {
+  margin-bottom: 0.7rem;
+}
+
+.arc > summary {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 0.25rem 0;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 0.45rem;
+  cursor: pointer;
+}
+
+.arc-name {
+  font-weight: bold;
+}
+
+.war .anchor:not(.hinge) .anchor-name,
+.followers .anchor-head {
+  font-weight: normal;
+}
+
+/* Of one about to roll only when it does is in bold, not where the event comes from, nor what follows it. */
+.war .anchor.soon .anchor-status {
+  color: var(--ink-soft);
+  font-weight: normal;
+}
+
+.war .anchor.soon > .anchor-status .when,
+.followers li.soon .when {
+  color: #7a5600;
+  font-weight: bold;
+}
+
+.anchor.hinge:not(.soon) {
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.chances {
+  font-size: 0.82rem;
+}
+
+.followers {
+  margin-top: 0.35rem;
+  font-size: 0.85rem;
+}
+
+.followers > summary {
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.followers ul {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 0.9rem;
+}
+
+.followers li {
+  margin-top: 0.3rem;
+}
+
+.followers li.missed {
+  opacity: 0.7;
 }
 
 /*

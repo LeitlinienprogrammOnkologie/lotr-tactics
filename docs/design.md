@@ -30,13 +30,13 @@ A strategy simulation of the War of the Ring that mostly plays itself. Each **ru
 - Fate takes no side and has no objective. A run ends on its own terms and leaves a **chronicle**.
 - Fate acts **only on anchors**, and in a scenario of a whole war only on its **hinges** ([ADR-0010](adr/0010-fate-works-on-the-odds-of-hinges.md), from milestone 5): the few anchors in each arc where the story is really in doubt, at about 50–85%, and the long shots. Anchors that follow from an earlier one are shown, but Fate can't place on them.
 - One whole **fate point** doubles or halves a hinge's odds, so no hinge ever becomes certain. At most 4 points stand on one hinge, for or against, counted before the early bonus. Points for and against never stand on one hinge together: Fate withdraws first to place the other way.
-- The slices keep the price they were tuned with: 1 point shifts any anchor by 10 percentage points, with none of the rules below on early points, limits and the cost of withdrawing. Which of the two prices a scenario has is in its data, and so is every number of either, but for the half that a withdrawal returns.
+- The slices keep the price they were tuned with: 1 point shifts any anchor by 10 percentage points, with none of the rules on hinges, early points, limits and the cost of withdrawing. Which of the two **fate prices** a scenario has is in its data, and so is every number of either, but for the half that a withdrawal returns.
 - Fate does not act on **incidents** (§4.1). They are colour drawn at random, outside Fate, so the fate budget keeps its meaning ([ADR-0007](adr/0007-incidents-are-outside-fate-and-change-no-state.md)).
 - A **placement** can be made at any time, even before the anchor's preconditions arise. It applies if and when the anchor rolls.
 - **Committing early pays, and is a gamble.** Points that have stood for 30 days when their hinge rolls count one and a half times, each placement by its own age, for or against. If the hinge never becomes possible, the points stay locked.
-- A placement can be withdrawn until its hinge rolls. On the day it was made that returns all of its points, as an undo. After that a withdrawal returns half of the points it takes back, rounded down over all of them together, so a single point is lost and two return one. If some of them were placed that day, those come back in full, and the half is of the rest.
-- A placement made after its anchor has rolled has no effect and costs nothing.
-- The budget is fixed per scenario, with no regeneration: one pot for the whole war, its aftermath included. It's about 12 points for the War of the Ring, to be tuned.
+- A placement can be withdrawn until its hinge rolls. On the day it was made that returns all of its points, as an undo. After that a withdrawal returns half of the points it takes back, rounded down over all of them together, so a single point is lost and two return one. If some of them were placed that day, those come back in full, and the half is of the rest. Fate's account says how many points were lost, and they can't be placed again.
+- A placement made after its anchor has rolled has no effect and costs nothing. But what Fate gives a run is checked as if no anchor ever rolls, so a late placement can still be refused, as when it would go past the limit with the points already spent there.
+- The budget is fixed per scenario, with no regeneration: one pot for the whole war, its aftermath included. It's about 12 points for the War of the Ring, to be tuned, and a whole number wherever Fate places whole points.
 - **Reach**: spending the whole budget well on the Ring's destruction brings it from 10–15% of runs to about 40%, and in each arc 3 points spent well move its main outcome by 10 to 20 percentage points, for or against. No arc lacks a lever (§15).
 - Events with no canonical basis, such as "the Eagles come", are anchors with a near-zero base probability that Fate can raise. They're hinges.
 - Every placement is recorded as a timestamped input, so a run stays reproducible.
@@ -360,7 +360,11 @@ The war is decided by a **verdict**, and the run plays on past it until one side
   - a 2D stylised map of the place graph, drawn from the GIS coastline and rivers, with tokens moving along routes, coloured by side as sides are now. On the whole world's map it pans and zooms, and the person chooses which company or army the clock follows
   - the chronicle
   - a **faction panel** showing each faction's side, its leader and its leaning across the sides: its disposition toward each side, marked where it joins a side (+60) and falls back to neutral (inside +30). It holds the War of the Ring's fifteen or so factions
-  - an **anchor panel** showing pending anchors, their current probabilities and where fate has been placed. On the whole world it shows every anchor from the first day, grouped by arc, near ones first, with the anchors that follow a hinge folded under it and no buttons. A hinge has −1 and +1, "less likely" and "more likely", its source, and its chance now and once the early bonus counts. It never says how much a hinge would move the war
+  - an **anchor panel** showing pending anchors, their current probabilities and where fate has been placed. On the whole world it shows every anchor from the first day, grouped by arc, near ones first, with the anchors that follow from another folded under it and no buttons. A hinge has −1 and +1, "less likely" and "more likely", its source, its chance now and once the early bonus counts for the points on it, and what a withdrawal would return and lose. It never says how much a hinge would move the war
+    - Near is when an anchor rolls. The lookahead knows it for the next two days, and before that an anchor's date windows, and those of the anchors it needs, say from which day it could. The core works that out, and whether an anchor can no longer come to pass, from nothing but dates and what has already rolled, so it gives nothing away
+    - A hinge never folds: one that follows from another anchor stands by itself and says which. An anchor folds only within its own arc
+    - The card for Fate's moment, the day before an anchor rolls, offers only hinges. Any other anchor rolls without that warning, and is a turning point once it has
+    - On the slices, whose points buy percentage points on any anchor, the panel lists the anchors in the scenario's order, each with its buttons, and the card for Fate's moment offers them all
   - time controls: pause, speed and step one tick
 
   A dominated character is shown as dominated by their dominator, by name. A change of side, two sides becoming hostile or making peace, a dominated character going free and a succession hold the watch longer, get a card over the map and stop the clock, as anchors rolling, deaths and battles do.
@@ -486,11 +490,11 @@ Every number below is a starting value. Batch runs will settle them.
 
 | Value | Starting point |
 | --- | --- |
-| Fate budget, the War of the Ring | ~12 points |
-| Fate price | The War of the Ring: 1 point doubles or halves a hinge's odds. The slices: 1 point per 10 percentage points |
-| Points on one hinge | At most 4, for or against, before the early bonus |
-| Early bonus | Points that have stood 30 days when their hinge rolls count 1.5 times |
-| Withdrawal | All points back on the day they were placed, then half, rounded down |
+| Fate budget, the War of the Ring | ~12 points, in scenario data (`fate.budget`); 12 in the slices and the Ember War |
+| Fate price | The War of the Ring: 1 point doubles or halves a hinge's odds, in scenario data (`fate.odds.perPoint`). The slices: 1 point per 10 percentage points (`fate.costPer10Points`) |
+| Points on one hinge | At most 4, for or against, before the early bonus, in scenario data (`fate.odds.limit`) |
+| Early bonus | Points that have stood 30 days when their hinge rolls count 1.5 times, in scenario data (`fate.odds.early`); 5 days in the Ember War, whose hinge rolls on day 7 |
+| Withdrawal | With the odds price, all points back on the day they were placed, then half, rounded down. The half isn't in scenario data (§3) |
 | Hinge base probabilities | About 50–85%, and near zero for long shots. Anchors that follow are near-certain |
 | Disposition join / revert thresholds | +60 / inside +30, toward a side |
 | Leader's pull (disposition points a day a faction's leader moves it toward the side they're in play for) | 5, in scenario data (`sway.leaderPull`); 2 in Rohan and the Ents. It was set so when, at 5, a dominated Théoden and Gríma's counsel took Rohan out of the war in nearly every run without Gandalf; at the tuned envoy shift Gríma's counsel alone does that, the pull hardly shows within the week, and the tuning kept it ([m3-tuning.md](m3-tuning.md)) |
