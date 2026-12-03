@@ -71,7 +71,7 @@ public sealed partial class Run
 
     /// <summary>Whether the faction <paramref name="condition"/> names has fielded armies, and none of them remain.</summary>
     private bool AreBroken(ArmiesBrokenEndCondition condition) =>
-        _fielded.Exists(a => string.Equals(a.Faction, condition.Faction, StringComparison.Ordinal)) && !_armies.Exists(a => string.Equals(a.Faction, condition.Faction, StringComparison.Ordinal));
+        _fielded.Exists(a => string.Equals(a.Faction, condition.Faction, StringComparison.Ordinal)) && !_armies.Any(a => string.Equals(a.Faction, condition.Faction, StringComparison.Ordinal));
 
     /// <summary>Whether the place <paramref name="condition"/> names is owned by its faction, or by a faction on its side.</summary>
     private bool IsOwnedBy(OwnedByEndCondition condition) => _owners.Pass(condition.Owner);

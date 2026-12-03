@@ -1,4 +1,3 @@
-using LotrTactics.Core.Calendars;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Contests;
 using LotrTactics.Core.Maps;
@@ -34,45 +33,45 @@ internal static class Detection
     private static readonly RandomStream Stream = RandomStream.Named("detection");
 
     /// <summary>
-    /// The sightings of one tick, with the companies where they stand at its end. Searchers go in the order of
-    /// <paramref name="companies"/>, and so do the companies each one searches. Each sighting is for one faction, and
-    /// the sightings of one detection follow each other in the scenario's faction order.
+    /// The sightings of one tick, with the companies and armies where they stand at its end. Searchers go in the order of
+    /// the companies, then of the armies, and so do those each one searches, which are only those in sight
+    /// (<see cref="Lookout"/>). Each sighting is for one faction, and the sightings of one detection follow each other in the
+    /// scenario's faction order.
     /// </summary>
-    /// <param name="states">Who acts, and the faction each character is in now.</param>
-    /// <param name="work">Counts the pairs checked.</param>
-    public static List<Sighting> OneTick(
-        IReadOnlyList<Company> companies,
-        Scenario scenario,
-        KeyedRandom random,
-        int tick,
-        CalendarDate date,
-        CharacterStates states,
-        WorkCounter work)
+    /// <param name="lookout">Finds who is in sight.</param>
+    /// <param name="parties">What each of them searches for, and how well.</param>
+    public static DaysSightings OneTick(TickContext context, Lookout lookout, Parties parties)
     {
-        var acts = states.Acts;
-        var sightings = new List<Sighting>();
-        foreach (var searcher in companies)
+        var learners = new List<string>();
+        var sightings = new DaysSightings([], [], [], []);
+        int count = context.Companies.Count + context.Armies.Count;
+        lookout.BeginDay();
+        for (int i = 0; i < count; i++)
         {
-            var searcherFactions = FactionsOf(searcher, scenario, states);
-            foreach (var target in companies)
+            // Many have no one in sight but themselves, and need no looking into.
+            var inSight = lookout.InSightOf(i);
+            if (inSight.Count == 1)
             {
-                if (string.Equals(searcher.Id, target.Id, StringComparison.Ordinal)
-                    || !InSight(searcher.Position, target.Position, scenario.Map, scenario.DetectionReach, work))
+                continue;
+            }
+
+            var searcher = parties.At(i);
+            foreach (int other in inSight)
+            {
+                if (other == i)
                 {
                     continue;
                 }
 
-                var targetFactions = FactionsOf(target, scenario, states);
-                var learners = searcherFactions.Where(f => !targetFactions.Contains(f, StringComparer.Ordinal)).ToList();
-                if (learners.Count == 0)
+                var target = parties.At(other);
+                learners.Clear();
+                if (searcher.IsArmy || target.IsArmy)
                 {
-                    continue;
+                    ArmyDetection.Search(searcher, target, other, context, learners, sightings);
                 }
-
-                var key = new DrawKey(Stream, EntityKey.Of(searcher.Id), (ulong)tick, EntityKey.Of(target.Id));
-                if (scenario.ContestCurve.Succeeds(random, key, BestPerception(searcher, scenario, acts), WeakestStealth(target, scenario, acts)))
+                else if (Search(searcher, target, context.Companies[other], context, learners, sightings))
                 {
-                    sightings.AddRange(learners.Select(f => new Sighting(f, searcher.Id, target.Id, target.Members, target.Position, tick, date)));
+                    sightings.Detections.Add(new CompanyDetected(searcher.Id, target.Id, i, other));
                 }
             }
         }
@@ -80,12 +79,39 @@ internal static class Detection
         return sightings;
     }
 
-    /// <summary>
-    /// The factions <paramref name="company"/>'s members who act are in now (<see cref="CharacterStates.FactionOf"/>), in
-    /// the scenario's faction order.
-    /// </summary>
-    public static List<string> FactionsOf(Company company, Scenario scenario, CharacterStates states) =>
-        scenario.InFactionOrder(company.Members.Where(states.Acts).Select(states.FactionOf).OfType<string>());
+    /// <summary>The company <paramref name="searcher"/> searches the company <paramref name="target"/>, which is in its sight.</summary>
+    /// <param name="spotted">The company it searches, as it stands.</param>
+    /// <param name="learners">An empty list, for the factions that would learn of the other.</param>
+    /// <param name="sightings">Takes the sightings made.</param>
+    /// <returns>Whether it spotted it, and has someone to tell.</returns>
+    private static bool Search(Party searcher, Party target, Company spotted, TickContext context, List<string> learners, DaysSightings sightings)
+    {
+        foreach (string faction in searcher.Factions)
+        {
+            if (Array.IndexOf(target.Factions, faction) < 0)
+            {
+                learners.Add(faction);
+            }
+        }
+
+        if (learners.Count == 0)
+        {
+            return false;
+        }
+
+        var key = new DrawKey(Stream, searcher.Key, (ulong)context.Tick, target.Key);
+        if (!context.Scenario.ContestCurve.Succeeds(context.Random, key, searcher.Perception, target.Stealth))
+        {
+            return false;
+        }
+
+        foreach (string learner in learners)
+        {
+            sightings.Searches.Add(new Sighting(learner, searcher.Id, spotted.Id, spotted.Members, spotted.Position, context.Tick, context.Date));
+        }
+
+        return true;
+    }
 
     /// <summary>
     /// Whether companies at these positions meet, so that they can fall upon each other: they are at the same place, or
@@ -98,37 +124,4 @@ internal static class Detection
             (OnRoute x, OnRoute y) => string.Equals(x.Route, y.Route, StringComparison.Ordinal),
             _ => false,
         };
-
-    /// <summary>
-    /// Whether companies at these positions can detect each other: they meet, or one stands at a place and the other is
-    /// on a route from it, no more than <paramref name="reach"/> travel days out.
-    /// </summary>
-    /// <param name="work">Counts the pair checked.</param>
-    internal static bool InSight(Position a, Position b, Map map, decimal reach, WorkCounter work)
-    {
-        work.CheckedPair();
-        return Meet(a, b)
-            || (a, b) switch
-            {
-                (AtPlace x, OnRoute y) => DaysFrom(x.Place, y, map) <= reach,
-                (OnRoute x, AtPlace y) => DaysFrom(y.Place, x, map) <= reach,
-                _ => false,
-            };
-    }
-
-    /// <summary>How many travel days along its route <paramref name="on"/> is from <paramref name="place"/>, or null if the route does not lead there.</summary>
-    private static decimal? DaysFrom(string place, OnRoute on, Map map) =>
-        string.Equals(on.From, place, StringComparison.Ordinal) ? on.DaysTravelled
-        : string.Equals(on.To, place, StringComparison.Ordinal) ? map.Route(on.Route).TravelDays - on.DaysTravelled
-        : null;
-
-    internal static int BestPerception(Company company, Scenario scenario, Func<string, bool> acts) =>
-        ActingMembers.Best(company, scenario, acts, r => r.Perception);
-
-    /// <summary>The weakest stealth among those who act, or among everyone in a company where no one does.</summary>
-    internal static int WeakestStealth(Company company, Scenario scenario, Func<string, bool> acts)
-    {
-        var hiding = company.Members.Where(acts).ToList();
-        return (hiding.Count > 0 ? hiding : company.Members).Min(m => scenario.Character(m).Ratings.Stealth);
-    }
 }

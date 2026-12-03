@@ -4,19 +4,14 @@ using LotrTactics.Core.Runs;
 
 namespace LotrTactics.Core.Decisions;
 
-/// <summary>Something a company or an army at a place can do with its day: stay there, or set out along a route.</summary>
-public abstract record PlaceAction;
-
-/// <summary>Stay at the place.</summary>
-public sealed record Stay : PlaceAction;
-
-/// <summary>Set out along <paramref name="Route"/>.</summary>
-public sealed record TakeRoute(string Route) : PlaceAction;
+/// <summary>Where a goal of <paramref name="Member"/>'s leads, and how much it matters.</summary>
+internal readonly record struct Aim(string Member, string Destination, double Weight);
 
 /// <summary>
-/// The utility AI (design §7, ADR-0002), for a company at a place. Each possible action is scored against the weighted
-/// goals of every member, and the company takes the action with the highest total. A goal reads the world only through
-/// the <see cref="DecisionContext"/>: the map, which is common knowledge, and the member's faction's beliefs.
+/// The utility AI (design §7, ADR-0002), for a company at a place. Each possible action, staying there or setting out
+/// along one of the place's routes, is scored against the weighted goals of every member, and the company takes the action
+/// with the highest total. A goal reads the world only through the <see cref="DecisionContext"/>: the map, which is common
+/// knowledge, and the member's faction's beliefs.
 /// </summary>
 /// <remarks>
 /// Goals that lead somewhere score an action by how close it leaves their destination: 1 / (1 + the travel days to it
@@ -29,55 +24,86 @@ public sealed record TakeRoute(string Route) : PlaceAction;
 /// if they are on a route (<see cref="DecisionContext.WhereLeaderIs"/>), so an envoy follows a leader who moves. It leads
 /// nowhere for a faction with no leader, or for an envoy who travels with the leader already.
 /// A goal with no destination, such as a hunt for an item the hunter's own faction holds, scores every action 0.
-/// Ties go to the action considered first: staying, then the routes in the map's order.
+/// Ties go to the action considered first: staying, then the routes in the map's order. So a company already where every
+/// goal of its members that leads somewhere leads stays, and has nothing to weigh: each of those goals scores staying 1
+/// times its weight, and no action more.
 /// Each member weighs routes in their own way (<see cref="RouteCosts"/>): with no caution or route preferences, a
 /// route counts its travel days; a cautious member also counts the danger they believe is on it, in travel days, so
 /// the quickest way is the one that is quickest once danger has been added.
 /// </remarks>
 internal static class CompanyDecisions
 {
-    public static PlaceAction Choose(Company company, string place, DecisionContext context)
+    /// <returns>The route <paramref name="company"/> sets out along, or null if it stays at <paramref name="place"/>.</returns>
+    public static Route? Choose(Company company, string place, DecisionContext context)
     {
+        var aims = context.Aims;
+        if (!FindAims(aims, company, place, context))
+        {
+            return null;
+        }
+
         context.Work.Decided();
         var map = context.Scenario.Map;
-        var actions = new List<PlaceAction> { new Stay() };
-        actions.AddRange(map.RoutesFrom(place).Select(r => new TakeRoute(r.Id)));
-
-        var scores = new double[actions.Count];
-        foreach (string member in company.Members.Where(context.Acts))
+        int here = map.IndexOfPlace(place);
+        var choice = new Choice(map, here);
+        decimal[] costs = new decimal[choice.Ways.Length];
+        string? weighing = null;
+        RouteCosts? routeCosts = null;
+        foreach (var aim in aims)
         {
-            var routeCost = RouteCosts.Of(member, context);
-            foreach (var goal in context.GoalsOf(member))
+            if (routeCosts is null || !ReferenceEquals(aim.Member, weighing))
             {
-                var serves = Scorer(goal, member, company, place, routeCost, context);
-                for (int i = 0; i < actions.Count; i++)
+                weighing = aim.Member;
+                routeCosts = RouteCosts.Of(aim.Member, context);
+                for (int i = 0; i < costs.Length; i++)
                 {
-                    scores[i] += goal.Weight * serves(actions[i]);
+                    costs[i] = routeCosts.Of(choice.Ways[i].Route, here, choice.Ways[i].Place);
+                }
+            }
+
+            choice.Weigh(aim.Weight, routeCosts.To(aim.Destination), costs, Travel.DaysPerTick);
+        }
+
+        return choice.Best;
+    }
+
+    /// <summary>
+    /// Finds where the goals of the members of <paramref name="company"/> who act lead, in order, without those that lead
+    /// nowhere, and puts that in <paramref name="aims"/> in place of what was there.
+    /// </summary>
+    /// <returns>Whether any leads away from <paramref name="place"/>, where the company is.</returns>
+    private static bool FindAims(List<Aim> aims, Company company, string place, DecisionContext context)
+    {
+        bool leadAway = false;
+        aims.Clear();
+        for (int m = 0; m < company.Members.Count; m++)
+        {
+            string member = company.Members[m];
+            if (!context.Acts(member))
+            {
+                continue;
+            }
+
+            var goals = context.GoalsOf(member);
+            for (int i = 0; i < goals.Count; i++)
+            {
+                if (DestinationOf(goals[i], member, company, place, context) is { } destination)
+                {
+                    aims.Add(new Aim(member, destination, goals[i].Weight));
+                    leadAway |= !string.Equals(destination, place, StringComparison.Ordinal);
                 }
             }
         }
 
-        int best = 0;
-        for (int i = 1; i < actions.Count; i++)
-        {
-            if (scores[i] > scores[best])
-            {
-                best = i;
-            }
-        }
-
-        return actions[best];
+        return leadAway;
     }
 
     /// <summary>
-    /// How well each action, taken by <paramref name="company"/> at <paramref name="place"/>, serves
-    /// <paramref name="member"/>'s <paramref name="goal"/>: from 0 to 1.
+    /// Where <paramref name="member"/>'s <paramref name="goal"/> leads <paramref name="company"/>, which is at
+    /// <paramref name="place"/>, or null if it leads nowhere.
     /// </summary>
-    /// <param name="routeCost">What each route costs <paramref name="member"/>, in travel days.</param>
-    private static Func<PlaceAction, double> Scorer(
-        Goal goal, string member, Company company, string place, Func<Route, decimal> routeCost, DecisionContext context)
-    {
-        string? destination = goal switch
+    private static string? DestinationOf(Goal goal, string member, Company company, string place, DecisionContext context) =>
+        goal switch
         {
             PlaceGoal toPlace => toPlace.Place,
             HuntGoal hunt => Hunting.Destination(hunt, context.BeliefsOf(member)?.WhereIs(hunt.Character), company.Id, place, context),
@@ -86,15 +112,6 @@ internal static class CompanyDecisions
             SwayFactionGoal sway => context.WhereLeaderIs(sway.Faction) is { } leader && !company.Has(leader.Leader) ? leader.Place : null,
             _ => throw new NotSupportedException($"A {goal.GetType().Name} cannot be scored yet."),
         };
-        if (destination is null)
-        {
-            return _ => 0;
-        }
-
-        var map = context.Scenario.Map;
-        var daysToGoal = map.CostsTo(destination, routeCost, context.Work);
-        return action => Closeness(DaysToGoalAfter(action, place, daysToGoal, routeCost, map));
-    }
 
     /// <summary>
     /// Where the pull of <paramref name="acquire"/>'s item draws <paramref name="member"/>: the place their faction believes
@@ -107,42 +124,34 @@ internal static class CompanyDecisions
             : null;
 
     /// <summary>
-    /// How many days from <paramref name="place"/> to a destination are left after <paramref name="action"/>, given
-    /// <paramref name="daysToGoal"/> from each place, or null if the destination can't be reached that way. Staying away
-    /// from the destination loses <paramref name="lost"/> days: a whole day unless the caller says otherwise.
-    /// </summary>
-    internal static decimal? DaysToGoalAfter(
-        PlaceAction action,
-        string place,
-        IReadOnlyDictionary<string, decimal> daysToGoal,
-        Func<Route, decimal> routeCost,
-        Map map,
-        decimal lost = Travel.DaysPerTick)
-    {
-        switch (action)
-        {
-            case Stay:
-                return daysToGoal.TryGetValue(place, out decimal fromHere) ? (fromHere == 0 ? 0 : fromHere + lost) : null;
-            case TakeRoute take:
-                var route = map.Route(take.Route);
-                return daysToGoal.TryGetValue(route.OtherEnd(place), out decimal fromThere) ? routeCost(route) + fromThere : null;
-            default:
-                throw new NotSupportedException($"A {action.GetType().Name} cannot be scored yet.");
-        }
-    }
-
-    /// <summary>How well being <paramref name="days"/> from a destination serves a goal: from 0, never, to 1, there.</summary>
-    internal static double Closeness(decimal? days) => days is { } d ? 1 / (1 + (double)d) : 0;
-
-    /// <summary>
     /// Whether <paramref name="company"/>, having spotted <paramref name="spotted"/>, wants to fall upon it (design §9):
     /// whether a goal of one of its members who act would be served by it. A hunt for a character is, if the character is
     /// in the spotted company; a hunt for an item, or the pull of its lure, if the member's faction believes someone in
     /// the spotted company holds it. A company that wants nothing of the other, such as one fleeing its hunters, only
     /// learns where it is.
     /// </summary>
-    public static bool FallsUpon(Company company, Company spotted, DecisionContext context) =>
-        company.Members.Where(context.Acts).Any(member => context.GoalsOf(member).Any(goal => Serves(goal, member, spotted, context)));
+    public static bool FallsUpon(Company company, Company spotted, DecisionContext context)
+    {
+        for (int m = 0; m < company.Members.Count; m++)
+        {
+            string member = company.Members[m];
+            if (!context.Acts(member))
+            {
+                continue;
+            }
+
+            var goals = context.GoalsOf(member);
+            for (int i = 0; i < goals.Count; i++)
+            {
+                if (Serves(goals[i], member, spotted, context))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
 
     /// <summary>Whether falling upon <paramref name="spotted"/> serves <paramref name="member"/>'s <paramref name="goal"/>.</summary>
     private static bool Serves(Goal goal, string member, Company spotted, DecisionContext context) =>

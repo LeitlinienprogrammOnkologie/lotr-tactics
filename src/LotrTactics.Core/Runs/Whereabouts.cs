@@ -12,18 +12,18 @@ internal static class Whereabouts
     /// through the place earlier in the day is no longer at it.
     /// </summary>
     /// <param name="acts">Whether a character acts (<see cref="StateRules.Acts"/>).</param>
-    public static bool IsAt(string character, string place, IReadOnlyList<Company> companies, Func<string, bool> acts) =>
+    public static bool IsAt(string character, string place, CompanyList companies, Func<string, bool> acts) =>
         acts(character) && companies.CompanyOf(character) is { } company && IsAt(company, place);
 
     /// <summary>
     /// Whether <paramref name="character"/> has reached <paramref name="place"/> on this tick: they are at it now
-    /// (<see cref="IsAt(string, string, IReadOnlyList{Company}, Func{string, bool})"/>), or their company came to it
+    /// (<see cref="IsAt(string, string, CompanyList, Func{string, bool})"/>), or their company came to it
     /// during the tick and travelled on.
     /// </summary>
     /// <param name="movements">What the companies did this tick.</param>
     /// <param name="acts">Whether a character acts (<see cref="StateRules.Acts"/>).</param>
     public static bool HasReached(
-        string character, string place, IReadOnlyList<Company> companies, IReadOnlyList<Movement> movements, Func<string, bool> acts) =>
+        string character, string place, CompanyList companies, IReadOnlyList<Movement> movements, Func<string, bool> acts) =>
         IsAt(character, place, companies, acts)
         || (acts(character) && movements.Any(m => m is Arrival && IsAt(m.Company, place) && m.Company.Has(character)));
 

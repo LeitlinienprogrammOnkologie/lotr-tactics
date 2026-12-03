@@ -24,7 +24,7 @@ public sealed partial class Run
     /// </summary>
     private void SettleSuccessions()
     {
-        foreach (var succession in _leaders.Settle(_states, Tick))
+        foreach (var succession in _leaders.Settle(_states, Tick, _work))
         {
             _successions.Add(succession);
             Write(

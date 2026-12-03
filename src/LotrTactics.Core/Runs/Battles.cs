@@ -106,32 +106,20 @@ internal sealed class Battles
     /// Fights the tick's rounds: every place where armies of hostile sides stand fights one, beginning a battle there if
     /// none was going on, and armies whose morale broke in it retreat or rout. A battle ends once no two hostile sides have
     /// armies left at its place, whether through the round or because armies have marched away or are no longer of their
-    /// side. Changes <paramref name="armies"/>' strength, morale and position, and takes the destroyed and routed out of
-    /// it. <paramref name="owners"/> tells whose garrison each place's fortifications protect, and where broken armies
-    /// would rather go, and <paramref name="sides"/> each army's side.
+    /// side. Changes the armies' strength, morale and position, and takes the destroyed and routed out of the run. The places'
+    /// owners tell whose garrison each place's fortifications protect, and where broken armies would rather go.
     /// </summary>
-    /// <param name="leadership">
-    /// The best leadership among the active characters of a side at a place, its army leaders among them, or 0 if it has
-    /// none there.
-    /// </param>
-    /// <param name="witnesses">The factions of the active characters at a place, who know of a battle there too.</param>
     /// <returns>What happened, place by place in map order.</returns>
-    public List<BattleEvent> OneTick(
-        List<Army> armies,
-        PlaceOwners owners,
-        FactionDispositions sides,
-        Scenario scenario,
-        KeyedRandom random,
-        int tick,
-        Func<string, Side, int> leadership,
-        Func<string, IEnumerable<string>> witnesses)
+    public List<BattleEvent> OneTick(TickContext now)
     {
         var events = new List<BattleEvent>();
-        foreach (var place in scenario.Map.Places)
+        var map = now.Scenario.Map;
+        var places = _ongoing.Count == 0 ? now.Armies.Contested : WithThoseOfBattles(now.Armies.Contested, map);
+        foreach (int index in places)
         {
-            var battle = At(place.Id);
-            var present = ArmiesAt(place.Id, armies);
-            if (!AreAtBattle(present, sides))
+            string place = map.Places[index].Id;
+            var battle = At(place);
+            if (!AreAtBattle(place, now.Armies, now.Dispositions))
             {
                 if (battle is not null)
                 {
@@ -141,27 +129,124 @@ internal sealed class Battles
                 continue;
             }
 
-            if (battle is null)
-            {
-                battle = new Battle(
-                    place.Id, 0, ImmutableSortedDictionary.Create<string, int>(StringComparer.Ordinal), ImmutableSortedSet.Create<string>(StringComparer.Ordinal));
-                _ongoing.Add(battle);
-                events.Add(new BattleBegan(battle with { Factions = FactionsOf(present).Union(witnesses(place.Id)) }));
-            }
-
-            _lastRounds[place.Id] = (tick, Fighting(present, sides));
-            battle = battle with { Factions = battle.Factions.Union(witnesses(place.Id)) };
-
-            battle = Round(battle, present, armies, owners.SideOf(place.Id), sides, scenario, random, tick, events, leadership);
-            Break(battle, armies, owners, sides, scenario, events);
-            _ongoing[_ongoing.FindIndex(b => string.Equals(b.Place, place.Id, StringComparison.Ordinal))] = battle;
-            if (!AreAtBattle(ArmiesAt(place.Id, armies), sides))
+            battle = Fight(battle, place, now, events);
+            if (!AreAtBattle(place, now.Armies, now.Dispositions))
             {
                 End(battle, events);
             }
         }
 
         return events;
+    }
+
+    /// <summary>
+    /// Fights the tick's round at <paramref name="place"/>, where the battle <paramref name="ongoing"/> is going on, or one
+    /// begins if it is null.
+    /// </summary>
+    /// <returns>The battle after the round.</returns>
+    private Battle Fight(Battle? ongoing, string place, TickContext now, List<BattleEvent> events)
+    {
+        List<Army> present = [.. now.Armies.At(place)];
+        var fronts = FrontsOf(present, now.Dispositions);
+        var battle = ongoing ?? new Battle(
+            place, 0, ImmutableSortedDictionary.Create<string, int>(StringComparer.Ordinal), ImmutableSortedSet.Create<string>(StringComparer.Ordinal));
+        battle = battle with { Factions = WithThoseThere(battle.Factions, place, present, fronts, now) };
+        if (ongoing is null)
+        {
+            events.Add(new BattleBegan(battle));
+            _ongoing.Add(battle);
+        }
+
+        _lastRounds[place] = (now.Tick, fronts.FindAll(f => f.Hostile.Count > 0).ConvertAll(f => f.Side));
+        List<Army> broken = [];
+        battle = Round(battle with { Rounds = battle.Rounds + 1 }, fronts, now, events, broken);
+        Break(battle, broken, now, events);
+        _ongoing[_ongoing.FindIndex(b => string.Equals(b.Place, place, StringComparison.Ordinal))] = battle;
+        return battle;
+    }
+
+    /// <summary><paramref name="contested"/> and the places of the battles that are going on, by their indexes in the map's order.</summary>
+    private List<int> WithThoseOfBattles(List<int> contested, Map map) =>
+        [.. contested.Concat(_ongoing.Select(b => map.IndexOfPlace(b.Place))).Distinct().Order()];
+
+    /// <summary>
+    /// The fronts of a battle, one for each declared side with armies among <paramref name="present"/>, in declaration order,
+    /// with none of its characters' leadership yet.
+    /// </summary>
+    private static List<Front> FrontsOf(List<Army> present, FactionDispositions sides)
+    {
+        List<Front> fronts = [];
+        for (int i = 0; i < sides.Declared.Count; i++)
+        {
+            var front = new Front(sides.Declared[i]);
+            foreach (var army in present)
+            {
+                if (sides.SideOf(army) == front.Side)
+                {
+                    front.Armies.Add(army);
+                    front.Strength += EffectiveStrength(army);
+                }
+            }
+
+            if (front.Armies.Count == 0)
+            {
+                continue;
+            }
+
+            foreach (var other in fronts)
+            {
+                if (sides.AreHostile(other.Side, front.Side))
+                {
+                    other.Hostile.Add(front);
+                    front.Hostile.Add(other);
+                }
+            }
+
+            fronts.Add(front);
+        }
+
+        return fronts;
+    }
+
+    /// <summary>
+    /// <paramref name="factions"/>, who know of the battle at <paramref name="place"/>, with those of the armies and of the
+    /// characters who act there. Gives each of <paramref name="fronts"/> the best leadership among those of its side.
+    /// </summary>
+    private static ImmutableSortedSet<string> WithThoseThere(
+        ImmutableSortedSet<string> factions, string place, List<Army> present, List<Front> fronts, TickContext now)
+    {
+        foreach (var army in present)
+        {
+            factions = factions.Add(army.Faction);
+        }
+
+        foreach (var company in now.Companies.At(place))
+        {
+            for (int m = 0; m < company.Members.Count; m++)
+            {
+                string member = company.Members[m];
+                if (!now.States.Acts(member))
+                {
+                    continue;
+                }
+
+                if (now.States.FactionOf(member) is { } faction)
+                {
+                    factions = factions.Add(faction);
+                }
+
+                var side = now.States.SideOf(member);
+                foreach (var front in fronts)
+                {
+                    if (front.Side == side)
+                    {
+                        front.Leadership = Math.Max(front.Leadership, now.Scenario.Character(member).Ratings.Leadership);
+                    }
+                }
+            }
+        }
+
+        return factions;
     }
 
     /// <summary>
@@ -171,12 +256,17 @@ internal sealed class Battles
     /// now.
     /// </summary>
     /// <returns>The battles that ended, in map order.</returns>
-    public List<BattleEvent> EndOver(List<Army> armies, FactionDispositions sides, Scenario scenario)
+    public List<BattleEvent> EndOver(ArmyList armies, FactionDispositions sides, Scenario scenario)
     {
         var events = new List<BattleEvent>();
-        foreach (var place in scenario.Map.Places)
+        if (_ongoing.Count == 0)
         {
-            if (At(place.Id) is { } battle && !AreAtBattle(ArmiesAt(place.Id, armies), sides))
+            return events;
+        }
+
+        foreach (string place in scenario.Map.InOrder(_ongoing.Select(b => b.Place)))
+        {
+            if (At(place) is { } battle && !AreAtBattle(place, armies, sides))
             {
                 End(battle, events);
             }
@@ -186,53 +276,42 @@ internal sealed class Battles
     }
 
     /// <summary>
-    /// Fights one round at <paramref name="battle"/>'s place between <paramref name="present"/>, the armies there as they
-    /// stand before it, changing them in <paramref name="armies"/> and adding the destroyed to <paramref name="events"/>.
-    /// The armies of <paramref name="garrison"/>, if any, are protected by the place's fortifications.
+    /// Fights one round at <paramref name="battle"/>'s place between <paramref name="fronts"/>, as they stand before it,
+    /// changing the armies and adding the destroyed to <paramref name="events"/>. The garrison, if any, is protected by the
+    /// place's fortifications.
     /// </summary>
+    /// <param name="broken">Takes the armies whose morale has broken, as the round left them, front by front.</param>
     /// <returns>The battle after the round.</returns>
-    private static Battle Round(
-        Battle battle,
-        List<Army> present,
-        List<Army> armies,
-        Side? garrison,
-        FactionDispositions sides,
-        Scenario scenario,
-        KeyedRandom random,
-        int tick,
-        List<BattleEvent> events,
-        Func<string, Side, int> leadership)
+    private static Battle Round(Battle battle, List<Front> fronts, TickContext now, List<BattleEvent> events, List<Army> broken)
     {
-        var rules = scenario.Battles;
-        double protection = scenario.ProtectionAt(battle.Place);
-        var armiesOn = sides.Declared.ToDictionary(side => side, side => present.Where(a => sides.SideOf(a) == side).ToList());
-        var effective = sides.Declared.ToDictionary(side => side, side => EffectiveStrength(armiesOn[side]));
-        var losses = sides.Declared.ToDictionary(side => side, _ => 0);
-        battle = battle with { Rounds = battle.Rounds + 1, Factions = battle.Factions.Union(FactionsOf(present)) };
-        foreach (var side in sides.Declared)
+        var (armies, rules, random) = (now.Armies, now.Scenario.Battles, now.Random);
+        double protection = now.Scenario.ProtectionAt(battle.Place);
+        var garrison = now.Owners.SideOf(battle.Place);
+        var losses = battle.Losses;
+        foreach (var front in fronts)
         {
-            var own = armiesOn[side];
-            if (own.Count == 0)
-            {
-                continue;
-            }
-
             double inflicted = 0;
-            foreach (var enemy in sides.HostileTo(side).Where(enemy => armiesOn[enemy].Count > 0))
+            foreach (var enemy in front.Hostile)
             {
-                double led = 1 + (rules.LeadershipBonus * leadership(battle.Place, enemy));
-                double strike = effective[enemy] * led * rules.CasualtyRate / (side == garrison ? protection : 1);
-                inflicted += strike * ShareOfStrike(side, enemy);
+                double led = 1 + (rules.LeadershipBonus * enemy.Leadership);
+                double strike = enemy.Strength * led * rules.CasualtyRate / (front.Side == garrison ? protection : 1);
+                inflicted += strike * ShareOfStrike(front, enemy);
             }
 
-            int strength = own.Sum(a => a.Strength);
-            foreach (var army in own)
+            int strength = 0;
+            foreach (var army in front.Armies)
+            {
+                strength += army.Strength;
+            }
+
+            int lost = battle.LossesOf(front.Side);
+            foreach (var army in front.Armies)
             {
                 double share = strength > 0 ? (double)army.Strength / strength : 0;
-                double noise = Math.Max(0, 1 + (rules.Noise * random.Normal(new DrawKey(CasualtyStream, EntityKey.Of(army.Id), (ulong)tick, 0))));
+                double noise = Math.Max(0, 1 + (rules.Noise * random.Normal(new DrawKey(CasualtyStream, random.KeyOf(army.Id), (ulong)now.Tick, 0))));
                 int casualties = (int)Math.Min(army.Strength, Math.Round(inflicted * share * noise, MidpointRounding.AwayFromZero));
-                losses[side] += casualties;
-                int index = armies.FindIndex(a => string.Equals(a.Id, army.Id, StringComparison.Ordinal));
+                lost += casualties;
+                int index = armies.IndexWithId(army.Id);
                 double moraleLost = rules.MoraleLoss * casualties / army.Strength;
                 var after = army with
                 {
@@ -247,38 +326,47 @@ internal sealed class Battles
                 }
 
                 armies[index] = after;
+                if (after.Morale < rules.BreakThreshold)
+                {
+                    broken.Add(after);
+                }
             }
+
+            losses = losses.SetItem(front.Side.Id, lost);
         }
 
-        return battle with { Losses = battle.Losses.SetItems(sides.Declared.Select(side => KeyValuePair.Create(side.Id, battle.LossesOf(side) + losses[side]))) };
-
-        // The share of the striker's strike aimed at the target: the target's effective strength out of all the effective
-        // strength of the sides hostile to the striker present, or an even share if none of them has any. With only one
-        // such side, it is 1, so the strike stands as it was.
-        double ShareOfStrike(Side target, Side striker)
-        {
-            var targets = sides.HostileTo(striker).Where(t => armiesOn[t].Count > 0).ToList();
-            double total = targets.Sum(t => effective[t]);
-            return total > 0 ? effective[target] / total : 1.0 / targets.Count;
-        }
+        return battle with { Losses = losses };
     }
 
     /// <summary>
-    /// Sends every army at <paramref name="battle"/>'s place whose morale has broken off along a route, or routs it,
-    /// changing <paramref name="armies"/> and adding what happened to <paramref name="events"/>.
+    /// The share of <paramref name="striker"/>'s strike aimed at <paramref name="target"/>: the target's effective strength out of
+    /// all the effective strength of the fronts hostile to the striker, or an even share if none of them has any. With only one
+    /// such front, it is 1, so the strike stands as it was.
     /// </summary>
-    private static void Break(Battle battle, List<Army> armies, PlaceOwners owners, FactionDispositions sides, Scenario scenario, List<BattleEvent> events)
+    private static double ShareOfStrike(Front target, Front striker)
     {
-        var rules = scenario.Battles;
-        var present = ArmiesAt(battle.Place, armies);
-        var broken = sides.Declared
-            .SelectMany(side => present.Where(a => sides.SideOf(a) == side))
-            .Where(a => a.Morale < rules.BreakThreshold)
-            .ToList();
+        double total = 0;
+        foreach (var front in striker.Hostile)
+        {
+            total += front.Strength;
+        }
+
+        return total > 0 ? target.Strength / total : 1.0 / striker.Hostile.Count;
+    }
+
+    /// <summary>
+    /// Sends every one of <paramref name="broken"/>, the armies at <paramref name="battle"/>'s place whose morale has broken, off
+    /// along a route, or routs it, adding what happened to <paramref name="events"/>.
+    /// </summary>
+    private static void Break(Battle battle, List<Army> broken, TickContext now, List<BattleEvent> events)
+    {
+        var armies = now.Armies;
         foreach (var army in broken)
         {
-            int index = armies.FindIndex(a => string.Equals(a.Id, army.Id, StringComparison.Ordinal));
-            var route = army.Morale < rules.RoutThreshold ? null : RetreatRoute(army, battle.Place, armies, owners, sides, scenario);
+            int index = armies.IndexWithId(army.Id);
+            var route = army.Morale < now.Scenario.Battles.RoutThreshold
+                ? null
+                : RetreatRoute(army, battle.Place, armies, now.Owners, now.Dispositions, now.Scenario);
             if (route is null)
             {
                 armies.RemoveAt(index);
@@ -297,19 +385,18 @@ internal sealed class Battles
     /// army of a side hostile to it stands, one its side owns first, then the shortest, then the first on the map. Null if
     /// there is none.
     /// </summary>
-    private static Route? RetreatRoute(Army army, string place, List<Army> armies, PlaceOwners owners, FactionDispositions sides, Scenario scenario)
+    private static Route? RetreatRoute(Army army, string place, ArmyList armies, PlaceOwners owners, FactionDispositions sides, Scenario scenario)
     {
         var side = sides.SideOf(army);
         return scenario.Map.RoutesFrom(place)
-            .Where(r => !ArmiesAt(r.OtherEnd(place), armies).Any(a => sides.AreHostile(sides.SideOf(a), side)))
+            .Where(r => !sides.AreAnyHostile(armies.SidesAt(r.OtherEnd(place)), [side]))
             .OrderBy(r => owners.SideOf(r.OtherEnd(place)) == side ? 0 : 1)
             .ThenBy(r => r.TravelDays)
             .FirstOrDefault();
     }
 
-    /// <summary>How hard <paramref name="side"/>, one side's armies at a battle, strike: their strength, each scaled by its morale.</summary>
-    internal static double EffectiveStrength(List<Army> side) =>
-        side.Sum(a => a.Strength * a.Morale / Army.HighestMorale);
+    /// <summary>How hard <paramref name="army"/> strikes: its strength, scaled by its morale. A side's is the sum of its armies'.</summary>
+    internal static double EffectiveStrength(Army army) => army.Strength * army.Morale / Army.HighestMorale;
 
     /// <summary>
     /// What <paramref name="place"/>'s fortifications divide <paramref name="side"/>'s harm by: 1 plus the fortifications
@@ -328,19 +415,25 @@ internal sealed class Battles
         events.Add(new BattleEnded(battle));
     }
 
-    /// <summary>Whether <paramref name="present"/>, the armies at one place, include armies of two hostile sides, as they are now.</summary>
-    private static bool AreAtBattle(List<Army> present, FactionDispositions sides) =>
-        present.Exists(a => present.Exists(b => sides.AreHostile(sides.SideOf(a), sides.SideOf(b))));
+    /// <summary>Whether armies of two sides hostile to each other now stand at <paramref name="place"/>.</summary>
+    private static bool AreAtBattle(string place, ArmyList armies, FactionDispositions sides) =>
+        armies.SidesAt(place) is { Count: > 1 } standing && sides.AreAnyHostile(standing, standing);
 
-    /// <summary>The sides of <paramref name="present"/>, the armies at one place, that fight there, in declaration order.</summary>
-    private static List<Side> Fighting(List<Army> present, FactionDispositions sides)
+    /// <summary>One side at a battle, as a round begins.</summary>
+    private sealed class Front(Side side)
     {
-        var standing = sides.Declared.Where(side => present.Exists(a => sides.SideOf(a) == side)).ToList();
-        return standing.FindAll(side => standing.Exists(other => sides.AreHostile(side, other)));
+        public Side Side => side;
+
+        /// <summary>Its armies there, in their order.</summary>
+        public List<Army> Armies { get; } = [];
+
+        /// <summary>Its effective strength.</summary>
+        public double Strength { get; set; }
+
+        /// <summary>The best leadership among its characters there who act, its army leaders among them, or 0 if it has none there.</summary>
+        public int Leadership { get; set; }
+
+        /// <summary>The fronts hostile to it, in declaration order: none for an ally standing by with no enemy of its own there.</summary>
+        public List<Front> Hostile { get; } = [];
     }
-
-    private static List<Army> ArmiesAt(string place, List<Army> armies) => [.. armies.At(place)];
-
-    private static ImmutableSortedSet<string> FactionsOf(List<Army> armies) =>
-        armies.Select(a => a.Faction).ToImmutableSortedSet(StringComparer.Ordinal);
 }

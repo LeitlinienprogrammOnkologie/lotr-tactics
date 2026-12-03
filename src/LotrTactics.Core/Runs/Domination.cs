@@ -37,15 +37,16 @@ internal static class Domination
     {
         var (states, companies) = (context.States, context.Companies);
         var freeings = new List<Freeing>();
-        foreach (var character in context.Scenario.Characters)
+        foreach (string character in states.Subdued)
         {
-            if (states.DominatorOf(character.Id) is not { } dominator
-                || (companies.CompanyOf(character.Id)?.Position is AtPlace at && Whereabouts.IsAt(dominator, at.Place, companies, states.Acts)))
+            context.Work.CheckedCharacter();
+            if (states.DominatorOf(character) is not { } dominator
+                || (companies.CompanyOf(character)?.Position is AtPlace at && Whereabouts.IsAt(dominator, at.Place, companies, states.Acts)))
             {
                 continue;
             }
 
-            freeings.Add(Free(character.Id, context.Tick, companies, states));
+            freeings.Add(Free(character, context.Tick, companies, states));
         }
 
         return freeings;
@@ -56,7 +57,7 @@ internal static class Domination
     /// company they are in (<see cref="CharacterStates.Change"/>). A dominated character always stands at a place, since
     /// they stay where they are.
     /// </summary>
-    public static Freeing Free(string character, int tick, List<Company> companies, CharacterStates states)
+    public static Freeing Free(string character, int tick, CompanyList companies, CharacterStates states)
     {
         string dominator = states.DominatorOf(character)!;
         string place = ((AtPlace)companies.CompanyOf(character)!.Position).Place;

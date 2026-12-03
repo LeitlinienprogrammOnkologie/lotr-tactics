@@ -6,6 +6,13 @@ namespace LotrTactics.Core.Runs;
 public sealed partial class Run
 {
     /// <summary>
+    /// In the scenario's order of factions, the dispositions each had when its leader's pull was found to move none of them, or
+    /// null. While everything else the pull follows from stays the same, it still moves none.
+    /// </summary>
+    private Dispositions?[] _unmoved = [];
+    private (int States, int Leaders, int Hostility) _unmovedAsOf;
+
+    /// <summary>
     /// Settles the day's sway, once every change of state and leader the day brings is settled (its battles, anchors,
     /// captures and successions) and before the end conditions, in a fixed order (design §8): first harm to the places
     /// factions care about (<see cref="HarmPlacesCaredAbout"/>), then the envoys' persuasion contests
@@ -28,7 +35,13 @@ public sealed partial class Run
     /// </summary>
     private void HarmPlacesCaredAbout()
     {
-        foreach (var (faction, by) in Harm.OneTick(Now, [.. _captures.Where(c => c.Tick == Tick)]))
+        int today = _captures.Count;
+        while (today > 0 && _captures[today - 1].Tick == Tick)
+        {
+            today--;
+        }
+
+        foreach (var (faction, by) in Harm.OneTick(Now, _captures[today..]))
         {
             Sway(faction, by);
         }
@@ -62,13 +75,36 @@ public sealed partial class Run
             return;
         }
 
-        foreach (var faction in Scenario.Factions)
+        var factions = Scenario.Factions;
+        for (int i = 0; i < factions.Count; i++)
         {
-            var by = _dispositions.Toward(_leaders.PullsToward(faction.Id, _states), pull);
+            ForgetUnmovedIfChanged();
+            string faction = factions[i].Id;
+            var before = _dispositions.DispositionsOf(faction);
+            if (ReferenceEquals(_unmoved[i], before))
+            {
+                continue;
+            }
+
+            _work.WeighedPull();
+            var by = _dispositions.Toward(_leaders.PullsToward(faction, _states, _dispositions), pull);
             if (!by.IsNone)
             {
-                Sway(faction.Id, by);
+                Sway(faction, by);
             }
+
+            _unmoved[i] = ReferenceEquals(_dispositions.DispositionsOf(faction), before) ? before : null;
+        }
+    }
+
+    /// <summary>Forgets whose leader's pull moves nothing if a state, side or leader has changed since, or the hostility of two sides.</summary>
+    private void ForgetUnmovedIfChanged()
+    {
+        var now = (_states.Version, _leaders.Changes, _dispositions.HostilityChanges.Count);
+        if (_unmovedAsOf != now || _unmoved.Length == 0)
+        {
+            _unmoved = new Dispositions?[Scenario.Factions.Count];
+            _unmovedAsOf = now;
         }
     }
 

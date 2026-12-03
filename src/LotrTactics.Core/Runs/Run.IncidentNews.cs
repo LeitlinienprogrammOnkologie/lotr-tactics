@@ -57,7 +57,7 @@ public sealed partial class Run
     {
         var companies = _companies
             .Where(c => !string.Equals(c.Id, subject.Id, StringComparison.Ordinal) && c.Members.Any(_states.Acts))
-            .Where(c => Detection.FactionsOf(c, Scenario, _states).Exists(f => IsHostileTo(subject.Sides, _dispositions.SideOf(f))))
+            .Where(c => _states.FactionsOf(c).Any(f => IsHostileTo(subject.Sides, _dispositions.SideOf(f))))
             .Select(c => (Company: (Company?)c, Army: (Army?)null, c.Position));
         var armies = _armies
             .Where(a => !string.Equals(a.Id, subject.Id, StringComparison.Ordinal) && IsHostileTo(subject.Sides, _dispositions.SideOf(a)))
@@ -67,7 +67,7 @@ public sealed partial class Run
         decimal? nearestDays = null;
         foreach (var (company, army, position) in companies.Concat(armies))
         {
-            if (Scenario.Map.TravelDaysBetween(subject.Position, position, _work) is { } days && days <= reach && (nearestDays is null || days < nearestDays))
+            if (Scenario.Map.TravelDaysBetween(subject.Position, position) is { } days && days <= reach && (nearestDays is null || days < nearestDays))
             {
                 (nearest, nearestDays) = ((company, army), days);
             }

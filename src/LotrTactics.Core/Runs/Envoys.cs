@@ -36,10 +36,11 @@ internal static class Envoys
     {
         var (scenario, states, companies) = (context.Scenario, context.States, context.Companies);
         var wins = new List<EnvoyWin>();
-        foreach (var envoy in scenario.Characters)
+        for (int i = 0; i < context.Goals.Envoys.Count; i++)
         {
-            var goals = context.Goals.Of(envoy.Id);
-            if (!goals.Any(g => g is SwayFactionGoal) || !states.Acts(envoy.Id) || companies.CompanyOf(envoy.Id) is not { Position: AtPlace here })
+            context.Work.CheckedCharacter();
+            var envoy = scenario.Character(context.Goals.Envoys[i]);
+            if (!states.Acts(envoy.Id) || companies.CompanyOf(envoy.Id) is not { Position: AtPlace here })
             {
                 continue;
             }
@@ -50,17 +51,20 @@ internal static class Envoys
                 continue;
             }
 
-            foreach (string faction in goals.OfType<SwayFactionGoal>().Select(g => g.Faction).Distinct(StringComparer.Ordinal))
+            var goals = context.Goals.Of(envoy.Id);
+            for (int j = 0; j < goals.Count; j++)
             {
-                if (context.Leaders.Of(faction) is not { } leader
+                if (goals[j] is not SwayFactionGoal { Faction: var faction }
+                    || context.Leaders.Of(faction) is not { } leader
                     || companies.CompanyOf(leader) is not { Position: AtPlace there }
-                    || !string.Equals(here.Place, there.Place, StringComparison.Ordinal))
+                    || !string.Equals(here.Place, there.Place, StringComparison.Ordinal)
+                    || IsSwayedAlready(faction, goals, j))
                 {
                     continue;
                 }
 
                 int opposing = BestRival(here.Place, side, context) ?? scenario.Faction(faction).Resistance;
-                var key = new DrawKey(Stream, EntityKey.Of(envoy.Id), (ulong)context.Tick, EntityKey.Of(faction));
+                var key = new DrawKey(Stream, context.Random.KeyOf(envoy.Id), (ulong)context.Tick, context.Random.KeyOf(faction));
                 if (scenario.ContestCurve.Succeeds(context.Random, key, envoy.Ratings.Persuasion, opposing))
                 {
                     wins.Add(new EnvoyWin(context.Tick, envoy.Id, faction, side));
@@ -71,15 +75,42 @@ internal static class Envoys
         return wins;
     }
 
+    /// <summary>Whether one of the first <paramref name="count"/> of <paramref name="goals"/> is to sway <paramref name="faction"/>.</summary>
+    private static bool IsSwayedAlready(string faction, IReadOnlyList<Goal> goals, int count)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            if (goals[i] is SwayFactionGoal earlier && string.Equals(earlier.Faction, faction, StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>
     /// The best persuasion among the characters at <paramref name="place"/> who act and are on a side hostile to
     /// <paramref name="side"/>, or null if there are none.
     /// </summary>
-    private static int? BestRival(string place, Side side, TickContext context) =>
-        context.Companies
-            .Where(c => c.Position is AtPlace at && string.Equals(at.Place, place, StringComparison.Ordinal))
-            .SelectMany(c => c.Members)
-            .Where(m => context.States.Acts(m) && context.Dispositions.AreHostile(context.States.SideOf(m), side))
-            .Select(m => (int?)context.Scenario.Character(m).Ratings.Persuasion)
-            .Max();
+    private static int? BestRival(string place, Side side, TickContext context)
+    {
+        int? best = null;
+        foreach (var company in context.Companies.At(place))
+        {
+            for (int i = 0; i < company.Members.Count; i++)
+            {
+                string member = company.Members[i];
+                if (context.States.Acts(member)
+                    && context.Scenario.Character(member).Ratings.Persuasion is var persuasion
+                    && !(persuasion <= best)
+                    && context.Dispositions.AreHostile(context.States.SideOf(member), side))
+                {
+                    best = persuasion;
+                }
+            }
+        }
+
+        return best;
+    }
 }

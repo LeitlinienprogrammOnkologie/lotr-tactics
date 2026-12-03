@@ -46,7 +46,7 @@ internal static class ReturnedItems
 
             var company = context.Companies.CompanyOf(comesBack.Maker)!;
             returned.Add(new ItemReturned(
-                comesBack, scenario.InFactionOrder([.. Detection.FactionsOf(company, scenario, states), .. faction is null ? Array.Empty<string>() : [faction]])));
+                comesBack, scenario.InFactionOrder([.. states.FactionsOf(company), .. faction is null ? Array.Empty<string>() : [faction]])));
         }
 
         return returned;
@@ -71,6 +71,7 @@ internal static class ReturnedItems
             var side = states.SideOf(item.Maker!);
             foreach (var character in context.Scenario.Characters)
             {
+                context.Work.CheckedCharacter();
                 if (states.AreHostile(states.SideOf(character.Id), side) && !states.IsPermanent(character.Id))
                 {
                     context.Pools.Adjust(character.Id, Pool.Hope, -perDay);

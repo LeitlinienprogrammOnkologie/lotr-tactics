@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 using LotrTactics.Core.Numerics;
@@ -13,7 +12,8 @@ namespace LotrTactics.Tests.GeneratedWorlds;
 /// Reports what a run of the generated world costs at one, two and four times the planned world's size, and at one and
 /// four times half a year, with the growth of each cost as an exponent (design §15): a cost that grows with the square of
 /// the size has exponent 2 on any machine. It also says how many times the reference batch, the road to Rivendell's 1,000
-/// runs timed just before, 1,000 half-year runs of the world would take.
+/// runs timed just before, 1,000 half-year runs of the world would take if they all were as long as the one it plays.
+/// <see cref="WorldSpeedTests"/> checks that multiple, over many seeds.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -43,10 +43,9 @@ public class CostReport(ITestOutputHelper output)
     {
         var road = ScenarioFile.Load(RoadToRivendellTests.ScenarioPath);
         var planned = GeneratedWorld.Load(seed: 1, size: 1, HalfYear);
-        Play(road, runs: 200);      // the times settle once the runtime has compiled the code for speed
-        Play(planned, runs: 1);
+        TimedRuns.LetThemSettle(road, planned);
 
-        var reference = CpuTime(() => Play(road, BatchRuns));
+        var reference = TimedRuns.CpuTime(() => TimedRuns.Play(road, firstSeed: 1, BatchRuns));
         var size1 = Cost.Of(planned);
         var size2 = Cost.Of(GeneratedWorld.Load(seed: 1, size: 2, HalfYear));
         var size4 = Cost.Of(GeneratedWorld.Load(seed: 1, size: 4, HalfYear));
@@ -77,7 +76,7 @@ public class CostReport(ITestOutputHelper output)
         {
             double[] costs = [.. columns.Select(c => c.Cost.Lines[line].Value / per)];
             report.Append(columns[0].Cost.Lines[line].Name.PadRight(20));
-            report.AppendJoin("", costs.Select(c => c.ToString("0.0", CultureInfo.InvariantCulture).PadLeft(14)));
+            report.AppendJoin("", costs.Select(c => c.ToString("0.00", CultureInfo.InvariantCulture).PadLeft(14)));
             for (int next = 1; next < costs.Length; next++)
             {
                 double growth = Maths.Log(costs[next] / costs[next - 1]) / Maths.Log((double)columns[next].Scale / columns[next - 1].Scale);
@@ -86,24 +85,6 @@ public class CostReport(ITestOutputHelper output)
 
             report.AppendLine();
         }
-    }
-
-    private static void Play(Scenario scenario, int runs)
-    {
-        for (int seed = 1; seed <= runs; seed++)
-        {
-            Run.Complete(scenario, (ulong)seed);
-        }
-    }
-
-    /// <summary>The CPU time this process spends on <paramref name="action"/>.</summary>
-    private static TimeSpan CpuTime(Action action)
-    {
-        using var process = Process.GetCurrentProcess();
-        var before = process.TotalProcessorTime;
-        action();
-        process.Refresh();
-        return process.TotalProcessorTime - before;
     }
 
     /// <summary>What a run costs.</summary>
@@ -119,7 +100,7 @@ public class CostReport(ITestOutputHelper output)
             long allocatedBefore = GC.GetAllocatedBytesForCurrentThread();
             for (; spent < Enough; times++)
             {
-                spent += CpuTime(() => run = Run.Complete(scenario, seed: 1));
+                spent += TimedRuns.CpuTime(() => run = Run.Complete(scenario, seed: 1));
             }
 
             double allocated = (double)(GC.GetAllocatedBytesForCurrentThread() - allocatedBefore) / times;

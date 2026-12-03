@@ -74,12 +74,14 @@ internal sealed class AnchorEngine
     private readonly List<AnchorRoll> _rolls = [];
     private readonly Dictionary<string, AnchorRoll> _rolled = new(StringComparer.Ordinal);
     private readonly List<SkippedEffect> _skipped = [];
+    private readonly PendingAnchors _pending;
 
     /// <param name="fate">Fate's placements, which shift the probabilities anchors roll at.</param>
     public AnchorEngine(Scenario scenario, FateAccount fate)
     {
         _scenario = scenario;
         _fate = fate;
+        _pending = new PendingAnchors(scenario.Anchors, _rolled.ContainsKey);
     }
 
     /// <summary>Every roll so far, in the order they happened.</summary>
@@ -87,6 +89,12 @@ internal sealed class AnchorEngine
 
     /// <summary>Every effect skipped so far, in the order it happened.</summary>
     public IReadOnlyList<SkippedEffect> Skipped => _skipped;
+
+    /// <summary>
+    /// Whether an anchor that has yet to roll needs a member of <paramref name="company"/> at the place it stands at, whatever
+    /// else it waits for. Once none does, none ever will while the company stays as it is.
+    /// </summary>
+    public bool MayNeedOneOf(Company company) => _pending.MayNeedOneOf(company);
 
     /// <summary>
     /// Rolls every anchor that is due now, on the tick of <paramref name="context"/> with the companies where they stand,
@@ -97,19 +105,13 @@ internal sealed class AnchorEngine
     /// that need one of its members at that place are due.
     /// </param>
     /// <returns>The anchors that fired, in the order they fired, each with what came of its effects.</returns>
-    public List<AnchorFiring> Roll(TickContext context, Company? standing = null)
+    public IReadOnlyList<AnchorFiring> Roll(TickContext context, Company? standing = null)
     {
-        var fired = new List<AnchorFiring>();
-        foreach (var anchor in _scenario.Anchors)
+        List<AnchorFiring>? fired = null;
+        foreach (var (anchor, _, _, _) in standing is null ? _pending.OpenOn(context.Date) : _pending.NeedingOneOf(standing, context.Date))
         {
-            if (_rolled.ContainsKey(anchor.Id))
-            {
-                continue;
-            }
-
             context.Work.ConsideredAnchor();
-            if ((standing is not null && !NeedsThere(anchor, standing))
-                || !Hold(anchor.Preconditions, context))
+            if (!Hold(anchor.Preconditions, context))
             {
                 continue;
             }
@@ -130,30 +132,35 @@ internal sealed class AnchorEngine
                 firing.Outcomes.AddRange(ReturnedItems.Settle(context));
                 firing.Outcomes.AddRange(ItemEffects.SettlePools(context).Select(f => new PoolFailed(f)));
 
-                fired.Add(new AnchorFiring(anchor, firing.Outcomes));
+                (fired ??= []).Add(new AnchorFiring(anchor, firing.Outcomes));
             }
         }
 
-        return fired;
+        return fired ?? (IReadOnlyList<AnchorFiring>)[];
     }
 
     /// <summary>
     /// Whether all of <paramref name="preconditions"/> hold now, with the run as <paramref name="context"/> has it: what an
     /// anchor needs to roll, and a verdict condition to decide the war (design §10).
     /// </summary>
-    public bool Hold(IReadOnlyList<AnchorPrecondition> preconditions, TickContext context) => preconditions.All(p => Holds(p, context));
+    public bool Hold(IReadOnlyList<AnchorPrecondition> preconditions, TickContext context)
+    {
+        for (int i = 0; i < preconditions.Count; i++)
+        {
+            if (!Holds(preconditions[i], context))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
 
     private bool HasFired(string anchor) => _rolled.TryGetValue(anchor, out var roll) && roll.Fired;
 
-    /// <summary>Whether <paramref name="anchor"/> needs one of <paramref name="company"/>'s members at the place it stands at.</summary>
-    private static bool NeedsThere(Anchor anchor, Company company) =>
-        company.Position is AtPlace at
-        && anchor.Preconditions.OfType<CharactersAtPlace>()
-            .Any(p => string.Equals(p.Place, at.Place, StringComparison.Ordinal) && p.Characters.Any(company.Has));
-
     /// <summary>The anchor's draw, uniform on [0, 1), keyed by its id with no tick, so it is the same whenever it rolls.</summary>
     private static double Draw(Anchor anchor, KeyedRandom random) =>
-        random.Uniform(new DrawKey(Stream, EntityKey.Of(anchor.Id), Tick: 0, Index: 0));
+        random.Uniform(new DrawKey(Stream, random.KeyOf(anchor.Id), Tick: 0, Index: 0));
 
     /// <summary>
     /// Applies <paramref name="effect"/> of the anchor firing, or skips it if it can no longer apply, adding what came of it
@@ -367,7 +374,7 @@ internal sealed class AnchorEngine
 
     /// <summary>Where the army <paramref name="army"/> stands among the run's armies, or -1 if it is not in the run.</summary>
     private static int IndexOfArmy(string army, Firing firing) =>
-        firing.Armies.FindIndex(a => string.Equals(a.Id, army, StringComparison.Ordinal));
+        firing.Armies.IndexWithId(army);
 
     private void SkipForArmy(AnchorEffect effect, string army, Firing firing) =>
         Skip(effect, army, _scenario.FieldedArmy(army).Name, firing);
@@ -380,18 +387,18 @@ internal sealed class AnchorEngine
     }
 
     /// <summary>Whether <paramref name="character"/> is in a company: everyone is, but the killed.</summary>
-    private static bool IsInACompany(string character, List<Company> companies) => companies.CompanyOf(character) is not null;
+    private static bool IsInACompany(string character, CompanyList companies) => companies.CompanyOf(character) is not null;
 
     private bool Holds(AnchorPrecondition precondition, TickContext context) =>
         precondition switch
         {
-            CharactersAtPlace at => at.Characters.All(c => Whereabouts.IsAt(c, at.Place, context.Companies, context.States.Acts)),
+            CharactersAtPlace at => AreAt(at, context),
             DateWindow window => (window.From is not { } from || context.Date >= from) && (window.To is not { } to || context.Date <= to),
             AnchorFired fired => HasFired(fired.Anchor),
             AnchorNotFired notFired => !HasFired(notFired.Anchor),
             BattleAt battle => context.Battles.IsFoughtAt(battle.Place, context.Tick),
             PlaceOwned owned => context.Owners.Pass(owned.Owner),
-            ArmyAt army => context.Armies.At(army.Place).Any(a => string.Equals(a.Id, army.Army, StringComparison.Ordinal)),
+            ArmyAt army => Stands(army, context.Armies),
             FactionOnSide onSide => context.Dispositions.SideOf(onSide.Faction) == onSide.Side,
             SidesHostile hostile => context.Dispositions.AreHostile(hostile.First, hostile.Second) == hostile.Hostile,
             ItemDestroyed destroyed => context.Items.IsDestroyed(destroyed.Item) == destroyed.Destroyed,
@@ -399,6 +406,22 @@ internal sealed class AnchorEngine
             ItemHeldOnSide held => context.Items.IsHeldOn(held.Item, held.Side, context.States) == held.Held,
             _ => throw new NotSupportedException($"A {precondition.GetType().Name} cannot be checked yet."),
         };
+
+    private static bool Stands(ArmyAt wanted, ArmyList armies) =>
+        armies.IndexWithId(wanted.Army) is var i and >= 0 && armies[i].Position is AtPlace at && string.Equals(at.Place, wanted.Place, StringComparison.Ordinal);
+
+    private static bool AreAt(CharactersAtPlace wanted, TickContext context)
+    {
+        for (int i = 0; i < wanted.Characters.Count; i++)
+        {
+            if (!Whereabouts.IsAt(wanted.Characters[i], wanted.Place, context.Companies, context.States.Acts))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
 
     /// <summary>An anchor firing on the tick of <paramref name="Context"/>, applying its effects to the run.</summary>
     /// <param name="Outcomes">What has come of its effects so far, in order.</param>
@@ -408,14 +431,14 @@ internal sealed class AnchorEngine
 
         public CalendarDate Date => Context.Date;
 
-        public List<Company> Companies => Context.Companies;
+        public CompanyList Companies => Context.Companies;
 
         public CharacterStates States => Context.States;
 
         public ItemHolders Items => Context.Items;
 
-        public List<FactionBeliefs> Beliefs => Context.Beliefs;
+        public BeliefList Beliefs => Context.Beliefs;
 
-        public List<Army> Armies => Context.Armies;
+        public ArmyList Armies => Context.Armies;
     }
 }

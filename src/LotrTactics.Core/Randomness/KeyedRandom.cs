@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text;
+using LotrTactics.Core.Contests;
 using LotrTactics.Core.Numerics;
 
 namespace LotrTactics.Core.Randomness;
@@ -42,11 +43,61 @@ public sealed class KeyedRandom
 {
     private const double TwoToMinus53 = 1.0 / 9007199254740992.0;
 
-    public KeyedRandom(ulong seed) => Seed = seed;
+    private readonly WorkCounter _work;
+    private readonly Dictionary<string, ulong> _keys = new(StringComparer.Ordinal);
+    private readonly Dictionary<double, double> _chances = [];
+    private ContestCurve? _curve;
+
+    public KeyedRandom(ulong seed)
+        : this(seed, new WorkCounter())
+    {
+    }
+
+    /// <param name="work">Counts the ids turned into keys and the chances worked out, for the run whose draws these are.</param>
+    internal KeyedRandom(ulong seed, WorkCounter work)
+    {
+        Seed = seed;
+        _work = work;
+    }
 
     public ulong Seed { get; }
 
     public static ulong SeedFromText(string text) => RandomStream.HashToUInt64(text);
+
+    /// <summary>
+    /// The chance <paramref name="curve"/> gives a contest with <paramref name="difference"/> between its ratings, modifiers
+    /// among them. It is kept for the next such contest, since most are between ratings a few points apart.
+    /// </summary>
+    internal double ChanceAt(double difference, ContestCurve curve)
+    {
+        if (!ReferenceEquals(curve, _curve))
+        {
+            _chances.Clear();
+            _curve = curve;
+        }
+
+        if (!_chances.TryGetValue(difference, out double chance))
+        {
+            _work.WorkedOutChance();
+            _chances.Add(difference, chance = curve.ChanceAt(difference));
+        }
+
+        return chance;
+    }
+
+    /// <summary>
+    /// <paramref name="id"/> as a word of a <see cref="DrawKey"/> (<see cref="EntityKey"/>), kept for the next draw with it.
+    /// </summary>
+    internal ulong KeyOf(string id)
+    {
+        if (!_keys.TryGetValue(id, out ulong key))
+        {
+            _work.HashedId();
+            _keys.Add(id, key = EntityKey.Of(id));
+        }
+
+        return key;
+    }
 
     public Philox4x64Block Block(in DrawKey key) =>
         Philox4x64.Generate(

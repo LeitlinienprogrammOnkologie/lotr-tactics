@@ -1,5 +1,4 @@
 using LotrTactics.Core.Armies;
-using LotrTactics.Core.Calendars;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Factions;
 using LotrTactics.Core.Maps;
@@ -36,80 +35,63 @@ internal static class ArmyDetection
     private static readonly RandomStream Stream = RandomStream.Named("detection");
 
     /// <summary>
-    /// The sightings of one tick that involve an army, with companies and armies where they stand at its end: the
-    /// companies armies sighted, and the armies anyone sighted. Searchers go in the order of
-    /// <paramref name="companies"/>, then of <paramref name="armies"/>, and so do the ones each searches. The sightings of
-    /// one detection follow each other in the scenario's faction order.
+    /// <paramref name="searcher"/> searches <paramref name="target"/>, which is in its sight. At least one of them is an army.
+    /// The sightings follow each other in the order of the searcher's factions.
     /// </summary>
-    /// <param name="states">Who acts, and the faction each character is in now.</param>
-    /// <param name="sides">The side each faction is on now.</param>
-    /// <param name="work">Counts the pairs checked.</param>
-    public static (List<Sighting> Companies, List<ArmySighting> Armies) OneTick(
-        IReadOnlyList<Company> companies,
-        IReadOnlyList<Army> armies,
-        Scenario scenario,
-        KeyedRandom random,
-        int tick,
-        CalendarDate date,
-        CharacterStates states,
-        FactionDispositions sides,
-        WorkCounter work)
+    /// <param name="index">The index of <paramref name="target"/>, as <see cref="Parties.At"/> has it.</param>
+    /// <param name="learners">An empty list, for the factions that would learn of the other.</param>
+    /// <param name="sightings">Takes the sightings made.</param>
+    public static void Search(Party searcher, Party target, int index, TickContext context, List<string> learners, DaysSightings sightings)
     {
-        List<Party> parties = [
-            .. companies.Select(c => new Party(c.Id, c.Position, Detection.FactionsOf(c, scenario, states), c, null)),
-            .. armies.Select(a => new Party(a.Id, ArmyLists.PositionInTravelDays(a), [a.Faction], null, a))];
-        var seenCompanies = new List<Sighting>();
-        var seenArmies = new List<ArmySighting>();
-        foreach (var searcher in parties)
+        var (scenario, tick, date) = (context.Scenario, context.Tick, context.Date);
+        for (int i = 0; i < searcher.Factions.Length; i++)
         {
-            foreach (var target in parties)
+            if (IsHostileToAny(searcher.Sides[i], target.Sides, context.Dispositions))
             {
-                if ((searcher.Army is null && target.Army is null)
-                    || string.Equals(searcher.Id, target.Id, StringComparison.Ordinal)
-                    || !Detection.InSight(searcher.SeenAt, target.SeenAt, scenario.Map, scenario.DetectionReach, work))
-                {
-                    continue;
-                }
-
-                var learners = searcher.Factions
-                    .Where(f => target.Factions.Any(t => sides.AreHostile(sides.SideOf(f), sides.SideOf(t))))
-                    .ToList();
-                if (learners.Count == 0)
-                {
-                    continue;
-                }
-
-                var key = new DrawKey(Stream, EntityKey.Of(searcher.Id), (ulong)tick, EntityKey.Of(target.Id));
-                double bonus = target.Army is null ? 0 : scenario.Battles.ArmyDetectionBonus;
-                if (!scenario.ContestCurve.Succeeds(random, key, Perception(searcher, scenario, states), Stealth(target, scenario, states), bonus))
-                {
-                    continue;
-                }
-
-                if (target.Army is { } army)
-                {
-                    seenArmies.AddRange(learners.Select(f => new ArmySighting(f, searcher.Id, army.Id, army.Faction, army.Strength, army.Position, tick, date)));
-                }
-                else
-                {
-                    var company = target.Company!;
-                    seenCompanies.AddRange(learners.Select(f => new Sighting(f, searcher.Id, company.Id, company.Members, company.Position, tick, date)));
-                }
+                learners.Add(searcher.Factions[i]);
             }
         }
 
-        return (seenCompanies, seenArmies);
+        if (learners.Count == 0)
+        {
+            return;
+        }
+
+        var key = new DrawKey(Stream, searcher.Key, (ulong)tick, target.Key);
+        double bonus = target.IsArmy ? scenario.Battles.ArmyDetectionBonus : 0;
+        if (!scenario.ContestCurve.Succeeds(context.Random, key, searcher.Perception, target.Stealth, bonus))
+        {
+            return;
+        }
+
+        if (target.IsArmy)
+        {
+            var army = context.Armies[index - context.Companies.Count];
+            foreach (string learner in learners)
+            {
+                sightings.OfArmies.Add(new ArmySighting(learner, searcher.Id, army.Id, army.Faction, army.Strength, army.Position, tick, date));
+            }
+        }
+        else
+        {
+            var company = context.Companies[index];
+            foreach (string learner in learners)
+            {
+                sightings.ByArmies.Add(new Sighting(learner, searcher.Id, company.Id, company.Members, company.Position, tick, date));
+            }
+        }
     }
 
-    private static int Perception(Party party, Scenario scenario, CharacterStates states) =>
-        party.Company is { } company ? Detection.BestPerception(company, scenario, states.Acts) : Ratings.Unrated;
+    private static bool IsHostileToAny(Side side, Side[] others, FactionDispositions sides)
+    {
+        foreach (var other in others)
+        {
+            if (sides.AreHostile(side, other))
+            {
+                return true;
+            }
+        }
 
-    private static int Stealth(Party party, Scenario scenario, CharacterStates states) =>
-        party.Company is { } company ? Detection.WeakestStealth(company, scenario, states.Acts) : Ratings.Unrated;
-
-    /// <summary>
-    /// A company or an army, as detection sees it: where it stands (<see cref="ArmyLists.PositionInTravelDays"/>) and the factions it searches
-    /// for, or whose enemies it hides from.
-    /// </summary>
-    private sealed record Party(string Id, Position SeenAt, List<string> Factions, Company? Company, Army? Army);
+        return false;
+    }
 }

@@ -17,14 +17,30 @@ internal sealed class FactionDispositions
     private readonly Dictionary<string, Standing> _factions = new(StringComparer.Ordinal);
     private readonly List<SideChange> _changes = [];
     private readonly List<HostilityChange> _hostilityChanges = [];
+    private readonly WorkCounter _work;
+
     private Sides _sides;
 
-    public FactionDispositions(Scenario scenario)
+    /// <summary>
+    /// Whether each declared side is hostile to each other now, by their indexes, the rows one after another. No rule asks
+    /// about anything as often, so it is worked out once for as long as it holds.
+    /// </summary>
+    private bool[] _hostile;
+
+    /// <summary>The moves toward a side worked out since hostility last changed. There are only a few.</summary>
+    private readonly List<(Side Side, int Points, Dispositions Move)> _moves = [];
+
+    /// <param name="work">Counts the sides compared and the dispositions worked out.</param>
+    public FactionDispositions(Scenario scenario, WorkCounter work)
     {
+        _work = work;
+
         _sides = scenario.Sides;
+        _hostile = HostileAmong(_sides);
         foreach (var faction in scenario.Factions)
         {
-            _factions[faction.Id] = new Standing(faction.Dispositions, _sides.SideAt(faction.Dispositions), faction.Fixed);
+            var started = _sides.SideAt(faction.Dispositions);
+            _factions[faction.Id] = new Standing(faction.Dispositions, started, faction.Fixed, started);
         }
     }
 
@@ -34,18 +50,62 @@ internal sealed class FactionDispositions
     /// <summary>The pairs of sides hostile to each other now (<see cref="Sides.Hostility"/>).</summary>
     public IReadOnlyList<HostilePair> Hostility => _sides.Hostility;
 
-    /// <summary>Whether <paramref name="side"/> and <paramref name="other"/> are hostile to each other now. Neutral is hostile to no one.</summary>
-    public bool AreHostile(Side side, Side other) => _sides.AreHostile(side, other);
+    /// <summary>
+    /// Whether <paramref name="side"/> and <paramref name="other"/> are hostile to each other now. Neutral is hostile to no one,
+    /// and no side to itself.
+    /// </summary>
+    public bool AreHostile(Side side, Side other)
+    {
+        if (ReferenceEquals(side, other))
+        {
+            return false;
+        }
+
+        _work.ComparedSides();
+        int row = IndexOf(side);
+        int column = IndexOf(other);
+        return row >= 0 && column >= 0 && _hostile[(row * Declared.Count) + column];
+    }
+
+    /// <summary>Whether any of <paramref name="sides"/> and any of <paramref name="others"/> are hostile to each other now.</summary>
+    public bool AreAnyHostile(IReadOnlyList<Side> sides, IReadOnlyList<Side> others)
+    {
+        for (int i = 0; i < sides.Count; i++)
+        {
+            for (int j = 0; j < others.Count; j++)
+            {
+                if (AreHostile(sides[i], others[j]))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
 
     /// <summary>The sides hostile to <paramref name="side"/> now, in declaration order.</summary>
-    public IReadOnlyList<Side> HostileTo(Side side) => _sides.HostileTo(side);
+    public IReadOnlyList<Side> HostileTo(Side side) => [.. Declared.Where(other => AreHostile(side, other))];
 
     /// <summary>
     /// How a move of <paramref name="points"/> toward <paramref name="side"/> moves a faction's dispositions: up toward
     /// the side and down toward every side hostile to it now (<see cref="Sides.Toward"/>), the reverse for less than 0,
     /// and nothing for neutral.
     /// </summary>
-    public Dispositions Toward(Side side, int points) => _sides.Toward(side, points);
+    public Dispositions Toward(Side side, int points)
+    {
+        foreach (var known in _moves)
+        {
+            if (known.Points == points && known.Side == side)
+            {
+                return known.Move;
+            }
+        }
+
+        var move = _sides.Toward(side, points);
+        _moves.Add((side, points, move));
+        return move;
+    }
 
     /// <summary>Every change of a faction's side so far, in the order they happened.</summary>
     public IReadOnlyList<SideChange> Changes => _changes;
@@ -66,6 +126,8 @@ internal sealed class FactionDispositions
         }
 
         _sides = _sides.WithHostility(side, other, hostile);
+        _hostile = HostileAmong(_sides);
+        _moves.Clear();
         var change = new HostilityChange(tick, side, other, hostile);
         _hostilityChanges.Add(change);
         return change;
@@ -78,6 +140,10 @@ internal sealed class FactionDispositions
     /// <summary>The side <paramref name="faction"/> is on now.</summary>
     /// <exception cref="KeyNotFoundException">The scenario has no faction with this id.</exception>
     public Side SideOf(string faction) => Of(faction).Side;
+
+    /// <summary>The side <paramref name="faction"/> started the run on (<see cref="Scenario.StartingSideOf"/>).</summary>
+    /// <exception cref="KeyNotFoundException">The scenario has no faction with this id.</exception>
+    public Side StartingSideOf(string faction) => Of(faction).Started;
 
     /// <summary>The side <paramref name="army"/> fights for now: its faction's.</summary>
     /// <exception cref="KeyNotFoundException">The scenario has no faction with the army's faction's id.</exception>
@@ -96,12 +162,15 @@ internal sealed class FactionDispositions
     /// <exception cref="KeyNotFoundException">The scenario has no faction with this id.</exception>
     public SideChange? Shift(string faction, Dispositions move, int tick)
     {
+        // Left where its dispositions put it, a faction stays on its side too.
         var standing = Of(faction);
-        if (standing.Fixed)
+        if (standing.Fixed || !standing.Dispositions.AreMovedBy(move))
         {
             return null;
         }
 
+        _work.WorkedOutDispositions();
+        _work.WorkedOutSide();
         var dispositions = standing.Dispositions.Plus(move).Clamped();
         var side = _sides.SideAfter(standing.Side, dispositions);
         _factions[faction] = standing with { Dispositions = dispositions, Side = side };
@@ -115,10 +184,38 @@ internal sealed class FactionDispositions
         return change;
     }
 
+    private static bool[] HostileAmong(Sides sides)
+    {
+        int count = sides.Declared.Count;
+        var hostile = new bool[count * count];
+        for (int i = 0; i < hostile.Length; i++)
+        {
+            hostile[i] = sides.AreHostile(sides.Declared[i / count], sides.Declared[i % count]);
+        }
+
+        return hostile;
+    }
+
+    /// <summary>The index of <paramref name="side"/> among the declared sides, or -1 for neutral.</summary>
+    private int IndexOf(Side side)
+    {
+        var declared = Declared;
+        for (int i = 0; i < declared.Count; i++)
+        {
+            if (declared[i] == side)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
     private Standing Of(string faction) =>
         _factions.TryGetValue(faction, out var standing)
             ? standing
             : throw new KeyNotFoundException($"The scenario has no faction '{faction}'.");
 
-    private sealed record Standing(Dispositions Dispositions, Side Side, bool Fixed);
+    /// <param name="Started">The side it started the run on.</param>
+    private sealed record Standing(Dispositions Dispositions, Side Side, bool Fixed, Side Started);
 }

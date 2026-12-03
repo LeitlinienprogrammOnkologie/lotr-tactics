@@ -29,10 +29,11 @@ public sealed partial class Run
     /// of the character it was taken from) are known to the factions of both companies' active characters. An
     /// escape is known to the escaper's faction and to the factions of the captors, or the army, they got away from.
     /// </summary>
+    /// <param name="detections">Which company spotted which today.</param>
     /// <param name="inBattle">The characters who made a risk contest at a battle or in an overrun today, who take part in no encounter.</param>
-    private void SettleEncountersAndEscapes(List<Sighting> sightings, IReadOnlySet<string> inBattle)
+    private void SettleEncountersAndEscapes(List<CompanyDetected> detections, IReadOnlySet<string> inBattle)
     {
-        foreach (var encounter in Encounters.OneTick(sightings, Now, inBattle))
+        foreach (var encounter in Encounters.OneTick(detections, Now, inBattle))
         {
             Write(encounter);
         }

@@ -1,5 +1,4 @@
 using LotrTactics.Core.Armies;
-using LotrTactics.Core.Beliefs;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Items;
 
@@ -43,7 +42,7 @@ internal static class BoundToItems
         foreach (string character in dying)
         {
             var company = companies.CompanyOf(character);
-            List<string> knownTo = company is null ? [] : Detection.FactionsOf(company, scenario, states);
+            IReadOnlyList<string> knownTo = company is null ? [] : states.FactionsOf(company);
             if (states.Change(character, CharacterState.Killed, tick, companies) is { } change)
             {
                 var companions = company!.Members.Except(dying, StringComparer.Ordinal).ToList();

@@ -31,10 +31,10 @@ public sealed partial class Run
     public Side SideOfFaction(string faction) => _dispositions.SideOf(faction);
 
     /// <summary>Whether <paramref name="side"/> and <paramref name="other"/> are hostile to each other now. Neutral is hostile to no one.</summary>
-    public bool AreHostile(Side side, Side other) => _dispositions.AreHostile(side, other);
+    public bool AreHostile(Side side, Side other) => _work.Uncounted(() => _dispositions.AreHostile(side, other));
 
     /// <summary>The sides hostile to <paramref name="side"/> now, in the order the scenario declares them.</summary>
-    public IReadOnlyList<Side> HostileTo(Side side) => _dispositions.HostileTo(side);
+    public IReadOnlyList<Side> HostileTo(Side side) => _work.Uncounted(() => _dispositions.HostileTo(side));
 
     /// <summary>
     /// The pairs of sides hostile to each other now: those the scenario declares, in its order, as anchors have left
