@@ -26,8 +26,8 @@
 - **Docs.** design.md §12 (the CLI) and the usage. ADR-0004's amendment already said it. Its "threads inside the core" stay out: the core has none, and the CLI only waits for processes and reads their pipes.
 - **Wheel of Time check.** Nothing here knows a setting. A much larger world only makes each run's line longer.
 - **Expected files changed:** none.
-- **Merge.** The `m5-one-world` tip had not moved from my base (89080f9), so there was nothing to merge.
-- **Checks.** Build: 0 warnings. `dotnet test` in Release: 1,895 passed, none skipped or failed (the banned-call probe and the speed checks among them). `npm run golden`: all 7 match. `compare-slices.sh` with 100 seeds and batches of 1,000: 900 runs and 9 batches, none differ.
+- **Merge.** I merged the `m5-one-world` tip 55a6c72 (ticket 07), with no conflicts.
+- **Checks**, after the merge. Build: 0 warnings. `dotnet test` in Release: 1,911 passed, none skipped or failed (the banned-call probe and the speed checks among them). `npm run golden`: all 7 match. `compare-slices.sh` with 100 seeds and batches of 1,000: 900 runs and 9 batches, none differ.
 - **For later tickets:**
   - 11: the verdicts table needs the verdict as a field of `BatchedRun` (filled in `BatchedRun.Of`) and its tally in `Batch.Report`. Nothing needs merging, and the aftermath option reaches the other processes by itself, since they get the batch's arguments. `BatchedRun.Of` throws for a run that isn't over, so it must learn about a run stopped at its verdict.
   - 02: the whole world's speed check leaves `--processes` out (ADR-0004).
