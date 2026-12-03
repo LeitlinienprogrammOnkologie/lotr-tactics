@@ -96,19 +96,17 @@ public sealed partial class Run
 
     /// <summary>The factions of the characters who act at <paramref name="place"/>.</summary>
     private IEnumerable<string> CharacterFactionsAt(string place) =>
-        Scenario.Characters
-            .Where(c => Whereabouts.IsAt(c.Id, place, _companies, _states.Acts))
-            .Select(c => _states.FactionOf(c.Id))
-            .OfType<string>();
+        _companies.At(place).SelectMany(c => c.Members).Where(_states.Acts).Select(_states.FactionOf).OfType<string>();
 
     /// <summary>
     /// The best leadership among the characters who act for <paramref name="side"/> at <paramref name="place"/>, army
     /// leaders among them, since their companies stand where their armies do; 0 if there are none.
     /// </summary>
     private int BestLeadership(string place, Side side) =>
-        Scenario.Characters
-            .Where(c => _states.Acts(c.Id) && _states.SideOf(c.Id) == side && Whereabouts.IsAt(c.Id, place, _companies, _states.Acts))
-            .Select(c => c.Ratings.Leadership)
+        _companies.At(place)
+            .SelectMany(c => c.Members)
+            .Where(m => _states.Acts(m) && _states.SideOf(m) == side)
+            .Select(m => Scenario.Character(m).Ratings.Leadership)
             .DefaultIfEmpty(0)
             .Max();
 

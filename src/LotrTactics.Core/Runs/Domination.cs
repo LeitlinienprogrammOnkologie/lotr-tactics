@@ -56,7 +56,7 @@ internal static class Domination
     /// company they are in (<see cref="CharacterStates.Change"/>). A dominated character always stands at a place, since
     /// they stay where they are.
     /// </summary>
-    public static Freeing Free(string character, int tick, List<Company> companies, CharacterStates states)
+    public static Freeing Free(string character, int tick, CompanyList companies, CharacterStates states)
     {
         string dominator = states.DominatorOf(character)!;
         string place = ((AtPlace)companies.CompanyOf(character)!.Position).Place;

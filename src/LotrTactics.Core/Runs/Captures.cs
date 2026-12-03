@@ -32,7 +32,7 @@ internal static class Captures
 {
     /// <summary>Changes the owner of every place an army takes this tick in <paramref name="owners"/>.</summary>
     /// <returns>The captures, in map order.</returns>
-    public static List<Capture> OneTick(IReadOnlyList<Army> armies, PlaceOwners owners, FactionDispositions sides, Scenario scenario, int tick)
+    public static List<Capture> OneTick(ArmyList armies, PlaceOwners owners, FactionDispositions sides, Scenario scenario, int tick)
     {
         var captures = new List<Capture>();
         foreach (var place in scenario.Map.Places)

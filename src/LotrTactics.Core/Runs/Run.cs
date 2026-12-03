@@ -44,8 +44,8 @@ namespace LotrTactics.Core.Runs;
 /// </remarks>
 public sealed partial class Run
 {
-    private readonly List<Company> _companies;
-    private readonly List<Army> _armies;
+    private readonly CompanyList _companies;
+    private readonly ArmyList _armies;
     private readonly List<FactionBeliefs> _beliefs;
     private readonly KeyedRandom _random;
     private readonly AnchorEngine _anchors;
@@ -62,8 +62,8 @@ public sealed partial class Run
         Scenario = scenario;
         Seed = seed;
         Date = scenario.Start;
-        _companies = [.. scenario.Companies];
-        _armies = [.. scenario.Armies];
+        _companies = new CompanyList(scenario.Companies, _work);
+        _armies = new ArmyList(scenario.Armies, _work);
         _fielded.AddRange(scenario.Armies);
         _beliefs = [.. scenario.Factions.Select(StartingBeliefs)];
         _random = new KeyedRandom(seed);

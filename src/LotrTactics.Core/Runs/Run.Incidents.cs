@@ -107,7 +107,7 @@ public sealed partial class Run
 
                 break;
             case AdjustArmyBy adjust when meeting.Subject.Kind == SubjectKind.Army:
-                int army = _armies.FindIndex(a => string.Equals(a.Id, meeting.Subject.Id, StringComparison.Ordinal));
+                int army = _armies.IndexWithId(meeting.Subject.Id);
                 _armies[army] = adjust.Applied(_armies[army], Scenario.Battles.BreakThreshold);
                 break;
             case Delay delay:

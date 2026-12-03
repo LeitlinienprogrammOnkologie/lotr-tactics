@@ -120,7 +120,7 @@ internal sealed class ItemHolders
     /// The destruction, or null if the item has been destroyed already, the holder refuses, or it is not where it can be
     /// destroyed.
     /// </returns>
-    public ItemDestruction? Destroy(string item, int tick, bool byForce, IReadOnlyList<Company> companies)
+    public ItemDestruction? Destroy(string item, int tick, bool byForce, CompanyList companies)
     {
         if (IsDestroyed(item) || (IsClaimed(item) && !byForce) || !IsWhereItCanBeDestroyed(item, companies))
         {
@@ -133,7 +133,7 @@ internal sealed class ItemHolders
         return destruction;
     }
 
-    private bool IsWhereItCanBeDestroyed(string item, IReadOnlyList<Company> companies) =>
+    private bool IsWhereItCanBeDestroyed(string item, CompanyList companies) =>
         _scenario.Item(item).Effects.OfType<RestrictedDestruction>()
             .All(r => companies.CompanyOf(HolderOf(item))?.Position == new AtPlace(r.Place));
 
@@ -182,7 +182,7 @@ internal sealed class ItemHolders
     /// <param name="companies">The companies as they stand once the change is applied.</param>
     /// <returns>The transfers, in the scenario's order of items.</returns>
     public List<ItemTransfer> TakeFrom(
-        StateChange change, IReadOnlyList<string> companions, IReadOnlyList<Company> companies, CharacterStates states, int tick)
+        StateChange change, IReadOnlyList<string> companions, CompanyList companies, CharacterStates states, int tick)
     {
         if (change.To is not (CharacterState.Subdued or CharacterState.Killed))
         {

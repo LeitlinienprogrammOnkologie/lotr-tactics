@@ -31,17 +31,17 @@ internal static class ArmyLeaders
     /// Whether <paramref name="army"/>, one of <paramref name="armies"/>, is led now: it has a leader, who acts for its
     /// side, and whose company marches with it.
     /// </summary>
-    public static bool IsLed(Army army, IReadOnlyList<Army> armies, IReadOnlyList<Company> companies, CharacterStates states) =>
+    public static bool IsLed(Army army, ArmyList armies, CompanyList companies, CharacterStates states) =>
         CanLead(army, states)
         && companies.CompanyOf(army.Leader!) is { } company
         && string.Equals(MarchedWith(company, armies, states)?.Id, army.Id, StringComparison.Ordinal);
 
     /// <summary>The army <paramref name="company"/> marches with, its leader travelling in it, or null if none.</summary>
-    public static Army? MarchedWith(Company company, IReadOnlyList<Army> armies, CharacterStates states) =>
-        armies.LastOrDefault(a => CanLead(a, states) && company.Has(a.Leader!));
+    public static Army? MarchedWith(Company company, ArmyList armies, CharacterStates states) =>
+        armies.LastLedFrom(company, a => CanLead(a, states));
 
     /// <summary>Puts the company of every army's leader where the army stands now.</summary>
-    public static void Follow(List<Company> companies, IReadOnlyList<Army> armies, CharacterStates states)
+    public static void Follow(CompanyList companies, ArmyList armies, CharacterStates states)
     {
         foreach (var army in armies)
         {
@@ -57,7 +57,7 @@ internal static class ArmyLeaders
     /// company then comes to the army's place and marches with it from then on, it being the last to join, or otherwise
     /// with no leader.
     /// </summary>
-    public static Army Joining(Army army, List<Company> companies, CharacterStates states)
+    public static Army Joining(Army army, CompanyList companies, CharacterStates states)
     {
         if (army.Leader is null)
         {
@@ -77,7 +77,7 @@ internal static class ArmyLeaders
     /// Puts the company of <paramref name="army"/>'s leader where the army stands. If that moves it, the dominated in it
     /// stay behind where it stood (<see cref="CharacterStates.LeaveDominatedBehind"/>).
     /// </summary>
-    private static void BringTo(Army army, List<Company> companies, CharacterStates states)
+    private static void BringTo(Army army, CompanyList companies, CharacterStates states)
     {
         var position = army.PositionInTravelDays();
         int index = companies.IndexOfCompanyOf(army.Leader!);
@@ -96,7 +96,7 @@ internal static class ArmyLeaders
     /// </summary>
     /// <returns>The armies that lost their leader, in the order they stand.</returns>
     public static List<LeaderLost> SettleLeaderless(
-        List<Army> armies, IReadOnlyList<Company> companies, CharacterStates states, Scenario scenario)
+        ArmyList armies, CompanyList companies, CharacterStates states, Scenario scenario)
     {
         var lost = new List<LeaderLost>();
         for (int i = 0; i < armies.Count; i++)

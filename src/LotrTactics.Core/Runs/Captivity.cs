@@ -100,7 +100,8 @@ internal static class Captivity
 
     /// <summary>Whether <paramref name="army"/> is in the run and stands where <paramref name="holding"/>, its captive's company, does.</summary>
     private static bool Guards(Army army, Company holding, TickContext context) =>
-        context.Armies.Find(a => string.Equals(a.Id, army.Id, StringComparison.Ordinal)) is { Position: AtPlace at }
+        context.Armies.IndexWithId(army.Id) is var i and >= 0
+        && context.Armies[i].Position is AtPlace at
         && holding.Position is AtPlace here
         && string.Equals(at.Place, here.Place, StringComparison.Ordinal);
 

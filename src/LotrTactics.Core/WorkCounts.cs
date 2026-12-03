@@ -29,13 +29,18 @@ namespace LotrTactics.Core;
 /// The times it was worked out whether a character an item could pull stands within its lure's range. The lures are
 /// worked out several times a day.
 /// </param>
+/// <param name="LookedThrough">
+/// The companies and armies looked at to find those wanted among a run's: the one with an id, the one a character is in,
+/// those at a place, or the army whose leader a company has.
+/// </param>
 public sealed record WorkCounts(
     long Decisions = 0,
     long PathsSearched = 0,
     long PlacesReached = 0,
     long PairsChecked = 0,
     long AnchorsConsidered = 0,
-    long LuresWeighed = 0);
+    long LuresWeighed = 0,
+    long LookedThrough = 0);
 
 /// <summary>
 /// Counts a run's work as its rules do it. A run has one for as long as it lasts, and hands it to them with the context
@@ -49,9 +54,19 @@ internal sealed class WorkCounter
     private long _pairsChecked;
     private long _anchorsConsidered;
     private long _luresWeighed;
+    private long _lookedThrough;
 
     /// <summary>The work counted so far.</summary>
-    public WorkCounts Counts => new(_decisions, _pathsSearched, _placesReached, _pairsChecked, _anchorsConsidered, _luresWeighed);
+    public WorkCounts Counts => new(_decisions, _pathsSearched, _placesReached, _pairsChecked, _anchorsConsidered, _luresWeighed, _lookedThrough);
+
+    /// <summary>What <paramref name="read"/> gives, without its work: reading a run is none of the run's work.</summary>
+    public T Uncounted<T>(Func<T> read)
+    {
+        var before = Counts;
+        var given = read();
+        (_decisions, _pathsSearched, _placesReached, _pairsChecked, _anchorsConsidered, _luresWeighed, _lookedThrough) = before;
+        return given;
+    }
 
     public void Decided() => _decisions++;
 
@@ -67,4 +82,7 @@ internal sealed class WorkCounter
     public void ConsideredAnchor() => _anchorsConsidered++;
 
     public void WeighedLure() => _luresWeighed++;
+
+    /// <summary>Looked at one company or army, to see whether it is wanted.</summary>
+    public void LookedAtOne() => _lookedThrough++;
 }

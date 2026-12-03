@@ -2,7 +2,7 @@ using LotrTactics.Core.Characters;
 
 namespace LotrTactics.Core.Runs;
 
-/// <summary>Finding a company in a run's companies.</summary>
+/// <summary>Finding a company among companies someone reads, such as a run's. The run's own rules find them in its <see cref="CompanyList"/>.</summary>
 internal static class CompanyLists
 {
     /// <summary>

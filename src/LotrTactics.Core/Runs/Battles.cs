@@ -117,7 +117,7 @@ internal sealed class Battles
     /// <param name="witnesses">The factions of the active characters at a place, who know of a battle there too.</param>
     /// <returns>What happened, place by place in map order.</returns>
     public List<BattleEvent> OneTick(
-        List<Army> armies,
+        ArmyList armies,
         PlaceOwners owners,
         FactionDispositions sides,
         Scenario scenario,
@@ -171,7 +171,7 @@ internal sealed class Battles
     /// now.
     /// </summary>
     /// <returns>The battles that ended, in map order.</returns>
-    public List<BattleEvent> EndOver(List<Army> armies, FactionDispositions sides, Scenario scenario)
+    public List<BattleEvent> EndOver(ArmyList armies, FactionDispositions sides, Scenario scenario)
     {
         var events = new List<BattleEvent>();
         foreach (var place in scenario.Map.Places)
@@ -194,7 +194,7 @@ internal sealed class Battles
     private static Battle Round(
         Battle battle,
         List<Army> present,
-        List<Army> armies,
+        ArmyList armies,
         Side? garrison,
         FactionDispositions sides,
         Scenario scenario,
@@ -232,7 +232,7 @@ internal sealed class Battles
                 double noise = Math.Max(0, 1 + (rules.Noise * random.Normal(new DrawKey(CasualtyStream, EntityKey.Of(army.Id), (ulong)tick, 0))));
                 int casualties = (int)Math.Min(army.Strength, Math.Round(inflicted * share * noise, MidpointRounding.AwayFromZero));
                 losses[side] += casualties;
-                int index = armies.FindIndex(a => string.Equals(a.Id, army.Id, StringComparison.Ordinal));
+                int index = armies.IndexWithId(army.Id);
                 double moraleLost = rules.MoraleLoss * casualties / army.Strength;
                 var after = army with
                 {
@@ -267,7 +267,7 @@ internal sealed class Battles
     /// Sends every army at <paramref name="battle"/>'s place whose morale has broken off along a route, or routs it,
     /// changing <paramref name="armies"/> and adding what happened to <paramref name="events"/>.
     /// </summary>
-    private static void Break(Battle battle, List<Army> armies, PlaceOwners owners, FactionDispositions sides, Scenario scenario, List<BattleEvent> events)
+    private static void Break(Battle battle, ArmyList armies, PlaceOwners owners, FactionDispositions sides, Scenario scenario, List<BattleEvent> events)
     {
         var rules = scenario.Battles;
         var present = ArmiesAt(battle.Place, armies);
@@ -277,7 +277,7 @@ internal sealed class Battles
             .ToList();
         foreach (var army in broken)
         {
-            int index = armies.FindIndex(a => string.Equals(a.Id, army.Id, StringComparison.Ordinal));
+            int index = armies.IndexWithId(army.Id);
             var route = army.Morale < rules.RoutThreshold ? null : RetreatRoute(army, battle.Place, armies, owners, sides, scenario);
             if (route is null)
             {
@@ -297,7 +297,7 @@ internal sealed class Battles
     /// army of a side hostile to it stands, one its side owns first, then the shortest, then the first on the map. Null if
     /// there is none.
     /// </summary>
-    private static Route? RetreatRoute(Army army, string place, List<Army> armies, PlaceOwners owners, FactionDispositions sides, Scenario scenario)
+    private static Route? RetreatRoute(Army army, string place, ArmyList armies, PlaceOwners owners, FactionDispositions sides, Scenario scenario)
     {
         var side = sides.SideOf(army);
         return scenario.Map.RoutesFrom(place)
@@ -339,7 +339,7 @@ internal sealed class Battles
         return standing.FindAll(side => standing.Exists(other => sides.AreHostile(side, other)));
     }
 
-    private static List<Army> ArmiesAt(string place, List<Army> armies) => [.. armies.At(place)];
+    private static List<Army> ArmiesAt(string place, ArmyList armies) => [.. armies.At(place)];
 
     private static ImmutableSortedSet<string> FactionsOf(List<Army> armies) =>
         armies.Select(a => a.Faction).ToImmutableSortedSet(StringComparer.Ordinal);

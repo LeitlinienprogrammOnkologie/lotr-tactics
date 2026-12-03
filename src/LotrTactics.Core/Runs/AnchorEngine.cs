@@ -368,7 +368,7 @@ internal sealed class AnchorEngine
 
     /// <summary>Where the army <paramref name="army"/> stands among the run's armies, or -1 if it is not in the run.</summary>
     private static int IndexOfArmy(string army, Firing firing) =>
-        firing.Armies.FindIndex(a => string.Equals(a.Id, army, StringComparison.Ordinal));
+        firing.Armies.IndexWithId(army);
 
     private void SkipForArmy(AnchorEffect effect, string army, Firing firing) =>
         Skip(effect, army, _scenario.FieldedArmy(army).Name, firing);
@@ -381,7 +381,7 @@ internal sealed class AnchorEngine
     }
 
     /// <summary>Whether <paramref name="character"/> is in a company: everyone is, but the killed.</summary>
-    private static bool IsInACompany(string character, List<Company> companies) => companies.CompanyOf(character) is not null;
+    private static bool IsInACompany(string character, CompanyList companies) => companies.CompanyOf(character) is not null;
 
     private bool Holds(AnchorPrecondition precondition, TickContext context) =>
         precondition switch
@@ -409,7 +409,7 @@ internal sealed class AnchorEngine
 
         public CalendarDate Date => Context.Date;
 
-        public List<Company> Companies => Context.Companies;
+        public CompanyList Companies => Context.Companies;
 
         public CharacterStates States => Context.States;
 
@@ -417,6 +417,6 @@ internal sealed class AnchorEngine
 
         public List<FactionBeliefs> Beliefs => Context.Beliefs;
 
-        public List<Army> Armies => Context.Armies;
+        public ArmyList Armies => Context.Armies;
     }
 }

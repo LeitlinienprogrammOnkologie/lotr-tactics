@@ -81,7 +81,7 @@ internal static class BattleRisk
                 continue;
             }
 
-            foreach (var company in companies.Where(c => c.Position is AtPlace at && string.Equals(at.Place, place.Id, StringComparison.Ordinal)))
+            foreach (var company in companies.At(place.Id))
             {
                 foreach (var side in context.Dispositions.Declared)
                 {

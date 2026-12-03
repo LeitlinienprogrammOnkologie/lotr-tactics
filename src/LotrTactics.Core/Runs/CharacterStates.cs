@@ -137,7 +137,7 @@ internal sealed partial class CharacterStates
     /// side is corrupted with no <paramref name="corruptedTo"/>.
     /// </exception>
     public StateChange? Change(
-        string character, CharacterState to, int tick, List<Company> companies, string? by = null, bool permanent = false, Side? corruptedTo = null)
+        string character, CharacterState to, int tick, CompanyList companies, string? by = null, bool permanent = false, Side? corruptedTo = null)
     {
         var from = StandingOf(character);
         if (!StateRules.CanChange(from.State, from.Permanent, to))
