@@ -417,6 +417,8 @@ Milestones 1 to 3 built the mechanics on slices of the war. Their scenarios are 
 
 ### Milestone 5: One world
 
+Built in three parts, each with its own exit checks and merge ([spec](../.scratch/m5-one-world/spec.md)). **5A, an engine for one world**: the mechanics below without War of the Ring content, and a generated world fast enough to tune. **5B, Fate's new rules**. **5C, the War of the Ring's world**: the map, the starting world, the anchors and the viewer's whole world. Speed comes first, because a generated world of the planned size took about 23 minutes for 1,000 half-year runs in December 2026. The target is about 5 on the same machine, as a multiple of the reference batch, and if it can't be met the user chooses between a smaller world and a slower tuning loop.
+
 - **Map**: the War of the Ring's theatre, about 150 places with regions and edge places, imported from ME-GIS and calibrated to Appendix B. The slices' maps become regions of it, with one set of ids.
 - **Starting world on 23 September 3018**: every faction (the real peoples, with Dunland its own), every character who acts in Appendix B in 3018–3019, leads a faction or an army, or is a named monster, and every army, holding its home place unless canon has it on the move. Each being has one id.
 - **Anchors**: the slices' anchors merged into the world and split by arc. Most of the chain between the Ford of Bruinen and Fangorn (the Council of Elrond, Moria, Lórien, the Breaking of the Fellowship) is still missing, so runs wander after Rivendell.
