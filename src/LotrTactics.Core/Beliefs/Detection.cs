@@ -1,6 +1,5 @@
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Contests;
-using LotrTactics.Core.Maps;
 using LotrTactics.Core.Randomness;
 using LotrTactics.Core.Runs;
 using LotrTactics.Core.Scenarios;
@@ -112,16 +111,4 @@ internal static class Detection
 
         return true;
     }
-
-    /// <summary>
-    /// Whether companies at these positions meet, so that they can fall upon each other: they are at the same place, or
-    /// on the same route.
-    /// </summary>
-    public static bool Meet(Position a, Position b) =>
-        (a, b) switch
-        {
-            (AtPlace x, AtPlace y) => string.Equals(x.Place, y.Place, StringComparison.Ordinal),
-            (OnRoute x, OnRoute y) => string.Equals(x.Route, y.Route, StringComparison.Ordinal),
-            _ => false,
-        };
 }

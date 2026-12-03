@@ -93,10 +93,10 @@ internal sealed class Lookout(Map map, decimal reach, CompanyList companies, Arm
     /// <summary>Adds everyone at <paramref name="spot"/>, the place or route where <paramref name="searcher"/> is.</summary>
     private void AddAt(int spot, List<int> inSight, int searcher)
     {
-        AddAt(companies.Spots, 0);
-        AddAt(armies.Spots, companies.Count);
+        AddEveryoneIn(companies.Spots, 0);
+        AddEveryoneIn(armies.Spots, companies.Count);
 
-        void AddAt(Spots spots, int firstIndex)
+        void AddEveryoneIn(Spots spots, int firstIndex)
         {
             for (int i = spots.First(spot); i != Spots.NoOne; i = spots.After(i))
             {
