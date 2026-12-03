@@ -21,8 +21,9 @@ internal sealed record Escape(StateChange Change, string HeldBy, IReadOnlyList<s
 /// one they were subdued on, a subdued character makes an escape contest of their stealth against their captors' best
 /// perception, and if they win it, they get away: active again, or corrupted again if they were corrupted when taken
 /// (<see cref="CharacterStates.Freed"/>), in a company of one where their captors stand. A character who has no captors
-/// left gets away without a contest: their captors are all gone, subdued or killed themselves, or no longer of the side
-/// opposed to them, since a faction, theirs or the captors', changed side (spec "What a change of side does").
+/// left gets away without a contest: their captors are all gone, subdued or killed themselves, or no longer of a side
+/// hostile to theirs, since a faction, theirs or the captors', changed side (spec "What a change of side does") or the two
+/// sides made peace (spec "When it takes effect").
 /// </summary>
 /// <remarks>
 /// <para>

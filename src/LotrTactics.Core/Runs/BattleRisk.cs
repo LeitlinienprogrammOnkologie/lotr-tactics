@@ -25,17 +25,18 @@ internal sealed record Peril(string Place, string Character, CharacterState Outc
 
 /// <summary>
 /// Characters at risk in battle, and overruns (spec "Battles"; design §9). Each day, every active character at a place
-/// where armies of a side hostile to theirs stand, and where an army of their side or of a side not hostile to it (an
-/// ally's) stands too, makes a risk contest of their prowess against the battle danger
-/// (<see cref="BattleRules.BattleDanger"/>), scaled by the enemy's strength advantage: twice the hostile share of the
-/// effective strength there (strength scaled by morale), counting the hostile sides' armies against their own side's and
-/// their allies', and no neutral's, so the danger itself in an even battle and twice it against an enemy with nothing to
-/// face it. Winning, they come through. Losing, the scaled danger is set
-/// against their prowess in a second contest: if it wins, they are taken alive by the enemy, otherwise killed. So, as in
-/// an encounter, an outmatched character is mostly taken and an even contest is the deadliest. The walls of a fortified
-/// place shelter its garrison's characters as they shelter its armies: for characters of the side that owns the place, in
-/// a battle there, the danger is divided by 1 plus <see cref="BattleRules.FortificationsFactor"/> times the place's
-/// fortifications. Besiegers, and a company overrun with no friendly army there, get no such shelter.
+/// where armies of a side hostile to theirs stand, and where an army of their side or an ally's stands too (a side not
+/// hostile to theirs that is hostile to one of those armies' sides, so it would fight them), makes a risk contest of
+/// their prowess against the battle danger (<see cref="BattleRules.BattleDanger"/>), scaled by the enemy's strength
+/// advantage: twice the hostile share of the effective strength there (strength scaled by morale), counting the hostile
+/// sides' armies against their own side's and their allies', and no neutral's nor that of a side at peace with them
+/// all, so the danger itself in an even battle and twice it against an enemy with nothing to face it. Winning, they
+/// come through. Losing, the scaled danger is set against their prowess in a second contest: if it wins, they are taken
+/// alive by the enemy, otherwise killed. So, as in an encounter, an outmatched character is mostly taken and an even
+/// contest is the deadliest. The walls of a fortified place shelter its garrison's characters as they shelter its
+/// armies: for characters of the side that owns the place, in a battle there, the danger is divided by 1 plus
+/// <see cref="BattleRules.FortificationsFactor"/> times the place's fortifications. Besiegers, and a company overrun
+/// with no friendly army there, get no such shelter.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -91,7 +92,7 @@ internal static class BattleRisk
                         continue;
                     }
 
-                    var friends = present.Where(a => IsFriend(context.Dispositions.SideOf(a), side, context.Dispositions)).ToList();
+                    var friends = present.Where(a => IsFriend(context.Dispositions.SideOf(a), side, enemies, context.Dispositions)).ToList();
                     var slip = new DrawKey(SlipStream, EntityKey.Of(company.Id), (ulong)tick, EntityKey.Of(place.Id));
                     if (friends.Count == 0
                         && scenario.ContestCurve.Succeeds(random, slip, Detection.WeakestStealth(company, scenario, states.Acts), Ratings.Unrated))
@@ -132,11 +133,12 @@ internal static class BattleRisk
     }
 
     /// <summary>
-    /// Whether an army of <paramref name="army"/>'s side stands with characters of <paramref name="side"/>: it is of their
-    /// side, or of a side not hostile to it. Neutral armies stand with no one.
+    /// Whether an army of the side <paramref name="army"/> stands with characters of <paramref name="side"/> against
+    /// <paramref name="enemies"/>, the armies there of sides hostile to theirs: it isn't hostile to them, and is hostile to
+    /// one of the enemies' sides, as their own side is. An army at peace with them all, and a neutral one, stands with no one.
     /// </summary>
-    private static bool IsFriend(Side army, Side side, FactionDispositions sides) =>
-        !army.IsNeutral && (army == side || !sides.AreHostile(army, side));
+    private static bool IsFriend(Side army, Side side, IReadOnlyList<Army> enemies, FactionDispositions sides) =>
+        !sides.AreHostile(army, side) && enemies.Any(e => sides.AreHostile(army, sides.SideOf(e)));
 
     /// <summary>The enemy's share of the effective strength at a place, against their friends': a half if neither has any.</summary>
     private static double EnemyShare(double enemy, double friends) => enemy + friends > 0 ? enemy / (enemy + friends) : 0.5;

@@ -27,5 +27,5 @@
 - **Checks.** `dotnet test`: 1,855 passed, none skipped (the ME-GIS layers are on this machine) and none failed. In `web/`: `npm run typecheck` clean, `npm test` 43 passed, `npm run golden` all seven runs match, `npm run smoke` all 43 checks pass (and three times before that).
 - **For ticket 11:**
   - `FactionSnapshot.disposition` (toward the first side) is no longer read by the viewer, so it and `Run.DispositionOf(faction)` can go, as ticket 08 noted.
-  - The viewer takes a company's side from its members' factions, as it did before, so a corrupted character still counts for their faction's side on the map: the snapshot doesn't carry the side they switched to.
+  - The viewer takes a company's side from the faction the snapshot gives its members. For a corrupted character that is the first faction on the side they switched to, so most read right. The snapshot carries no side for a character, so one who is in no faction then (a factionless one, or one who went to a side no faction is on) reads as neutral, with no foe. (Corrected by ticket 11's review.)
   - The one bar's gradient holds the page up in the same way, once, when a browser draws its first run (about 200 ms, against about 80 ms with the panel hidden). It is master's behaviour and falls before the smoke check starts watching, so it was left.

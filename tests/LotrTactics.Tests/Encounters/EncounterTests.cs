@@ -7,7 +7,7 @@ using LotrTactics.Tests.Runs;
 namespace LotrTactics.Tests.Encounters;
 
 /// <summary>
-/// When a company spots a company of the other side that it wants to take on, such as one it hunts, it falls upon it: an
+/// When a company spots a company of a hostile side that it wants to take on, such as one it hunts, it falls upon it: an
 /// encounter (design §9). Each active character
 /// of the spotted company makes a prowess contest against the best prowess of the company that spotted it, with the
 /// difference in the two companies' best leadership, halved, as a bonus. Winning it, they escape. Losing it, a second

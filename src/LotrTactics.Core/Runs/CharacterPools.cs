@@ -1,5 +1,6 @@
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Factions;
+using LotrTactics.Core.Items;
 using LotrTactics.Core.Scenarios;
 
 namespace LotrTactics.Core.Runs;
@@ -13,7 +14,7 @@ namespace LotrTactics.Core.Runs;
 /// <remarks>
 /// Whatever can spend a will names the side it corrupts to (spec "Corruption to a named side"), and the pools remember,
 /// for each character, the side named by the last thing that lowered their will (<see cref="WillLastLoweredToward"/>). A
-/// will that starts spent counts as lowered by the first item that can corrupt its holder holds when the run starts.
+/// will that starts spent counts as lowered by the item its holder holds when the run starts that corrupts most strongly.
 /// </remarks>
 internal sealed class CharacterPools
 {
@@ -27,7 +28,7 @@ internal sealed class CharacterPools
         {
             _pools.Add(character.Id, character.Pools);
             if (character.Pools.IsSpent(Pool.Will)
-                && scenario.Items.FirstOrDefault(i => i.CanCorrupt && string.Equals(i.Holder, character.Id, StringComparison.Ordinal)) is { CorruptsTo: { } side })
+                && Item.StrongestCorrupting(scenario.Items.Where(i => string.Equals(i.Holder, character.Id, StringComparison.Ordinal))) is { CorruptsTo: { } side })
             {
                 _willLoweredToward.Add(character.Id, side);
             }

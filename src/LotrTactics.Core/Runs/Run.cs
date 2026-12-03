@@ -234,7 +234,7 @@ public sealed partial class Run
     /// dispositions by the day's harm to the places they care about, then by the envoys' persuasion contests, then each
     /// faction's leader pulling its disposition toward the side they are in play for, so that a change of side takes effect
     /// from the next day, then parting the companions the day's changes of side and of hostility have put on hostile sides
-    /// (<see cref="PartOpposedCompanions"/>), then checking the end conditions, then the ending rule (design §10). If one
+    /// (<see cref="PartHostileCompanions"/>), then checking the end conditions, then the ending rule (design §10). If one
     /// of them ends the
     /// run, it ends on this tick with that ending's closing
     /// entry. Otherwise the run moves on to the next day.
@@ -340,7 +340,7 @@ public sealed partial class Run
         SettleDominations();
         SettleSuccessions();
         SettleSway();
-        PartOpposedCompanions();
+        PartHostileCompanions();
 
         foreach (var condition in Scenario.EndConditions)
         {

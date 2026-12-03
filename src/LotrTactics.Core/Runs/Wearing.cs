@@ -32,7 +32,7 @@ internal sealed record PutOn(ItemWorn Worn, Company Company, IReadOnlyList<strin
 /// </para>
 /// <para>
 /// What it costs is the signal and the extra drain. The signal costs <see cref="SignalCost"/> when it tells an enemy
-/// faction something it doesn't know: the faction is on the side opposing the holder's, and has no one in the company
+/// faction something it doesn't know: the faction is on a side hostile to the holder's, and has no one in the company
 /// falling upon them, which has just seen where they are. The extra drain costs the share it would spend of the will the
 /// holder has left before the item claims them, so a holder near breaking will not put it on.
 /// </para>

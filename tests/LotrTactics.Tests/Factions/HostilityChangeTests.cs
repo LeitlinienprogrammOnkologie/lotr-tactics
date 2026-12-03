@@ -206,6 +206,28 @@ public class HostilityChangeTests
             run.Companies.Select(c => (c.Id, c.Members.ToArray())));
     }
 
+    [Fact]
+    public void ACorruptedCompanionLeavesOnceTheSideTheySwitchedToIsMadeHostile()
+    {
+        // The turncoat of the hillfolk is corrupted to the allies' side on the first day and joins the captain of the
+        // realm on the second. Once the realm and the allies fall out, the turncoat, who comes after the captain, leaves.
+        var run = Run.Start(
+            Load(
+                War(people: [new Person("captain", "west", "ashford", Company: "band"), new Person("turncoat", "hillfolk", "ashford")]),
+                Anchor("whispers", """{ "kind": "changeState", "character": "turncoat", "state": "corrupted", "side": "ally" }"""),
+                Anchor("meeting", """{ "kind": "joinCompany", "character": "turncoat", "companyOf": "captain" }""", day: 24),
+                Anchor("falling-out", SetHostility("realm", "ally", hostile: true), day: 25)),
+            seed: 1);
+
+        run.SimulateTicks(2);
+        Assert.Equal([["captain", "turncoat"]], run.Companies.Select(c => c.Members));
+
+        run.SimulateTick();
+
+        Assert.Equal(["captain", "turncoat"], run.Companies.Select(c => Assert.Single(c.Members)));
+        Assert.Equal((CharacterState.Corrupted, Ally), (run.StateOf("turncoat"), run.SideOf("turncoat")));
+    }
+
     [Theory]
     [InlineData(true, CharacterState.Active)]
     [InlineData(false, CharacterState.Subdued)]

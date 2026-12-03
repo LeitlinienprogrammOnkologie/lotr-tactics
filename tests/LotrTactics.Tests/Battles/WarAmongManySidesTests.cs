@@ -174,6 +174,36 @@ public class WarAmongManySidesTests
     }
 
     [Fact]
+    public void AnArmyAtPeaceWithTheEnemyTooChangesNothingForACompanyOverrunBesideIt()
+    {
+        // The envoy of the realm (stealth 10) mostly slips away from the horde's raiders. The south's host is at peace with
+        // both, so it would not fight for the envoy, who is overrun and slips away, or falls, exactly as if it were not there.
+        int fallen = 0;
+        for (ulong seed = 1; seed <= 200; seed++)
+        {
+            var (alone, beside) = (Play(seed, []), Play(seed, [Army("host", "south", "ashford", strength: 100)]));
+            Assert.Equal(alone, beside);
+            fallen += alone == CharacterState.Active ? 0 : 1;
+        }
+
+        Assert.InRange(fallen, 1, 50);
+
+        static CharacterState Play(ulong seed, string[] idle)
+        {
+            string json = ThreeSides.Armies(
+                JsonWithPeople(
+                    [Army("raiders", "east", "ashford", strength: 100), .. idle],
+                    [new Person("envoy", "west", "ashford", Prowess: 5, Stealth: 10)],
+                    battles: """{ "battleDanger": 5 }"""),
+                []);
+            json = TestScenario.Replace(json, """[ ["realm", "horde"], ["ally", "horde"] ]""", """[ ["realm", "horde"] ]""");
+            var run = Run.Start(Load(json), seed);
+            run.SimulateTick();
+            return run.StateOf("envoy");
+        }
+    }
+
+    [Fact]
     public void ACompanyBesideAnAlliedArmyAloneIsNeverAtRisk()
     {
         // At a danger of 10 anyone at risk would fall.

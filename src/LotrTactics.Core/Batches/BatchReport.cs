@@ -199,7 +199,7 @@ public sealed record IncidentTally(string Incident, string Name, int Runs, ulong
 /// <summary>How many runs of a batch ended one way.</summary>
 /// <param name="Ending">
 /// What ended the runs, as <c>Run.EndedBy</c> gives it: the id of an end condition, or one of the ending rule's own
-/// endings, such as "evil-wins" or "undecided".
+/// endings, such as "west-wins" or "undecided".
 /// </param>
 /// <param name="FirstSeed">The lowest seed in the batch whose run ended this way, to replay it; null if none did.</param>
 public sealed record EndingTally(string Ending, int Runs, ulong? FirstSeed);

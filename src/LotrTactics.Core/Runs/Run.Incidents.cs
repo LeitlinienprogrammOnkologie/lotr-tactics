@@ -114,7 +114,7 @@ public sealed partial class Run
                 DelayNextDay(meeting.Subject, delay.Days);
                 break;
             case GiveAway when meeting.Company is { } company:
-                meeting.KnownTo.AddRange(GiveAwayToTheOtherSide(meeting.Subject, company));
+                meeting.KnownTo.AddRange(GiveAwayToHostileSides(meeting.Subject, company));
                 break;
             case Learn learn:
                 LearnOfTheNearestFoe(meeting.Subject, learn.Reach);

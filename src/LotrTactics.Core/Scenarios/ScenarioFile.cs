@@ -146,7 +146,7 @@ public static partial class ScenarioFile
             templates = WithHostilityTemplates(templates, data.Templates, anchors);
             string? movedBy = WhatMovesADisposition(characters, anchors, factions);
             templates = WithJoinTemplates(templates, data.Templates, data.Sides!, sides, movedBy);
-            string? onSidesBy = WhatPutsCharactersOnASide(characters, factions, sides, movedBy);
+            string? onSidesBy = WhatPutsCharactersOnASide(characters, factions, items, anchors, sides, movedBy);
             CheckEncounterTemplates(templates, onSidesBy);
             List<string> factionIds = [.. factions.Select(f => f.Id)];
             var places = Places(data.Places ?? [], factionIds, map);

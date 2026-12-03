@@ -41,9 +41,7 @@ public static partial class ScenarioFile
             (null, { } awayFrom) => ("awayFrom", awayFrom, -1),
             _ => throw new FormatException($"{where} must name the side it moves the faction toward or away from in one of toward and awayFrom."),
         };
-        var side = sides.Find(id) is { IsNeutral: false } declared
-            ? declared
-            : throw new FormatException($"{where}.{field} names '{id}', which is not one of the scenario's sides ({IdsOf(sides.Declared)}).");
+        var side = DeclaredSideNamed(sides, id, $"{where}.{field}");
         return data.By > 0
             ? new ShiftDisposition(faction, side, sign * data.By)
             : throw new FormatException($"{where}.by must be a whole number more than 0, but is {data.By}.");

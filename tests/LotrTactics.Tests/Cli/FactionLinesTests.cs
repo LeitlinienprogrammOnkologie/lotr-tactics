@@ -198,6 +198,27 @@ public sealed class FactionLinesTests : IDisposable
     }
 
     [Fact]
+    public void TwoSidesAtWarAgainGetTheDispositionTowardEachSideWhereItMovedInThePeace()
+    {
+        // In the peace, the woods moving 70 toward evil leaves their disposition toward good where it was, so once the two
+        // are hostile again, one no longer says the other. The horde never moved.
+        string path = WriteScenario(TestScenario.WithAnchors(
+            ThreeSides.WithHostilityTemplates(Json("")),
+            TestScenario.On("23 September 3018", "truce", ThreeSides.SetHostility("good", "evil", hostile: false)),
+            TestScenario.On("24 September 3018", "gifts", """{ "kind": "shiftDisposition", "faction": "woods", "toward": "evil", "by": 70 }"""),
+            TestScenario.On("25 September 3018", "war", ThreeSides.SetHostility("good", "evil", hostile: true))));
+
+        var (exit, output, error) = Invoke("run", path);
+
+        Assert.Equal((Program.Success, ""), (exit, error));
+        Assert.EndsWith(
+            "\n\nThe horde: disposition -100, evil side, led by The villain.\n" +
+            "The woods: disposition 40 toward good, 30 toward evil, neutral, led by The warden.\n",
+            output,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void TheUsageDescribesTheFactionLines()
     {
         var (_, output, _) = Invoke("help");

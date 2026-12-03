@@ -24,7 +24,10 @@ public abstract record AnchorEffect
 /// <paramref name="Anchor"/> could no longer apply to <paramref name="Subject"/>, so it was skipped. Plain data
 /// (ADR-0004).
 /// </summary>
-/// <param name="Subject">The id of the character, item, army or faction the effect could not apply to.</param>
+/// <param name="Subject">
+/// The id of the character, item, army or faction the effect could not apply to, or for a change of hostility that already
+/// held, the two sides' ids joined by a comma, in the order the effect names them.
+/// </param>
 public sealed record SkippedEffect(int Tick, string Anchor, AnchorEffect Effect, string Subject);
 
 /// <summary>
