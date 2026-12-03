@@ -11,7 +11,8 @@ namespace LotrTactics.Core.Decisions;
 /// other company, so a decision can only learn where others are through its faction's beliefs.
 /// </summary>
 /// <param name="Beliefs">What each faction believes at the start of the tick, in the scenario's faction order.</param>
-internal sealed record DecisionContext(Scenario Scenario, int Tick, KeyedRandom Random, IReadOnlyList<FactionBeliefs> Beliefs)
+/// <param name="Work">Counts the work deciding takes. No decision reads it.</param>
+internal sealed record DecisionContext(Scenario Scenario, int Tick, KeyedRandom Random, IReadOnlyList<FactionBeliefs> Beliefs, WorkCounter Work)
 {
     /// <summary>
     /// Whether a character acts (<see cref="Characters.StateRules.Acts"/>), as at the start of the tick. Only their goals

@@ -100,8 +100,13 @@ internal sealed class AnchorEngine
         var fired = new List<AnchorFiring>();
         foreach (var anchor in _scenario.Anchors)
         {
-            if (_rolled.ContainsKey(anchor.Id)
-                || (standing is not null && !NeedsThere(anchor, standing))
+            if (_rolled.ContainsKey(anchor.Id))
+            {
+                continue;
+            }
+
+            context.Work.ConsideredAnchor();
+            if ((standing is not null && !NeedsThere(anchor, standing))
                 || !Hold(anchor.Preconditions, context))
             {
                 continue;
