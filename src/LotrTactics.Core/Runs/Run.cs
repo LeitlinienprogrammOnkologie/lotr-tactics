@@ -63,7 +63,7 @@ public sealed partial class Run
         Seed = seed;
         Date = scenario.Start;
         _companies = new CompanyList(scenario.Companies, _work);
-        _armies = new ArmyList(scenario.Armies, _work);
+        _armies = new ArmyList(scenario.Armies, scenario.Map, _work);
         _fielded.AddRange(scenario.Armies);
         _beliefs = [.. scenario.Factions.Select(StartingBeliefs)];
         _random = new KeyedRandom(seed);

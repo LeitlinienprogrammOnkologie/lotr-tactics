@@ -127,10 +127,10 @@ internal sealed class Battles
         Func<string, IEnumerable<string>> witnesses)
     {
         var events = new List<BattleEvent>();
-        foreach (var place in scenario.Map.Places)
+        foreach (string place in scenario.Map.InOrder(armies.Places.Concat(_ongoing.Select(b => b.Place))))
         {
-            var battle = At(place.Id);
-            var present = ArmiesAt(place.Id, armies);
+            var battle = At(place);
+            var present = ArmiesAt(place, armies);
             if (!AreAtBattle(present, sides))
             {
                 if (battle is not null)
@@ -144,18 +144,18 @@ internal sealed class Battles
             if (battle is null)
             {
                 battle = new Battle(
-                    place.Id, 0, ImmutableSortedDictionary.Create<string, int>(StringComparer.Ordinal), ImmutableSortedSet.Create<string>(StringComparer.Ordinal));
+                    place, 0, ImmutableSortedDictionary.Create<string, int>(StringComparer.Ordinal), ImmutableSortedSet.Create<string>(StringComparer.Ordinal));
                 _ongoing.Add(battle);
-                events.Add(new BattleBegan(battle with { Factions = FactionsOf(present).Union(witnesses(place.Id)) }));
+                events.Add(new BattleBegan(battle with { Factions = FactionsOf(present).Union(witnesses(place)) }));
             }
 
-            _lastRounds[place.Id] = (tick, Fighting(present, sides));
-            battle = battle with { Factions = battle.Factions.Union(witnesses(place.Id)) };
+            _lastRounds[place] = (tick, Fighting(present, sides));
+            battle = battle with { Factions = battle.Factions.Union(witnesses(place)) };
 
-            battle = Round(battle, present, armies, owners.SideOf(place.Id), sides, scenario, random, tick, events, leadership);
+            battle = Round(battle, present, armies, owners.SideOf(place), sides, scenario, random, tick, events, leadership);
             Break(battle, armies, owners, sides, scenario, events);
-            _ongoing[_ongoing.FindIndex(b => string.Equals(b.Place, place.Id, StringComparison.Ordinal))] = battle;
-            if (!AreAtBattle(ArmiesAt(place.Id, armies), sides))
+            _ongoing[_ongoing.FindIndex(b => string.Equals(b.Place, place, StringComparison.Ordinal))] = battle;
+            if (!AreAtBattle(ArmiesAt(place, armies), sides))
             {
                 End(battle, events);
             }
@@ -174,9 +174,9 @@ internal sealed class Battles
     public List<BattleEvent> EndOver(ArmyList armies, FactionDispositions sides, Scenario scenario)
     {
         var events = new List<BattleEvent>();
-        foreach (var place in scenario.Map.Places)
+        foreach (string place in scenario.Map.InOrder(_ongoing.Select(b => b.Place)))
         {
-            if (At(place.Id) is { } battle && !AreAtBattle(ArmiesAt(place.Id, armies), sides))
+            if (At(place) is { } battle && !AreAtBattle(ArmiesAt(place, armies), sides))
             {
                 End(battle, events);
             }

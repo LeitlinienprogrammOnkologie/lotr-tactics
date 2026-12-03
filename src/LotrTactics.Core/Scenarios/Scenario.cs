@@ -31,6 +31,9 @@ public sealed record Scenario(
     IReadOnlyList<Company> Companies,
     IReadOnlyList<Faction> Factions)
 {
+    /// <summary>What the scenario lists, by id: not part of its data, but made from it the first time something is looked for.</summary>
+    private ScenarioIndex.Memo _index;
+
     /// <summary>
     /// The sides the scenario declares, in declaration order, and which are hostile to which when a run starts
     /// (spec "Sides and hostility"). Every scenario declares its own; there are no default sides.
@@ -99,26 +102,24 @@ public sealed record Scenario(
 
     /// <summary>The army with id <paramref name="id"/> as the scenario fields it, as <see cref="FieldedArmy"/>, or null if it fields none.</summary>
     internal Army? FieldedArmyOrNull(string id) =>
-        FieldedArmies.FirstOrDefault(a => string.Equals(a.Id, id, StringComparison.Ordinal));
+        _index.Of(this).FieldedArmy(id);
 
     /// <exception cref="KeyNotFoundException">The scenario has no faction with this id.</exception>
     public Faction Faction(string id) =>
-        Factions.FirstOrDefault(f => string.Equals(f.Id, id, StringComparison.Ordinal))
-        ?? throw new KeyNotFoundException($"The scenario has no faction '{id}'.");
+        _index.Of(this).IndexOfFaction(id) is var i and >= 0
+            ? Factions[i]
+            : throw new KeyNotFoundException($"The scenario has no faction '{id}'.");
 
     /// <exception cref="KeyNotFoundException">The scenario has no character with this id.</exception>
     public Character Character(string id) =>
-        Characters.FirstOrDefault(c => string.Equals(c.Id, id, StringComparison.Ordinal))
-        ?? throw new KeyNotFoundException($"The scenario has no character '{id}'.");
+        _index.Of(this).Character(id) ?? throw new KeyNotFoundException($"The scenario has no character '{id}'.");
 
     /// <exception cref="KeyNotFoundException">The scenario has no item with this id.</exception>
     public Item Item(string id) =>
-        Items.FirstOrDefault(i => string.Equals(i.Id, id, StringComparison.Ordinal))
-        ?? throw new KeyNotFoundException($"The scenario has no item '{id}'.");
+        _index.Of(this).Item(id) ?? throw new KeyNotFoundException($"The scenario has no item '{id}'.");
 
     /// <summary>How strongly <paramref name="place"/> is built for defence: 0 for an open place (design §5).</summary>
-    public int FortificationsOf(string place) =>
-        Places.FirstOrDefault(p => string.Equals(p.Place, place, StringComparison.Ordinal))?.Fortifications ?? 0;
+    public int FortificationsOf(string place) => _index.Of(this).Place(place)?.Fortifications ?? 0;
 
     /// <summary>
     /// What <paramref name="place"/>'s fortifications divide its garrison's harm by: 1 plus the fortifications factor
@@ -127,17 +128,39 @@ public sealed record Scenario(
     internal double ProtectionAt(string place) => 1 + (Battles.FortificationsFactor * FortificationsOf(place));
 
     /// <summary>The id of the faction <paramref name="character"/> is in, or null if they are factionless.</summary>
-    public string? FactionOf(string character) =>
-        Factions.FirstOrDefault(f => f.Members.Contains(character, StringComparer.Ordinal))?.Id;
+    public string? FactionOf(string character) => _index.Of(this).FactionOf(character)?.Id;
 
-    public bool HasFaction(string id) => Factions.Any(f => string.Equals(f.Id, id, StringComparison.Ordinal));
+    public bool HasFaction(string id) => IndexOfFaction(id) >= 0;
+
+    /// <summary>Where the scenario lists the faction with the id <paramref name="id"/>, or -1 if it has none.</summary>
+    internal int IndexOfFaction(string id) => _index.Of(this).IndexOfFaction(id);
 
     /// <summary>
     /// The ids in <paramref name="factions"/>, each once, in the scenario's faction order: the order chronicle entries
     /// name the factions that know about them in.
     /// </summary>
-    internal List<string> InFactionOrder(IEnumerable<string> factions) =>
-        Factions.Select(f => f.Id).Where(f => factions.Contains(f, StringComparer.Ordinal)).ToList();
+    internal List<string> InFactionOrder(IEnumerable<string> factions)
+    {
+        var index = _index.Of(this);
+        var ordered = new List<int>();
+        foreach (string faction in factions)
+        {
+            // Each takes its place among the few already there, if it is one of the scenario's and not there yet.
+            int listedAt = index.IndexOfFaction(faction);
+            int at = ordered.Count;
+            while (at > 0 && ordered[at - 1] > listedAt)
+            {
+                at--;
+            }
+
+            if (listedAt >= 0 && (at == 0 || ordered[at - 1] != listedAt))
+            {
+                ordered.Insert(at, listedAt);
+            }
+        }
+
+        return ordered.ConvertAll(i => Factions[i].Id);
+    }
 
     /// <summary>
     /// The side <paramref name="character"/> starts on: their faction's, from its dispositions, or for a factionless
@@ -147,7 +170,7 @@ public sealed record Scenario(
     /// <exception cref="KeyNotFoundException">The scenario has no character with this id.</exception>
     public Side SideOf(string character)
     {
-        var faction = Factions.FirstOrDefault(f => f.Members.Contains(character, StringComparer.Ordinal));
+        var faction = _index.Of(this).FactionOf(character);
         return Sides.SideAt(faction?.Dispositions ?? Character(character).Dispositions);
     }
 

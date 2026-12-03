@@ -288,6 +288,11 @@ public sealed class Map
     internal int IndexOfPlace(string place) =>
         _placeIndexes.TryGetValue(place, out int index) ? index : throw new KeyNotFoundException($"The map has no place '{place}'.");
 
+    /// <summary>The ids in <paramref name="places"/>, each once, in the order the map lists its places.</summary>
+    /// <exception cref="KeyNotFoundException">The map has no place with one of these ids.</exception>
+    internal List<string> InOrder(IEnumerable<string> places) =>
+        [.. places.Select(IndexOfPlace).Distinct().Order().Select(i => Places[i].Id)];
+
     /// <summary>The index of <paramref name="route"/> in the order the map lists its routes.</summary>
     /// <exception cref="KeyNotFoundException">The map has no route with this id.</exception>
     internal int IndexOfRoute(string route) =>

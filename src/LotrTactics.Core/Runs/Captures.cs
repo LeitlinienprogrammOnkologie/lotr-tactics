@@ -35,7 +35,7 @@ internal static class Captures
     public static List<Capture> OneTick(ArmyList armies, PlaceOwners owners, FactionDispositions sides, Scenario scenario, int tick)
     {
         var captures = new List<Capture>();
-        foreach (var place in scenario.Map.Places)
+        foreach (var place in armies.Places.Select(scenario.Map.Place))
         {
             if (place.Edge)
             {
@@ -43,11 +43,6 @@ internal static class Captures
             }
 
             var present = armies.At(place.Id).ToList();
-            if (present.Count == 0)
-            {
-                continue;
-            }
-
             string? owner = owners.Of(place.Id);
             if (Taker(present, owner, owners.SideOf(place.Id), sides) is { } army)
             {

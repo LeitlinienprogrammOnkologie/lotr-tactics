@@ -73,15 +73,10 @@ internal static class BattleRisk
     {
         var (scenario, states, companies, random, tick) = (context.Scenario, context.States, context.Companies, context.Random, context.Tick);
         var perils = new List<Peril>();
-        foreach (var place in scenario.Map.Places)
+        foreach (string place in context.Armies.Places)
         {
-            var present = context.Armies.At(place.Id).ToList();
-            if (present.Count == 0)
-            {
-                continue;
-            }
-
-            foreach (var company in companies.At(place.Id))
+            var present = context.Armies.At(place).ToList();
+            foreach (var company in companies.At(place))
             {
                 foreach (var side in context.Dispositions.Declared)
                 {
@@ -93,7 +88,7 @@ internal static class BattleRisk
                     }
 
                     var friends = present.Where(a => IsFriend(context.Dispositions.SideOf(a), side, enemies, context.Dispositions)).ToList();
-                    var slip = new DrawKey(SlipStream, EntityKey.Of(company.Id), (ulong)tick, EntityKey.Of(place.Id));
+                    var slip = new DrawKey(SlipStream, EntityKey.Of(company.Id), (ulong)tick, EntityKey.Of(place));
                     if (friends.Count == 0
                         && scenario.ContestCurve.Succeeds(random, slip, Detection.WeakestStealth(company, scenario, states.Acts), Ratings.Unrated))
                     {
@@ -101,14 +96,14 @@ internal static class BattleRisk
                     }
 
                     double danger = scenario.Battles.BattleDanger * 2 * EnemyShare(Battles.EffectiveStrength(enemies), Battles.EffectiveStrength(friends))
-                        / (friends.Count > 0 ? Battles.ProtectionOf(place.Id, side, context.Owners, scenario) : 1);
+                        / (friends.Count > 0 ? Battles.ProtectionOf(place, side, context.Owners, scenario) : 1);
                     bool IsLed(Army army) => ArmyLeaders.IsLed(army, context.Armies, companies, states);
                     var taker = enemies.FirstOrDefault(IsLed) ?? enemies[0];
                     string captor = IsLed(taker) ? companies.CompanyOf(taker.Leader!)!.Id : taker.Id;
                     foreach (string character in atRisk)
                     {
-                        var outcome = Outcome(character, place.Id, danger, context);
-                        perils.Add(new Peril(place.Id, character, outcome, outcome == CharacterState.Subdued ? taker : enemies[0], captor, company.Members));
+                        var outcome = Outcome(character, place, danger, context);
+                        perils.Add(new Peril(place, character, outcome, outcome == CharacterState.Subdued ? taker : enemies[0], captor, company.Members));
                     }
                 }
             }
