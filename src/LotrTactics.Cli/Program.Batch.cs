@@ -8,9 +8,10 @@ namespace LotrTactics.Cli;
 
 /// <summary>
 /// The batch command: one scenario across a range of seeds, with the same fate placements in every run, reported as
-/// anchor and ending tallies, for a scenario with armies, tallies of the places captured and the armies broken, and for a
-/// scenario where a faction has a leader or moves, a tally of the sides (design §12). The seeds can be shared out over
-/// several processes (<see cref="BatchProcesses"/>), which the report does not depend on.
+/// anchor and ending tallies, for a scenario with verdict conditions, a tally of the verdicts, for a scenario with armies,
+/// tallies of the places captured and the armies broken, and for a scenario where a faction has a leader or moves, a tally
+/// of the sides (design §12). Each run stops at its verdict, if it gets one, unless --aftermath asks for the rest. The seeds
+/// can be shared out over several processes (<see cref="BatchProcesses"/>), which the report does not depend on.
 /// </summary>
 public static partial class Program
 {
@@ -23,6 +24,7 @@ public static partial class Program
         int processes = 1;
         int? blockOf = null;
         ulong firstSeed = DefaultSeed;
+        bool aftermath = false;
         var fate = new List<FateInput>();
         var options = new Dictionary<string, Option>(StringComparer.Ordinal)
         {
@@ -37,7 +39,8 @@ public static partial class Program
                 "the id of the process whose batch it is",
                 value => int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int id) && (blockOf = id) is not null),
         };
-        if (Arguments.Read("batch", args, options, fate, out string? scenarioPath) is { } problem)
+        var flags = new Dictionary<string, Flag>(StringComparer.Ordinal) { ["--aftermath"] = new(() => aftermath = true) };
+        if (Arguments.Read("batch", args, options, fate, out string? scenarioPath, flags) is { } problem)
         {
             return Misused(error, problem);
         }
@@ -51,7 +54,7 @@ public static partial class Program
         try
         {
             var scenario = ScenarioFile.Load(scenarioPath!);
-            var here = Batch.Play(seeds, seed => ScenarioRun.Complete(scenario, seed, fate));
+            var here = Batch.Play(seeds, seed => aftermath ? ScenarioRun.Complete(scenario, seed, fate) : ScenarioRun.CompleteToVerdict(scenario, seed, fate));
             if (blockOf is { } batchProcess)
             {
                 BatchProcesses.HandOver(here, batchProcess, output);

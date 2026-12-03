@@ -31,6 +31,7 @@ public sealed partial class Run
                 [.. _delays.OrderBy(d => d.Key, StringComparer.Ordinal).Select(d => new DelaySnapshot(d.Key, d.Value))]))
         {
             Verdict = Verdict is { } verdict ? new VerdictSnapshot(verdict.Id, verdict.Side.Id, verdict.Tick) : null,
+            DaysPlayedOn = DaysPlayedOn,
         };
 
     /// <param name="marchPace">How many days the company or army takes for each travel day of a route: 1 for a company.</param>

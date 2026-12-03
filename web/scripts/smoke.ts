@@ -26,8 +26,11 @@
 // each faction leans on a bar for each side, in the order the sides are declared, that Quillmere's dispositions moved
 // until it joined the Crown, that the Crown and the Marches becoming hostile, and the Marches and the Ashen Horde making
 // peace, were laid over the map on a card, and that the map marked no battle where the two allies stood alone together
-// at Scorchgate, and one there once they had fallen out.
-import { chromium, type Browser } from 'playwright-core';
+// at Scorchgate, and one there once they had fallen out. It also checks that the war's verdict had a card of its own and
+// that the run went on past it to its ending, whose summary names it. Then it takes the offer to play on, and checks that
+// the days go on after the ending, which stands, with the page as responsive as before. That Fate is closed then is the
+// core's tests' to check: on this seed every anchor has rolled by the ending, so the page has no button left to look at.
+import { chromium, type Browser, type Locator } from 'playwright-core';
 import { preview } from 'vite';
 
 const MAX_FRAME_GAP_MS = 100;
@@ -114,10 +117,11 @@ try {
   };
 
   /**
-   * Plays the run that has been started to its end, watching the page's responsiveness, and returns what `w.look`, set on
-   * the page beforehand, saw on each day: it is called on every animation frame with what it last returned for that day.
+   * Plays the run with the button `play` until its status matches `until`, watching the page's responsiveness, and returns
+   * what `w.look`, set on the page beforehand, saw on each day: it is called on every animation frame with what it last
+   * returned for that day.
    */
-  const playToEnd = async <Seen>() => {
+  const playUntil = async <Seen>(play: Locator, until: RegExp) => {
     await page.evaluate(() => {
       const w = window as unknown as Watched;
       w.longTasks = [];
@@ -125,8 +129,8 @@ try {
       w.days = {};
       w.watching = true;
     });
-    await page.getByRole('button', { name: 'Play' }).click();
-    await page.getByTestId('status').filter({ hasText: 'Ended by' }).waitFor({ timeout: 90_000 });
+    await play.click();
+    await page.getByTestId('status').filter({ hasText: until }).waitFor({ timeout: 90_000 });
     const { longTasks, maxFrameGap, days } = await page.evaluate(() => {
       const w = window as unknown as Watched;
       w.watching = false;
@@ -142,6 +146,9 @@ try {
         .sort((a, b) => a.day - b.day),
     };
   };
+
+  /** Plays the run that has been started to its end (`playUntil`). */
+  const playToEnd = <Seen>() => playUntil<Seen>(page.getByRole('button', { name: 'Play', exact: true }), /Ended by/);
 
   const checkResponsive = ({ longTasks, maxFrameGap }: { longTasks: number[]; maxFrameGap: number }) => {
     check(longTasks.length === 0, `no long task on the page while it played (${longTasks.map(Math.round).join(', ') || 'none'})`);
@@ -342,7 +349,7 @@ try {
     (window as unknown as Watched).look = (before) => {
       // A card can go before its day does, so what the day's cards have said is kept.
       const said = (before as { cards: string } | undefined)?.cards ?? '';
-      const now = [...document.querySelectorAll('[data-testid="card"]')].map((c) => c.textContent ?? '').join(' ');
+      const now = [...document.querySelectorAll('[data-testid="card"], [data-testid="verdict-card"]')].map((c) => c.textContent ?? '').join(' ');
       const quillmere = document.querySelector('[data-faction="quillmere"]');
       return {
         quillmere: `${[...(quillmere?.querySelectorAll('.disposition') ?? [])].map((d) => d.textContent).join(' ')} ${quillmere?.querySelector('.faction-side')?.textContent}`,
@@ -382,6 +389,27 @@ try {
   );
   check(ember.status.includes('Ended by crown-wins.'), 'the Ember War played to its end');
   checkResponsive(ember);
+
+  // Its verdict, some days before its ending, and then the days after that, which the page plays only when asked to.
+  const verdictCard = ember.days.map((d) => /The war is decided · day (\d+) · .*For the Crown side/.exec(d.cards)).find((m) => m !== null);
+  const verdictOn = Number(verdictCard?.[1]);
+  const endedOn = ember.days[ember.days.length - 1].day;
+  const summed = (await page.getByTestId('summary-verdict').textContent()) ?? '';
+  check(
+    verdictOn > 0 && verdictOn < endedOn && summed === `The war was decided for the Crown side, by horde-broken on day ${verdictOn}.`,
+    `the war's verdict had a card of its own (on day ${verdictOn}), and the run went on past it to its ending (on day ${endedOn}), whose summary names it`,
+  );
+  const laterDays = new RegExp(`^Day (${[4, 5, 6, 7, 8, 9].map((n) => endedOn + n).join('|')}) `);
+  const after = await playUntil(page.getByTestId('summary').getByRole('button', { name: 'Play on' }), laterDays);
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await page.getByTestId('status').filter({ hasText: /· paused$/ }).waitFor();
+  const endings = await page.getByTestId('chronicle').locator('li.tone-end').count();
+  console.log(`      ${after.status} ${endings} entries for its verdict and its ending.`);
+  check(
+    laterDays.test(after.status) && after.status.endsWith(`· Ended by crown-wins on day ${endedOn} · playing on…`) && endings === 2,
+    'asked to, the run played on past its ending, which stands, and nothing ended or decided it again',
+  );
+  checkResponsive(after);
 } finally {
   await browser.close();
   await server.close();

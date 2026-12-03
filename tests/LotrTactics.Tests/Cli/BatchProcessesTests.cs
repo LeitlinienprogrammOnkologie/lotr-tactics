@@ -94,7 +94,7 @@ public sealed class BatchProcessesTests : IDisposable
     {
         string usage = Invoke("help").Output.ReplaceLineEndings("\n");
 
-        Assert.Contains("      [--processes <n>]\n", usage, StringComparison.Ordinal);
+        Assert.Contains("      [--processes <n>] [--aftermath]\n", usage, StringComparison.Ordinal);
         Assert.Contains("--processes shares the seeds out over that many\n          processes, 1 by default", usage, StringComparison.Ordinal);
     }
 

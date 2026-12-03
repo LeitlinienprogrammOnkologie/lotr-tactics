@@ -1,24 +1,26 @@
 // The cards that lay a run's turning points over the map, as strategy games pop up their events: an anchor about to
 // roll (Fate's moment, with the buttons to shift it there and then), a day that brought something worth seeing (the
 // rolls of the anchors that day, with their chances and outcomes, and its entries), the followed company coming to a
-// place for the first time (what the place is, as journey games make their landmarks set pieces), a place the person
-// picked on the map, and the end of the run.
+// place for the first time (what the place is, as journey games make their landmarks set pieces), the war's verdict, a
+// place the person picked on the map, and the end of the run, with the offer to play on.
 import type { Request } from '../core/protocol.ts';
 import type { AnchorSnapshot, RunSnapshot } from '../core/types.ts';
 import type { MapData, MapPlace } from '../map/mapData.ts';
 import { FatePips, percent, ShiftButtons } from './FatePanel.tsx';
+import { verdictText } from './ending.ts';
 import { strongest, toneOf, withoutDate, type Beat } from './pacing.ts';
 
 /** How many entries a card lists; the rest are in the chronicle. */
 const CARD_ROOM = 4;
 
 /**
- * What a card shows: the anchors about to roll, a day's beat, or the places the followed company came to for the first
- * time that day. `paused` when the clock stopped for it.
+ * What a card shows: the anchors about to roll, a day's beat, the war's verdict on the day it came, or the places the
+ * followed company came to for the first time that day. `paused` when the clock stopped for it.
  */
 export type Card =
   | { kind: 'moment'; anchors: { anchor: string; inDays: number }[]; paused: boolean }
   | { kind: 'beat'; beat: Beat; paused: boolean }
+  | { kind: 'verdict'; tick: number; date: string; side: string; text: string; paused: boolean }
   | { kind: 'arrival'; tick: number; date: string; company: string; places: Pick<MapPlace, 'id' | 'name' | 'description'>[]; paused: boolean };
 
 export function CardView({
@@ -61,6 +63,20 @@ export function CardView({
           </div>
         ))}
         {card.paused && footer}
+      </div>
+    );
+  }
+
+  if (card.kind === 'verdict') {
+    return (
+      <div className="card tone-end" role="status" aria-label="The war is decided" data-testid="verdict-card">
+        <div className="card-kicker">
+          The war is decided · day {card.tick} · {card.date}
+        </div>
+        <div className="place-title">For {card.side}</div>
+        <p>{card.text}</p>
+        {snapshot.endedBy === null && <p className="muted">The run plays on until it ends, and Fate can still act.</p>}
+        {footer}
       </div>
     );
   }
@@ -170,28 +186,32 @@ export function PlaceCard({ place, map, snapshot, onClose }: { place: string; ma
   );
 }
 
-/** How the run ended, set against what Fate did: the anchors that came to pass, and the fate points spent. */
+/** How the run ended and was decided, set against what Fate did: the anchors that came to pass, and the fate points spent. */
 export function Summary({
   snapshot,
   ending,
   onAgain,
   onNext,
+  onPlayOn,
   onClose,
 }: {
   snapshot: RunSnapshot;
   ending: string | null;
   onAgain: () => void;
   onNext: () => void;
+  onPlayOn: () => void;
   onClose: () => void;
 }) {
   const fired = snapshot.anchors.filter((a) => a.fired);
   const { fate } = snapshot;
+  const verdict = verdictText(snapshot);
   return (
     <div className="card summary tone-end" role="dialog" aria-label="The run is over" data-testid="summary">
       <div className="card-kicker">
         The run is over · day {snapshot.tick} · {snapshot.date}
       </div>
       {ending !== null && <p className="ending">{ending}</p>}
+      {verdict !== null && <p data-testid="summary-verdict">{verdict}</p>}
       <p>
         {fired.length} of {snapshot.anchors.length} anchors came to pass. Fate spent {fate.spent} of {fate.budget} points
         {fate.locked > 0 ? `, and ${fate.locked} stay locked on anchors that never came` : ''}.
@@ -215,6 +235,9 @@ export function Summary({
         </button>
         <button type="button" onClick={onAgain}>
           Replay this seed
+        </button>
+        <button type="button" onClick={onPlayOn} title="Watch what comes after: nothing ends the run again, and Fate can no longer act">
+          Play on
         </button>
         <button type="button" onClick={onClose}>
           Close
