@@ -24,9 +24,9 @@ internal sealed partial class CharacterStates
     /// <summary>The subdued, by their indexes in the scenario's order of characters.</summary>
     private readonly SortedSet<int> _subdued = [];
 
-    /// <summary>By company id, the factions of the members who act, as worked out for a list of members since anything last changed.</summary>
-    private readonly Dictionary<string, (IReadOnlyList<string> Members, IReadOnlyList<string> Factions)> _factionsOfCompanies = new(StringComparer.Ordinal);
-    private int _factionsAsOf;
+    /// <summary>By company id, what its members who act are together, as worked out for a list of members since anything last changed.</summary>
+    private readonly Dictionary<string, ActingCompany> _acting = new(StringComparer.Ordinal);
+    private int _actingAsOf;
 
     /// <param name="sides">Each faction's side as it is now, which its members are on unless they have switched side.</param>
     /// <param name="work">Counts the work of finding out about characters.</param>
@@ -97,44 +97,51 @@ internal sealed partial class CharacterStates
 
     /// <summary>
     /// The factions <paramref name="company"/>'s members who act are in now (<see cref="FactionOf"/>), in the scenario's
-    /// faction order. They are worked out again only once something they follow from has changed.
+    /// faction order.
     /// </summary>
-    public IReadOnlyList<string> FactionsOf(Company company)
-    {
-        if (_factionsAsOf != Version)
-        {
-            _factionsOfCompanies.Clear();
-            _factionsAsOf = Version;
-        }
-
-        if (!_factionsOfCompanies.TryGetValue(company.Id, out var known) || !ReferenceEquals(known.Members, company.Members))
-        {
-            _work.WorkedOutFactions();
-            known = (company.Members, _scenario.InFactionOrder(company.Members.Where(Acts).Select(FactionOf).OfType<string>()));
-            _factionsOfCompanies[company.Id] = known;
-        }
-
-        return known.Factions;
-    }
-
-    /// <summary>The best <paramref name="rating"/> among the members of <paramref name="company"/> who act.</summary>
-    /// <param name="counts">Whether a member who acts is one of those it is the best of, if not all of them are.</param>
-    /// <exception cref="InvalidOperationException">No member of the company is one of those.</exception>
-    public int BestRating(Company company, Func<Ratings, int> rating, Func<string, bool>? counts = null)
-    {
-        _work.WorkedOutRating();
-        return ActingMembers.Best(company, _scenario, m => Acts(m) && (counts is null || counts(m)), rating);
-    }
+    public IReadOnlyList<string> FactionsOf(Company company) => ActingIn(company).Factions;
 
     /// <summary>
-    /// The weakest stealth among the members of <paramref name="company"/> who act, or among everyone in a company where no
-    /// one does.
+    /// What <paramref name="company"/>'s members who act are together now. It is worked out again only once something it
+    /// follows from has changed.
     /// </summary>
-    public int WeakestStealth(Company company)
+    public ActingCompany ActingIn(Company company)
     {
-        _work.WorkedOutRating();
-        var hiding = company.Members.Where(Acts).ToList();
-        return (hiding.Count > 0 ? hiding : company.Members).Min(m => _scenario.Character(m).Ratings.Stealth);
+        if (_actingAsOf != Version)
+        {
+            _acting.Clear();
+            _actingAsOf = Version;
+        }
+
+        if (!_acting.TryGetValue(company.Id, out var known) || !ReferenceEquals(known.Members, company.Members))
+        {
+            _work.WorkedOutFactions();
+            var factions = _scenario.InFactionOrder(company.Members.Where(Acts).Select(FactionOf).OfType<string>());
+            _acting[company.Id] = known = new ActingCompany(company.Members, factions, RatingsOf);
+        }
+
+        return known;
+    }
+
+    /// <summary>The ratings a company with <paramref name="members"/> has as one now.</summary>
+    private CompanyRatings RatingsOf(IReadOnlyList<string> members)
+    {
+        _work.WorkedOutRatings();
+        List<Ratings> all = [.. members.Select(m => _scenario.Character(m).Ratings)];
+        List<Ratings> acting = [.. all.Where((_, i) => Acts(members[i]))];
+        return new CompanyRatings(
+            acting.Select(r => r.Perception).DefaultIfEmpty().Max(),
+            acting.Select(r => r.Prowess).DefaultIfEmpty().Max(),
+            acting.Select(r => r.Leadership).DefaultIfEmpty().Max(),
+            (acting.Count > 0 ? acting : all).Min(r => r.Stealth));
+    }
+
+    /// <summary>The best perception among the members of <paramref name="company"/> that <paramref name="counts"/> holds for.</summary>
+    /// <exception cref="InvalidOperationException">It holds for no member of the company.</exception>
+    public int BestPerception(Company company, Func<string, bool> counts)
+    {
+        _work.WorkedOutRatings();
+        return ActingMembers.Of(company, _scenario, counts).Max(c => c.Ratings.Perception);
     }
 
     /// <summary>

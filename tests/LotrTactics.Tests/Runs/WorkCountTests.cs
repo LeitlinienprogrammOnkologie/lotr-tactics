@@ -217,7 +217,8 @@ public class WorkCountTests
 
     /// <summary>
     /// The walkers and the loner stay where they are, and no one's state or side changes. Who is in play on each side is found
-    /// out on the first day, and no one is held, dominated or an envoy, or has a pool that could fail them.
+    /// out on the first day, and no one is held, dominated or an envoy, or has a pool that could fail them. With no one in
+    /// sight, no one needs to know which factions a company searches for.
     /// </summary>
     [Fact]
     public void WhatIsFoundOutAboutCharactersIsKeptWhileNothingChangesIt()
@@ -229,7 +230,7 @@ public class WorkCountTests
         run.SimulateTick();
         run.SimulateTick();
 
-        Assert.Equal((2, checkedOnce), (run.Work.FactionsWorkedOut, run.Work.CharactersChecked));
+        Assert.Equal((0, checkedOnce), (run.Work.FactionsWorkedOut, run.Work.CharactersChecked));
     }
 
     /// <summary>The walkers and the riders, who are hostile, look for each other at Ashford every day, each with a draw.</summary>
@@ -243,6 +244,21 @@ public class WorkCountTests
         run.SimulateTick();
 
         Assert.Equal(2, run.Work.IdsHashed);
+    }
+
+    /// <summary>
+    /// The same walkers and riders, whose factions, best perception and weakest stealth every search needs. Their members stay
+    /// as they are.
+    /// </summary>
+    [Fact]
+    public void ACompanysFactionsAndRatingsAreWorkedOutOnceWhileItsMembersAreTheSame()
+    {
+        var run = Run.Start(EncounterScenario.Load(EncounterScenario.Json(riderHunts: null)), seed: 1);
+
+        run.SimulateTick();
+        run.SimulateTick();
+
+        Assert.Equal((2, 2), (run.Work.FactionsWorkedOut, run.Work.RatingsWorkedOut));
     }
 
     [Fact]

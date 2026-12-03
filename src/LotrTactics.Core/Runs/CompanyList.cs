@@ -22,6 +22,16 @@ internal sealed class CompanyList(IEnumerable<Company> companies, Map map, WorkC
 
     public int Count => _companies.Count;
 
+    /// <summary>The spots the companies are at, by their indexes.</summary>
+    public Spots Spots
+    {
+        get
+        {
+            FileSpots();
+            return _spots;
+        }
+    }
+
     public Company this[int index]
     {
         get => _companies[index];

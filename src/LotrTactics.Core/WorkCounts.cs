@@ -44,8 +44,8 @@ namespace LotrTactics.Core;
 /// </param>
 /// <param name="IdsHashed">The ids turned into words of a draw's key (<see cref="Randomness.EntityKey"/>).</param>
 /// <param name="RatingsWorkedOut">
-/// The times a rating a company has as one, the best or the weakest of its members', was worked out, as for a search, or
-/// for whether it slips away.
+/// The times the ratings a company has as one, the best or the weakest of its members', were worked out, as for a search,
+/// or for whether it slips away.
 /// </param>
 /// <param name="SidesCompared">The times a rule asked whether two sides are hostile to each other.</param>
 /// <param name="DispositionsWorkedOut">The times a faction's dispositions were worked out anew, as when its leader pulls it.</param>
@@ -121,7 +121,7 @@ internal sealed class WorkCounter
 
     public void HashedId() => _idsHashed++;
 
-    public void WorkedOutRating() => _ratingsWorkedOut++;
+    public void WorkedOutRatings() => _ratingsWorkedOut++;
 
     public void ComparedSides() => _sidesCompared++;
 

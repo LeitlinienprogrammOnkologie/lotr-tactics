@@ -53,9 +53,10 @@ public sealed record Sides(IReadOnlyList<Side> Declared, IReadOnlyList<HostilePa
     /// <summary>Whether <paramref name="side"/> and <paramref name="other"/> are hostile to each other. Neutral is hostile to no one.</summary>
     public bool AreHostile(Side side, Side other)
     {
-        foreach (var pair in Hostility)
+        // By index, since this is asked more than anything else about sides, and an enumerator would be made each time.
+        for (int i = 0; i < Hostility.Count; i++)
         {
-            if (pair.Between(side, other))
+            if (Hostility[i].Between(side, other))
             {
                 return true;
             }

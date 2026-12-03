@@ -90,7 +90,7 @@ internal static class BattleRisk
                     var friends = present.Where(a => IsFriend(context.Dispositions.SideOf(a), side, enemies, context.Dispositions)).ToList();
                     var slip = new DrawKey(SlipStream, context.Random.KeyOf(company.Id), (ulong)tick, context.Random.KeyOf(place));
                     if (friends.Count == 0
-                        && scenario.ContestCurve.Succeeds(random, slip, states.WeakestStealth(company), Ratings.Unrated))
+                        && scenario.ContestCurve.Succeeds(random, slip, states.ActingIn(company).Ratings.Stealth, Ratings.Unrated))
                     {
                         continue;
                     }

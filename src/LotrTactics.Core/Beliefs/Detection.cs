@@ -39,25 +39,27 @@ internal static class Detection
     /// (<see cref="Lookout"/>). Each sighting is for one faction, and the sightings of one detection follow each other in the
     /// scenario's faction order.
     /// </summary>
-    /// <param name="lookout">Files everyone where they stand, to find who is in sight.</param>
+    /// <param name="lookout">Finds who is in sight.</param>
     public static DaysSightings OneTick(TickContext context, Lookout lookout)
     {
-        List<Party> parties = [
-            .. context.Companies.Select(c => new Party(c.Id, c.Position, context.States.FactionsOf(c), c, null)),
-            .. context.Armies.Select(a => new Party(a.Id, a.PositionInTravelDays(), [a.Faction], null, a))];
-        lookout.File(parties, context.Work);
+        // Most have no one in sight, and need no looking into.
+        var parties = new Party?[context.Companies.Count + context.Armies.Count];
+        var learners = new List<string>();
         var sightings = new DaysSightings([], [], []);
-        for (int i = 0; i < parties.Count; i++)
+        for (int i = 0; i < parties.Length; i++)
         {
-            foreach (int target in lookout.InSightOf(i, context.Work))
+            foreach (int inSight in lookout.InSightOf(i))
             {
-                if (parties[i].Army is null && parties[target].Army is null)
+                var searcher = parties[i] ??= PartyAt(i, context);
+                var target = parties[inSight] ??= PartyAt(inSight, context);
+                learners.Clear();
+                if (searcher.Army is null && target.Army is null)
                 {
-                    Search(parties[i], parties[target], context, sightings);
+                    Search(searcher, target, context, learners, sightings);
                 }
                 else
                 {
-                    ArmyDetection.Search(parties[i], parties[target], context, sightings);
+                    ArmyDetection.Search(searcher, target, context, learners, sightings);
                 }
             }
         }
@@ -65,10 +67,25 @@ internal static class Detection
         return sightings;
     }
 
+    /// <summary>The company with the index <paramref name="index"/>, or the army with the index after those of the companies.</summary>
+    private static Party PartyAt(int index, TickContext context) =>
+        index < context.Companies.Count
+            ? new Party(context.Companies[index], context)
+            : new Party(context.Armies[index - context.Companies.Count], context);
+
     /// <summary>The company <paramref name="searcher"/> searches the company <paramref name="target"/>, which is in its sight.</summary>
-    private static void Search(Party searcher, Party target, TickContext context, DaysSightings sightings)
+    /// <param name="learners">An empty list, for the factions that would learn of the other.</param>
+    /// <param name="sightings">Takes the sightings made.</param>
+    private static void Search(Party searcher, Party target, TickContext context, List<string> learners, DaysSightings sightings)
     {
-        var learners = searcher.Factions.Where(f => !target.Factions.Contains(f, StringComparer.Ordinal)).ToList();
+        for (int i = 0; i < searcher.Factions.Count; i++)
+        {
+            if (!target.Factions.Contains(searcher.Factions[i]))
+            {
+                learners.Add(searcher.Factions[i]);
+            }
+        }
+
         if (learners.Count == 0)
         {
             return;
@@ -76,11 +93,12 @@ internal static class Detection
 
         var spotted = target.Company!;
         var key = new DrawKey(Stream, context.Random.KeyOf(searcher.Id), (ulong)context.Tick, context.Random.KeyOf(target.Id));
-        if (context.Scenario.ContestCurve.Succeeds(
-            context.Random, key, context.States.BestRating(searcher.Company!, r => r.Perception), context.States.WeakestStealth(spotted)))
+        if (context.Scenario.ContestCurve.Succeeds(context.Random, key, searcher.Perception, target.Stealth))
         {
-            sightings.Searches.AddRange(
-                learners.Select(f => new Sighting(f, searcher.Id, spotted.Id, spotted.Members, spotted.Position, context.Tick, context.Date)));
+            foreach (string learner in learners)
+            {
+                sightings.Searches.Add(new Sighting(learner, searcher.Id, spotted.Id, spotted.Members, spotted.Position, context.Tick, context.Date));
+            }
         }
     }
 

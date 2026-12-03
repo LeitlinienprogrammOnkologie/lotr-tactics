@@ -1,137 +1,106 @@
-using LotrTactics.Core.Armies;
-using LotrTactics.Core.Characters;
 using LotrTactics.Core.Maps;
+using LotrTactics.Core.Runs;
 
 namespace LotrTactics.Core.Beliefs;
 
 /// <summary>
-/// A company or an army, as detection sees it: where it stands (<see cref="Runs.ArmyLists.PositionInTravelDays"/>) and the
-/// factions it searches for, or whose enemies it hides from. One of <paramref name="Company"/> and <paramref name="Army"/>
-/// is null.
-/// </summary>
-internal sealed record Party(string Id, Position SeenAt, IReadOnlyList<string> Factions, Company? Company, Army? Army);
-
-/// <summary>
-/// Who can see whom at the end of a day (design §9): everyone, filed by the place they stand at or the route they are on,
-/// so that finding whom a searcher can see takes only those near them, however many stand elsewhere. Two who are at the
-/// same place, or on the same route, see each other, and so do one at a place and one on a route from it no more than the
-/// scenario's reach out (<see cref="Scenarios.Scenario.DetectionReach"/>).
+/// Who can see whom at the end of a day (design §9). Two who are at the same place, or on the same route, see each other,
+/// and so do one at a place and one on a route from it no more than the scenario's reach out
+/// (<see cref="Scenarios.Scenario.DetectionReach"/>). The companies and armies are filed under the place they are at or the
+/// route they are on already (<see cref="Spots"/>), so finding whom a searcher can see takes only those near them, however
+/// many stand elsewhere.
 /// </summary>
 /// <remarks>
-/// A run keeps one and files everyone anew each day. Those at a place, or on a route, are chained from the first to the
-/// last, so filing them takes no list for each.
+/// A run keeps one. Everyone goes by their index: the companies in their order, then the armies in theirs. An army is seen
+/// where it stands as a company would (<see cref="ArmyLists.PositionInTravelDays"/>).
 /// </remarks>
-internal sealed class Lookout(Map map, decimal reach)
+/// <param name="work">Counts each one looked at to see whether it is in sight.</param>
+internal sealed class Lookout(Map map, decimal reach, CompanyList companies, ArmyList armies, WorkCounter work)
 {
-    private const int NoOne = -1;
-
-    private readonly int[] _firstAtPlace = new int[map.Places.Count];
-    private readonly int[] _firstOnRoute = new int[map.Routes.Count];
     private readonly List<int> _inSight = [];
-    private List<Party> _parties = [];
-    private int[] _next = [];
-
-    /// <summary>Files <paramref name="parties"/> where they stand now, in place of whoever was filed before.</summary>
-    /// <param name="work">Counts each of them.</param>
-    public void File(List<Party> parties, WorkCounter work)
-    {
-        _parties = parties;
-        Array.Fill(_firstAtPlace, NoOne);
-        Array.Fill(_firstOnRoute, NoOne);
-        if (_next.Length < parties.Count)
-        {
-            _next = new int[parties.Count];
-        }
-
-        // From the last to the first, so that each chain goes in their order.
-        for (int i = parties.Count - 1; i >= 0; i--)
-        {
-            work.LookedAtOne();
-            ref int first = ref FirstAt(parties[i].SeenAt);
-            _next[i] = first;
-            first = i;
-        }
-    }
 
     /// <summary>
-    /// The parties the one at <paramref name="searcher"/> can see, as their indexes among those filed, in order. The list is
-    /// good until the next call.
+    /// The companies and armies the one with the index <paramref name="searcher"/> can see, in order. The list is good until
+    /// the next call.
     /// </summary>
-    /// <param name="work">Counts each party looked at to see whether it is in sight.</param>
-    public List<int> InSightOf(int searcher, WorkCounter work)
+    public List<int> InSightOf(int searcher)
     {
         _inSight.Clear();
-        switch (_parties[searcher].SeenAt)
+        int spot = searcher < companies.Count ? companies.Spots.Of(searcher) : armies.Spots.Of(searcher - companies.Count);
+        LookAround(companies.Spots, 0, spot, searcher);
+        LookAround(armies.Spots, companies.Count, spot, searcher);
+        if (_inSight.Count > 1)
         {
-            case AtPlace at:
-                int place = map.IndexOfPlace(at.Place);
-                LookAlong(_firstAtPlace[place], searcher, work);
-                foreach (var (route, _) in map.WaysFrom(place))
-                {
-                    for (int i = _firstOnRoute[route]; i != NoOne; i = _next[i])
-                    {
-                        work.CheckedPair();
-                        if (DaysFrom(at.Place, (OnRoute)_parties[i].SeenAt) <= reach)
-                        {
-                            _inSight.Add(i);
-                        }
-                    }
-                }
-
-                break;
-            case OnRoute on:
-                LookAlong(_firstOnRoute[map.IndexOfRoute(on.Route)], searcher, work);
-                LookTo(on.From, on, work);
-                LookTo(on.To, on, work);
-                break;
+            _inSight.Sort();
         }
 
-        _inSight.Sort();
         return _inSight;
     }
 
-    /// <summary>Looks at everyone where the searcher stands, from <paramref name="first"/> on: all but the searcher are in sight.</summary>
-    private void LookAlong(int first, int searcher, WorkCounter work)
+    /// <summary>Looks from <paramref name="spot"/>, where the searcher is, at those filed in <paramref name="spots"/>.</summary>
+    /// <param name="firstIndex">The index of the first one filed there.</param>
+    private void LookAround(Spots spots, int firstIndex, int spot, int searcher)
     {
-        for (int i = first; i != NoOne; i = _next[i])
+        for (int i = spots.First(spot); i != Spots.NoOne; i = spots.After(i))
         {
-            if (i != searcher)
+            if (firstIndex + i != searcher)
             {
                 work.CheckedPair();
-                _inSight.Add(i);
+                _inSight.Add(firstIndex + i);
             }
+        }
+
+        if (spot < map.Places.Count)
+        {
+            foreach (var (route, _) in map.WaysFrom(spot))
+            {
+                for (int i = spots.First(map.SpotOfRoute(route)); i != Spots.NoOne; i = spots.After(i))
+                {
+                    work.CheckedPair();
+                    if (IsWithinReach(map.Places[spot].Id, firstIndex + i))
+                    {
+                        _inSight.Add(firstIndex + i);
+                    }
+                }
+            }
+        }
+        else
+        {
+            var route = map.Routes[spot - map.Places.Count];
+            LookTo(route.PlaceA, spots, firstIndex, searcher);
+            LookTo(route.PlaceB, spots, firstIndex, searcher);
         }
     }
 
-    /// <summary>Looks from <paramref name="on"/> at those at <paramref name="end"/>, one of the places its route leads to.</summary>
-    private void LookTo(string end, OnRoute on, WorkCounter work)
+    /// <summary>Looks from the route the searcher is on at those at <paramref name="end"/>, one of the places it leads to.</summary>
+    private void LookTo(string end, Spots spots, int firstIndex, int searcher)
     {
-        bool withinReach = DaysFrom(end, on) <= reach;
-        for (int i = _firstAtPlace[map.IndexOfPlace(end)]; i != NoOne; i = _next[i])
+        int first = spots.First(map.IndexOfPlace(end));
+        if (first == Spots.NoOne)
+        {
+            return;
+        }
+
+        bool withinReach = IsWithinReach(end, searcher);
+        for (int i = first; i != Spots.NoOne; i = spots.After(i))
         {
             work.CheckedPair();
             if (withinReach)
             {
-                _inSight.Add(i);
+                _inSight.Add(firstIndex + i);
             }
         }
     }
 
-    /// <summary>How many travel days along its route <paramref name="on"/> is from <paramref name="end"/>, one of the places the route leads to.</summary>
-    private decimal DaysFrom(string end, OnRoute on) =>
-        string.Equals(on.From, end, StringComparison.Ordinal) ? on.DaysTravelled : map.Route(on.Route).TravelDays - on.DaysTravelled;
-
-    /// <summary>The first of those who stand at <paramref name="position"/>'s place or on its route.</summary>
-    private ref int FirstAt(Position position)
+    /// <summary>
+    /// Whether the one with the index <paramref name="travelling"/>, on a route from <paramref name="place"/>, is no further
+    /// along it than the reach.
+    /// </summary>
+    private bool IsWithinReach(string place, int travelling)
     {
-        switch (position)
-        {
-            case AtPlace at:
-                return ref _firstAtPlace[map.IndexOfPlace(at.Place)];
-            case OnRoute on:
-                return ref _firstOnRoute[map.IndexOfRoute(on.Route)];
-            default:
-                throw new NotSupportedException($"No one at a {position.GetType().Name} can be seen yet.");
-        }
+        var on = (OnRoute)(travelling < companies.Count
+            ? companies[travelling].Position
+            : armies[travelling - companies.Count].PositionInTravelDays());
+        return (string.Equals(on.From, place, StringComparison.Ordinal) ? on.DaysTravelled : map.Route(on.Route).TravelDays - on.DaysTravelled) <= reach;
     }
 }

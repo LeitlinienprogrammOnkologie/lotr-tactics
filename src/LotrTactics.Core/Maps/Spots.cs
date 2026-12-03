@@ -77,6 +77,9 @@ internal sealed class Spots
         to = index;
     }
 
+    /// <summary>The spot of the one with <paramref name="index"/>.</summary>
+    public int Of(int index) => _spots[index];
+
     /// <summary>The first of those at <paramref name="spot"/>, or <see cref="NoOne"/>.</summary>
     public int First(int spot) => _first[spot];
 

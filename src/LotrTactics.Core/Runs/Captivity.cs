@@ -78,7 +78,7 @@ internal static class Captivity
             bool IsCaptor(string member) => states.Acts(member) && states.AreHostile(states.SideOf(member), side);
             var key = new DrawKey(Stream, context.Random.KeyOf(character.Id), (ulong)tick, context.Random.KeyOf(holding.Id));
             if (holding.Members.Any(IsCaptor)
-                && !scenario.ContestCurve.Succeeds(context.Random, key, character.Ratings.Stealth, states.BestRating(holding, r => r.Perception, IsCaptor)))
+                && !scenario.ContestCurve.Succeeds(context.Random, key, character.Ratings.Stealth, states.BestPerception(holding, IsCaptor)))
             {
                 continue;
             }

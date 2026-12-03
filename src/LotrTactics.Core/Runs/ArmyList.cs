@@ -23,6 +23,16 @@ internal sealed class ArmyList(IEnumerable<Army> armies, Map map, WorkCounter wo
 
     public int Count => _armies.Count;
 
+    /// <summary>The spots the armies are at, by their indexes.</summary>
+    public Spots Spots
+    {
+        get
+        {
+            FileSpots();
+            return _spots;
+        }
+    }
+
     /// <summary>
     /// The ids of the places where an army stands, in the map's order. The list stays as it is while the armies change.
     /// </summary>

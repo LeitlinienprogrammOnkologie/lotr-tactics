@@ -206,14 +206,14 @@ internal static class Encounters
     private static int Prowess(string character, Scenario scenario) => scenario.Character(character).Ratings.Prowess;
 
     private static int BestProwess(Company company, TickContext context) =>
-        context.States.BestRating(company, r => r.Prowess);
+        context.States.ActingIn(company).Ratings.Prowess;
 
     /// <summary>The leadership bonus of <paramref name="own"/> against <paramref name="enemy"/>.</summary>
     private static double Bonus(Company own, Company enemy, TickContext context) =>
         LeadershipBonus * (BestLeadership(own, context) - BestLeadership(enemy, context));
 
     private static int BestLeadership(Company company, TickContext context) =>
-        context.States.BestRating(company, r => r.Leadership);
+        context.States.ActingIn(company).Ratings.Leadership;
 
     private static bool AreEnemies(Company a, Company b, CharacterStates states) =>
         a.Members.Where(states.Acts).Any(x => b.Members.Where(states.Acts).Any(y => states.AreHostile(states.SideOf(x), states.SideOf(y))));

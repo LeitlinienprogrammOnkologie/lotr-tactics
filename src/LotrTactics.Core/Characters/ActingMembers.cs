@@ -12,10 +12,4 @@ internal static class ActingMembers
     /// <param name="acts">Whether a character acts.</param>
     public static IEnumerable<Character> Of(Company company, Scenario scenario, Func<string, bool> acts) =>
         company.Members.Where(acts).Select(scenario.Character);
-
-    /// <summary>The best <paramref name="rating"/> among the members of <paramref name="company"/> who act.</summary>
-    /// <param name="acts">Whether a character acts.</param>
-    /// <exception cref="InvalidOperationException">No member of the company acts.</exception>
-    public static int Best(Company company, Scenario scenario, Func<string, bool> acts, Func<Ratings, int> rating) =>
-        Of(company, scenario, acts).Max(c => rating(c.Ratings));
 }
