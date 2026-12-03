@@ -50,7 +50,7 @@ internal static class Harm
     /// of the factions that captured it.
     /// </summary>
     private static IEnumerable<Side> SidesThatHarmed(string place, TickContext now, IReadOnlyList<Capture> captures) =>
-        now.Armies.At(place).Select(a => now.Dispositions.SideOf(a.Faction))
+        now.Armies.SidesAt(place)
             .Concat(now.Battles.SidesThatFought(place, now.Tick))
             .Concat(captures.Where(c => string.Equals(c.Place, place, StringComparison.Ordinal)).Select(c => now.Dispositions.SideOf(c.To)))
             .Distinct();

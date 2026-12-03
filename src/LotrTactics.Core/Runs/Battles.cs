@@ -127,11 +127,11 @@ internal sealed class Battles
         Func<string, IEnumerable<string>> witnesses)
     {
         var events = new List<BattleEvent>();
-        foreach (string place in scenario.Map.InOrder(armies.Places.Concat(_ongoing.Select(b => b.Place))))
+        var places = _ongoing.Count == 0 ? armies.Contested : scenario.Map.InOrder(armies.Contested.Concat(_ongoing.Select(b => b.Place)));
+        foreach (string place in places)
         {
             var battle = At(place);
-            var present = ArmiesAt(place, armies);
-            if (!AreAtBattle(present, sides))
+            if (!AreAtBattle(place, armies, sides))
             {
                 if (battle is not null)
                 {
@@ -141,6 +141,7 @@ internal sealed class Battles
                 continue;
             }
 
+            var present = ArmiesAt(place, armies);
             if (battle is null)
             {
                 battle = new Battle(
@@ -155,7 +156,7 @@ internal sealed class Battles
             battle = Round(battle, present, armies, owners.SideOf(place), sides, scenario, random, tick, events, leadership);
             Break(battle, armies, owners, sides, scenario, events);
             _ongoing[_ongoing.FindIndex(b => string.Equals(b.Place, place, StringComparison.Ordinal))] = battle;
-            if (!AreAtBattle(ArmiesAt(place, armies), sides))
+            if (!AreAtBattle(place, armies, sides))
             {
                 End(battle, events);
             }
@@ -174,9 +175,14 @@ internal sealed class Battles
     public List<BattleEvent> EndOver(ArmyList armies, FactionDispositions sides, Scenario scenario)
     {
         var events = new List<BattleEvent>();
+        if (_ongoing.Count == 0)
+        {
+            return events;
+        }
+
         foreach (string place in scenario.Map.InOrder(_ongoing.Select(b => b.Place)))
         {
-            if (At(place) is { } battle && !AreAtBattle(ArmiesAt(place, armies), sides))
+            if (At(place) is { } battle && !AreAtBattle(place, armies, sides))
             {
                 End(battle, events);
             }
@@ -328,9 +334,9 @@ internal sealed class Battles
         events.Add(new BattleEnded(battle));
     }
 
-    /// <summary>Whether <paramref name="present"/>, the armies at one place, include armies of two hostile sides, as they are now.</summary>
-    private static bool AreAtBattle(List<Army> present, FactionDispositions sides) =>
-        present.Exists(a => present.Exists(b => sides.AreHostile(sides.SideOf(a), sides.SideOf(b))));
+    /// <summary>Whether armies of two sides hostile to each other now stand at <paramref name="place"/>.</summary>
+    private static bool AreAtBattle(string place, ArmyList armies, FactionDispositions sides) =>
+        armies.SidesAt(place) is { Count: > 1 } standing && sides.AreAnyHostile(standing, standing);
 
     /// <summary>The sides of <paramref name="present"/>, the armies at one place, that fight there, in declaration order.</summary>
     private static List<Side> Fighting(List<Army> present, FactionDispositions sides)

@@ -75,9 +75,15 @@ internal static class BattleRisk
         var perils = new List<Peril>();
         foreach (string place in context.Armies.Places)
         {
-            var present = context.Armies.At(place).ToList();
+            List<Army>? present = null;
             foreach (var company in companies.At(place))
             {
+                if (!context.Dispositions.AreAnyHostile(context.Armies.SidesAt(place), states.ActingIn(company).Sides))
+                {
+                    continue;
+                }
+
+                present ??= [.. context.Armies.At(place)];
                 foreach (var side in context.Dispositions.Declared)
                 {
                     var atRisk = company.Members.Where(m => states.Acts(m) && states.SideOf(m) == side).ToList();

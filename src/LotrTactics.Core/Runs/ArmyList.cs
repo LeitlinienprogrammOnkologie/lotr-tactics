@@ -1,6 +1,7 @@
 using System.Collections;
 using LotrTactics.Core.Armies;
 using LotrTactics.Core.Characters;
+using LotrTactics.Core.Factions;
 using LotrTactics.Core.Maps;
 
 namespace LotrTactics.Core.Runs;
@@ -10,8 +11,9 @@ namespace LotrTactics.Core.Runs;
 /// its id, its leader or the place it stands at without going through the others.
 /// </summary>
 /// <param name="map">The map they are on.</param>
+/// <param name="sides">The side each army's faction is on.</param>
 /// <param name="work">Counts the armies looked at, to file them and to find those wanted.</param>
-internal sealed class ArmyList(IEnumerable<Army> armies, Map map, WorkCounter work) : IReadOnlyList<Army>
+internal sealed class ArmyList(IEnumerable<Army> armies, Map map, FactionDispositions sides, WorkCounter work) : IReadOnlyList<Army>
 {
     private readonly List<Army> _armies = [.. armies];
     private readonly Dictionary<string, int> _byId = new(StringComparer.Ordinal);
@@ -20,6 +22,11 @@ internal sealed class ArmyList(IEnumerable<Army> armies, Map map, WorkCounter wo
     private bool _filed;
     private bool _spotsFiled;
     private List<string>? _places;
+
+    /// <summary>The sides of the armies that stand at each place, by its index, as worked out since one came or went.</summary>
+    private readonly IReadOnlyList<Side>?[] _sidesAt = new IReadOnlyList<Side>?[map.Places.Count];
+    private List<string>? _contested;
+    private int _sidesAsOf;
 
     public int Count => _armies.Count;
 
@@ -57,6 +64,20 @@ internal sealed class ArmyList(IEnumerable<Army> armies, Map map, WorkCounter wo
         }
     }
 
+    /// <summary>
+    /// The ids of the places where armies of more than one side stand, neutral being one, in the map's order. Nowhere else can
+    /// there be a battle. The list stays as it is while the armies change.
+    /// </summary>
+    public IReadOnlyList<string> Contested
+    {
+        get
+        {
+            FileSpots();
+            ForgetSidesChanged();
+            return _contested ??= [.. Places.Where(p => SidesAt(p).Count > 1)];
+        }
+    }
+
     public Army this[int index]
     {
         get => _armies[index];
@@ -65,10 +86,16 @@ internal sealed class ArmyList(IEnumerable<Army> armies, Map map, WorkCounter wo
             var before = _armies[index];
             _filed &= string.Equals(before.Id, value.Id, StringComparison.Ordinal) && string.Equals(before.Leader, value.Leader, StringComparison.Ordinal);
             _armies[index] = value;
-            if (_spotsFiled && !Spots.AreSame(before.Position, value.Position))
+            if (!string.Equals(before.Faction, value.Faction, StringComparison.Ordinal))
             {
+                _spotsFiled = false;
+            }
+            else if (_spotsFiled && !Spots.AreSame(before.Position, value.Position))
+            {
+                ForgetSidesAt(_spots.Of(index));
                 _spots.Move(index, value.Position, work);
-                _places = null;
+                ForgetSidesAt(_spots.Of(index));
+                _places = _contested = null;
             }
         }
     }
@@ -98,14 +125,14 @@ internal sealed class ArmyList(IEnumerable<Army> armies, Map map, WorkCounter wo
         IndexWithId(id) is var i and >= 0 ? _armies[i] : throw new InvalidOperationException($"There is no army '{id}'.");
 
     /// <summary>The armies that stand at <paramref name="place"/>, in their order.</summary>
-    public IEnumerable<Army> At(string place)
+    public AtSpot<Army> At(string place) => new(_armies, Spots, map.IndexOfPlace(place), work);
+
+    /// <summary>The sides of the armies that stand at <paramref name="place"/> now, each once, in the order of their armies.</summary>
+    public IReadOnlyList<Side> SidesAt(string place)
     {
         FileSpots();
-        for (int i = _spots.First(map.IndexOfPlace(place)); i != Spots.NoOne; i = _spots.After(i))
-        {
-            work.LookedAtOne();
-            yield return _armies[i];
-        }
+        ForgetSidesChanged();
+        return _sidesAt[map.IndexOfPlace(place)] ??= [.. At(place).Select(sides.SideOf).Distinct()];
     }
 
     /// <summary>The last of the armies with a leader in <paramref name="company"/> who can lead it, or null if there is none.</summary>
@@ -157,6 +184,25 @@ internal sealed class ArmyList(IEnumerable<Army> armies, Map map, WorkCounter wo
         _filed = true;
     }
 
+    private void ForgetSidesAt(int spot)
+    {
+        if (spot < _sidesAt.Length)
+        {
+            _sidesAt[spot] = null;
+        }
+    }
+
+    /// <summary>Forgets the sides at every place if a faction has changed side since they were worked out.</summary>
+    private void ForgetSidesChanged()
+    {
+        if (_sidesAsOf != sides.Changes.Count)
+        {
+            Array.Clear(_sidesAt);
+            _contested = null;
+            _sidesAsOf = sides.Changes.Count;
+        }
+    }
+
     /// <summary>Files the armies under the spots they are at, if one has come or gone since.</summary>
     private void FileSpots()
     {
@@ -172,7 +218,8 @@ internal sealed class ArmyList(IEnumerable<Army> armies, Map map, WorkCounter wo
             _spots.AddFirst(i, _armies[i].Position);
         }
 
-        _places = null;
+        _places = _contested = null;
+        Array.Clear(_sidesAt);
         _spotsFiled = true;
     }
 }

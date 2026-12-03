@@ -216,7 +216,7 @@ internal static class Encounters
         context.States.ActingIn(company).Ratings.Leadership;
 
     private static bool AreEnemies(Company a, Company b, CharacterStates states) =>
-        a.Members.Where(states.Acts).Any(x => b.Members.Where(states.Acts).Any(y => states.AreHostile(states.SideOf(x), states.SideOf(y))));
+        states.AreAnyHostile(states.ActingIn(a).Sides, states.ActingIn(b).Sides);
 
     private static bool SamePair((string A, string B) one, (string A, string B) other) =>
         (string.Equals(one.A, other.A, StringComparison.Ordinal) && string.Equals(one.B, other.B, StringComparison.Ordinal))

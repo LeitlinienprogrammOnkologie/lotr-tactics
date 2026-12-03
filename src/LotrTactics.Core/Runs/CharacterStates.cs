@@ -98,6 +98,9 @@ internal sealed partial class CharacterStates
     /// <summary>Whether <paramref name="side"/> and <paramref name="other"/> are hostile to each other now (<see cref="FactionDispositions.AreHostile"/>).</summary>
     public bool AreHostile(Side side, Side other) => _sides.AreHostile(side, other);
 
+    /// <summary>Whether any of <paramref name="sides"/> and any of <paramref name="others"/> are hostile to each other now.</summary>
+    public bool AreAnyHostile(IReadOnlyList<Side> sides, IReadOnlyList<Side> others) => _sides.AreAnyHostile(sides, others);
+
     /// <summary>
     /// The factions <paramref name="company"/>'s members who act are in now (<see cref="FactionOf"/>), in the scenario's
     /// faction order.
@@ -120,14 +123,14 @@ internal sealed partial class CharacterStates
         {
             _work.WorkedOutFactions();
             var factions = _scenario.InFactionOrder(company.Members.Where(Acts).Select(FactionOf).OfType<string>());
-            _acting[company.Id] = known = new ActingCompany(company.Members, factions, RatingsOf);
+            _acting[company.Id] = known = new ActingCompany(company.Members, factions, this);
         }
 
         return known;
     }
 
     /// <summary>The ratings a company with <paramref name="members"/> has as one now.</summary>
-    private CompanyRatings RatingsOf(IReadOnlyList<string> members)
+    public CompanyRatings RatingsOf(IReadOnlyList<string> members)
     {
         _work.WorkedOutRatings();
         List<Ratings> all = [.. members.Select(m => _scenario.Character(m).Ratings)];

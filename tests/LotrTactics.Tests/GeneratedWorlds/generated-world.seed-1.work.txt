@@ -4,12 +4,12 @@ PlacesReached: 6636
 PairsChecked: 6552
 AnchorsConsidered: 1331
 LuresWeighed: 148
-LookedThrough: 32615
+LookedThrough: 27771
 FactionsWorkedOut: 178
 CharactersChecked: 326
 IdsHashed: 162
 RatingsWorkedOut: 149
-SidesCompared: 9593
+SidesCompared: 6216
 DispositionsWorkedOut: 428
 ChancesWorkedOut: 31
 Chronicle entries: 2166

@@ -66,12 +66,13 @@ public sealed partial class Run
         Seed = seed;
         Date = scenario.Start;
         _companies = new CompanyList(scenario.Companies, scenario.Map, _work);
-        _armies = new ArmyList(scenario.Armies, scenario.Map, _work);
+
         _fielded.AddRange(scenario.Armies);
         _beliefs = [.. scenario.Factions.Select(StartingBeliefs)];
         _random = new KeyedRandom(seed, _work);
         Fate = new FateAccount(scenario, fate);
         _dispositions = new FactionDispositions(scenario, _work);
+        _armies = new ArmyList(scenario.Armies, scenario.Map, _dispositions, _work);
         _states = new CharacterStates(scenario, _dispositions, _work);
         _items = new ItemHolders(scenario);
         _owners = new PlaceOwners(scenario, _dispositions);

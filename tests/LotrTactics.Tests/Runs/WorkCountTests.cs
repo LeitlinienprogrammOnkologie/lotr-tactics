@@ -141,6 +141,26 @@ public class WorkCountTests
     }
 
     /// <summary>
+    /// The riders and the guards stand at Ashford for the same side, and each asks whether the other is an enemy as it looks
+    /// around. There is no battle to ask about, there or at Dunmere, where the raiders stand alone.
+    /// </summary>
+    [Fact]
+    public void WhereArmiesOfOneSideStandNoSidesAreComparedForABattle()
+    {
+        string json = ArmyScenario.Json(
+            armies:
+            [
+                ArmyScenario.Army("riders", "west", "ashford"), ArmyScenario.Army("guards", "west", "ashford"),
+                ArmyScenario.Army("raiders", "east", "dunmere"),
+            ]);
+        var run = Run.Start(ArmyScenario.Load(json), seed: 1);
+
+        run.SimulateTick();
+
+        Assert.Equal(2, run.Work.SidesCompared);
+    }
+
+    /// <summary>
     /// One anchor rolls on the first day and the other a month on, so there is nothing left to consider until then. Neither
     /// needs anyone at the place where the one company stays.
     /// </summary>

@@ -76,15 +76,7 @@ internal sealed class CompanyList(IEnumerable<Company> companies, Map map, WorkC
         IndexWithId(id) is var i and >= 0 ? _companies[i] : null;
 
     /// <summary>The companies that stand at <paramref name="place"/>, in their order.</summary>
-    public IEnumerable<Company> At(string place)
-    {
-        FileSpots();
-        for (int i = _spots.First(map.IndexOfPlace(place)); i != Spots.NoOne; i = _spots.After(i))
-        {
-            work.LookedAtOne();
-            yield return _companies[i];
-        }
-    }
+    public AtSpot<Company> At(string place) => new(_companies, Spots, map.IndexOfPlace(place), work);
 
     /// <summary>
     /// The companies no more than <paramref name="days"/> travel days from <paramref name="position"/>

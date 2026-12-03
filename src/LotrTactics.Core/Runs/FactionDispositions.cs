@@ -44,6 +44,23 @@ internal sealed class FactionDispositions
         return _sides.AreHostile(side, other);
     }
 
+    /// <summary>Whether any of <paramref name="sides"/> and any of <paramref name="others"/> are hostile to each other now.</summary>
+    public bool AreAnyHostile(IReadOnlyList<Side> sides, IReadOnlyList<Side> others)
+    {
+        for (int i = 0; i < sides.Count; i++)
+        {
+            for (int j = 0; j < others.Count; j++)
+            {
+                if (AreHostile(sides[i], others[j]))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>The sides hostile to <paramref name="side"/> now, in declaration order.</summary>
     public IReadOnlyList<Side> HostileTo(Side side) => [.. Declared.Where(other => AreHostile(side, other))];
 

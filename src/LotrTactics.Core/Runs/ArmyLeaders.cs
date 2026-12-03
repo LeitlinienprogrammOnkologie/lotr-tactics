@@ -45,7 +45,10 @@ internal static class ArmyLeaders
     {
         foreach (var army in armies)
         {
-            if (IsLed(army, armies, companies, states))
+            if (army.Leader is { } leader
+                && companies.CompanyOf(leader) is { } company
+                && company.Position != army.PositionInTravelDays()
+                && IsLed(army, armies, companies, states))
             {
                 BringTo(army, companies, states);
             }

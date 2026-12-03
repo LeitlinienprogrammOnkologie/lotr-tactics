@@ -42,10 +42,11 @@ internal static class Captures
                 continue;
             }
 
-            var present = armies.At(place.Id).ToList();
             string? owner = owners.Of(place.Id);
-            if (Taker(present, owner, owners.SideOf(place.Id), sides) is { } army)
+            var garrison = owner is null ? null : sides.SideOf(owner);
+            if (SideTaking(armies.SidesAt(place.Id), garrison, sides) is { } taking)
             {
+                var army = armies.At(place.Id).First(a => sides.SideOf(a) == taking);
                 owners.Change(place.Id, army.Faction);
                 captures.Add(new Capture(place.Id, owner, army.Faction, army.Id, tick));
             }
@@ -55,21 +56,18 @@ internal static class Captures
     }
 
     /// <summary>
-    /// The army in <paramref name="present"/>, the armies at a place, that takes it from <paramref name="owner"/>, whose
-    /// side is <paramref name="garrison"/>, or null if none does.
+    /// The side out of <paramref name="standing"/>, the sides of the armies at a place in the order of their armies, whose
+    /// first army takes it from its owner, on the side <paramref name="garrison"/>, or null if none does. A place no one owns
+    /// has no garrison.
     /// </summary>
-    private static Army? Taker(List<Army> present, string? owner, Side? garrison, FactionDispositions sides)
+    private static Side? SideTaking(IReadOnlyList<Side> standing, Side? garrison, FactionDispositions sides)
     {
-        bool HasArmyOf(Side side) => present.Exists(a => sides.SideOf(a) == side);
-
-        if (owner is null)
+        if (garrison is null)
         {
-            var standing = sides.Declared.Where(HasArmyOf).ToList();
-            return standing.Count == 1 ? present.First(a => sides.SideOf(a) == standing[0]) : null;
+            List<Side> declared = [.. standing.Where(s => !s.IsNeutral)];
+            return declared.Count == 1 ? declared[0] : null;
         }
 
-        return garrison is not { } held || held.IsNeutral || HasArmyOf(held)
-            ? null
-            : present.Find(a => sides.AreHostile(sides.SideOf(a), held));
+        return garrison.IsNeutral || standing.Contains(garrison) ? null : standing.FirstOrDefault(s => sides.AreHostile(s, garrison));
     }
 }
