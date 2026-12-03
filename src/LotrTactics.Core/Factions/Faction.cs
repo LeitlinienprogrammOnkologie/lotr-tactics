@@ -4,7 +4,8 @@ namespace LotrTactics.Core.Factions;
 
 /// <summary>
 /// A people or power (design §5). Its members share its beliefs (design §6). A character is in at most one faction,
-/// and a character in none is factionless. <paramref name="Members"/> holds character ids.
+/// and a character in none is factionless. <paramref name="Members"/> holds character ids, in the scenario's order of
+/// characters if they name their factions themselves, and otherwise in the order the faction lists them.
 /// </summary>
 public sealed record Faction(string Id, string Name, IReadOnlyList<string> Members)
 {

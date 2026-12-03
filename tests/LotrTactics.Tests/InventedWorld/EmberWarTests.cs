@@ -268,6 +268,17 @@ public class EmberWarTests
     }
 
     [Fact]
+    public void EachCharacterNamesTheirMainFactionAndPellTheLampwrightNone()
+    {
+        // Their factions list no members. Tamsin Reed and Edda Marl travel in one company and name one faction each.
+        Assert.Equal(
+            [(Vellmark, "isaveth dorrin tamsin"), (Sorrin, "aldric edda"), (Cinderhorde, "vosk"), (Quillmere, "wenna")],
+            Scenario.Factions.Select(f => (f.Id, string.Join(' ', f.Members))));
+        Assert.Equal([Vellmark, Sorrin], Scenario.Companies.Single(c => c.Id == "embassy").Members.Select(Scenario.FactionOf));
+        Assert.Null(Scenario.FactionOf("pell"));
+    }
+
+    [Fact]
     public void TheVellCountryIsGroupedIntoRegionsAndTheSalternIslesOverTheSeaAreItsOneEdgePlace()
     {
         var map = Scenario.Map;
