@@ -1,3 +1,4 @@
+using System.Numerics;
 using LotrTactics.Core.Beliefs;
 using LotrTactics.Core.Maps;
 using LotrTactics.Core.Randomness;
@@ -83,30 +84,61 @@ internal static class Hunting
         var map = context.Scenario.Map;
         var area = belief is null
             ? map.NearestTo(map.IndexOfPlace(place))
-            : Around(map.IndexOfPlace(belief.Place), (belief.AgeOn(context.Tick) - staleAfter) * searchWidening, map);
+            : Around(map.IndexOfPlace(belief.Place), (belief.AgeOn(context.Tick) - staleAfter) * searchWidening, map, context.Work);
         var key = new DrawKey(Stream, context.Random.KeyOf(company), (ulong)context.Tick, context.Random.KeyOf(quarry));
         int pick = (int)(context.Random.Uniform(key) * area.Length);
-        return map.Places[area.Length == map.Places.Count ? pick : InMapOrder(area)[pick]].Id;
+        return map.Places[area.Length == map.Places.Count ? pick : InMapOrder(area, pick, map.Places.Count)].Id;
     }
 
     /// <summary>The places within <paramref name="reach"/> travel days of the one with the index <paramref name="sighting"/>, itself first.</summary>
-    private static ReadOnlySpan<int> Around(int sighting, double reach, Map map)
+    private static ReadOnlySpan<int> Around(int sighting, double reach, Map map, WorkCounter work)
     {
         var nearest = map.NearestTo(sighting);
         var days = map.DaysTo(sighting);
         int within = 1;
-        while (within < nearest.Length && (double)days.From(nearest[within])!.Value <= reach)
+        int beyond = nearest.Length;
+        while (within < beyond)
         {
-            within++;
+            work.MeasuredPlace();
+            int middle = (within + beyond) / 2;
+            if ((double)days.From(nearest[middle])!.Value <= reach)
+            {
+                within = middle + 1;
+            }
+            else
+            {
+                beyond = middle;
+            }
         }
 
         return nearest[..within];
     }
 
-    private static int[] InMapOrder(ReadOnlySpan<int> places)
+    /// <summary>The place that has <paramref name="before"/> of <paramref name="places"/> before it in the map's order, by its index.</summary>
+    /// <param name="count">How many places the map has.</param>
+    private static int InMapOrder(ReadOnlySpan<int> places, int before, int count)
     {
-        int[] ordered = places.ToArray();
-        Array.Sort(ordered);
-        return ordered;
+        // A bit for each place of the map, set for those among them, so that they need no sorting.
+        Span<ulong> among = stackalloc ulong[(count + 63) / 64];
+        among.Clear();
+        foreach (int place in places)
+        {
+            among[place / 64] |= 1UL << (place % 64);
+        }
+
+        int word = 0;
+        while (BitOperations.PopCount(among[word]) is var there && before >= there)
+        {
+            before -= there;
+            word++;
+        }
+
+        ulong left = among[word];
+        for (; before > 0; before--)
+        {
+            left &= left - 1;
+        }
+
+        return (word * 64) + BitOperations.TrailingZeroCount(left);
     }
 }

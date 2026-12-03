@@ -660,6 +660,30 @@ public class WorkCountTests
         Assert.Equal(3, run.Work.LookedThrough - first);
     }
 
+    /// <summary>
+    /// The watch at the Crossroads sees the walker arrive on the first day, and the riders come there. On the fourth, the sighting
+    /// has been stale for a day, so the riders search within three days of the Crossroads. From the nearest to the furthest, the
+    /// other places are 1, 1, 1, 2, 2, 3 and 30 days from it, and the furthest within reach is found by halves: the fourth, the
+    /// sixth and the seventh are looked at.
+    /// </summary>
+    [Fact]
+    public void HowFarASearchReachesIsFoundWithoutLookingAtEveryPlaceWithinIt()
+    {
+        var run = Run.Start(
+            HuntScenario.Load(HuntScenario.Json(
+                walkerAt: "northfield", walkerGoes: "farhaven", walkerStealth: 1, watchAt: "crossroads", staleAfter: 2, searchWidening: 3)),
+            seed: 1);
+        run.SimulateTick();
+        run.SimulateTick();
+        run.SimulateTick();
+        Assert.Equal(new AtPlace("crossroads"), run.BeliefsOf(HuntScenario.Hunters).WhereIs("walker")?.Position);
+        Assert.Equal((new AtPlace("crossroads"), 0), (run.Companies.Single(c => c.Id == "riders").Position, run.Work.PlacesMeasured));
+
+        run.SimulateTick();
+
+        Assert.Equal(3, run.Work.PlacesMeasured);
+    }
+
     [Fact]
     public void ReadingARunAddsNoWork()
     {
