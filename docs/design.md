@@ -197,6 +197,13 @@ Individual corruption pulls one character out of their faction's side. Boromir b
 - The side they switch to is named by what corrupted them: the item whose drain or claim broke their will names the side it corrupts to (for the Ring, its maker's side), and an anchor that corrupts a character names the side too. Each item that can corrupt has a **corruption power**. Holding several, the one with the greatest decides, whichever of them broke their will or is claimed, and the first in the scenario's order if they are equal. A will that runs out with no such item held, as when a wound lowers it, fails to the side named by the last thing that lowered it: an anchor effect that lowers a will names a side as an item does. A character already on the named side is corrupted but stays on it. The side is recorded when they're corrupted, and their faction changing side later doesn't change theirs. A new side forming in the middle of a run, as one who claims the Ring might become a rival Dark Lord, waits for a scenario that needs it.
 - They stay on that side if they're then subdued or killed. A corrupted character who escapes is corrupted again, and only redemption back to active returns them to their faction's side, as it is then.
 
+An active character whose hope reaches 0 **gives up**, with a chronicle entry known to the factions of those travelling with them, and stays where they are.
+
+- It's settled where a failing will is: once a day after the item effects, and again after each anchor that fires, in the scenario's order of characters.
+- Will comes first. One whose will is spent too, or who claims an item, is corrupted instead. No one does both on one day: if an anchor makes them active again that day, the other waits for the next.
+- A subdued character with no hope left gives up once they're free. A corrupted one doesn't, unless they're redeemed with their hope still at 0.
+- Only an anchor undoes it, by making them active again. It must raise their hope too, or they give up again at once, as a character redeemed with no will left is corrupted again. Hope that rises doesn't restore them by itself.
+
 **Domination** is a kind of subdued: the character is held by a named character, their **dominator**, at the same place, as Théoden is by Gríma. It isn't corruption: a corrupted Théoden would switch side and ride off to serve Isengard, while a dominated one sits passive at Edoras as his people slide out of the war.
 
 - A scenario can start a character dominated, naming the dominator. It's a load error if the dominator isn't at the same place at the start, is on the dominated character's own side, or starts dominated themselves. Neutral isn't a side, so a neutral may dominate a neutral.

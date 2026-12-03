@@ -18,7 +18,7 @@ public sealed partial class Run
 
     /// <summary>
     /// Settles the day's item effects (<see cref="ItemEffects"/>), and writes each will that failed, followed by the items
-    /// that character claimed. Both are known to the factions of those travelling with them.
+    /// that character claimed, and each character who gave up. All are known to the factions of those travelling with them.
     /// </summary>
     private void SettleItemEffects()
     {
@@ -28,8 +28,11 @@ public sealed partial class Run
         }
     }
 
-    /// <summary>Writes a will that failed, followed by the items that character claimed, known as the failure says.</summary>
-    private void Write(WillFailure failure)
+    /// <summary>
+    /// Writes a will that failed, followed by the items that character claimed, or a character giving up, known as the
+    /// failure says.
+    /// </summary>
+    private void Write(PoolFailure failure)
     {
         var knownTo = failure.KnownTo.ToList();
         if (failure.Change is { } change)
