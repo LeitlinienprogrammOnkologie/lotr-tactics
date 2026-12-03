@@ -40,3 +40,9 @@ This takes four changes to the core, none of which gives it a reference to a vie
 ### Consequences
 
 The golden runs have to give the same chronicle in the browser as natively, so the browser build gets a golden-run check of its own. Batch runs stay in the CLI. Rewinding a run means replaying it from tick 0 with the edited inputs, which takes well under a second for the slice scenarios; checkpoints to rewind from wait until the full default scenario shows they're needed.
+
+## Amendment (December 2026): a batch may use several processes
+
+`batch` may share its seeds out over several processes of the CLI. The core stays single-threaded, parallel loops stay banned, and each run stays a pure function of its inputs. The seeds are shared out in a fixed way and the results combined in seed order, so the report is the same to the byte with any number of processes, and a test checks it.
+
+It's an option, not how speed is judged: the whole world's speed check times one process, so a slow core can't hide behind more of them. Threads inside the core were rejected again, since they would put the order of work, and so determinism, at risk in every rule.
