@@ -12,7 +12,12 @@ namespace LotrTactics.Tests.GoldenRuns;
 /// </summary>
 /// <param name="File">The golden file's name in this folder.</param>
 /// <param name="Scenario">The slice's name, its fixture folder's and its scenario file's, without ".json".</param>
-internal sealed record GoldenRun(string File, string Scenario, ulong Seed, IReadOnlyList<FateInput> Fate)
+/// <param name="RolledAt">
+/// The exact probabilities its test pins anchors to have rolled at, where Fate's points were worked out with a power
+/// (ADR-0010). The chronicle would hardly show a last bit that differed in WebAssembly, so the browser's check compares these.
+/// </param>
+internal sealed record GoldenRun(
+    string File, string Scenario, ulong Seed, IReadOnlyList<FateInput> Fate, IReadOnlyList<(string Anchor, double Probability)> RolledAt)
 {
     public static string Folder { get; } = RepoPaths.At("tests", "LotrTactics.Tests", "GoldenRuns");
 
@@ -55,7 +60,10 @@ internal sealed record GoldenRun(string File, string Scenario, ulong Seed, IRead
             run.GetProperty("file").GetString()!,
             run.GetProperty("scenario").GetString()!,
             ulong.Parse(run.GetProperty("seed").GetString()!, CultureInfo.InvariantCulture),
-            [.. run.GetProperty("fate").EnumerateArray().Select(Input)]))];
+            [.. run.GetProperty("fate").EnumerateArray().Select(Input)],
+            run.TryGetProperty("rolledAt", out var rolledAt)
+                ? [.. rolledAt.EnumerateArray().Select(r => (r.GetProperty("anchor").GetString()!, r.GetProperty("probability").GetDouble()))]
+                : []))];
     }
 
     private static FateInput Input(JsonElement input) =>
