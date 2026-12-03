@@ -4,7 +4,7 @@
 // the second side's end on the left, to +100, the first side's end on the right, marked where a faction joins a side
 // (±60) and where one on a side falls back to neutral (inside ±30). With more sides, or two at peace, it is shown on a
 // bar for each side, from -100 to +100 toward that side, marked at +30 and +60.
-import { sideOf, twoHostileSides } from '../core/sides.ts';
+import { twoHostileSides } from '../core/sides.ts';
 import type { FactionSnapshot, RunSnapshot, SideSnapshot } from '../core/types.ts';
 import { stateText } from './states.ts';
 
@@ -79,10 +79,7 @@ export function leaningOf(faction: FactionSnapshot, run: Pick<RunSnapshot, 'side
 }
 
 /** A side's name with "the" before it once: "the good side", "the Crown side". */
-export const theSide = (run: Pick<RunSnapshot, 'sides'>, side: SideSnapshot | string): string => {
-  const name = typeof side === 'string' ? (sideOf(run, side)?.name ?? side) : side.name;
-  return /^the /i.test(name) ? `${name} side` : `the ${name} side`;
-};
+export const theSide = (side: SideSnapshot): string => (/^the /i.test(side.name) ? `${side.name} side` : `the ${side.name} side`);
 
 /** A disposition with its sign: "+80", "0" or "−20". */
 export const signed = (disposition: number) => (disposition > 0 ? `+${disposition}` : disposition < 0 ? `−${-disposition}` : '0');

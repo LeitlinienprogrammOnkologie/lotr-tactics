@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { CharacterSnapshot, FactionSnapshot, RunSnapshot, SideSnapshot } from '../core/types.ts';
 import { sideText } from '../core/sides.ts';
-import { barPosition, leaderText, leaningOf, marks, sideMarks, signed, zoneOf } from './factions.ts';
+import { barPosition, leaderText, leaningOf, marks, sideMarks, signed, theSide, zoneOf } from './factions.ts';
 
 const character = (id: string, name: string, state: CharacterSnapshot['state'] = 'active', dominatedBy: string | null = null): CharacterSnapshot => ({
   id,
@@ -72,6 +72,7 @@ test('a disposition is written with its sign, and a side by its name as the chro
   const slice = snapshot([], goodAndEvil);
   assert.deepEqual(['good', 'evil', 'neutral'].map((side) => sideText(slice, side)), ['good side', 'evil side', 'neutral']);
   assert.equal(sideText(snapshot([], threeSides), 'ashen'), 'the Ashen Horde side');
+  assert.deepEqual([goodAndEvil[0], threeSides[0]].map(theSide), ['the good side', 'the Crown side']);
 });
 
 const leaning = (side: string, dispositions: [string, number][]): FactionSnapshot => ({

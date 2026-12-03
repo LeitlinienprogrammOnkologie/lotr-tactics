@@ -18,10 +18,29 @@
 // while the faction panel and the cast are read on every animation frame. It checks that Fangorn's disposition moved
 // from day to day while it was neutral until it joined the good side, that Théoden read as dominated by Gríma until
 // the day he was freed and never after, and that the page stayed responsive, as above.
+//
+// Then it plays Helm's Deep, seed 14, in which the Hornburg is besieged and falls, and checks that each faction leans on
+// one bar between good and evil and that the map marked the battle at the Hornburg.
+//
+// Last it plays the Ember War, the invented test world with three sides, seed 1, as its golden run has it. It checks that
+// each faction leans on a bar for each side, in the order the sides are declared, that Quillmere's dispositions moved
+// until it joined the Crown, that the Crown and the Marches becoming hostile, and the Marches and the Ashen Horde making
+// peace, were laid over the map on a card, and that the map marked no battle where the two allies stood alone together
+// at Scorchgate, and one there once they had fallen out.
 import { chromium, type Browser } from 'playwright-core';
 import { preview } from 'vite';
 
 const MAX_FRAME_GAP_MS = 100;
+
+/** What the check keeps on the page's window while a run plays. */
+interface Watched {
+  longTasks: number[];
+  maxFrameGap: number;
+  watching: boolean;
+  /** Reads the page on each animation frame, given what it returned for the same day before. */
+  look: ((before: unknown) => unknown) | null;
+  days: Record<number, unknown>;
+}
 
 const server = await preview({ preview: { port: 0, strictPort: false }, logLevel: 'warn' });
 const url = server.resolvedUrls?.local[0];
@@ -57,10 +76,12 @@ try {
   const page = await browser.newPage();
   page.on('pageerror', (e) => failures.push(`page error: ${e.message}`));
   await page.addInitScript(() => {
-    const w = window as unknown as { longTasks: number[]; maxFrameGap: number; watching: boolean };
+    const w = window as unknown as Watched;
     w.longTasks = [];
     w.maxFrameGap = 0;
     w.watching = false;
+    w.look = null;
+    w.days = {};
     new PerformanceObserver((list) => {
       for (const entry of list.getEntries()) {
         if (w.watching) {
@@ -74,10 +95,58 @@ try {
         w.maxFrameGap = Math.max(w.maxFrameGap, now - last);
       }
       last = now;
+      const day = /^Day (\d+) /.exec(document.querySelector('[data-testid="status"]')?.textContent ?? '');
+      if (w.watching && w.look !== null && day !== null) {
+        w.days[Number(day[1])] = w.look(w.days[Number(day[1])]);
+      }
       requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
   });
+
+  /** Picks a scenario and a seed and starts the run, waiting until its day 0, dated `date`, and its map are drawn. */
+  const startRun = async (scenario: string, seed: string, date: string, place: string) => {
+    await page.getByLabel('Scenario').selectOption(scenario);
+    await page.getByLabel('Seed').fill(seed);
+    await page.getByRole('button', { name: 'Start' }).click();
+    await page.getByTestId('status').filter({ hasText: `Day 0 · ${date}` }).waitFor();
+    await page.locator(`[data-place="${place}"]`).waitFor();
+  };
+
+  /**
+   * Plays the run that has been started to its end, watching the page's responsiveness, and returns what `w.look`, set on
+   * the page beforehand, saw on each day: it is called on every animation frame with what it last returned for that day.
+   */
+  const playToEnd = async <Seen>() => {
+    await page.evaluate(() => {
+      const w = window as unknown as Watched;
+      w.longTasks = [];
+      w.maxFrameGap = 0;
+      w.days = {};
+      w.watching = true;
+    });
+    await page.getByRole('button', { name: 'Play' }).click();
+    await page.getByTestId('status').filter({ hasText: 'Ended by' }).waitFor({ timeout: 90_000 });
+    const { longTasks, maxFrameGap, days } = await page.evaluate(() => {
+      const w = window as unknown as Watched;
+      w.watching = false;
+      w.look = null;
+      return { longTasks: w.longTasks, maxFrameGap: w.maxFrameGap, days: w.days };
+    });
+    return {
+      longTasks,
+      maxFrameGap,
+      status: (await page.getByTestId('status').textContent()) ?? '',
+      days: Object.entries(days as Record<string, Seen>)
+        .map(([day, seen]) => ({ day: Number(day), ...seen }))
+        .sort((a, b) => a.day - b.day),
+    };
+  };
+
+  const checkResponsive = ({ longTasks, maxFrameGap }: { longTasks: number[]; maxFrameGap: number }) => {
+    check(longTasks.length === 0, `no long task on the page while it played (${longTasks.map(Math.round).join(', ') || 'none'})`);
+    check(maxFrameGap < MAX_FRAME_GAP_MS, `animation frames kept coming (longest gap ${Math.round(maxFrameGap)} ms, under ${MAX_FRAME_GAP_MS})`);
+  };
 
   await page.goto(url);
   await page.getByRole('button', { name: 'Start' }).waitFor({ timeout: 30_000 });
@@ -169,11 +238,7 @@ try {
   const offered = await page.getByLabel('Scenario').locator('option[value="rohan-and-the-ents"]').count();
   check(offered === 1, 'Rohan and the Ents is in the scenario list');
   if (offered === 1) {
-    await page.getByLabel('Scenario').selectOption('rohan-and-the-ents');
-    await page.getByLabel('Seed').fill('1');
-    await page.getByRole('button', { name: 'Start' }).click();
-    await page.getByTestId('status').filter({ hasText: /^Day 0 · 30 February 3019/ }).waitFor();
-    await page.locator('[data-place="derndingle"]').waitFor();
+    await startRun('rohan-and-the-ents', '1', '30 February 3019', 'derndingle');
     const rohanPlaces = await page.locator('[data-place]').count();
     const newPlaces = await page.locator('[data-place="derndingle"], [data-place="western-eaves"]').count();
     await page.locator('[data-place="derndingle"] .place-hit').dispatchEvent('pointerdown');
@@ -199,38 +264,18 @@ try {
 
     // How the faction panel and the cast stood on each day, read on every animation frame while the run plays.
     await page.evaluate(() => {
-      const w = window as unknown as { longTasks: number[]; maxFrameGap: number; watching: boolean; days: Record<number, unknown> };
-      w.longTasks = [];
-      w.maxFrameGap = 0;
-      w.watching = true;
-      w.days = {};
       const text = (selector: string) => document.querySelector(selector)?.textContent ?? '';
-      const look = () => {
-        const day = /^Day (\d+) /.exec(text('[data-testid="status"]'));
+      (window as unknown as Watched).look = () => {
         const theoden = [...document.querySelectorAll('.cast-member')].find((b) => b.querySelector('.cast-name')?.textContent === 'Théoden');
-        if (day !== null) {
-          w.days[Number(day[1])] = {
-            fangorn: `${text('[data-faction="fangorn"] .disposition')} ${text('[data-faction="fangorn"] .faction-side')}`,
-            rohanLeader: text('[data-faction="rohan"] .faction-leader'),
-            theoden: theoden?.querySelector('.cast-note')?.textContent ?? '',
-          };
-        }
-
-        requestAnimationFrame(look);
+        return {
+          fangorn: `${text('[data-faction="fangorn"] .disposition')} ${text('[data-faction="fangorn"] .faction-side')}`,
+          rohanLeader: text('[data-faction="rohan"] .faction-leader'),
+          theoden: theoden?.querySelector('.cast-note')?.textContent ?? '',
+        };
       };
-      requestAnimationFrame(look);
     });
-    await page.getByRole('button', { name: 'Play' }).click();
-    await page.getByTestId('status').filter({ hasText: 'Ended by' }).waitFor({ timeout: 90_000 });
-    const watched = await page.evaluate(() => {
-      const w = window as unknown as { longTasks: number[]; maxFrameGap: number; watching: boolean; days: Record<number, unknown> };
-      w.watching = false;
-      return { longTasks: w.longTasks, maxFrameGap: w.maxFrameGap, days: w.days };
-    });
-    const rohanStatus = (await page.getByTestId('status').textContent()) ?? '';
-    const days = Object.entries(watched.days as Record<string, { fangorn: string; rohanLeader: string; theoden: string }>)
-      .map(([day, seen]) => ({ day: Number(day), ...seen }))
-      .sort((a, b) => a.day - b.day);
+    const watched = await playToEnd<{ fangorn: string; rohanLeader: string; theoden: string }>();
+    const { status: rohanStatus, days } = watched;
     const joined = days.findIndex((d) => d.fangorn.endsWith('good side'));
     const fangornMoved = new Set(days.map((d) => d.fangorn)).size;
     const freed = days.findIndex((d) => d.theoden === '');
@@ -266,9 +311,77 @@ try {
       `Théoden read as dominated by Gríma until he was freed (on day ${days[freed]?.day}), and not after`,
     );
     check(/Ended by \S+\./.test(rohanStatus), 'Rohan and the Ents played to its end');
-    check(watched.longTasks.length === 0, `no long task on the page while it played (${watched.longTasks.map(Math.round).join(', ') || 'none'})`);
-    check(watched.maxFrameGap < MAX_FRAME_GAP_MS, `animation frames kept coming (longest gap ${Math.round(watched.maxFrameGap)} ms, under ${MAX_FRAME_GAP_MS})`);
+    checkResponsive(watched);
   }
+
+  // Helm's Deep, seed 14: the Hornburg is besieged and falls.
+  await startRun('helms-deep', '14', '2 March 3019', 'hornburg');
+  const deepFactions = await page.locator('[data-faction]').count();
+  const deepBars = await page.locator('[data-faction] .disposition-bar.between').count();
+  const deepSideBars = await page.locator('.side-bar').count();
+  await page.evaluate(() => {
+    (window as unknown as Watched).look = () => ({ battle: document.querySelector('[data-place="hornburg"] .battle') !== null });
+  });
+  const deep = await playToEnd<{ battle: boolean }>();
+  console.log(`      ${deep.status} A battle marked at the Hornburg on days ${deep.days.filter((d) => d.battle).map((d) => d.day).join(', ')}.`);
+  check(deepFactions === 4 && deepBars === 4 && deepSideBars === 0, `in Helm's Deep each faction leans on one bar between good and evil (${deepBars} of ${deepFactions})`);
+  check(deep.days[0]?.battle === false && deep.days.some((d) => d.battle), 'the map marked the battle at the Hornburg, and none there on day 0');
+  check(deep.status.includes('Ended by hornburg-falls.'), "Helm's Deep played to its end");
+  checkResponsive(deep);
+
+  // The Ember War, seed 1: three sides, two of them allies who fall out partway through.
+  await startRun('the-ember-war', '1', '1 Sowing 412', 'scorchgate');
+  const bars = await page.locator('[data-faction]').evaluateAll((factions) =>
+    factions.map((f) => {
+      const read = (bar: Element) => `${bar.querySelector('.side-name')?.textContent} ${bar.querySelector('.disposition')?.textContent}${bar.classList.contains('on') ? ' on' : ''}`;
+      return `${f.querySelector('.faction-name')?.textContent}: ${[...f.querySelectorAll('.side-bar')].map(read).join(', ')}`;
+    }),
+  );
+  const oneBar = await page.locator('.disposition-bar.between').count();
+  await page.evaluate(() => {
+    (window as unknown as Watched).look = (before) => {
+      // A card can go before its day does, so what the day's cards have said is kept.
+      const said = (before as { cards: string } | undefined)?.cards ?? '';
+      const now = [...document.querySelectorAll('[data-testid="card"]')].map((c) => c.textContent ?? '').join(' ');
+      const quillmere = document.querySelector('[data-faction="quillmere"]');
+      return {
+        quillmere: `${[...(quillmere?.querySelectorAll('.disposition') ?? [])].map((d) => d.textContent).join(' ')} ${quillmere?.querySelector('.faction-side')?.textContent}`,
+        battle: document.querySelector('[data-place="scorchgate"] .battle') !== null,
+        cards: said.includes(now) ? said : `${said} ${now}`,
+      };
+    };
+  });
+  const ember = await playToEnd<{ quillmere: string; battle: boolean; cards: string }>();
+  const joinedCrown = ember.days.findIndex((d) => d.quillmere.endsWith('the Crown side'));
+  const fellOut = ember.days.findIndex((d) => /the Crown and the Marches are friends no longer/.test(d.cards));
+  const besieged = ember.days.findIndex((d) => d.battle);
+  const allied = ember.days.findIndex((d, i) => i > besieged && !d.battle);
+  const fought = ember.days.findIndex((d, i) => i > allied && d.battle);
+
+  console.log(`      ${ember.status} Quillmere day by day: ${ember.days.map((d) => `${d.day}: ${d.quillmere}`).join('; ')}.`);
+  console.log(`      A battle marked at Scorchgate on days ${ember.days.filter((d) => d.battle).map((d) => d.day).join(', ')}.`);
+  check(
+    bars.length === 4 && oneBar === 0 && bars.every((b) => /: the Crown \S+( on)?, the Marches \S+( on)?, the Ashen Horde \S+( on)?$/.test(b)),
+    `in the Ember War each faction leans on a bar for each of the three sides (${bars.join('; ')})`,
+  );
+  check(
+    bars[3] === 'Quillmere: the Crown +20, the Marches +10, the Ashen Horde 0' && bars[0].startsWith('Vellmark: the Crown +100 on, '),
+    'on day 0 Quillmere is on no side, and Vellmark on the Crown',
+  );
+  check(
+    joinedCrown > 0 && ember.days.slice(0, joinedCrown).every((d) => d.quillmere.endsWith('neutral')) && new Set(ember.days.map((d) => d.quillmere)).size >= 3,
+    `the faction panel showed Quillmere's dispositions moving until it joined the Crown (on day ${ember.days[joinedCrown]?.day})`,
+  );
+  check(
+    fellOut > 0 && /the Marches and the Ashen Horde lay down their quarrel/.test(ember.days[fellOut].cards),
+    `the allies falling out, and the peace with the horde, were laid over the map on a card (on day ${ember.days[fellOut]?.day})`,
+  );
+  check(
+    besieged > 0 && allied > besieged && fought === fellOut && fought === allied + 1,
+    `the map marked no battle where the allies stood together at Scorchgate (day ${ember.days[allied]?.day}), and one once they had fallen out (day ${ember.days[fought]?.day})`,
+  );
+  check(ember.status.includes('Ended by crown-wins.'), 'the Ember War played to its end');
+  checkResponsive(ember);
 } finally {
   await browser.close();
   await server.close();

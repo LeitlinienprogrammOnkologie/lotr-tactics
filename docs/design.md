@@ -328,7 +328,7 @@ The war is decided by a **verdict**, and the run plays on past it until one side
   - an **anchor panel** showing pending anchors, their current probabilities and where fate has been placed
   - time controls: pause, speed and step one tick
 
-  A dominated character is shown as dominated by their dominator, by name. A change of side, a dominated character going free and a succession hold the watch longer, get a card over the map and stop the clock, as anchors rolling, deaths and battles do.
+  A dominated character is shown as dominated by their dominator, by name. A change of side, two sides becoming hostile or making peace, a dominated character going free and a succession hold the watch longer, get a card over the map and stop the clock, as anchors rolling, deaths and battles do.
 
   The verdict gets a card and stops the clock like any turning point, and the run plays on from there. A run ends with a summary comparing it against canon, such as "19 of 31 anchors happened".
 
