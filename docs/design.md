@@ -45,7 +45,7 @@ A strategy simulation of the War of the Ring that mostly plays itself. Each **ru
 
 A pure re-enactment would be a cutscene. A pure simulation would lose most runs to Sauron, because the canonical victory is a long shot by design. Anchors sit in between ([ADR-0001](adr/0001-canon-as-conditional-anchors.md)).
 
-- An **anchor** is a canonical event, or in an invented world one its author wrote, with **preconditions** on the run's state (who is where, a date window, which anchors have already fired, a battle being fought at a place, who owns a place, where an army stands, which side a faction is on, whether two sides are hostile) and a **base probability**.
+- An **anchor** is a canonical event, or in an invented world one its author wrote, with **preconditions** on the run's state (who is where, a date window, which anchors have already fired, a battle being fought at a place, who owns a place, where an army stands, which side a faction is on, whether two sides are hostile, whether an item has been destroyed, who holds an item) and a **base probability**.
 - It rolls only when its preconditions hold. If the Fellowship took the Gap of Rohan, "Gandalf falls in Khazad-dûm" never rolls.
 - It rolls once, on the first day its preconditions hold. Whether it fires or not, it never rolls again.
 - Preconditions on the war are checked at the end of the day, after the day's battles and before its captures. An anchor on a battle rolls on a day a round is fought there, even one that ends the battle. An anchor on a place's owner sees a capture the day after it. An army that has routed or been destroyed is at no place. An anchor on a faction's side, or on whether two sides are hostile, sees them as they stand when the anchor is considered, including a change of side or of hostility an earlier anchor in the list brought about that day.
@@ -63,8 +63,8 @@ A pure re-enactment would be a cutscene. A pure simulation would lose most runs 
   - add or remove an **army**, adjust its strength or morale, or rewrite its goals, as an order sends it out or rouses a force holding its home
   - adjust a **pool**
   - **plant a belief**, true or false
-- Preconditions will also cover items: an item having been destroyed, and who holds an item (milestone 5).
-- An effect that can no longer apply when its anchor fires, such as harming a character who's already dead or a hand-over the holder refuses, is skipped, and the chronicle notes it. The anchor's other effects still apply.
+- Preconditions on items ask whether an item has been destroyed, or whether a character, or someone on a side, holds it, each or its opposite. They see items as they stand when the anchor is considered, and the side the holder is on then. No one holds a destroyed item.
+- An effect that can no longer apply when its anchor fires, such as harming a character who's already dead, a hand-over the holder refuses or destroying an item away from the one place it can be destroyed, is skipped, and the chronicle notes it. The anchor's other effects still apply.
 - Examples: the Council of Elrond rewrites the company's goal to "destroy the Ring at Sammath Naur". Pippin's look into the palantír plants a false belief in Sauron that a hobbit carries the Ring towards Isengard.
 - Canon is also nudged softly: the goal weights and route preferences in the scenario data lean towards what happened in the books, so the conditions for anchors arise often without being forced.
 
@@ -228,7 +228,7 @@ An active character whose hope reaches 0 **gives up**, with a chronicle entry kn
 | Drain | The holder's will drains daily, faster while worn |
 | Worn | A large stealth bonus, but each use sends a **signal** to a named faction (Mordor) that becomes a **sighting** |
 | Lure | Characters nearby want to take it, scaled by the item's power against their will. This is how Boromir's breaking and Gollum's pursuit emerge |
-| Restricted destruction | It can only be destroyed at one place (Sammath Naur) |
+| Restricted destruction | It can only be destroyed at one place (Sammath Naur), even by force. It's where its holder is, and on a route that's at no place. A killed holder is nowhere |
 | Claim | A holder whose will runs out claims it and won't give it up or destroy it, and is corrupted to the side the item names, unless they hold one of greater corruption power. Captors can still take it by force |
 | Bound | When it's destroyed, bound characters are killed (Sauron, the Nazgûl) and bound factions' armies suffer a morale collapse |
 | Returned to maker | If the maker holds it again, their faction's armies gain strength and morale, and the hope of every character on a side hostile to the maker's drains daily |

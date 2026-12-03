@@ -1,5 +1,6 @@
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Factions;
+using LotrTactics.Core.Items;
 using LotrTactics.Core.Runs;
 using LotrTactics.Tests.Items;
 using LotrTactics.Tests.Scenarios;
@@ -176,6 +177,51 @@ public class EmberWarTests
         Assert.Equal(hordeFell, run.Chronicle.Entries[^1].Tick);
         Assert.Null(run.LastStandOf("crown"));
         Assert.Equal("19 Sowing 412: No one is left to stand against the Crown, and the Queen's lighthouse burns over a quiet country.", run.Chronicle.Entries[^1].Text);
+    }
+
+    [Fact]
+    public void TheCinderLampIsSunkInTheLakeAtQuillmereWhereAloneItCanBeDestroyedAndTheEldersTakeHeart()
+    {
+        // The elders take the lamp from Pell at Quillmere, the one place it can be destroyed, and sink it. The anchor on
+        // its having been destroyed, next in the list, sees that the same evening, and Elder Wenna's hope rises from 70.
+        var run = PlayUntil(r => r.IsDestroyed("cinder-lamp"));
+
+        Assert.Equal([new ItemDestruction(13, "cinder-lamp", "wenna")], run.ItemDestructions);
+        Assert.Equal((13, true), run.AnchorRolls.Where(r => r.Anchor == "the-lamp-goes-out").Select(r => (r.Tick, r.Fired)).Single());
+        Assert.Equal(90, run.PoolsOf("wenna").Hope);
+    }
+
+    [Fact]
+    public void WereTheCinderwasteTheOnePlaceToDestroyTheLampItWouldOutlastTheWar()
+    {
+        // The control: the same war with a lamp only the Cinderwaste's fires can destroy. The elders seize Pell and take the
+        // lamp as before, but they can't destroy it at Quillmere, and the anchor on its destruction never rolls.
+        var run = Run.Complete(
+            With(json => json.Replace(
+                """{ "kind": "restrictedDestruction", "place": "quillmere" }""",
+                """{ "kind": "restrictedDestruction", "place": "cinderwaste" }""",
+                StringComparison.Ordinal)),
+            seed: 1);
+
+        Assert.Equal((13, "quillmere-rises", "cinder-lamp"), run.SkippedEffects.Select(s => (s.Tick, s.Anchor, s.Subject)).Single());
+        Assert.Contains(
+            "14 Sowing 412: Quillmere seizes the lampwright, but the Cinder Lamp can play no part in it.", run.Chronicle.Entries.Select(e => e.Text));
+        Assert.Equal((false, "wenna"), (run.IsDestroyed("cinder-lamp"), run.HolderOf("cinder-lamp")));
+        Assert.DoesNotContain("the-lamp-goes-out", run.AnchorRolls.Select(r => r.Anchor));
+    }
+
+    [Fact]
+    public void QuillmereSeizesTheLampwrightOnlyBecauseTheLampIsHeldForTheHorde()
+    {
+        // The control: a lamp that hardly drains him leaves Pell neutral, so it is held on no side but that of the neutral,
+        // and the fisherfolk leave him alone on the day they would have seized him.
+        var scenario = With(json => json.Replace("\"perDay\": 5", "\"perDay\": 0.1", StringComparison.Ordinal));
+        var run = PlayUntil(r => r.Tick == 14, scenario: scenario);
+
+        Assert.Equal((Vellmark, Crown), (run.OwnerOf("scorchgate"), run.SideOfFaction(Quillmere)));
+        Assert.Equal((Side.Neutral, "pell"), (run.SideOf("pell"), run.HolderOf("cinder-lamp")));
+        Assert.DoesNotContain("quillmere-rises", run.AnchorRolls.Select(r => r.Anchor));
+        Assert.Contains("quillmere-rises", PlayDays(14).AnchorRolls.Select(r => r.Anchor));
     }
 
     [Fact]

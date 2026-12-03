@@ -30,8 +30,7 @@ public sealed partial class Run
     public IReadOnlyList<ItemDestruction> ItemDestructions => _items.Destructions;
 
     /// <summary>Whether the item <paramref name="condition"/> names is held by a character on its side now. A destroyed item is not.</summary>
-    private bool IsHeldBy(HeldByEndCondition condition) =>
-        !IsDestroyed(condition.Item) && SideOf(HolderOf(condition.Item)) == condition.Side;
+    private bool IsHeldBy(HeldByEndCondition condition) => _items.IsHeldOn(condition.Item, condition.Side, _states);
 
     /// <summary>Writes the closing entry of a run that ended with an item held on one side. Every faction knows it.</summary>
     private void WriteEnd(HeldByEndCondition condition) =>

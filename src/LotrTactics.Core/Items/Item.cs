@@ -88,3 +88,9 @@ public sealed record Lure(double Strength, decimal Range) : ItemEffect
     /// </summary>
     public double PullOn(double will) => Strength * (Pools.Highest - will) / Pools.Highest;
 }
+
+/// <summary>
+/// The item can be destroyed only at <paramref name="Place"/> (design §5, spec "Items"), while its holder is there, and not
+/// even force lifts this. An item has at most one such effect.
+/// </summary>
+public sealed record RestrictedDestruction(string Place) : ItemEffect;
