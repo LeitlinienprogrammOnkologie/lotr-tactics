@@ -47,6 +47,7 @@ internal static class ArmyDecisions
 {
     public static PlaceAction Choose(Army army, string place, DecisionContext context)
     {
+        context.Work.Decided();
         var map = context.Scenario.Map;
         var actions = new List<PlaceAction> { new Stay() };
         actions.AddRange(map.RoutesFrom(place).Select(r => new TakeRoute(r.Id)));
@@ -61,7 +62,7 @@ internal static class ArmyDecisions
                 PlaceGoal toPlace => toPlace.Place,
                 _ => throw new NotSupportedException($"An army's {goal.GetType().Name} cannot be scored yet."),
             };
-            var daysToGoal = map.CostsTo(destination, RouteCost);
+            var daysToGoal = map.CostsTo(destination, RouteCost, context.Work);
             for (int i = 0; i < actions.Count; i++)
             {
                 scores[i] += goal.Weight * CompanyDecisions.Closeness(CompanyDecisions.DaysToGoalAfter(actions[i], place, daysToGoal, RouteCost, map, lost));
@@ -118,7 +119,7 @@ internal static class ArmyDecisions
             double advantage = (double)armiesThere.Sum(b => b.Value.Strength) / strength - 1;
             if (advantage > 0)
             {
-                threats.Add((scenario.Map.CostsTo(armiesThere.Key, r => r.TravelDays), advantage));
+                threats.Add((scenario.Map.TravelDaysTo(armiesThere.Key, context.Work), advantage));
             }
         }
 
