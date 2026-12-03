@@ -1,0 +1,65 @@
+namespace LotrTactics.Core;
+
+/// <summary>
+/// The work a run has done so far to simulate its days (design §12, §15), counted as it is done. It is a pure function
+/// of the scenario, the seed and Fate's inputs, as the run is, so it never depends on the machine, the clock or what
+/// other runs do, and a change that makes the core faster shows as a lower count on every machine.
+/// </summary>
+/// <remarks>
+/// Only what simulating takes counts, so reading a run, as a viewer does, adds nothing. A count says how often something
+/// was done, not how long it took.
+/// </remarks>
+/// <param name="Decisions">The times a company or an army at a place weighed what to do: to stay, or which route to take.</param>
+/// <param name="PathsSearched">The searches of the map for the cheapest ways to a place, each over everywhere it can be reached from.</param>
+/// <param name="PlacesReached">The places all those searches reached.</param>
+/// <param name="PairsChecked">
+/// The times detection checked whether one company or army stands where another can see it. Each looks for the other, so
+/// two of them are two pairs.
+/// </param>
+/// <param name="AnchorsConsidered">
+/// The times an anchor that had yet to roll was looked at, to see whether it was due: for each company that stands at a
+/// place about to choose its way, and once more at the end of the day.
+/// </param>
+/// <param name="LuresWeighed">
+/// The times it was worked out whether a character an item could pull stands within its lure's range. The lures are
+/// worked out several times a day.
+/// </param>
+public sealed record WorkCounts(
+    long Decisions = 0,
+    long PathsSearched = 0,
+    long PlacesReached = 0,
+    long PairsChecked = 0,
+    long AnchorsConsidered = 0,
+    long LuresWeighed = 0);
+
+/// <summary>
+/// Counts a run's work as its rules do it. A run has one for as long as it lasts, and hands it to them with the context
+/// they work in. It must never sit on anything runs share, such as the scenario or its map.
+/// </summary>
+internal sealed class WorkCounter
+{
+    private long _decisions;
+    private long _pathsSearched;
+    private long _placesReached;
+    private long _pairsChecked;
+    private long _anchorsConsidered;
+    private long _luresWeighed;
+
+    /// <summary>The work counted so far.</summary>
+    public WorkCounts Counts => new(_decisions, _pathsSearched, _placesReached, _pairsChecked, _anchorsConsidered, _luresWeighed);
+
+    public void Decided() => _decisions++;
+
+    /// <param name="places">The places the search reached.</param>
+    public void SearchedPaths(int places)
+    {
+        _pathsSearched++;
+        _placesReached += places;
+    }
+
+    public void CheckedPair() => _pairsChecked++;
+
+    public void ConsideredAnchor() => _anchorsConsidered++;
+
+    public void WeighedLure() => _luresWeighed++;
+}

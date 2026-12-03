@@ -38,6 +38,7 @@ internal static class CompanyDecisions
 {
     public static PlaceAction Choose(Company company, string place, DecisionContext context)
     {
+        context.Work.Decided();
         var map = context.Scenario.Map;
         var actions = new List<PlaceAction> { new Stay() };
         actions.AddRange(map.RoutesFrom(place).Select(r => new TakeRoute(r.Id)));
@@ -91,7 +92,7 @@ internal static class CompanyDecisions
         }
 
         var map = context.Scenario.Map;
-        var daysToGoal = map.CostsTo(destination, routeCost);
+        var daysToGoal = map.CostsTo(destination, routeCost, context.Work);
         return action => Closeness(DaysToGoalAfter(action, place, daysToGoal, routeCost, map));
     }
 

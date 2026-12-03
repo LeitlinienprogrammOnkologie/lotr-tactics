@@ -43,6 +43,7 @@ internal static class ArmyDetection
     /// </summary>
     /// <param name="states">Who acts, and the faction each character is in now.</param>
     /// <param name="sides">The side each faction is on now.</param>
+    /// <param name="work">Counts the pairs checked.</param>
     public static (List<Sighting> Companies, List<ArmySighting> Armies) OneTick(
         IReadOnlyList<Company> companies,
         IReadOnlyList<Army> armies,
@@ -51,7 +52,8 @@ internal static class ArmyDetection
         int tick,
         CalendarDate date,
         CharacterStates states,
-        FactionDispositions sides)
+        FactionDispositions sides,
+        WorkCounter work)
     {
         List<Party> parties = [
             .. companies.Select(c => new Party(c.Id, c.Position, Detection.FactionsOf(c, scenario, states), c, null)),
@@ -64,7 +66,7 @@ internal static class ArmyDetection
             {
                 if ((searcher.Army is null && target.Army is null)
                     || string.Equals(searcher.Id, target.Id, StringComparison.Ordinal)
-                    || !Detection.InSight(searcher.SeenAt, target.SeenAt, scenario.Map, scenario.DetectionReach))
+                    || !Detection.InSight(searcher.SeenAt, target.SeenAt, scenario.Map, scenario.DetectionReach, work))
                 {
                     continue;
                 }
