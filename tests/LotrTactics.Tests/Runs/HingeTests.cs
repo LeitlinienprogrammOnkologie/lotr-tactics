@@ -27,7 +27,9 @@ public class HingeTests
             Anchors = [.. scenario.Anchors.Select((a, i) => a with { Follows = i + 1 < scenario.Anchors.Count ? scenario.Anchors[i + 1].Id : null })],
         };
         Assert.Contains(following.Anchors, a => a.Follows is not null);
-        Placement placement = new(scenario.Anchors[0].Id, -30, Tick: 0);
+        Placement placement = scenario.Fate.Price is OddsPrice
+            ? new(scenario.Anchors.First(a => a.Hinge).Id, +2, Tick: 0)
+            : new(scenario.Anchors[0].Id, -30, Tick: 0);
 
         for (ulong seed = 1; seed <= (ulong)seeds; seed++)
         {
@@ -46,19 +48,6 @@ public class HingeTests
             AssertTheSame(
                 Run.Complete(scenario, seed), Run.Complete(scenario with { Fate = new FateRules(Budget: 12, Odds) }, seed));
         }
-    }
-
-    [Fact]
-    public void PlacingWithTheOddsPriceIsRefusedUntilTheRulesForItAreBuilt()
-    {
-        var scenario = Fixture("road-to-rivendell") with { Fate = new FateRules(Budget: 12, Odds) };
-        Placement placement = new(scenario.Anchors[0].Id, +2, Tick: 0);
-
-        var atTheStart = Assert.Throws<FateException>(() => Run.Complete(scenario, seed: 1, [placement]));
-        var live = Assert.Throws<FateException>(() => Run.Start(scenario, seed: 1).Place(placement.Anchor, placement.Shift));
-
-        Assert.Contains("odds", atTheStart.Message, StringComparison.Ordinal);
-        Assert.Equal(atTheStart.Message, live.Message);
     }
 
     private static void AssertTheSame(Run expected, Run actual)

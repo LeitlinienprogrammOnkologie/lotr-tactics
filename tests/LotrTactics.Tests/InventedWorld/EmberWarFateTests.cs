@@ -1,0 +1,73 @@
+using LotrTactics.Cli;
+using LotrTactics.Core.Placements;
+using LotrTactics.Core.Runs;
+using LotrTactics.Tests.GoldenRuns;
+using static LotrTactics.Tests.InventedWorld.EmberWar;
+
+namespace LotrTactics.Tests.InventedWorld;
+
+/// <summary>
+/// Fate in the invented world (design §3, ADR-0010, spec "Rules"): its points are priced by the odds, and it has one hinge, the
+/// smoke the Kindler may send down on the Vell guard at Scorchgate, which costs them morale. It rolls on the eighth day of the
+/// war, tick 7, if there's fighting there, as there nearly always is. So points placed by tick 2 count as early, and later ones
+/// up to tick 7 as they are. Its other anchors are certain.
+/// </summary>
+public class EmberWarFateTests
+{
+    private const string Smoke = "the-smoke-at-scorchgate";
+
+    /// <summary>
+    /// The golden run with placements: a point against taken back the same day, a point for that stands early, and one that
+    /// doesn't. When a change alters it on purpose, regenerate its file with <c>lotr-tactics</c> and the run's
+    /// <see cref="GoldenRun.CliArguments"/>, and review the difference.
+    /// </summary>
+    private static GoldenRun Golden { get; } = GoldenRun.Named("the-ember-war.seed-1.placements.txt");
+
+    [Fact]
+    public void TheEmberWarPricesFatesPointsByTheOddsAndTheSmokeIsItsOneHinge()
+    {
+        Assert.Equal(new FateRules(Budget: 12, new OddsPrice(PerPoint: 2, Limit: 4, EarlyDays: 5, EarlyFactor: 1.5)), Scenario.Fate);
+        Assert.Equal([(Smoke, 0.5, "a fire song of the horde")], Scenario.Anchors.Where(a => a.Hinge).Select(a => (a.Id, a.Probability, a.Source)));
+        Assert.All(Scenario.Anchors.Where(a => !a.Hinge), a => Assert.Equal(1, a.Probability));
+    }
+
+    [Fact]
+    public void AtTheGoldenRunsSeedNoSmokeRisesUnlessFateHelpsItSoTheWarIsTheOneItWouldBeWithoutTheHinge()
+    {
+        var run = Play();
+        var without = Run.Complete(Scenario with { Anchors = [.. Scenario.Anchors.Where(a => a.Id != Smoke)] }, seed: 1);
+
+        Assert.Equal((7, false), run.AnchorRolls.Where(r => r.Anchor == Smoke).Select(r => (r.Tick, r.Fired)).Single());
+        Assert.Equal(without.Chronicle.ToText(), run.Chronicle.ToText());
+    }
+
+    /// <summary>
+    /// The early point counts one and a half times and the late one once: odds of 2 to the power of 2.5 to 1. The web's
+    /// golden-run check plays the same inputs in WebAssembly and compares the chronicle and the probability with these.
+    /// </summary>
+    [Fact]
+    public void TwoPointsOnTheSmokeRaiseItAndTheVellGuardBreak()
+    {
+        var run = Run.Complete(Scenario, Golden.Seed, Golden.Fate);
+
+        var roll = run.AnchorRolls.Single(r => r.Anchor == Smoke);
+        Assert.Equal((7, true, 0.84978), (roll.Tick, roll.Fired, Math.Round(roll.Probability, 5)));
+        Assert.Equal([(Smoke, roll.Probability)], Golden.RolledAt);
+        Assert.Equal([PlacementState.Refunded, PlacementState.Spent, PlacementState.Spent], run.Fate.Placements.Select(p => p.State));
+        Assert.Equal(("vell-guard", "scorchgate", 8), run.BrokenArmies.Select(b => (b.Army, b.Place, b.Tick)).First());
+        Assert.NotEqual("crown-wins", run.EndedBy);
+        Assert.Equal(Golden.Chronicle, run.Chronicle.ToText());
+    }
+
+    [Fact]
+    public void TheGoldenRunWithPlacementsPinsTheChronicleAndFatesAccount()
+    {
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+
+        int exit = Program.Run(Golden.CliArguments, output, error);
+
+        Assert.Equal((Program.Success, ""), (exit, error.ToString()));
+        Assert.Equal(Golden.Output, output.ToString());
+    }
+}

@@ -45,7 +45,10 @@ export class CoreRun {
     return JSON.parse(this.exports.PlayOn(this.id)) as StepResult;
   }
 
-  /** Fate places on `anchor` on the current tick, to shift its probability by `shift` percentage points. */
+  /**
+   * Fate places on `anchor` on the current tick, to shift its probability by `shift` percentage points, or with `shift` whole
+   * points for or against a hinge where the scenario prices them by the odds.
+   */
   place(anchor: string, shift: number): PlacementMade {
     return JSON.parse(this.exports.Place(this.id, anchor, shift)) as PlacementMade;
   }

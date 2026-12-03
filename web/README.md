@@ -116,8 +116,9 @@ npm run dev        # publishes the core, copies it and the data into public/, an
 - `npm run golden`: plays the golden runs that `tests/LotrTactics.Tests/GoldenRuns/golden-runs.json` defines, as the
   .NET golden-run tests do, through the core in WebAssembly under Node, with Fate's inputs made live on their ticks,
   and compares each chronicle with the golden file's, byte for byte. The CLI's army and Fate reports after the
-  chronicle are not compared: they are the CLI's, not the core's. The Ember War is played twice, the second time from a
-  folder the check splits its scenario file into.
+  chronicle are not compared: they are the CLI's, not the core's. Where the file gives the probability a hinge rolled at
+  with Fate's points on it, that is compared to the last bit. Each of the Ember War's runs is played twice, the second time
+  from a folder the check splits its scenario file into.
 - `npm run smoke`: builds the page and drives it in headless Microsoft Edge or Chrome, whichever is installed
   (playwright-core, no browser download). It plays a run to its end at 4× without stopping, places while it plays,
   checks that the map drew the places and tokens, that the hobbits' company moved on it, that the faction panel shows

@@ -145,6 +145,7 @@
     {
       "id": "margrave-seized",
       "name": "The Margrave is carried off",
+      "source": "the ballad of the stolen Margrave",
       "probability": 1,
       "preconditions": [ { "kind": "dateWindow", "to": "1 Sowing 412" } ],
       "effects": [
@@ -155,6 +156,7 @@
     {
       "id": "allies-march",
       "name": "The allies march on Scorchgate",
+      "source": "the muster rolls of the Vell guard",
       "probability": 1,
       "preconditions": [ { "kind": "dateWindow", "from": "2 Sowing 412" } ],
       "effects": [
@@ -164,8 +166,24 @@
       "template": "{date}: The Queen and the Margrave's people send their soldiers against Scorchgate, to take the pass and win the Margrave back."
     },
     {
+      "id": "the-smoke-at-scorchgate",
+      "name": "The smoke at Scorchgate",
+      "hinge": true,
+      "source": "a fire song of the horde",
+      "probability": 0.5,
+      "preconditions": [
+        { "kind": "dateWindow", "from": "8 Sowing 412" },
+        { "kind": "battleAt", "place": "scorchgate" }
+      ],
+      "effects": [
+        { "kind": "adjustArmy", "army": "vell-guard", "moraleBy": -30 }
+      ],
+      "template": "{date}: The Kindler sets light to the old ash pits under Scorchgate, and the wind rolls the smoke down the pass over the Vell guard, who choke and curse and begin to look behind them."
+    },
+    {
       "id": "the-margraves-bargain",
       "name": "The Margrave's bargain",
+      "source": "the ballad of the stolen Margrave",
       "probability": 1,
       "preconditions": [ { "kind": "placeOwned", "place": "scorchgate", "faction": "sorrin" } ],
       "effects": [
@@ -179,6 +197,7 @@
     {
       "id": "word-of-the-bargain",
       "name": "Word of the bargain reaches Edda Marl",
+      "source": "Tamsin Reed's letters to the Queen",
       "probability": 1,
       "preconditions": [
         { "kind": "fired", "anchor": "the-margraves-bargain" },
@@ -192,6 +211,7 @@
     {
       "id": "quillmere-rises",
       "name": "Quillmere seizes the lampwright",
+      "source": "what the elders of Quillmere tell",
       "probability": 1,
       "preconditions": [
         { "kind": "placeOwned", "place": "scorchgate", "faction": "vellmark" },
@@ -208,6 +228,7 @@
     {
       "id": "the-lamp-goes-out",
       "name": "The Cinder Lamp goes out",
+      "source": "what the elders of Quillmere tell",
       "probability": 1,
       "preconditions": [ { "kind": "itemDestruction", "item": "cinder-lamp", "destroyed": true } ],
       "effects": [
@@ -218,6 +239,7 @@
     {
       "id": "the-margrave-yields",
       "name": "The Margrave yields",
+      "source": "the ballad of the stolen Margrave",
       "probability": 1,
       "preconditions": [
         { "kind": "fired", "anchor": "the-margraves-bargain" },
@@ -233,6 +255,7 @@
     {
       "id": "the-kindler-falls",
       "name": "The Kindler falls",
+      "source": "a legend of the Crown",
       "probability": 1,
       "preconditions": [
         { "kind": "battleAt", "place": "cinderwaste" },
@@ -281,7 +304,7 @@
     "envoyShift": 10,
     "harmShift": 5
   },
-  "fate": { "budget": 12, "costPer10Points": 1 },
+  "fate": { "budget": 12, "odds": { "perPoint": 2, "limit": 4, "early": { "days": 5, "factor": 1.5 } } },
   "endingRule": {
     "lastStandDays": 2,
     "stallDays": 30,

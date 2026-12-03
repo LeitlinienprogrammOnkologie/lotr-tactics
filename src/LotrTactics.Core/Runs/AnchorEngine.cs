@@ -114,7 +114,7 @@ internal sealed class AnchorEngine
                 continue;
             }
 
-            double probability = _fate.ProbabilityOf(anchor);
+            double probability = _fate.ProbabilityOf(anchor, context.Tick);
             var roll = new AnchorRoll(anchor.Id, context.Tick, probability, Fired: Draw(anchor, context.Random) < probability);
             _rolls.Add(roll);
             _rolled.Add(anchor.Id, roll);
