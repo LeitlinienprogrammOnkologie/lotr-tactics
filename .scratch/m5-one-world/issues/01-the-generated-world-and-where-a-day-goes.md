@@ -72,8 +72,8 @@
   6. Lookups by id in `Scenario`, `EntityKey.Of` (a SHA-256 for each draw), and the lists and contexts made anew many times a day.
 - **Docs.** design.md §12 names the counts and §15 says the report is asked for. Doc comments in the files above.
 - **Expected files changed:** none. Golden runs, `golden-runs.json`, the tick-1 snapshot, target shares and speed checks pass unchanged.
-- **Merge.** `m5-one-world` at 4a19088 (tickets 03, 06, 07, 20 and 21) merged. One conflict, in design.md §12: the Core line is mine and the CLI line is ticket 03's. The pinned work didn't move with it.
-- **Checks**, after the merge: `dotnet build LotrTactics.slnx -c Release` 0 warnings. `dotnet test` 1,983 passed, 0 skipped, 0 failed, speed checks included. `compare-slices.sh` with 100 seeds and batches of 1,000: 900 runs and 9 batches, none differ. In `web/`: `typecheck` clean, `test` 46 passed, `golden` 7 of 7, `smoke` passes.
+- **Merge.** `m5-one-world` merged at 4a19088 (tickets 03, 06, 07, 20 and 21) and at 68d5cb3 (04 and 08). One conflict, in design.md §12: the Core line is mine and the CLI line is ticket 03's. The pinned work moved with neither.
+- **Checks**, after the second merge: `dotnet build LotrTactics.slnx -c Release` 0 warnings. `dotnet test` 2,025 passed, 0 skipped, 0 failed, speed checks included. `compare-slices.sh` with 100 seeds and batches of 1,000: 900 runs and 9 batches, none differ. In `web/`: `typecheck` clean, `test` 46 passed, `golden` 8 of 8, `smoke` passes.
 - **For later tickets:**
   - Any ticket that changes a rule the generated world uses may move `generated-world.seed-1.work.txt`. Read its diff: a moved SHA-256 means the chronicle changed. A ticket that adds a required field or template to scenarios adds it in `GeneratedWorld.cs` (05: each character's main faction, instead of the factions' members).
   - A rule that searches paths or goes over every pair or anchor takes the counter from its context. A new count is a new `long` parameter at the end of `WorkCounts`, and is then pinned and reported without more.
