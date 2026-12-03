@@ -3,6 +3,7 @@ using LotrTactics.Core.Characters;
 using LotrTactics.Core.Decisions;
 using LotrTactics.Core.Factions;
 using LotrTactics.Core.Maps;
+using LotrTactics.Core.Placements;
 using LotrTactics.Core.Runs;
 using LotrTactics.Core.Scenarios;
 using LotrTactics.Tests.Scenarios;
@@ -192,7 +193,7 @@ public class RohanAndTheEntsCastTests
                 var date = Assert.IsType<DateEndCondition>(c);
                 Assert.Equal(("out-of-time", "7 March 3019"), (date.Id, Scenario.Calendar.Format(date.Date)));
             });
-        Assert.Equal((12m, 1m), (Scenario.Fate.Budget, Scenario.Fate.CostPer10Points));
+        Assert.Equal(new FateRules(Budget: 12, new PercentagePrice(CostPer10Points: 1)), Scenario.Fate);
     }
 
     private static Company CompanyOf(string character) => Assert.Single(Scenario.Companies, c => c.Members.Contains(character));

@@ -49,7 +49,7 @@ internal static class Milestone
     private static Scenario Settling((string Anchor, bool Fires)[] settled) =>
         Scenario with
         {
-            Fate = settled.Length == 0 ? Scenario.Fate : new FateRules(Budget: 1000, CostPer10Points: 1),
+            Fate = settled.Length == 0 ? Scenario.Fate : new FateRules(Budget: 1000, new PercentagePrice(CostPer10Points: 1)),
             Incidents = IncidentRules.None,
         };
 

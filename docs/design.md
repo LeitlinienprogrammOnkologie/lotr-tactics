@@ -30,7 +30,7 @@ A strategy simulation of the War of the Ring that mostly plays itself. Each **ru
 - Fate takes no side and has no objective. A run ends on its own terms and leaves a **chronicle**.
 - Fate acts **only on anchors**, and in a scenario of a whole war only on its **hinges** ([ADR-0010](adr/0010-fate-works-on-the-odds-of-hinges.md), from milestone 5): the few anchors in each arc where the story is really in doubt, at about 50–85%, and the long shots. Anchors that follow from an earlier one are shown, but Fate can't place on them.
 - One whole **fate point** doubles or halves a hinge's odds, so no hinge ever becomes certain. At most 4 points stand on one hinge, for or against, counted before the early bonus.
-- The slices keep the price they were tuned with: 1 point shifts any anchor by 10 percentage points, with none of the rules below on early points, limits and the cost of withdrawing.
+- The slices keep the price they were tuned with: 1 point shifts any anchor by 10 percentage points, with none of the rules below on early points, limits and the cost of withdrawing. Which of the two prices a scenario has is in its data, and so is every number of either.
 - Fate does not act on **incidents** (§4.1). They are colour drawn at random, outside Fate, so the fate budget keeps its meaning ([ADR-0007](adr/0007-incidents-are-outside-fate-and-change-no-state.md)).
 - A **placement** can be made at any time, even before the anchor's preconditions arise. It applies if and when the anchor rolls.
 - **Committing early pays, and is a gamble.** Points that have stood for 30 days when their hinge rolls count one and a half times, each placement by its own age, for or against. If the hinge never becomes possible, the points stay locked.
@@ -50,8 +50,9 @@ A pure re-enactment would be a cutscene. A pure simulation would lose most runs 
 - It rolls once, on the first day its preconditions hold. Whether it fires or not, it never rolls again.
 - Preconditions on the war are checked at the end of the day, after the day's battles and before its captures. An anchor on a battle rolls on a day a round is fought there, even one that ends the battle. An anchor on a place's owner sees a capture the day after it. An army that has routed or been destroyed is at no place. An anchor on a faction's side, or on whether two sides are hostile, sees them as they stand when the anchor is considered, including a change of side or of hostility an earlier anchor in the list brought about that day.
 - Anchors chain: preconditions can name other anchors that have fired. Most anchors in a chain follow, and a hinge is where the chain can go another way.
-- A hinge's base probability is above 0% and below 100%, since odds can't move either (milestone 5).
-- Each anchor records its **source** in the scenario's own words, such as "Appendix B" or "a legend of the Crown", so nothing assumes there is a book (milestone 5).
+- A hinge's base probability is above 0% and below 100%, since odds can't move either. A scenario with the odds price doesn't load otherwise.
+- Each anchor records its **source** in the scenario's own words, such as "Appendix B" or "a legend of the Crown", so nothing assumes there is a book. With the odds price every anchor needs one, and the slices' anchors have none.
+- An anchor may name the one it **follows**, in its own arc or another, and never round in a circle. That is for the viewer, which folds followers away (milestone 5). Nothing in a run reads it, so the preconditions still say what must have happened.
 - An anchor can also be written for a **role**, such as "a ruler who dies with no heir", and fits whoever fills it in that run ([ADR-0001](adr/0001-canon-as-conditional-anchors.md), amended). How is decided with the rule primitive (milestone 6).
 - When an anchor fires, it applies effects from a fixed set:
   - change a character's **state**, which frees a dominated character made active

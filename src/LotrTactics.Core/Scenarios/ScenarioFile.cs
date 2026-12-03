@@ -65,7 +65,7 @@ namespace LotrTactics.Core.Scenarios;
 ///   "places": [ ... ],                                  // optional: owners and fortifications, see ScenarioFile.Places.cs
 ///   "armies": [ ... ],                                  // optional, see ScenarioFile.Armies.cs
 ///   "anchors": [ ... ],                                 // optional, see ScenarioFile.Anchors.cs
-///   "fate": { "budget": 12, "costPer10Points": 1 },     // optional, see ScenarioFile.Fate.cs
+///   "fate": { "budget": 12, "costPer10Points": 1 },     // optional, or with "odds": see ScenarioFile.Fate.cs
 ///   "detection": { "reach": 1 },                        // optional, see ScenarioFile.Detection.cs
 ///   "contests": { "steepness": 0.5 },                   // optional, see ScenarioFile.Contests.cs
 ///   "battles": { ... },                                 // optional, see ScenarioFile.Battles.cs
@@ -196,7 +196,7 @@ public static partial class ScenarioFile
             {
                 Sides = sides,
                 Anchors = anchors.ToList(),
-                Fate = Fate(data.Fate),
+                Fate = Fate(data.Fate, anchors),
                 Items = items.ToList(),
                 DetectionReach = DetectionReach(data.Detection),
                 ContestCurve = ContestCurve(data.Contests),
