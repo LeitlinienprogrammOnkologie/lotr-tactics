@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { AnchorSnapshot, ChronicleEntry, RunSnapshot, SideSnapshot } from '../core/types.ts';
-import { beatOf, DAY_MS, dayOf, holdMs, isTravel, severityOf, stopsFor, strongest, toneOf, withoutDate } from './pacing.ts';
+import { beatOf, DAY_MS, dayOf, holdMs, isTravel, momentOf, nextDayOf, severityOf, stopsFor, strongest, toneOf, withoutDate } from './pacing.ts';
 
 const entry = (kind: string, text = 'x'): ChronicleEntry => ({ tick: 4, date: '27 September 3018', text, knownTo: [], kind });
 const anchor = (id: string, rolledOn: number | null, fired = false): AnchorSnapshot => ({
@@ -71,6 +71,31 @@ test('a change of hostility is a turning point: sides falling out read as danger
   assert.equal(beatOf(snapshot([]), [entry('departure'), entry('becomeHostile')], 'd3').severity, 2);
   assert.equal(stopsFor(bargain, [], new Set(['bargain'])), true);
   assert.deepEqual(strongest(bargain.entries, 3).shown.map((e) => e.kind), ['anchor', 'becomeHostile', 'makePeace']);
+});
+
+test("the verdict is a turning point: the clock slows and stops for it, and it reads as the ending does", () => {
+  assert.equal(severityOf('verdict'), 2);
+  assert.equal(toneOf('verdict', threeSides), 'end');
+  const decided = beatOf(snapshot([]), [entry('departure'), entry('verdict')], 'd3');
+  assert.equal(decided.severity, 2);
+  assert.equal(stopsFor(decided, [], new Set()), true);
+});
+
+test('a day played on past the ending is a day like any other, but for Fate, who is closed', () => {
+  // The snapshot after a day played on keeps that day as its tick: the run is on no later day until it is played on again.
+  const after = { ...snapshot([anchor('ford', 4, true), anchor('weathertop', 2, true)], 'reached'), daysPlayedOn: 2 };
+  assert.equal(dayOf(after), 4);
+  assert.equal(nextDayOf(after), 5);
+  assert.equal(nextDayOf(snapshot([])), 4);
+  const quiet = beatOf({ ...after, anchors: [] }, [entry('departure')], 'the day before');
+  assert.deepEqual([quiet.severity, quiet.tick], [0, 4]);
+  // Its date is the snapshot's own, even when it brought no entry.
+  assert.equal(beatOf({ ...after, anchors: [] }, [], 'the day before').date, '27 September 3018');
+  const roll = beatOf(after, [entry('anchor')], 'the day before');
+  assert.deepEqual([roll.severity, roll.rolls.map((a) => a.id)], [2, ['ford']]);
+  const coming = [{ anchor: 'ford', inDays: 1 }, { anchor: 'shire', inDays: 2 }, { anchor: 'bree', inDays: 1 }];
+  assert.deepEqual(momentOf(snapshot([]), coming, new Set(['bree'])).map((r) => r.anchor), ['ford']);
+  assert.deepEqual(momentOf(after, coming, new Set()), []);
 });
 
 test('the clock slows and stops for a change of side, a domination ending and a succession as for other turning points', () => {
