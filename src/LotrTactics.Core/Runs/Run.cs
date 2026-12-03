@@ -494,6 +494,7 @@ public sealed partial class Run
     private List<string> KnowersOf(Anchor anchor)
     {
         var characters = anchor.Preconditions.OfType<CharactersAtPlace>().SelectMany(at => at.Characters)
+            .Concat(anchor.Preconditions.OfType<ItemHeldBy>().Select(held => held.Character))
             .Concat(anchor.Effects.SelectMany(e => e.Involved))
             .ToList();
         var toldFactions = anchor.Effects
