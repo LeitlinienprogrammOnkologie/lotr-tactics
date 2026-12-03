@@ -77,6 +77,7 @@ internal static class ItemEffects
             bool givesUp = active && !fails && pools.Of(character).IsSpent(Pool.Hope) && !BecameToday(character, CharacterState.Corrupted);
             if (active && !fails)
             {
+                // An active character claims an item only as their will fails.
                 claimed.Clear();
             }
 
