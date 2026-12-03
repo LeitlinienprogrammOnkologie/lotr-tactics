@@ -120,6 +120,7 @@ internal sealed class AnchorEngine
                     Apply(effect, firing);
                 }
 
+                firing.Outcomes.AddRange(ReturnedItems.Settle(context));
                 firing.Outcomes.AddRange(ItemEffects.SettlePools(context).Select(f => new PoolFailed(f)));
 
                 fired.Add(new AnchorFiring(anchor, firing.Outcomes));

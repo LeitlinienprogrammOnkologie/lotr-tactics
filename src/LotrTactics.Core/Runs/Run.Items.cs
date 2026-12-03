@@ -29,6 +29,9 @@ public sealed partial class Run
     /// <summary>Every item destroyed so far, in the order it happened.</summary>
     public IReadOnlyList<ItemDestruction> ItemDestructions => _items.Destructions;
 
+    /// <summary>Every time an item came back to its maker for the first time so far, in the order it happened.</summary>
+    public IReadOnlyList<ItemReturn> ItemReturns => _items.Returns;
+
     /// <summary>Whether the item <paramref name="condition"/> names is held by a character on its side now. A destroyed item is not.</summary>
     private bool IsHeldBy(HeldByEndCondition condition) => _items.IsHeldOn(condition.Item, condition.Side, _states);
 
@@ -89,6 +92,16 @@ public sealed partial class Run
             Scenario.InFactionOrder([.. knowers, lost.Army.Faction]),
             (ChronicleSlots.Army, lost.Army.Name),
             (ChronicleSlots.Item, Scenario.Item(lost.Item).Name));
+
+    /// <summary>
+    /// Writes an item's return to its maker, known as it says. What their faction's armies gain has no entry of its own.
+    /// </summary>
+    private void Write(ItemReturned returned) =>
+        Write(
+            Scenario.Templates.ReturnedToMaker!,
+            [.. returned.KnownTo],
+            (ChronicleSlots.Holder, Scenario.Character(returned.Return.Maker).Name),
+            (ChronicleSlots.Item, Scenario.Item(returned.Return.Item).Name));
 
     /// <summary>Writes an item changing hands, and teaches the factions that know about it who holds the item now.</summary>
     /// <param name="knownTo">The factions that know about it, in the scenario's faction order.</param>

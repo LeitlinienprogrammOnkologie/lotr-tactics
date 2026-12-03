@@ -51,6 +51,9 @@ public sealed partial class Run
                 case BoundMoraleLost lost:
                     Write(lost, knownTo);
                     break;
+                case ItemReturned returned:
+                    Write(returned);
+                    break;
                 case PoolFailed failed:
                     Write(failed.Failure);
                     break;

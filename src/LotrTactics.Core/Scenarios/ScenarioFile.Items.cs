@@ -16,6 +16,7 @@ namespace LotrTactics.Core.Scenarios;
 ///   "id": "...",
 ///   "name": "...",
 ///   "holder": "character-id",     // who holds it when the run starts
+///   "maker": "character-id",      // optional: who made it; see ScenarioFile.Makers.cs
 ///   "corruptsTo": "side-id",      // the side a character it corrupts switches to: needed if it can corrupt (it
 ///                                 // drains, is claimed, or drains more when worn), and one of the scenario's sides
 ///   "corruptionPower": 1,         // optional, more than 0, only if it can corrupt: of the items a character holds that can
@@ -27,7 +28,8 @@ namespace LotrTactics.Core.Scenarios;
 ///     { "kind": "lure", ... },                // those near it want to take it; see ScenarioFile.Lures.cs
 ///     { "kind": "restrictedDestruction",      // it can be destroyed only at this place, while its holder is there; at
 ///       "place": "place-id" },                // most one for an item
-///     { "kind": "bound", ... }                // those its destruction brings down: see ScenarioFile.Bound.cs
+///     { "kind": "bound", ... },               // those its destruction brings down: see ScenarioFile.Bound.cs
+///     { "kind": "returnedToMaker", ... }      // what its maker holding it again brings: see ScenarioFile.Makers.cs
 ///   ]
 /// } ]
 /// </code>
@@ -60,7 +62,10 @@ public static partial class ScenarioFile
 
             var effects = (item.Effects ?? []).Select((e, n) => ItemEffect(e, $"{where}.effects[{n}]", characters, map)).ToList();
             CheckOnePlaceOfDestruction(effects, where);
-            var read = new Item(item.Id, item.Name, CharacterIn(characters, item.Holder, $"{where}.holder"), effects);
+            var read = new Item(item.Id, item.Name, CharacterIn(characters, item.Holder, $"{where}.holder"), effects)
+            {
+                Maker = MakerOf(item, effects, where, characters),
+            };
             items.Add(read with
             {
                 CorruptsTo = item.CorruptsTo is { } side ? DeclaredSideNamed(sides, side, $"{where}.corruptsTo")
@@ -182,10 +187,18 @@ public static partial class ScenarioFile
             LureData lure => ToLure(lure, where),
             RestrictedDestructionData restricted => new RestrictedDestruction(PlaceOn(map, restricted.Place, $"{where}.place")),
             BoundData bound => ToBound(bound, where, characters),
+            ReturnedToMakerData returned => ToReturnedToMaker(returned, where),
             _ => throw new FormatException($"{where} has a kind this version cannot read."),
         };
 
-    private sealed record ItemData(string Id, string Name, string Holder, IReadOnlyList<ItemEffectData>? Effects = null, string? CorruptsTo = null, double? CorruptionPower = null);
+    private sealed record ItemData(
+        string Id,
+        string Name,
+        string Holder,
+        IReadOnlyList<ItemEffectData>? Effects = null,
+        string? CorruptsTo = null,
+        double? CorruptionPower = null,
+        string? Maker = null);
 
     private sealed record HeldByEndConditionData(string Id, string Item, string Side, string Template) : EndConditionData(Id, Template);
 
@@ -201,6 +214,7 @@ public static partial class ScenarioFile
     [JsonDerivedType(typeof(LureData), "lure")]
     [JsonDerivedType(typeof(RestrictedDestructionData), "restrictedDestruction")]
     [JsonDerivedType(typeof(BoundData), "bound")]
+    [JsonDerivedType(typeof(ReturnedToMakerData), "returnedToMaker")]
     private abstract record ItemEffectData;
 
     private sealed record DrainData(double PerDay) : ItemEffectData;

@@ -22,6 +22,7 @@ internal sealed class ItemHolders
     private readonly HashSet<string> _claimed = new(StringComparer.Ordinal);
     private readonly List<ItemDestruction> _destructions = [];
     private readonly List<ItemWorn> _wearings = [];
+    private readonly List<ItemReturn> _returns = [];
 
     public ItemHolders(Scenario scenario)
     {
@@ -82,6 +83,31 @@ internal sealed class ItemHolders
     public bool IsWorn(string item, int tick) =>
         _wearings.Exists(w => w.Tick == tick && string.Equals(w.Item, item, StringComparison.Ordinal)
             && string.Equals(w.Holder, HolderOf(item), StringComparison.Ordinal));
+
+    /// <summary>Every time an item came back to its maker for the first time so far, in the order it happened.</summary>
+    public IReadOnlyList<ItemReturn> Returns => _returns;
+
+    /// <summary>
+    /// Whether <paramref name="item"/> has come back to <paramref name="maker"/>: they hold it now, and it passed to them
+    /// during the run, so that they have not simply held it since the start.
+    /// </summary>
+    public bool HasComeBackTo(string item, string maker) =>
+        IsHeldBy(item, maker)
+        && _transfers.Exists(t => string.Equals(t.Item, item, StringComparison.Ordinal) && string.Equals(t.To, maker, StringComparison.Ordinal));
+
+    /// <summary><paramref name="item"/>, held by its maker, has come back to them on <paramref name="tick"/> (design §5).</summary>
+    /// <returns>The return, or null if it had come back to them before.</returns>
+    public ItemReturn? Return(string item, int tick)
+    {
+        if (_returns.Exists(r => string.Equals(r.Item, item, StringComparison.Ordinal)))
+        {
+            return null;
+        }
+
+        var comesBack = new ItemReturn(tick, item, HolderOf(item));
+        _returns.Add(comesBack);
+        return comesBack;
+    }
 
     /// <summary>
     /// The id of the character who holds <paramref name="item"/> now, or who held it last if it has been destroyed
