@@ -6,14 +6,20 @@ namespace LotrTactics.Core.Runs;
 
 /// <summary>
 /// A run's companies as they stand, in their order. The one wanted is found by its id, by a member or by where it is without
-/// going through the others: the companies are filed under these. One that moves on is filed anew alone, and all of them
-/// are when someone asks after one has come or gone or its members have changed, which is seldom.
+/// going through the others: the companies are filed under these. One that comes, goes, moves on or gets other members is
+/// filed anew alone, but all are filed anew by where they are once one has gone.
 /// </summary>
 /// <param name="map">The map they are on.</param>
 /// <param name="work">Counts the companies looked at, to file them and to find those wanted.</param>
 internal sealed class CompanyList(IEnumerable<Company> companies, Map map, WorkCounter work) : IReadOnlyList<Company>
 {
     private readonly List<Company> _companies = [.. companies];
+
+    /// <summary>The number each was given as it came, in their order, which is always from the lowest to the highest.</summary>
+    private readonly List<int> _numbers = [];
+    private int _nextNumber;
+
+    /// <summary>The number of the company with each id, and of the one each character is in, once someone has asked.</summary>
     private readonly Dictionary<string, int> _byId = new(StringComparer.Ordinal);
     private readonly Dictionary<string, int> _byMember = new(StringComparer.Ordinal);
     private readonly Spots _spots = new(map);
@@ -43,7 +49,12 @@ internal sealed class CompanyList(IEnumerable<Company> companies, Map map, WorkC
                 return;
             }
 
-            _filed &= ReferenceEquals(before.Members, value.Members) && string.Equals(before.Id, value.Id, StringComparison.Ordinal);
+            if (_filed && !(ReferenceEquals(before.Members, value.Members) && string.Equals(before.Id, value.Id, StringComparison.Ordinal)))
+            {
+                TakeOut(before, _numbers[index]);
+                File(value, _numbers[index]);
+            }
+
             _companies[index] = value;
             if (_spotsFiled && !Spots.AreSame(before.Position, value.Position))
             {
@@ -55,13 +66,28 @@ internal sealed class CompanyList(IEnumerable<Company> companies, Map map, WorkC
     public void Add(Company company)
     {
         _companies.Add(company);
-        _filed = _spotsFiled = false;
+        if (_filed)
+        {
+            _numbers.Add(_nextNumber);
+            File(company, _nextNumber++);
+        }
+
+        if (_spotsFiled)
+        {
+            _spots.AddLast(_companies.Count - 1, company.Position, work);
+        }
     }
 
     public void RemoveAt(int index)
     {
+        if (_filed)
+        {
+            TakeOut(_companies[index], _numbers[index]);
+            _numbers.RemoveAt(index);
+        }
+
         _companies.RemoveAt(index);
-        _filed = _spotsFiled = false;
+        _spotsFiled = false;
     }
 
     /// <summary>
@@ -148,24 +174,50 @@ internal sealed class CompanyList(IEnumerable<Company> companies, Map map, WorkC
     {
         if (!_filed)
         {
-            _byId.Clear();
-            _byMember.Clear();
+            for (_nextNumber = 0; _nextNumber < _companies.Count; _nextNumber++)
+            {
+                _numbers.Add(_nextNumber);
+            }
+
             for (int i = _companies.Count - 1; i >= 0; i--)
             {
-                work.LookedAtOne();
-                _byId[_companies[i].Id] = i;
-                foreach (string member in _companies[i].Members)
-                {
-                    _byMember[member] = i;
-                }
+                File(_companies[i], i);
             }
 
             _filed = true;
         }
 
         work.LookedAtOne();
-        return filed.TryGetValue(id, out int found) ? found : -1;
+        return filed.TryGetValue(id, out int number) ? IndexOf(number) : -1;
     }
+
+    private void File(Company company, int number)
+    {
+        work.LookedAtOne();
+        _byId[company.Id] = number;
+        for (int i = 0; i < company.Members.Count; i++)
+        {
+            _byMember[company.Members[i]] = number;
+        }
+    }
+
+    /// <summary>Takes out what is filed of <paramref name="company"/>, but for a member who is filed in another by now.</summary>
+    private void TakeOut(Company company, int number)
+    {
+        work.LookedAtOne();
+        _byId.Remove(company.Id);
+        for (int i = 0; i < company.Members.Count; i++)
+        {
+            if (_byMember.TryGetValue(company.Members[i], out int latest) && latest == number)
+            {
+                _byMember.Remove(company.Members[i]);
+            }
+        }
+    }
+
+    /// <summary>The index of the company with <paramref name="number"/>, which is the number itself until one has gone.</summary>
+    private int IndexOf(int number) =>
+        number < _numbers.Count && _numbers[number] == number ? number : _numbers.BinarySearch(number);
 
     private void FileSpots()
     {

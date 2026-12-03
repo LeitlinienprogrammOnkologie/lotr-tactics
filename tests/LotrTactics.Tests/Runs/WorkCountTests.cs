@@ -315,6 +315,29 @@ public class WorkCountTests
         Assert.Equal((0, checkedOnce), (run.Work.FactionsWorkedOut, run.Work.CharactersChecked));
     }
 
+    /// <summary>
+    /// The friend leaves the walker, so the companies' members change and there is one more company. Keeping them in order
+    /// looks only at those two, so it takes no more looking through companies with the loner's at Dunmere than without it.
+    /// All are looked at once in either case, to find the walker's.
+    /// </summary>
+    [Fact]
+    public void ACompanysNewMembersCostNoLookAtTheOtherCompanies()
+    {
+        long Looks(bool withLoner, string effects)
+        {
+            string json = TestScenario.TravelJson(walkerGoes: null, withLoner: withLoner);
+            string parting = EffectScenario.Anchor("parting", effects, """{ "kind": "atPlace", "characters": ["walker"], "place": "ashford" }""");
+            var run = Run.Start(TestScenario.Load(json, TestScenario.TravelMap, parting), seed: 1);
+            run.SimulateTick();
+            return run.Work.LookedThrough;
+        }
+
+        const string friendLeaves = """{ "kind": "leaveCompany", "character": "friend" }""";
+        long alone = Looks(withLoner: false, friendLeaves) - Looks(withLoner: false, "");
+
+        Assert.Equal(alone, Looks(withLoner: true, friendLeaves) - Looks(withLoner: true, ""));
+    }
+
     /// <summary>The walkers and the riders, who are hostile, look for each other at Ashford every day, each with a draw.</summary>
     [Fact]
     public void AnIdIsHashedOnceForAllItsDraws()

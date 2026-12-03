@@ -4,7 +4,7 @@ PlacesReached: 3330
 PairsChecked: 6552
 AnchorsConsidered: 227
 LuresWeighed: 148
-LookedThrough: 25278
+LookedThrough: 23455
 FactionsWorkedOut: 178
 CharactersChecked: 326
 IdsHashed: 162

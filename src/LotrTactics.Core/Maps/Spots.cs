@@ -52,6 +52,19 @@ internal sealed class Spots
         _first[spot] = index;
     }
 
+    /// <summary>Files the one with <paramref name="index"/>, one more than the highest yet, at <paramref name="position"/>.</summary>
+    /// <param name="work">Counts those looked at on the way to their place in the order.</param>
+    public void AddLast(int index, Position position, WorkCounter work)
+    {
+        if (index == _next.Length)
+        {
+            Array.Resize(ref _next, (index * 2) + 1);
+            Array.Resize(ref _spots, (index * 2) + 1);
+        }
+
+        File(index, _map.SpotOf(position), work);
+    }
+
     /// <summary>Files the one with <paramref name="index"/>, who is filed already, at <paramref name="position"/> instead.</summary>
     /// <param name="work">Counts those looked at on the way to their place in the order.</param>
     public void Move(int index, Position position, WorkCounter work)
@@ -64,7 +77,20 @@ internal sealed class Spots
         }
 
         from = _next[index];
-        int spot = _map.SpotOf(position);
+        File(index, _map.SpotOf(position), work);
+    }
+
+    /// <summary>The spot of the one with <paramref name="index"/>.</summary>
+    public int Of(int index) => _spots[index];
+
+    /// <summary>The first of those at <paramref name="spot"/>, or <see cref="NoOne"/>.</summary>
+    public int First(int spot) => _first[spot];
+
+    /// <summary>The next after <paramref name="index"/> at the same spot, or <see cref="NoOne"/>.</summary>
+    public int After(int index) => _next[index];
+
+    private void File(int index, int spot, WorkCounter work)
+    {
         _spots[index] = spot;
         ref int to = ref _first[spot];
         while (to != NoOne && to < index)
@@ -76,13 +102,4 @@ internal sealed class Spots
         _next[index] = to;
         to = index;
     }
-
-    /// <summary>The spot of the one with <paramref name="index"/>.</summary>
-    public int Of(int index) => _spots[index];
-
-    /// <summary>The first of those at <paramref name="spot"/>, or <see cref="NoOne"/>.</summary>
-    public int First(int spot) => _first[spot];
-
-    /// <summary>The next after <paramref name="index"/> at the same spot, or <see cref="NoOne"/>.</summary>
-    public int After(int index) => _next[index];
 }
