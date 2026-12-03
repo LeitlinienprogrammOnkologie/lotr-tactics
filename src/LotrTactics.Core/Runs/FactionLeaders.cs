@@ -1,5 +1,7 @@
 using LotrTactics.Core.Characters;
+using LotrTactics.Core.Decisions;
 using LotrTactics.Core.Factions;
+using LotrTactics.Core.Maps;
 using LotrTactics.Core.Scenarios;
 
 namespace LotrTactics.Core.Runs;
@@ -21,6 +23,8 @@ internal sealed class FactionLeaders
 {
     private readonly Scenario _scenario;
     private readonly Dictionary<string, string?> _leaders = new(StringComparer.Ordinal);
+    private (Position? Position, LeaderWhereabouts? At)[] _whereabouts = [];
+    private LeaderWhereabouts?[] _whereTheyAre = [];
 
     public FactionLeaders(Scenario scenario)
     {
@@ -37,6 +41,42 @@ internal sealed class FactionLeaders
         _leaders.TryGetValue(faction, out string? leader)
             ? leader
             : throw new KeyNotFoundException($"The scenario has no faction '{faction}'.");
+
+    /// <summary>
+    /// Where the leader of each faction is now, in the scenario's order of factions: at the place their company is at, or
+    /// making for the place at the end of the route it is on. Null for a faction with no leader, or one in no company, killed
+    /// this tick. What it gives stays as it is, whoever moves later: it is made anew only once a leader has gone elsewhere.
+    /// </summary>
+    public IReadOnlyList<LeaderWhereabouts?> WhereTheyAre(CompanyList companies)
+    {
+        var factions = _scenario.Factions;
+        bool changed = _whereabouts.Length != factions.Count;
+        if (changed)
+        {
+            _whereabouts = new (Position?, LeaderWhereabouts?)[factions.Count];
+        }
+
+        for (int i = 0; i < _whereabouts.Length; i++)
+        {
+            var (leader, last) = (Of(factions[i].Id), _whereabouts[i]);
+            var position = leader is null ? null : companies.CompanyOf(leader)?.Position;
+            if (!ReferenceEquals(position, last.Position) || !string.Equals(position is null ? null : leader, last.At?.Leader, StringComparison.Ordinal))
+            {
+                _whereabouts[i] = (position, position is null ? null : new LeaderWhereabouts(leader!, PlaceOf(position)));
+                changed = true;
+            }
+        }
+
+        return changed ? _whereTheyAre = Array.ConvertAll(_whereabouts, w => w.At) : _whereTheyAre;
+    }
+
+    private static string PlaceOf(Position position) =>
+        position switch
+        {
+            AtPlace at => at.Place,
+            OnRoute on => on.To,
+            _ => throw new NotSupportedException($"A company at a {position.GetType().Name} has no place to make for."),
+        };
 
     /// <summary>
     /// The side <paramref name="faction"/>'s leader pulls its disposition toward (design §5):

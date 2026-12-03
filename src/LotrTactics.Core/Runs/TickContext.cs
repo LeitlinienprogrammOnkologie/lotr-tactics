@@ -53,7 +53,7 @@ internal sealed record TickContext(
         get
         {
             var pulls = Lures.Pulls(this);
-            var leaders = WhereLeadersAre();
+            var leaders = Leaders.WhereTheyAre(Companies);
             return new DecisionContext(Scenario, Tick, Random, Beliefs.AsTheyStand, Routes, Work)
             {
                 Acts = States.Acts,
@@ -63,31 +63,8 @@ internal sealed record TickContext(
                 GoalsOf = pulls.Count == 0
                     ? Goals.Of
                     : character => pulls.TryGetValue(character, out var pulled) ? [.. Goals.Of(character), .. pulled] : Goals.Of(character),
-                WhereLeaderIs = faction => leaders.GetValueOrDefault(faction),
+                WhereLeaderIs = faction => leaders[Scenario.IndexOfFaction(faction)],
             };
         }
-    }
-
-    /// <summary>
-    /// Where the leader of each faction that has one is now, by faction id: at the place their company is at, or making
-    /// for the place at the end of the route it is on. A leader in no company, killed this tick, is nowhere.
-    /// </summary>
-    private Dictionary<string, LeaderWhereabouts> WhereLeadersAre()
-    {
-        var whereabouts = new Dictionary<string, LeaderWhereabouts>(StringComparer.Ordinal);
-        foreach (var faction in Scenario.Factions)
-        {
-            if (Leaders.Of(faction.Id) is { } leader && Companies.CompanyOf(leader) is { } company)
-            {
-                whereabouts[faction.Id] = new LeaderWhereabouts(leader, company.Position switch
-                {
-                    AtPlace at => at.Place,
-                    OnRoute on => on.To,
-                    _ => throw new NotSupportedException($"A company at a {company.Position.GetType().Name} has no place to make for."),
-                });
-            }
-        }
-
-        return whereabouts;
     }
 }

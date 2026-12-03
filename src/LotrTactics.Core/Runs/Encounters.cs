@@ -81,50 +81,40 @@ internal static class Encounters
     /// The characters who made a risk contest at a battle or in an overrun today (<see cref="BattleRisk"/>), who, as if
     /// they had met in an encounter already, take part in none.
     /// </param>
-    public static List<Encounter> OneTick(IReadOnlyList<Sighting> sightings, TickContext context, IReadOnlySet<string> inBattle)
+    public static List<Encounter> OneTick(List<Sighting> sightings, TickContext context, IReadOnlySet<string> inBattle)
     {
         var (scenario, states, items, companies) = (context.Scenario, context.States, context.Items, context.Companies);
-        // Each detection once, in the order of its first sighting, and each pair of companies once, in the order of its
-        // first detection.
-        var detections = new List<(string Searcher, string Spotted)>();
-        var pairs = new List<(string Searcher, string Spotted)>();
-        foreach (var sighting in sightings)
+        DecisionContext? decisions = null;
+        var encounters = new List<Encounter>();
+        HashSet<string>? engaged = null;
+        for (int i = 0; i < sightings.Count; i++)
         {
-            var detection = (sighting.Searcher, sighting.Company);
-            if (detections.Contains(detection))
+            // Each pair of companies once, in the order of its first detection. The sightings of one detection follow each other.
+            var (first, second) = (sightings[i].Searcher, sightings[i].Company);
+            if ((i > 0 && sightings[i].IsOfTheSameDetectionAs(sightings[i - 1])) || Spotted(sightings, i, second, first))
             {
                 continue;
             }
 
-            detections.Add(detection);
-            if (!pairs.Exists(p => SamePair(p, detection)))
-            {
-                pairs.Add(detection);
-            }
-        }
-
-        DecisionContext? decisions = null;
-        var encounters = new List<Encounter>();
-        var engaged = new HashSet<string>(inBattle, StringComparer.Ordinal);
-        foreach (var (first, second) in pairs)
-        {
-            if (companies.WithId(first) is not { } a || companies.WithId(second) is not { } b || !AreEnemies(a, b, states)
-                || !Detection.Meet(a.Position, b.Position)
-                || a.Members.Concat(b.Members).Any(engaged.Contains))
+            // Most enemies are only seen from afar.
+            if (companies.WithId(first) is not { } a || companies.WithId(second) is not { } b
+                || !Detection.Meet(a.Position, b.Position) || !AreEnemies(a, b, states)
+                || AnyIn(a, inBattle, engaged) || AnyIn(b, inBattle, engaged))
             {
                 continue;
             }
 
             // What anyone believes and which goals they have stay as they are while encounters are settled.
             decisions ??= context.Decisions;
-            bool aFallsUponB = detections.Contains((a.Id, b.Id)) && CompanyDecisions.FallsUpon(a, b, decisions);
-            bool bFallsUponA = detections.Contains((b.Id, a.Id)) && CompanyDecisions.FallsUpon(b, a, decisions);
+            bool aFallsUponB = CompanyDecisions.FallsUpon(a, b, decisions);
+            bool bFallsUponA = Spotted(sightings, sightings.Count, second, first) && CompanyDecisions.FallsUpon(b, a, decisions);
             if (!aFallsUponB && !bFallsUponA)
             {
                 continue;
             }
 
             var (searcher, spotted) = aFallsUponB ? (a, b) : (b, a);
+            engaged ??= new HashSet<string>(StringComparer.Ordinal);
             engaged.UnionWith(a.Members.Concat(b.Members).Where(states.Acts));
             var atRisk = new List<(string Character, Company Own, Company Enemy)>();
             if (aFallsUponB)
@@ -218,7 +208,32 @@ internal static class Encounters
     private static bool AreEnemies(Company a, Company b, CharacterStates states) =>
         states.AreAnyHostile(states.ActingIn(a).Sides, states.ActingIn(b).Sides);
 
-    private static bool SamePair((string A, string B) one, (string A, string B) other) =>
-        (string.Equals(one.A, other.A, StringComparison.Ordinal) && string.Equals(one.B, other.B, StringComparison.Ordinal))
-        || (string.Equals(one.A, other.B, StringComparison.Ordinal) && string.Equals(one.B, other.A, StringComparison.Ordinal));
+    /// <summary>Whether <paramref name="searcher"/> spotted <paramref name="company"/> in one of the first <paramref name="count"/> sightings.</summary>
+    private static bool Spotted(List<Sighting> sightings, int count, string searcher, string company)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            if (string.Equals(sightings[i].Searcher, searcher, StringComparison.Ordinal)
+                && string.Equals(sightings[i].Company, company, StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Whether a member of <paramref name="company"/> is in one of the two sets.</summary>
+    private static bool AnyIn(Company company, IReadOnlySet<string> inBattle, HashSet<string>? engaged)
+    {
+        for (int i = 0; i < company.Members.Count; i++)
+        {
+            if (inBattle.Contains(company.Members[i]) || engaged?.Contains(company.Members[i]) == true)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 }
