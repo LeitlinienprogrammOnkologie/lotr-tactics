@@ -47,6 +47,15 @@ public sealed class VerdictLineTests : IDisposable
         Assert.EndsWith("30 October 3018: the deadline passes.\n", output, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void TheUsageDescribesTheVerdict()
+    {
+        using var output = new StringWriter();
+        Program.Run(["help"], output, TextWriter.Null);
+
+        Assert.Contains("With verdict conditions, the line after the chronicle is the run's verdict:", output.ToString(), StringComparison.Ordinal);
+    }
+
     private (int Exit, string Output, string Error) Run(string json, params string[] options)
     {
         File.WriteAllText(Path.Combine(_directory.FullName, "map.json"), TestScenario.TravelMap);

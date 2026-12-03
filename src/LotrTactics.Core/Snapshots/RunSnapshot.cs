@@ -51,8 +51,8 @@ public sealed record RunSnapshot(
 }
 
 /// <summary>
-/// The side the war was decided for, by its id, what decided it, a verdict condition's id or the ending rule's ending, and
-/// the tick it was decided on. The date is that of the tick's chronicle entries.
+/// A run's verdict: the id of the verdict condition or the ending that decided the war, the id of the side it was decided
+/// for, and the tick (<see cref="Verdicts.Verdict"/>).
 /// </summary>
 public sealed record VerdictSnapshot(string Id, string Side, int Tick);
 

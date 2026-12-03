@@ -34,13 +34,13 @@ public static partial class Program
                   As Fate, --place shifts an anchor's probability by a signed number of percentage
                   points, such as some-anchor:-30@2, from the tick given (0, the start, if left out),
                   and --withdraw takes back the placements on an anchor on a tick, refunding them if
-                  it has not rolled yet. A scenario with verdict conditions has its run's verdict after
-                  the chronicle: the side the war was decided for, what decided it and when, or none.
-                  A run with armies ends with each army's strength, morale and place, or, for an army
-                  gone from the run, how it stood then and how, where and when it left (only the
-                  faction's own armies in its view). Then each faction with a leader, or whose
-                  disposition moved, has its disposition, side and leader (only the faction's own line in
-                  its view), and a run with placements ends with an account of Fate's points.
+                  it has not rolled yet. A run with armies ends with each army's strength, morale and
+                  place, or, for an army gone from the run, how it stood then and how, where and when it
+                  left (only the faction's own armies in its view). Then each faction with a leader, or
+                  whose disposition moved, has its disposition, side and leader (only the faction's own
+                  line in its view), and a run with placements ends with an account of Fate's points.
+                  With verdict conditions, the line after the chronicle is the run's verdict: the side
+                  the war was decided for, what decided it and when, or none.
           batch <scenario.json> [--runs <n>] [--first-seed <n>]
               [--place <anchor>:<shift>[@<tick>]]... [--withdraw <anchor>@<tick>]...
               [--processes <n>]
