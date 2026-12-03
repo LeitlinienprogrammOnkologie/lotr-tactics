@@ -81,7 +81,7 @@ internal static class RohanAndTheEnts
     }
 
     private static Scenario Settling(Scenario scenario, (string Anchor, bool Fires)[] settled) =>
-        settled.Length == 0 ? scenario : scenario with { Fate = new FateRules(Budget: 1000, CostPer10Points: 1) };
+        settled.Length == 0 ? scenario : scenario with { Fate = new FateRules(Budget: 1000, new PercentagePrice(CostPer10Points: 1)) };
 
     private static Placement[] Placements((string Anchor, bool Fires)[] settled) =>
         [.. settled.Select(s => new Placement(s.Anchor, s.Fires ? +100 : -100, Tick: 0))];

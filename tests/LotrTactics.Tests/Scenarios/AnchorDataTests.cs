@@ -1,5 +1,6 @@
 using LotrTactics.Core.Anchors;
 using LotrTactics.Core.Scenarios;
+using LotrTactics.Tests.Runs;
 
 namespace LotrTactics.Tests.Scenarios;
 
@@ -59,6 +60,19 @@ public class AnchorDataTests
     }
 
     [Fact]
+    public void AnAnchorCanBeAHingeGiveItsSourceAndNameTheAnchorItFollows()
+    {
+        string json = TestScenario.Replace(Json, "\"name\": \"The meeting\",", "\"name\": \"The meeting\", \"hinge\": true, \"source\": \"a legend of Dunmere\",");
+
+        var scenario = TestScenario.Load(
+            TestScenario.Replace(json, "\"name\": \"The parting\",", "\"name\": \"The parting\", \"follows\": \"meeting\","), TestScenario.TravelMap);
+
+        Assert.Equal(
+            [(true, "a legend of Dunmere", null), (false, null, "meeting")],
+            scenario.Anchors.Select(a => (a.Hinge, a.Source, a.Follows)));
+    }
+
+    [Fact]
     public void AScenarioNeedsNoAnchors()
     {
         Assert.Empty(TestScenario.Load(TestScenario.TravelJson(walkerGoes: "dunmere"), TestScenario.TravelMap).Anchors);
@@ -84,6 +98,7 @@ public class AnchorDataTests
     [InlineData("\"character\": \"friend\", \"place\": \"coldwell\"", "\"character\": \"friend\", \"place\": \"eastmoor\"", "anchors[0].effects[1].place", "eastmoor")]
     [InlineData("\"kind\": \"leaveCompany\", \"character\": \"friend\"", "\"kind\": \"leaveCompany\", \"character\": \"stranger\"", "anchors[1].effects[0].character", "stranger")]
     [InlineData("\"kind\": \"leaveCompany\"", "\"kind\": \"vanish\"", "vanish", "")]
+    [InlineData("\"name\": \"The parting\",", "\"name\": \"The parting\", \"follows\": \"farewell\",", "anchors[1].follows", "farewell")]
     [InlineData("\"{date}: the friend goes.\"", "\"{date}: the friend leaves {place}.\"", "anchors[1].template", "{place}")]
     public void InvalidAnchorsAreRejectedWithTheirLocation(string valid, string invalid, string expectedLocation, string expectedReason)
     {
@@ -96,6 +111,26 @@ public class AnchorDataTests
         Assert.Contains(expectedLocation, e.Message, StringComparison.Ordinal);
         Assert.Contains(expectedReason, e.Message, StringComparison.Ordinal);
     }
+
+    /// <summary>The viewer shows an anchor under the one it follows, which a circle has no place for.</summary>
+    [Theory]
+    [InlineData(0, "a", "'a' follows 'a'")]
+    [InlineData(1, "c", "'b' follows 'c', which follows 'b'")]
+    [InlineData(1, "d", "'b' follows 'd', which follows 'c', which follows 'b'")]
+    public void AnchorsThatFollowOneAnotherInACircleAreRejected(int index, string follows, string circle)
+    {
+        string?[] followed = [null, "a", "b", "c"];
+        followed[index] = follows;
+
+        var e = Assert.Throws<ScenarioException>(() => TestScenario.Load(
+            TestScenario.TravelJson(walkerGoes: "dunmere"), TestScenario.TravelMap, [.. "abcd".Select((id, i) => Following($"{id}", followed[i]))]));
+
+        Assert.Contains($"anchors[{index}].follows goes round in a circle: {circle}.", e.Message, StringComparison.Ordinal);
+    }
+
+    private static string Following(string id, string? follows) =>
+        TestScenario.Replace(
+            EffectScenario.Anchor(id, ""), $"\"id\": \"{id}\",", $"\"id\": \"{id}\", \"follows\": {(follows is null ? "null" : $"\"{follows}\"")},");
 
     private static IEnumerable<int> Occurrences(string text, string value)
     {

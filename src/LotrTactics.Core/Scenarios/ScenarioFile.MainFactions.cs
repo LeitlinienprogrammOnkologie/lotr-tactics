@@ -36,7 +36,7 @@ public static partial class ScenarioFile
             throw new FormatException($"{factions.WhereIs(without)}.members is needed, because {factions.WhereIs(listing)} has its own.");
         }
 
-        List<string> ids =[.. factions.Select(f => f.Id)];
+        List<string> ids = [.. factions.Select(f => f.Id)];
         for (int i = 0; i < characters.Count; i++)
         {
             if (characters[i].Faction is { } faction)

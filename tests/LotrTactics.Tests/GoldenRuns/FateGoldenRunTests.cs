@@ -22,7 +22,7 @@ public class FateGoldenRunTests
     {
         var scenario = ScenarioFile.Load(RoadToRivendellTests.ScenarioPath);
 
-        Assert.Equal(new FateRules(Budget: 12, CostPer10Points: 1), scenario.Fate);
+        Assert.Equal(new FateRules(Budget: 12, new PercentagePrice(CostPer10Points: 1)), scenario.Fate);
     }
 
     [Fact]
