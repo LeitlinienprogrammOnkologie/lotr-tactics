@@ -25,8 +25,18 @@ internal sealed class CompanyList(IEnumerable<Company> companies, Map map, WorkC
     private readonly Spots _spots = new(map);
     private bool _filed;
     private bool _spotsFiled;
+    private List<string>? _ids;
 
     public int Count => _companies.Count;
+
+    /// <summary>
+    /// Their ids, in their order. The list stays as it is while the companies change: it is the same one for as long as none
+    /// comes or goes.
+    /// </summary>
+    public IReadOnlyList<string> Ids => _ids ??= _companies.ConvertAll(c => c.Id);
+
+    /// <summary>How many have gone so far, having lost their last member. As long as none goes, each keeps its index.</summary>
+    public int Gone { get; private set; }
 
     /// <summary>The spots the companies are at, by their indexes.</summary>
     public Spots Spots
@@ -49,6 +59,11 @@ internal sealed class CompanyList(IEnumerable<Company> companies, Map map, WorkC
                 return;
             }
 
+            if (!string.Equals(before.Id, value.Id, StringComparison.Ordinal))
+            {
+                _ids = null;
+            }
+
             if (_filed && !(ReferenceEquals(before.Members, value.Members) && string.Equals(before.Id, value.Id, StringComparison.Ordinal)))
             {
                 TakeOut(before, _numbers[index]);
@@ -66,6 +81,7 @@ internal sealed class CompanyList(IEnumerable<Company> companies, Map map, WorkC
     public void Add(Company company)
     {
         _companies.Add(company);
+        _ids = null;
         if (_filed)
         {
             _numbers.Add(_nextNumber);
@@ -87,6 +103,8 @@ internal sealed class CompanyList(IEnumerable<Company> companies, Map map, WorkC
         }
 
         _companies.RemoveAt(index);
+        Gone++;
+        _ids = null;
         _spotsFiled = false;
     }
 

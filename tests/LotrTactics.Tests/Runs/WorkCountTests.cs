@@ -521,6 +521,22 @@ public class WorkCountTests
         Assert.IsType<OnRoute>(run.Companies[2].Position);
     }
 
+    /// <summary>
+    /// The warden, the raider and the elder are each alone somewhere, want nothing and lead no one, so that on the second day no
+    /// rule looks for any of them.
+    /// </summary>
+    [Fact]
+    public void CompaniesAtRestWithNoOneNearAreNotLookedThrough()
+    {
+        var run = Run.Start(SwayScenario.Load(SwayScenario.Json()), seed: 1);
+        run.SimulateTick();
+        long first = run.Work.LookedThrough;
+
+        run.SimulateTick();
+
+        Assert.Equal(first, run.Work.LookedThrough);
+    }
+
     [Fact]
     public void ReadingARunAddsNoWork()
     {

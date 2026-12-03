@@ -19,6 +19,20 @@ internal sealed partial class CharacterStates
         return _dominators.GetValueOrDefault(character);
     }
 
+    /// <summary>Whether a member of <paramref name="company"/> is dominated now.</summary>
+    public bool IsAnyDominatedIn(Company company)
+    {
+        for (int i = 0; _dominators.Count > 0 && i < company.Members.Count; i++)
+        {
+            if (_dominators.ContainsKey(company.Members[i]))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>
     /// Leaves the dominated members of the company with the id <paramref name="company"/>, which is about to move on from
     /// where it stands, behind there, each as a company of one named after them (<see cref="CompanyChanges.Leave"/>), in

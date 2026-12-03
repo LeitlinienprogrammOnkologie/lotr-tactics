@@ -84,7 +84,7 @@ internal static class ArmyLeaders
     {
         var position = army.PositionInTravelDays();
         int index = companies.IndexOfCompanyOf(army.Leader!);
-        if (companies[index].Position != position)
+        if (companies[index].Position != position && states.IsAnyDominatedIn(companies[index]))
         {
             states.LeaveDominatedBehind(companies, companies[index].Id);
             index = companies.IndexOfCompanyOf(army.Leader!);

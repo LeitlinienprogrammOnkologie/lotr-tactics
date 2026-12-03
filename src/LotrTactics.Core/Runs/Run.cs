@@ -321,12 +321,11 @@ public sealed partial class Run
         int turn = 0;
         Func<Company, Company?> atPlace = AtPlace;
         Func<Company, Company> settingOut = SettingOut;
-        List<string> ids = [.. _companies.Select(c => c.Id)];
-
-        // Each is where it was in the order as long as none has come or gone.
+        var (ids, gone) = (_companies.Ids, _companies.Gone);
         for (; turn < ids.Count; turn++)
         {
-            if (_companies.IndexWithId(ids[turn], turn) is var index and >= 0 && _companies[index] is var company && !_resting.Has(company, index))
+            int index = _companies.Gone == gone ? turn : _companies.IndexWithId(ids[turn]);
+            if (index >= 0 && _companies[index] is var company && !_resting.Has(company, index))
             {
                 _work.TookTurn();
                 if (!MarchesWithAnArmy(company)
@@ -420,6 +419,11 @@ public sealed partial class Run
         // A company sets out from a place: the dominated in it stay behind.
         Company SettingOut(Company company)
         {
+            if (!_states.IsAnyDominatedIn(company))
+            {
+                return company;
+            }
+
             _companies[_companies.IndexWithId(company.Id, turn)] = company;
             _states.LeaveDominatedBehind(_companies, company.Id);
             return _companies.WithId(company.Id)!;
