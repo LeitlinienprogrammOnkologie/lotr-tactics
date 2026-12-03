@@ -94,6 +94,7 @@ public sealed partial class Run
         _routes = new RoutesWeighed(scenario, _work);
         _knowers = new Knowers(scenario, _work);
         _resting = new RestingCompanies(_companies, _armies, _states, _goals, _anchors);
+        _led = new LedArmies(_armies, _companies, _states, _work);
         Write(scenario.Templates.Start, EveryFaction);
         Fate.MakeDue(Tick);
     }
@@ -330,7 +331,7 @@ public sealed partial class Run
             if (index >= 0 && _companies[index] is var company && !_resting.Has(company, index))
             {
                 _work.TookTurn();
-                if (!MarchesWithAnArmy(company)
+                if (!_led.HasMarching(index)
                     && Travel.OneTick(company, decisions, movements, atPlace, settingOut, DelayOf(company.Id)) is { } moved)
                 {
                     index = _companies.IndexWithId(moved.Id, turn);
@@ -342,7 +343,7 @@ public sealed partial class Run
 
         var marches = MarchArmies(decisions);
         _delays.Clear();
-        ArmyLeaders.Follow(_companies, _armies, _states);
+        _led.Follow();
         var (searches, armiesSaw, armySightings, detections) = Detection.OneTick(Now, _lookout, _parties);
         List<Sighting> sightings = [.. searches, .. armiesSaw];
         var (news, armyNews) = _beliefs.Learn(sightings, armySightings);
@@ -372,7 +373,7 @@ public sealed partial class Run
         WriteEachOnce(armyNews);
 
         var inBattle = FightBattles();
-        ArmyLeaders.Follow(_companies, _armies, _states);
+        _led.Follow();
         SettleEncountersAndEscapes(detections, inBattle);
         SettleLures();
         SettleItemEffects();

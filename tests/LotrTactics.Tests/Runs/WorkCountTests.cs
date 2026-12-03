@@ -573,6 +573,27 @@ public class WorkCountTests
         Assert.Equal((1, 2), (run.SideChanges.Count, run.Work.RatingsWorkedOut));
     }
 
+    /// <summary>
+    /// The king leads the riders, who stay at Ashford. Whether he still does follows from who travels with whom, the armies and
+    /// their leaders, and the characters' states and sides, so on the second day, with none of them changed, his company is only
+    /// looked at to see that it stands where the riders do, after the marches and after the battles, and whether it is at risk
+    /// from armies there.
+    /// </summary>
+    [Fact]
+    public void WhoLeadsAnArmyIsNotFoundOutAgainWhileNothingChangesIt()
+    {
+        string json = LeaderScenario.JsonWithPeople(
+            [LeaderScenario.Led(ArmyScenario.Army("riders", "west", "ashford"), "king")],
+            [new LeaderScenario.Person("king", "west", "ashford")]);
+        var run = Run.Start(LeaderScenario.Load(json), seed: 1);
+        run.SimulateTick();
+        long first = run.Work.LookedThrough;
+
+        run.SimulateTick();
+
+        Assert.Equal(3, run.Work.LookedThrough - first);
+    }
+
     [Fact]
     public void ReadingARunAddsNoWork()
     {

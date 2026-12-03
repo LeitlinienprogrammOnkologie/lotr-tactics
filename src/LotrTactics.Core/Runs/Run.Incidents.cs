@@ -43,7 +43,8 @@ public sealed partial class Run
 
         foreach (string id in _companies.Select(c => c.Id).ToList())
         {
-            if (_companies.WithId(id) is { } company && company.Members.Any(_states.Acts) && !MarchesWithAnArmy(company))
+            int index = _companies.IndexWithId(id);
+            if (index >= 0 && _companies[index] is var company && company.Members.Any(_states.Acts) && !_led.HasMarching(index))
             {
                 var subject = new IncidentSubject(company.Id, company.Name, company.Position, _states.FactionsOf(company))
                 {

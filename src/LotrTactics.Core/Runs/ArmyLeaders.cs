@@ -32,28 +32,18 @@ internal static class ArmyLeaders
     /// side, and whose company marches with it.
     /// </summary>
     public static bool IsLed(Army army, ArmyList armies, CompanyList companies, CharacterStates states) =>
+        IndexOfCompanyLeading(army, armies, companies, states) >= 0;
+
+    /// <summary>
+    /// The index of the company that marches with <paramref name="army"/>, one of <paramref name="armies"/>, its leader
+    /// travelling in it, or -1 if it isn't led now.
+    /// </summary>
+    public static int IndexOfCompanyLeading(Army army, ArmyList armies, CompanyList companies, CharacterStates states) =>
         CanLead(army, states)
-        && companies.CompanyOf(army.Leader!) is { } company
-        && string.Equals(MarchedWith(company, armies, states)?.Id, army.Id, StringComparison.Ordinal);
-
-    /// <summary>The army <paramref name="company"/> marches with, its leader travelling in it, or null if none.</summary>
-    public static Army? MarchedWith(Company company, ArmyList armies, CharacterStates states) =>
-        armies.LastLedFrom(company, states);
-
-    /// <summary>Puts the company of every army's leader where the army stands now.</summary>
-    public static void Follow(CompanyList companies, ArmyList armies, CharacterStates states)
-    {
-        foreach (var army in armies)
-        {
-            if (army.Leader is { } leader
-                && companies.CompanyOf(leader) is { } company
-                && company.Position != army.PositionInTravelDays()
-                && IsLed(army, armies, companies, states))
-            {
-                BringTo(army, companies, states);
-            }
-        }
-    }
+        && companies.IndexOfCompanyOf(army.Leader!) is var company and >= 0
+        && string.Equals(armies.LastLedFrom(companies[company], states)?.Id, army.Id, StringComparison.Ordinal)
+            ? company
+            : -1;
 
     /// <summary>
     /// <paramref name="army"/>, which an anchor adds, as it joins the run: led by its leader if they act for its side, whose
@@ -80,7 +70,7 @@ internal static class ArmyLeaders
     /// Puts the company of <paramref name="army"/>'s leader where the army stands. If that moves it, the dominated in it
     /// stay behind where it stood (<see cref="CharacterStates.LeaveDominatedBehind"/>).
     /// </summary>
-    private static void BringTo(Army army, CompanyList companies, CharacterStates states)
+    public static void BringTo(Army army, CompanyList companies, CharacterStates states)
     {
         var position = army.PositionInTravelDays();
         int index = companies.IndexOfCompanyOf(army.Leader!);

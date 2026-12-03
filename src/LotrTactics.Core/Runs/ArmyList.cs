@@ -33,6 +33,12 @@ internal sealed class ArmyList(IEnumerable<Army> armies, Map map, FactionDisposi
     /// <summary>How often an army with a leader has joined, or one in the run taken another leader, so far.</summary>
     public int LeadersTaken { get; private set; }
 
+    /// <summary>
+    /// How often an army has joined or gone, or one in the run taken or lost a leader or changed faction, so far. As long as it
+    /// stays the same, each army keeps its index.
+    /// </summary>
+    public int LeaderChanges { get; private set; }
+
     /// <summary>The spots the armies are at, by their indexes.</summary>
     public Spots Spots
     {
@@ -95,6 +101,7 @@ internal sealed class ArmyList(IEnumerable<Army> armies, Map map, FactionDisposi
             if (!string.Equals(before.Leader, value.Leader, StringComparison.Ordinal))
             {
                 _filed = false;
+                LeaderChanges++;
                 LeadersTaken += value.Leader is null ? 0 : 1;
             }
 
@@ -103,6 +110,7 @@ internal sealed class ArmyList(IEnumerable<Army> armies, Map map, FactionDisposi
             if (!string.Equals(before.Faction, value.Faction, StringComparison.Ordinal))
             {
                 _spotsFiled = false;
+                LeaderChanges++;
             }
             else if (_spotsFiled && !Spots.AreSame(before.Position, value.Position))
             {
@@ -117,6 +125,7 @@ internal sealed class ArmyList(IEnumerable<Army> armies, Map map, FactionDisposi
     public void Add(Army army)
     {
         _armies.Add(army);
+        LeaderChanges++;
         LeadersTaken += army.Leader is null ? 0 : 1;
         _filed = _spotsFiled = false;
     }
@@ -124,6 +133,7 @@ internal sealed class ArmyList(IEnumerable<Army> armies, Map map, FactionDisposi
     public void RemoveAt(int index)
     {
         _armies.RemoveAt(index);
+        LeaderChanges++;
         _filed = _spotsFiled = false;
     }
 

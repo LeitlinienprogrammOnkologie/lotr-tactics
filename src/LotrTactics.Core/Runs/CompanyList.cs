@@ -38,6 +38,12 @@ internal sealed class CompanyList(IEnumerable<Company> companies, Map map, WorkC
     /// <summary>How many have gone so far, having lost their last member. As long as none goes, each keeps its index.</summary>
     public int Gone { get; private set; }
 
+    /// <summary>
+    /// How often a company has come or gone, or one in the run got other members, so far. As long as it stays the same, each
+    /// company keeps its index, and everyone their company.
+    /// </summary>
+    public int MemberChanges { get; private set; }
+
     /// <summary>The spots the companies are at, by their indexes.</summary>
     public Spots Spots
     {
@@ -59,15 +65,20 @@ internal sealed class CompanyList(IEnumerable<Company> companies, Map map, WorkC
                 return;
             }
 
-            if (!string.Equals(before.Id, value.Id, StringComparison.Ordinal))
+            bool hasItsId = string.Equals(before.Id, value.Id, StringComparison.Ordinal);
+            if (!hasItsId)
             {
                 _ids = null;
             }
 
-            if (_filed && !(ReferenceEquals(before.Members, value.Members) && string.Equals(before.Id, value.Id, StringComparison.Ordinal)))
+            if (!hasItsId || !ReferenceEquals(before.Members, value.Members))
             {
-                TakeOut(before, _numbers[index]);
-                File(value, _numbers[index]);
+                MemberChanges++;
+                if (_filed)
+                {
+                    TakeOut(before, _numbers[index]);
+                    File(value, _numbers[index]);
+                }
             }
 
             _companies[index] = value;
@@ -81,6 +92,7 @@ internal sealed class CompanyList(IEnumerable<Company> companies, Map map, WorkC
     public void Add(Company company)
     {
         _companies.Add(company);
+        MemberChanges++;
         _ids = null;
         if (_filed)
         {
@@ -104,6 +116,7 @@ internal sealed class CompanyList(IEnumerable<Company> companies, Map map, WorkC
 
         _companies.RemoveAt(index);
         Gone++;
+        MemberChanges++;
         _ids = null;
         _spotsFiled = false;
     }

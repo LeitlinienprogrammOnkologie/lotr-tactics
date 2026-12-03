@@ -12,6 +12,7 @@ namespace LotrTactics.Core.Runs;
 public sealed partial class Run
 {
     private readonly BelievedThreats _threats = new();
+    private readonly LedArmies _led;
 
     /// <summary>
     /// Marches every army through the tick in the order they stand, each deciding on what its faction believed at the
@@ -32,17 +33,16 @@ public sealed partial class Run
     }
 
     /// <summary>
-    /// Whether <paramref name="company"/> marches with an army, its leader travelling in it (<see cref="ArmyLeaders"/>),
-    /// and so makes no way of its own.
-    /// </summary>
-    private bool MarchesWithAnArmy(Company company) => ArmyLeaders.MarchedWith(company, _armies, _states) is not null;
-
-    /// <summary>
     /// Takes the leader from every army whose leader no longer leads it, which costs it morale
     /// (<see cref="ArmyLeaders.SettleLeaderless"/>), and writes each, known to the army's faction and the leader's.
     /// </summary>
     private void SettleLeaderless()
     {
+        if (_led.AreAllWithLeaders)
+        {
+            return;
+        }
+
         foreach (var lost in ArmyLeaders.SettleLeaderless(_armies, _companies, _states, Scenario))
         {
             Write(
