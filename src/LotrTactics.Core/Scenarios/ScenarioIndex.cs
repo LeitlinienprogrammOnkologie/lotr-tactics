@@ -1,8 +1,10 @@
 using LotrTactics.Core.Anchors;
 using LotrTactics.Core.Armies;
 using LotrTactics.Core.Characters;
+using LotrTactics.Core.Decisions;
 using LotrTactics.Core.Factions;
 using LotrTactics.Core.Items;
+using LotrTactics.Core.Maps;
 
 namespace LotrTactics.Core.Scenarios;
 
@@ -18,6 +20,7 @@ internal sealed class ScenarioIndex
     private readonly IReadOnlyList<ScenarioPlace> _placeList;
     private readonly IReadOnlyList<Army> _armyList;
     private readonly IReadOnlyList<Anchor> _anchorList;
+    private readonly Map _map;
 
     private readonly Dictionary<string, int> _characters = new(StringComparer.Ordinal);
     private readonly Dictionary<string, int> _factions = new(StringComparer.Ordinal);
@@ -25,6 +28,9 @@ internal sealed class ScenarioIndex
     private readonly Dictionary<string, Item> _items = new(StringComparer.Ordinal);
     private readonly Dictionary<string, ScenarioPlace> _places = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Army> _armies = new(StringComparer.Ordinal);
+
+    /// <summary>How each character weighs routes, in the scenario's order, once someone has asked.</summary>
+    private readonly RouteWeights?[] _routeWeights;
 
     public ScenarioIndex(Scenario scenario)
     {
@@ -34,6 +40,8 @@ internal sealed class ScenarioIndex
         _placeList = scenario.Places;
         _armyList = scenario.Armies;
         _anchorList = scenario.Anchors;
+        _map = scenario.Map;
+        _routeWeights = new RouteWeights?[_characterList.Count];
         for (int i = 0; i < _characterList.Count; i++)
         {
             _characters.TryAdd(_characterList[i].Id, i);
@@ -71,7 +79,8 @@ internal sealed class ScenarioIndex
         && ReferenceEquals(_itemList, scenario.Items)
         && ReferenceEquals(_placeList, scenario.Places)
         && ReferenceEquals(_armyList, scenario.Armies)
-        && ReferenceEquals(_anchorList, scenario.Anchors);
+        && ReferenceEquals(_anchorList, scenario.Anchors)
+        && ReferenceEquals(_map, scenario.Map);
 
     public Character? Character(string id) => IndexOfCharacter(id) is var i and >= 0 ? _characterList[i] : null;
 
@@ -80,6 +89,22 @@ internal sealed class ScenarioIndex
 
     /// <summary>Where the scenario lists the faction with the id <paramref name="id"/>, or -1 if it has none.</summary>
     public int IndexOfFaction(string id) => _factions.TryGetValue(id, out int index) ? index : -1;
+
+    /// <summary>
+    /// How the character the scenario lists at <paramref name="index"/> weighs routes, one for all who weigh them alike. It
+    /// follows from the scenario alone, so if two threads each make their own, either will do.
+    /// </summary>
+    public RouteWeights RouteWeightsOf(int index)
+    {
+        if (Volatile.Read(ref _routeWeights[index]) is not { } weights)
+        {
+            var who = _characterList[index];
+            weights = Array.Find(_routeWeights, w => w?.AreThoseOf(who) == true) ?? new RouteWeights(_map, who);
+            Volatile.Write(ref _routeWeights[index], weights);
+        }
+
+        return weights;
+    }
 
     /// <summary>The first faction that has <paramref name="character"/> as a member, or null if they are factionless.</summary>
     public Faction? FactionOf(string character) => _factionsOfMembers.GetValueOrDefault(character);

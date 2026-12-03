@@ -1,6 +1,6 @@
 Decisions: 905
-PathsSearched: 105
-PlacesReached: 6636
+PathsSearched: 48
+PlacesReached: 3330
 PairsChecked: 6552
 AnchorsConsidered: 1331
 LuresWeighed: 148

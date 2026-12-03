@@ -3,6 +3,7 @@ using LotrTactics.Core.Maps;
 using LotrTactics.Core.Runs;
 using LotrTactics.Core.Scenarios;
 using LotrTactics.Tests.Armies;
+using LotrTactics.Tests.Decisions;
 using LotrTactics.Tests.Encounters;
 using LotrTactics.Tests.Items;
 using LotrTactics.Tests.Scenarios;
@@ -89,25 +90,13 @@ public class WorkCountTests
         Assert.Equal(new AtPlace("ashford"), run.Armies[0].Position);
     }
 
-    /// <summary>The same walker, who weighs the danger on each route too, so that the cheapest ways are their own.</summary>
-    [Fact]
-    public void ACautiousCharactersGoalCostsASearchOfTheMapWhenTheCompanyDecides()
-    {
-        string json = TestScenario.Replace(
-            TestScenario.TravelJson(walkerGoes: "brookend"), "\"id\": \"walker\",", "\"id\": \"walker\", \"caution\": { \"dangerWeight\": 1 },");
-        var run = Run.Start(TestScenario.Load(json, TestScenario.TravelMap), seed: 1);
-
-        run.SimulateTick();
-
-        Assert.Equal((1, 1, 4), (run.Work.Decisions, run.Work.PathsSearched, run.Work.PlacesReached));
-    }
-
     /// <summary>
-    /// The cautious walker sets out from Ashford for Coldwell, and decides again at Brookend on the second day. They weigh the
-    /// routes as they did, with no hunters to keep away from, so what the first search found still holds.
+    /// The same walker, who weighs the danger on each route too, sets out from Ashford for Coldwell, and decides again at
+    /// Brookend on the second day. The cheapest ways are their own, but without hunters they follow from the scenario alone and
+    /// are worked out once for all its runs, as travel days are.
     /// </summary>
     [Fact]
-    public void ACautiousCharacterOnTheSameWayNeedsNoOtherSearch()
+    public void ACautiousCharactersGoalCostsNoSearchOfTheMapWithNoHuntersAbout()
     {
         string json = TestScenario.Replace(
             TestScenario.TravelJson(walkerGoes: "coldwell"), "\"id\": \"walker\",", "\"id\": \"walker\", \"caution\": { \"dangerWeight\": 1 },");
@@ -116,7 +105,40 @@ public class WorkCountTests
         run.SimulateTick();
         run.SimulateTick();
 
-        Assert.Equal((2, 1, 4), (run.Work.Decisions, run.Work.PathsSearched, run.Work.PlacesReached));
+        Assert.Equal((2, 0, 0), (run.Work.Decisions, run.Work.PathsSearched, run.Work.PlacesReached));
+    }
+
+    /// <summary>
+    /// The scout passed the rider at Midway, so on the third day, at the Fork, the walker's way to Town has a hunter near it.
+    /// The search from Town goes by the Outpost, Greenwood, the Fork and Midway to Home, the furthest they could go from the
+    /// Fork.
+    /// </summary>
+    [Fact]
+    public void AHunterBelievedOnACautiousCharactersWayCostsASearchOfTheMap()
+    {
+        var run = Run.Start(WaryScenario.Load(WaryScenario.Json(ridersAt: "midway", scoutAt: "fork", scoutGoes: "outpost", hunters: WaryScenario.HuntersOf())), seed: 1);
+
+        run.SimulateTick();
+        run.SimulateTick();
+        Assert.Equal(new AtPlace("midway"), run.BeliefsOf(WaryScenario.Travellers).WhereIs("rider")?.Position);
+        Assert.Equal((0, 0), (run.Work.PathsSearched, run.Work.PlacesReached));
+        run.SimulateTick();
+
+        Assert.Equal((1, 6), (run.Work.PathsSearched, run.Work.PlacesReached));
+    }
+
+    /// <summary>The same walker at the Fork, but the scout found the rider at the Outpost, beyond Town.</summary>
+    [Fact]
+    public void AHunterBelievedElsewhereCostsACautiousCharacterNoSearchOfTheMap()
+    {
+        var run = Run.Start(WaryScenario.Load(WaryScenario.Json(scoutAt: "town", scoutGoes: "outpost", hunters: WaryScenario.HuntersOf())), seed: 1);
+
+        run.SimulateTick();
+        run.SimulateTick();
+        run.SimulateTick();
+
+        Assert.Equal(new AtPlace("outpost"), run.BeliefsOf(WaryScenario.Travellers).WhereIs("rider")?.Position);
+        Assert.Equal((0, 0), (run.Work.PathsSearched, run.Work.PlacesReached));
     }
 
     /// <summary>The walkers and the loner are two companies that stay at the far ends of the map.</summary>

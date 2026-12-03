@@ -1,5 +1,6 @@
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Maps;
+using LotrTactics.Core.Scenarios;
 
 namespace LotrTactics.Core.Decisions;
 
@@ -25,20 +26,18 @@ internal sealed class RouteCosts
 {
     private readonly Map _map;
     private readonly WorkCounter _work;
-    private readonly decimal[]? _undisturbed;
+    private readonly RouteWeights? _weights;
     private readonly decimal _hunterWeight;
     private readonly List<(int Spot, int Hunters)> _hunters;
-    private readonly Dictionary<int, CheapestWays> _ways = [];
+    private readonly Dictionary<int, WaysPastHunters> _ways = [];
 
-    /// <param name="undisturbed">
-    /// What each route costs in the map's order, without the hunters near it, or null if it is the route's travel days alone.
-    /// </param>
+    /// <param name="weights">How the routes are weighed without the hunters near them, or null if it is by their travel days alone.</param>
     /// <param name="hunters">How many hunters are believed at each place and on each route where there are any, by its spot (<see cref="Map.SpotOf"/>).</param>
-    internal RouteCosts(Map map, WorkCounter work, decimal[]? undisturbed = null, decimal hunterWeight = 0, List<(int Spot, int Hunters)>? hunters = null)
+    internal RouteCosts(Map map, WorkCounter work, RouteWeights? weights = null, decimal hunterWeight = 0, List<(int Spot, int Hunters)>? hunters = null)
     {
         _map = map;
         _work = work;
-        _undisturbed = undisturbed;
+        _weights = weights;
         _hunterWeight = hunterWeight;
         _hunters = hunters ?? [];
     }
@@ -55,14 +54,14 @@ internal sealed class RouteCosts
     /// <summary>What the route with the index <paramref name="route"/> costs, from the place with one index to that with another.</summary>
     public decimal Of(int route, int from, int to)
     {
-        if (_undisturbed is null)
+        if (_weights is null)
         {
             return _map.Routes[route].TravelDays;
         }
 
         if (_hunters.Count == 0)
         {
-            return _undisturbed[route];
+            return _weights.Costs[route];
         }
 
         int near = 0;
@@ -72,24 +71,30 @@ internal sealed class RouteCosts
             near += at == spot || at == from || at == to ? hunters : 0;
         }
 
-        return _undisturbed[route] + (_hunterWeight * near);
+        return _weights.Costs[route] + (_hunterWeight * near);
     }
 
     /// <summary>
     /// The least cost of getting to <paramref name="destination"/> from each place: the map's own travel days for a character
-    /// who weighs routes by those alone, and a search of the map for one who weighs them in their own way.
+    /// who weighs routes by those alone, what the cheapest ways cost all who weigh them alike where no hunters are near, and a
+    /// search of the map where hunters are near those ways.
     /// </summary>
     public CostsToPlace To(string destination)
     {
-        if (_undisturbed is null)
+        if (_weights is null)
         {
             return _map.DaysTo(destination);
         }
 
         int to = _map.IndexOfPlace(destination);
+        if (_hunters.Count == 0)
+        {
+            return new CostsToPlace(_weights.To(to).Costs);
+        }
+
         if (!_ways.TryGetValue(to, out var ways))
         {
-            _ways.Add(to, ways = new CheapestWays(_map, to, Of, _work));
+            _ways.Add(to, ways = new WaysPastHunters(_weights.To(to), _hunters, () => new CheapestWays(_map, to, Of, _work)));
         }
 
         return new CostsToPlace(ways);
@@ -142,27 +147,37 @@ internal sealed class RouteCosts
 }
 
 /// <summary>
+/// The cheapest ways to one place with hunters near some routes. Where none are near the way that is cheapest without them, it
+/// still is, so the map is searched only for someone whose way they are near.
+/// </summary>
+/// <param name="search">Begins the search of the map.</param>
+internal sealed class WaysPastHunters(UndisturbedWays undisturbed, List<(int Spot, int Hunters)> hunters, Func<CheapestWays> search) : CostsFromPlaces
+{
+    private CheapestWays? _search;
+
+    public override decimal From(int place) =>
+        undisturbed.IsClearOf(hunters, place) ? undisturbed.Costs[place] : (_search ??= search()).From(place);
+}
+
+/// <summary>
 /// What the routes of a map cost the characters of a run (<see cref="RouteCosts"/>), kept while it lasts with the ways that
 /// were searched for: those who weigh the routes alike share them, and so does one who still weighs them as they did. Only a
 /// change in which hunters a faction believes are near makes its characters' ways be searched for anew.
 /// </summary>
-internal sealed class RoutesWeighed(Map map, WorkCounter work)
+internal sealed class RoutesWeighed(Scenario scenario, WorkCounter work)
 {
-    private readonly List<Weighing> _weighings = [];
+    private readonly Dictionary<RouteWeights, Weighing> _weighings = [];
 
     /// <summary>The costs of a character with no caution or route preferences: each route's travel days.</summary>
-    public RouteCosts TravelDaysAlone { get; } = new(map, work);
+    public RouteCosts TravelDaysAlone { get; } = new(scenario.Map, work);
 
     /// <summary>The costs to <paramref name="who"/>, of <paramref name="faction"/>, who believes <paramref name="hunters"/> are near.</summary>
     public RouteCosts WeighedBy(Character who, string? faction, List<(int Spot, int Hunters)> hunters)
     {
-        var weighing = _weighings.Find(w => w.IsOf(who));
-        if (weighing is null)
+        var weights = scenario.RouteWeightsOf(who.Id);
+        if (!_weighings.TryGetValue(weights, out var weighing))
         {
-            var factors = who.RoutePreferences.ToDictionary(p => p.Route, p => p.Factor, StringComparer.Ordinal);
-            decimal[] costs = [.. map.Routes.Select(route =>
-                (route.TravelDays * factors.GetValueOrDefault(route.Id, 1m)) + (who.Caution.DangerWeight * (decimal)route.Danger))];
-            _weighings.Add(weighing = new Weighing(who.Caution.DangerWeight, who.RoutePreferences, costs, new RouteCosts(map, work, costs), []));
+            _weighings.Add(weights, weighing = new Weighing(new RouteCosts(scenario.Map, work, weights), new Dictionary<string, RouteCosts>(StringComparer.Ordinal)));
         }
 
         if (hunters.Count == 0 || faction is null)
@@ -172,23 +187,14 @@ internal sealed class RoutesWeighed(Map map, WorkCounter work)
 
         if (!weighing.WithHunters.TryGetValue(faction, out var latest) || !latest.AreWith(who.Caution.HunterWeight, hunters))
         {
-            weighing.WithHunters[faction] = latest = new RouteCosts(map, work, weighing.Costs, who.Caution.HunterWeight, hunters);
+            weighing.WithHunters[faction] = latest = new RouteCosts(scenario.Map, work, weights, who.Caution.HunterWeight, hunters);
         }
 
         return latest;
     }
 
-    /// <summary>What the routes cost all those with the same danger weight and route preferences.</summary>
-    /// <param name="Costs">What each route costs them in the map's order, without the hunters near it.</param>
+    /// <summary>What the routes cost all those who weigh them alike.</summary>
     /// <param name="Undisturbed">The costs while no hunters are near.</param>
     /// <param name="WithHunters">By faction, the costs with the hunters its characters last believed near.</param>
-    private sealed record Weighing(
-        decimal DangerWeight,
-        IReadOnlyList<RoutePreference> Preferences,
-        decimal[] Costs,
-        RouteCosts Undisturbed,
-        Dictionary<string, RouteCosts> WithHunters)
-    {
-        public bool IsOf(Character who) => who.Caution.DangerWeight == DangerWeight && who.RoutePreferences.SequenceEqual(Preferences);
-    }
+    private sealed record Weighing(RouteCosts Undisturbed, Dictionary<string, RouteCosts> WithHunters);
 }

@@ -3,7 +3,7 @@ namespace LotrTactics.Core.Maps;
 /// <summary>
 /// What it costs at least to get to one place on a map, the destination, from each place on it, along the map's routes: the
 /// travel days (<see cref="Map.DaysTo(string, decimal)"/>), or what the routes cost someone who weighs them in their own way
-/// (<see cref="CheapestWays"/>).
+/// (<see cref="CostsFromPlaces"/>).
 /// </summary>
 internal readonly struct CostsToPlace
 {
@@ -11,7 +11,7 @@ internal readonly struct CostsToPlace
     internal const decimal Unreachable = -1;
 
     private readonly decimal[] _costs;
-    private readonly CheapestWays? _ways;
+    private readonly CostsFromPlaces? _ways;
     private readonly decimal _times;
 
     /// <param name="costs">Holds the cost from each place, in the map's order, or <see cref="Unreachable"/>.</param>
@@ -23,7 +23,7 @@ internal readonly struct CostsToPlace
     }
 
     /// <param name="ways">Finds the cost from each place as it is asked for.</param>
-    internal CostsToPlace(CheapestWays ways)
+    internal CostsToPlace(CostsFromPlaces ways)
     {
         _costs = [];
         _ways = ways;
@@ -36,4 +36,14 @@ internal readonly struct CostsToPlace
         decimal cost = _ways is null ? _costs[place] : _ways.From(place);
         return cost < 0 ? null : _times == 1 ? cost : cost * _times;
     }
+}
+
+/// <summary>Finds what it costs to get to one place, the destination, from each place on a map, as it is asked for.</summary>
+internal abstract class CostsFromPlaces
+{
+    /// <summary>
+    /// What getting to the destination from the place with the index <paramref name="place"/> costs, or
+    /// <see cref="CostsToPlace.Unreachable"/> if no way joins them.
+    /// </summary>
+    public abstract decimal From(int place);
 }

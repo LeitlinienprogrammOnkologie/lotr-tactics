@@ -86,7 +86,7 @@ public sealed partial class Run
         _incidents = new IncidentDraws(scenario);
         _endingRule = new EndingRuleCheck(scenario, _states, _dispositions, _work);
         _lookout = new Lookout(scenario.Map, scenario.DetectionReach, _companies, _armies, _work);
-        _routes = new RoutesWeighed(scenario.Map, _work);
+        _routes = new RoutesWeighed(scenario, _work);
         Write(scenario.Templates.Start, EveryFaction);
         Fate.MakeDue(Tick);
     }

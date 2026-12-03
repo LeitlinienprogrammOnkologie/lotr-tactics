@@ -4,6 +4,7 @@ using LotrTactics.Core.Calendars;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Chronicles;
 using LotrTactics.Core.Contests;
+using LotrTactics.Core.Decisions;
 using LotrTactics.Core.Factions;
 using LotrTactics.Core.Incidents;
 using LotrTactics.Core.Items;
@@ -133,6 +134,13 @@ public sealed record Scenario(
 
     /// <summary>Where the scenario lists <paramref name="character"/>, or -1 if it has no such character.</summary>
     internal int IndexOfCharacter(string character) => _index.Of(this).IndexOfCharacter(character);
+
+    /// <summary>How <paramref name="character"/>, one of the scenario's, weighs routes without hunters near them.</summary>
+    internal RouteWeights RouteWeightsOf(string character)
+    {
+        var index = _index.Of(this);
+        return index.RouteWeightsOf(index.IndexOfCharacter(character));
+    }
 
     /// <summary>The id of the faction <paramref name="character"/> is in, or null if they are factionless.</summary>
     public string? FactionOf(string character) => _index.Of(this).FactionOf(character)?.Id;
