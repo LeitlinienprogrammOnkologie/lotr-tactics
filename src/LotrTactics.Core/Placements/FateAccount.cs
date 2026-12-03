@@ -242,7 +242,8 @@ public sealed class FateAccount
 
     /// <summary>
     /// Checks what can be checked of <paramref name="input"/> without the inputs around it: it is on one of the
-    /// scenario's anchors, on a tick from 0, and a placement shifts by 1 to 100 percentage points up or down.
+    /// scenario's anchors, on a tick from 0, and a placement shifts by 1 to 100 percentage points up or down. With the
+    /// odds price, no placement can be made yet.
     /// </summary>
     private static void CheckOnItsOwn(Scenario scenario, FateInput input)
     {
@@ -254,6 +255,13 @@ public sealed class FateAccount
         if (input.Tick < 0)
         {
             throw new FateException($"{Describe(input)}: a run's ticks start at 0.");
+        }
+
+        // Until ticket 14 builds its rules, better no placement than one that shifts a probability by percentage points.
+        if (input is Placement && scenario.Fate.Price is OddsPrice)
+        {
+            throw new FateException(
+                $"Fate cannot place on '{input.Anchor}' on tick {input.Tick}: this version cannot place points by the odds, as the scenario prices them.");
         }
 
         if (input is Placement { Shift: 0 or < -100 or > 100 })
