@@ -873,7 +873,7 @@ kbd {
   font-weight: bold;
 }
 
-.anchor.hinge {
+.anchor.hinge:not(.soon) {
   background: rgba(255, 255, 255, 0.6);
 }
 
