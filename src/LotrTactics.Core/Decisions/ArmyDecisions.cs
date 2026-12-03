@@ -44,17 +44,30 @@ namespace LotrTactics.Core.Decisions;
 /// <para>
 /// Ties go to the action considered first: staying, then the routes in the map's order. An army with no goals stays, and so
 /// does one already where all its goals lead while its faction believes in no armies that outnumber it: nothing is closer,
-/// and there is no danger to keep away from, so it has nothing to weigh.
+/// and there is no danger to keep away from, so it has nothing to weigh. Nothing is drawn, so an army that stays decides as it
+/// did the day before until something it goes on changes (<see cref="BelievedThreats"/>).
 /// </para>
 /// </remarks>
 internal static class ArmyDecisions
 {
-    /// <param name="threats">The armies each faction believes in and has to fear, as the armies of the day decide.</param>
+    /// <param name="threats">The armies each faction believes in and has to fear, and what each army decided last.</param>
     /// <returns>The route <paramref name="army"/> sets out along, or null if it stays at <paramref name="place"/>.</returns>
     public static Route? Choose(Army army, string place, DecisionContext context, BelievedThreats threats)
     {
+        var hostile = threats.HostileTo(army, context);
+        if (!threats.StillHolds(army, hostile, out var route))
+        {
+            route = Choose(army, place, context, BelievedThreats.Outnumbering(army, hostile, context.Scenario.Map));
+            threats.Keep(army, hostile, route);
+        }
+
+        return route;
+    }
+
+    /// <param name="feared">The armies that outnumber <paramref name="army"/>.</param>
+    private static Route? Choose(Army army, string place, DecisionContext context, List<Threat> feared)
+    {
         double caution = context.Scenario.Battles.ArmyCaution;
-        var feared = caution > 0 && army.Goals.Count > 0 ? threats.To(army) : [];
         if (feared.Count == 0 && !army.Goals.Any(goal => !string.Equals(DestinationOf(goal), place, StringComparison.Ordinal)))
         {
             return null;

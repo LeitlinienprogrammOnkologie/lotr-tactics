@@ -84,6 +84,11 @@ internal sealed class ArmyList(IEnumerable<Army> armies, Map map, FactionDisposi
         set
         {
             var before = _armies[index];
+            if (ReferenceEquals(before, value))
+            {
+                return;
+            }
+
             _filed &= string.Equals(before.Id, value.Id, StringComparison.Ordinal) && string.Equals(before.Leader, value.Leader, StringComparison.Ordinal);
             _armies[index] = value;
             if (!string.Equals(before.Faction, value.Faction, StringComparison.Ordinal))

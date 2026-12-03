@@ -1,4 +1,5 @@
 using LotrTactics.Core;
+using LotrTactics.Core.Maps;
 using LotrTactics.Core.Runs;
 using LotrTactics.Core.Scenarios;
 using LotrTactics.Tests.Armies;
@@ -65,6 +66,27 @@ public class WorkCountTests
         run.SimulateTick();
 
         Assert.Equal(0, run.Work.Decisions);
+    }
+
+    /// <summary>
+    /// The riders would hold Ashford, which is theirs, and would reach Dunmere too, but not as much. They weigh the two on the first day, and
+    /// stay. Nothing they go on changes on the next two.
+    /// </summary>
+    [Fact]
+    public void AnArmyThatStaysDecidesAgainOnlyWhenSomethingItGoesOnHasChanged()
+    {
+        string json = TestScenario.Replace(
+            ArmyScenario.Json(armies: [ArmyScenario.Army("riders", "west", "ashford", goes: "dunmere")], places: [ArmyScenario.Place("ashford", "west")]),
+            "\"place\": \"dunmere\", \"weight\": 1 }",
+            "\"place\": \"dunmere\", \"weight\": 1 }, { \"kind\": \"holdPlace\", \"place\": \"ashford\", \"weight\": 5 }");
+        var run = Run.Start(ArmyScenario.Load(json), seed: 1);
+
+        run.SimulateTick();
+        run.SimulateTick();
+        run.SimulateTick();
+
+        Assert.Equal(1, run.Work.Decisions);
+        Assert.Equal(new AtPlace("ashford"), run.Armies[0].Position);
     }
 
     /// <summary>The same walker, who weighs the danger on each route too, so that the cheapest ways are their own.</summary>

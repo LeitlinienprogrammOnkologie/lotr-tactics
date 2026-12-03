@@ -1,4 +1,4 @@
-Decisions: 1124
+Decisions: 905
 PathsSearched: 105
 PlacesReached: 6636
 PairsChecked: 6552
@@ -9,7 +9,7 @@ FactionsWorkedOut: 178
 CharactersChecked: 326
 IdsHashed: 162
 RatingsWorkedOut: 149
-SidesCompared: 6216
+SidesCompared: 5962
 DispositionsWorkedOut: 286
 ChancesWorkedOut: 31
 Chronicle entries: 2166

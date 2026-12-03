@@ -11,6 +11,8 @@ namespace LotrTactics.Core.Runs;
 /// <summary>A run's armies (design §5, §9): how they march and are sighted, and the chronicle entries for it.</summary>
 public sealed partial class Run
 {
+    private readonly BelievedThreats _threats = new();
+
     /// <summary>
     /// Marches every army through the tick in the order they stand, each deciding on what its faction believed at the
     /// start of the day (<paramref name="decisions"/>) and on who owns each place, which is open to see.
@@ -20,10 +22,10 @@ public sealed partial class Run
     {
         var movements = new List<ArmyMovement>();
         var context = decisions with { OwnerOf = _owners.Of };
-        var threats = new BelievedThreats(context);
+        _threats.MakeSureOf(changes: _captures.Count + SideChanges.Count + HostilityChanges.Count);
         for (int i = 0; i < _armies.Count; i++)
         {
-            _armies[i] = March.OneTick(_armies[i], context, threats, movements, DelayOf(_armies[i].Id));
+            _armies[i] = March.OneTick(_armies[i], context, _threats, movements, DelayOf(_armies[i].Id));
         }
 
         return movements;
