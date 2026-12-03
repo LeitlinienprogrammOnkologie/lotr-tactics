@@ -29,7 +29,9 @@ namespace LotrTactics.Core.Runs;
 /// factions that made it. An anchor firing, and what its effects bring about, is known to the factions of the
 /// characters it names, those it plants a belief in, those of the armies it acts on and those whose dispositions it
 /// shifts, or to every faction if it names none (<see cref="Write(AnchorFiring)"/>), except that a faction changing
-/// side, and two sides becoming hostile or making peace, are known to every faction. Encounters, changes of state and escapes are known as
+/// side, and two sides becoming hostile or making peace, are known to every faction. What an item's destruction does to
+/// those bound to it is also known to the factions of those travelling with a character it kills, and to that of an army
+/// it disheartens. An item back with its maker is known to their faction and those travelling with them. Encounters, changes of state and escapes are known as
 /// <see cref="SettleEncountersAndEscapes"/> says, and so is an item the winners of an encounter take. A will
 /// failing and a claim are known to the factions of those travelling with the character (<see cref="SettleItemEffects"/>),
 /// and so is an attempt to take an item from a companion and the item changing hands (<see cref="SettleLures"/>).
@@ -232,7 +234,8 @@ public sealed partial class Run
     /// they stand at the end of the day, then fighting a round of battle wherever armies of hostile sides stand at the
     /// same place, with the characters at those battles, and those overrun by a hostile army, at risk, the companies of
     /// the leaders of armies that broke and retreated going with them, then settling the encounters those detections
-    /// bring, in which no one at risk in a battle that day takes part, and the escapes of subdued characters, then the attempts of those in the grip of an item's lure to take it from a companion, then the day's
+    /// bring, in which no one at risk in a battle that day takes part, and the escapes of subdued characters, then the attempts of those in the grip of an item's lure to take it from a companion, then the
+    /// items that have come back to their makers, then the day's
     /// item effects and what the spent pools bring about, then rolling every anchor that is due, then ending every battle an anchor has
     /// left without one side's armies, or a change of side or of hostility has, then taking the leader from every
     /// army whose leader no longer leads it, at a cost in morale, then letting each company, then each army, meet an

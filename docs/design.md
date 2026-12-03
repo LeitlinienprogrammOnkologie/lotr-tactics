@@ -232,8 +232,20 @@ An active character whose hope reaches 0 **gives up**, with a chronicle entry kn
 | Lure | Characters nearby want to take it, scaled by the item's power against their will. This is how Boromir's breaking and Gollum's pursuit emerge |
 | Restricted destruction | It can only be destroyed at one place (Sammath Naur), even by force. It's where its holder is, and on a route that's at no place. A killed holder is nowhere |
 | Claim | A holder whose will runs out claims it and won't give it up or destroy it, and is corrupted to the side the item names, unless they hold one of greater corruption power. Captors can still take it by force |
-| Bound | When it's destroyed, bound characters are killed (Sauron, the Nazgûl) and bound factions' armies suffer a morale collapse |
-| Returned to maker | If the maker holds it again, their faction's armies gain strength and morale, and the hope of every character on a side hostile to the maker's drains daily |
+| Bound | When it's destroyed, bound characters are killed for good (Sauron, the Nazgûl) and bound factions' armies lose morale |
+| Returned to maker | The first time the maker holds it again, their faction's armies gain strength and morale. While they hold it, the hope of every character on a side hostile to the maker's drains daily |
+
+**Bound** is settled the moment an anchor destroys the item, wherever those bound to it are:
+
+- Each bound character is killed, whatever their state, in the scenario's order of characters. No one killed them, so no one takes what they carried but a companion who isn't killed with them. A character killed already or gone for good is left as they are.
+- Then each army in the run of a bound faction loses the morale the data gives, down to 0. An army whose morale this takes below the break threshold doesn't break there and then, since armies break in battle alone: it stands or marches on as it is, and retreats or routs after the next round it fights. The same goes for morale an anchor takes and for a leader lost.
+- Each death and each army's loss has a chronicle entry, known to those who know the anchor fired, and to the factions of those travelling with the dead and to the army's.
+
+**Returned to maker** asks for an item that names its maker, and for the item to have passed to them during the run:
+
+- A maker who holds it from the start gets nothing until they've lost it and hold it again. A killed maker gets nothing.
+- The gain comes once in a run for an item, to each army then in the run of the faction the maker is in by then, with one chronicle entry for the return. It's settled just before the day's item effects and again once an anchor's effects have applied, however the item came to the maker.
+- The drain on hope is one of the day's item effects, so it starts that day if the maker took the item in the day's encounters, and the next day if an anchor brought it to them. It falls on every day they hold it, a second time they regain it too. Sides and hostility are read as they stand that day. It reaches a character in any state but killed or gone for good, and one whose hope runs out gives up as from any other cause.
 
 The Ring is ordinary data built from these effects. Gollum at the Cracks of Doom is an anchor, not special code.
 

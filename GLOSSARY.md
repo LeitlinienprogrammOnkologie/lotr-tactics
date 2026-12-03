@@ -275,8 +275,12 @@ When a holder whose will is spent refuses to give up or destroy an item.
 _Avoid_: Seize, possess
 
 **Bound**:
-Tied in existence to an item, so that destroying the item brings down the character or faction bound to it.
+Tied in existence to an item, so that destroying the item brings down the character or faction bound to it: the character is killed, and the faction's armies lose morale.
 _Avoid_: Linked, dependent
+
+**Maker**:
+The character who made an item. An item can give their faction's armies strength and morale when it is **returned to its maker**, and drain the hope of those hostile to them while they hold it. A maker who has held it from the start has not had it returned.
+_Avoid_: Creator, forger, master
 
 ### Knowledge
 
