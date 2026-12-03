@@ -40,7 +40,7 @@ namespace LotrTactics.Core;
 /// <param name="FactionsWorkedOut">The times the factions of a company's members who act were worked out.</param>
 /// <param name="CharactersChecked">
 /// The characters looked at to find those a daily rule is about: who are held captive, who are dominated, whose pools fail
-/// them, who are envoys, whose hope a maker drains, and who are still in play on a side.
+/// them, who are envoys, whose hope a maker drains, who lead a faction, and who are still in play on a side.
 /// </param>
 /// <param name="IdsHashed">The ids turned into words of a draw's key (<see cref="Randomness.EntityKey"/>).</param>
 /// <param name="RatingsWorkedOut">
@@ -55,6 +55,7 @@ namespace LotrTactics.Core;
 /// <param name="SidesWorkedOut">The times the side a faction's dispositions put it on was worked out.</param>
 /// <param name="TurnsTaken">The turns companies took to travel, each a day. A company at rest takes none, and neither does it stand at its place for the anchors to see.</param>
 /// <param name="KnowersListed">The times the factions that know of an entry of a company's or an army's movement or sighting were listed in order.</param>
+/// <param name="PullsWeighed">The times it was worked out how a faction's leader pulls its dispositions, and whether that moves them.</param>
 public sealed record WorkCounts(
     long Decisions = 0,
     long PathsSearched = 0,
@@ -74,7 +75,8 @@ public sealed record WorkCounts(
     long PlacesChecked = 0,
     long SidesWorkedOut = 0,
     long TurnsTaken = 0,
-    long KnowersListed = 0);
+    long KnowersListed = 0,
+    long PullsWeighed = 0);
 
 /// <summary>
 /// Counts a run's work as its rules do it. A run has one for as long as it lasts, and hands it to them with the context
@@ -101,12 +103,13 @@ internal sealed class WorkCounter
     private long _sidesWorkedOut;
     private long _turnsTaken;
     private long _knowersListed;
+    private long _pullsWeighed;
 
     /// <summary>The work counted so far.</summary>
     public WorkCounts Counts => new(
         _decisions, _pathsSearched, _placesReached, _pairsChecked, _anchorsConsidered, _luresWeighed, _lookedThrough,
         _factionsWorkedOut, _charactersChecked, _idsHashed, _ratingsWorkedOut, _sidesCompared, _dispositionsWorkedOut, _chancesWorkedOut,
-        _beliefsRevised, _placesChecked, _sidesWorkedOut, _turnsTaken, _knowersListed);
+        _beliefsRevised, _placesChecked, _sidesWorkedOut, _turnsTaken, _knowersListed, _pullsWeighed);
 
     /// <summary>What <paramref name="read"/> gives, without its work: reading a run is none of the run's work.</summary>
     public T Uncounted<T>(Func<T> read)
@@ -115,7 +118,7 @@ internal sealed class WorkCounter
         var given = read();
         (_decisions, _pathsSearched, _placesReached, _pairsChecked, _anchorsConsidered, _luresWeighed, _lookedThrough,
             _factionsWorkedOut, _charactersChecked, _idsHashed, _ratingsWorkedOut, _sidesCompared, _dispositionsWorkedOut, _chancesWorkedOut,
-            _beliefsRevised, _placesChecked, _sidesWorkedOut, _turnsTaken, _knowersListed) = before;
+            _beliefsRevised, _placesChecked, _sidesWorkedOut, _turnsTaken, _knowersListed, _pullsWeighed) = before;
         return given;
     }
 
@@ -158,4 +161,6 @@ internal sealed class WorkCounter
     public void TookTurn() => _turnsTaken++;
 
     public void ListedKnowers() => _knowersListed++;
+
+    public void WeighedPull() => _pullsWeighed++;
 }

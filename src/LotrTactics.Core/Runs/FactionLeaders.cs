@@ -25,6 +25,7 @@ internal sealed class FactionLeaders
     private readonly Dictionary<string, string?> _leaders = new(StringComparer.Ordinal);
     private (Position? Position, LeaderWhereabouts? At)[] _whereabouts = [];
     private LeaderWhereabouts?[] _whereTheyAre = [];
+    private int _settledAsOf;
 
     public FactionLeaders(Scenario scenario)
     {
@@ -34,6 +35,9 @@ internal sealed class FactionLeaders
             _leaders.Add(faction.Id, faction.Leader);
         }
     }
+
+    /// <summary>How often a faction's leader has changed so far, to another or to none.</summary>
+    public int Changes { get; private set; }
 
     /// <summary>The id of the character who leads <paramref name="faction"/> now, or null if no one does.</summary>
     /// <exception cref="KeyNotFoundException">The scenario has no faction with this id.</exception>
@@ -110,15 +114,29 @@ internal sealed class FactionLeaders
     /// Hands the leadership of every faction, in the scenario's order, whose leader has been killed or has left
     /// for good (<see cref="CharacterStates.IsPermanent"/>) to the next character in its line of succession who is
     /// neither, skipping those who are. A faction with no one left in its line has no leader from then on. A leader in
-    /// any other state, such as captured or corrupted, stays the leader.
+    /// any other state, such as captured or corrupted, stays the leader. Unless a state has changed since the last time, there
+    /// is no one to look at, since no one starts a run killed or gone for good.
     /// </summary>
     /// <returns>The successions, in the scenario's faction order. A line running out is none.</returns>
-    public List<Succession> Settle(CharacterStates states, int tick)
+    /// <param name="work">Counts the leaders looked at.</param>
+    public List<Succession> Settle(CharacterStates states, int tick, WorkCounter work)
     {
         var successions = new List<Succession>();
+        if (_settledAsOf == states.Changes.Count)
+        {
+            return successions;
+        }
+
+        _settledAsOf = states.Changes.Count;
         foreach (var faction in _scenario.Factions)
         {
-            if (_leaders[faction.Id] is not { } leader || !states.IsPermanent(leader))
+            if (_leaders[faction.Id] is not { } leader)
+            {
+                continue;
+            }
+
+            work.CheckedCharacter();
+            if (!states.IsPermanent(leader))
             {
                 continue;
             }
@@ -129,6 +147,7 @@ internal sealed class FactionLeaders
                 .Skip(1)
                 .FirstOrDefault(s => !states.IsPermanent(s));
             _leaders[faction.Id] = successor;
+            Changes++;
             if (successor is not null)
             {
                 successions.Add(new Succession(tick, faction.Id, leader, successor));

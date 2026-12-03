@@ -505,6 +505,48 @@ public class WorkCountTests
     }
 
     /// <summary>
+    /// The warden's pull moves the West to +100 on the first day and is found to move it no further on the second. No one leads
+    /// the East or the Woodfolk, so nothing pulls them on the first. Nothing changes on the third.
+    /// </summary>
+    [Fact]
+    public void ALeadersPullThatMovesNothingIsNotWeighedAgainWhileNothingChangesIt()
+    {
+        string json = SwayScenario.WithSway(SwayScenario.Led(SwayScenario.Json(west: 95), SwayScenario.West), "\"leaderPull\": 5");
+        var run = Run.Start(SwayScenario.Load(json), seed: 1);
+
+        run.SimulateTick();
+        Assert.Equal((100, 3), (run.DispositionOf(SwayScenario.West), run.Work.PullsWeighed));
+
+        run.SimulateTick();
+        Assert.Equal(3 + 1, run.Work.PullsWeighed);
+
+        run.SimulateTick();
+        Assert.Equal(3 + 1, run.Work.PullsWeighed);
+    }
+
+    /// <summary>
+    /// The warden and the raider lead their factions. No one's state changes until the raider is killed on the second day. Both
+    /// leaders are looked at then, and for who is still in play, the warden for the good side and all three characters for the
+    /// evil one.
+    /// </summary>
+    [Fact]
+    public void WhetherAFactionsLeaderIsToBeSucceededIsOnlyCheckedOnceAStateHasChanged()
+    {
+        string json = SwayScenario.Led(SwayScenario.Json(), SwayScenario.West, SwayScenario.East);
+        var run = Run.Start(
+            SwayScenario.Load(json, SwayScenario.Anchor("the-raider-falls", """{ "kind": "changeState", "character": "raider", "state": "killed", "byCompanyOf": "warden" }""", day: 24)), seed: 1);
+
+        run.SimulateTick();
+        Assert.Equal(0, run.Work.CharactersChecked);
+
+        run.SimulateTick();
+        Assert.Equal((null, 2 + 1 + 3), (run.LeaderOf(SwayScenario.East), run.Work.CharactersChecked));
+
+        run.SimulateTick();
+        Assert.Equal(2 + 1 + 3, run.Work.CharactersChecked);
+    }
+
+    /// <summary>
     /// The warden, the raider and the elder want nothing, so each takes a turn to travel on the first day and is at rest from
     /// then on, until on the third day's evening the elder, who is the last, is told to make for Coldwell.
     /// </summary>
