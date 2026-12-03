@@ -11,3 +11,11 @@ The game replays the War of the Ring, but the book's events are anchors: each on
 ## Consequences
 
 Most of the design effort goes into tuning base probabilities and goal weights, which needs fast batch runs. That's one reason for [ADR-0004](0004-deterministic-headless-core.md).
+
+## Amendment (December 2026): anchors can be written for roles
+
+An invented world has no canon to take anchors from, and in a run that has diverged far from canon, anchors that name characters stop arising. So an anchor can also be written for a **role**, such as "a ruler who dies with no heir" or "the holder of an item who meets its maker", and fits whoever fills it in that run. Authors still write every anchor. The engine inventing its own events is the pure emergent simulation this ADR rejected, and stays rejected.
+
+Anchors that name characters stay, and the War of the Ring is built from them. How a role is written is decided with milestone 6's rule primitive. Each anchor records its source in the scenario's own words, such as "Appendix B" or "a legend of the Crown", so nothing in the engine or the viewer assumes there is a book.
+
+Fate no longer pushes any anchor, only hinges ([ADR-0010](0010-fate-works-on-the-odds-of-hinges.md)).
