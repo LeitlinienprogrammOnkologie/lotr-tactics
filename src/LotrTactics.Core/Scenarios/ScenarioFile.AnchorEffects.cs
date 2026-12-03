@@ -191,7 +191,7 @@ public static partial class ScenarioFile
             : throw new FormatException($"{where} names '{item}', which is not one of the scenario's items.");
 
     /// <summary>Reads the templates the scenario's anchor effects need, and checks those they share with other events.</summary>
-    private static ScenarioTemplates WithAnchorTemplates(ScenarioTemplates templates, TemplatesData data, List<Anchor> anchors)
+    private static ScenarioTemplates WithAnchorTemplates(ScenarioTemplates templates, TemplatesData data, ScenarioList<Anchor> anchors)
     {
         var effects = EffectsOf(anchors);
 
@@ -221,8 +221,8 @@ public static partial class ScenarioFile
     }
 
     /// <summary>Every effect of <paramref name="anchors"/>, in order, with where it is written, such as "anchors[2].effects[0]".</summary>
-    private static List<(AnchorEffect Effect, string Where)> EffectsOf(List<Anchor> anchors) =>
-        anchors.SelectMany((anchor, i) => anchor.Effects.Select((effect, n) => (Effect: effect, Where: $"anchors[{i}].effects[{n}]"))).ToList();
+    private static List<(AnchorEffect Effect, string Where)> EffectsOf(ScenarioList<Anchor> anchors) =>
+        anchors.SelectMany((anchor, i) => anchor.Effects.Select((effect, n) => (Effect: effect, Where: $"{anchors.WhereIs(i)}.effects[{n}]"))).ToList();
 
     /// <summary>
     /// Reads the template <paramref name="key"/> from <paramref name="text"/>, with <paramref name="slots"/>; if it is

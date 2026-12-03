@@ -27,9 +27,9 @@ public static partial class ScenarioFile
     /// <paramref name="factions"/> with the leaders and lines of succession <paramref name="data"/> gives them: each
     /// named a member of the faction, and named once in its line.
     /// </summary>
-    private static List<Faction> WithLeaders(List<Faction> factions, IReadOnlyList<FactionData> data, List<Character> characters)
+    private static ScenarioList<Faction> WithLeaders(ScenarioList<Faction> factions, IReadOnlyList<FactionData> data, List<Character> characters)
     {
-        return [.. factions.Select((faction, i) => WithLeader(faction, data[i], $"factions[{i}]"))];
+        return factions.As(factions.Select((faction, i) => WithLeader(faction, data[i], factions.WhereIs(i))));
 
         Faction WithLeader(Faction faction, FactionData data, string where)
         {
@@ -63,13 +63,13 @@ public static partial class ScenarioFile
     }
 
     /// <summary>Reads the template for a faction's leader being succeeded, needed once a faction has a leader.</summary>
-    private static ScenarioTemplates WithSuccessionTemplate(ScenarioTemplates templates, TemplatesData data, List<Faction> factions)
+    private static ScenarioTemplates WithSuccessionTemplate(ScenarioTemplates templates, TemplatesData data, ScenarioList<Faction> factions)
     {
         int led = factions.FindIndex(f => f.Leader is not null);
         return templates with
         {
             Succession = NeededTemplate(
-                "succession", data.Succession, led >= 0 ? $"factions[{led}].leader" : null, ChronicleSlots.Date, ChronicleSlots.Faction, ChronicleSlots.Character),
+                "succession", data.Succession, led >= 0 ? $"{factions.WhereIs(led)}.leader" : null, ChronicleSlots.Date, ChronicleSlots.Faction, ChronicleSlots.Character),
         };
     }
 }

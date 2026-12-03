@@ -37,23 +37,23 @@ public static partial class ScenarioFile
     /// first says something that can move a disposition, or null).
     /// </summary>
     private static void CheckCaptureGoals(
-        List<Character> characters, List<Army> armies, List<Anchor> anchors, List<ScenarioPlace> places, List<Faction> factions, Sides sides, string? movedBy)
+        ScenarioList<Character> characters, ScenarioList<Army> armies, ScenarioList<Anchor> anchors, List<ScenarioPlace> places, List<Faction> factions, Sides sides, string? movedBy)
     {
         for (int i = 0; i < characters.Count; i++)
         {
-            Check(characters[i].Goals, $"characters[{i}]", FactionOf(characters[i].Id), StartingSideOf(characters[i], factions, sides), "character");
+            Check(characters[i].Goals, characters.WhereIs(i), FactionOf(characters[i].Id), StartingSideOf(characters[i], factions, sides), "character");
         }
 
         for (int i = 0; i < armies.Count; i++)
         {
-            Check(armies[i].Goals, $"armies[{i}]", armies[i].Faction, SideOf(armies[i].Faction), "army");
+            Check(armies[i].Goals, armies.WhereIs(i), armies[i].Faction, SideOf(armies[i].Faction), "army");
         }
 
         for (int i = 0; i < anchors.Count; i++)
         {
             for (int n = 0; n < anchors[i].Effects.Count; n++)
             {
-                string where = $"anchors[{i}].effects[{n}]";
+                string where = $"{anchors.WhereIs(i)}.effects[{n}]";
                 switch (anchors[i].Effects[n])
                 {
                     case AddArmy add:

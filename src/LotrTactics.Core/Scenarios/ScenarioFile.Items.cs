@@ -47,18 +47,15 @@ namespace LotrTactics.Core.Scenarios;
 /// </summary>
 public static partial class ScenarioFile
 {
-    private static List<Item> Items(IReadOnlyList<ItemData> data, List<Character> characters, Map map, Sides sides)
+    private static ScenarioList<Item> Items(ScenarioList<ItemData> data, List<Character> characters, Map map, Sides sides)
     {
         var items = new List<Item>();
-        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var seen = new SeenIds();
         for (int i = 0; i < data.Count; i++)
         {
-            string where = $"items[{i}]";
+            string where = data.WhereIs(i);
             var item = data[i];
-            if (UniqueIds.Problem(item.Id, where, seen.Add) is { } problem)
-            {
-                throw new FormatException(problem);
-            }
+            seen.Add(item.Id, where);
 
             var effects = (item.Effects ?? []).Select((e, n) => ItemEffect(e, $"{where}.effects[{n}]", map)).ToList();
             CheckOnePlaceOfDestruction(effects, where);
@@ -80,7 +77,7 @@ public static partial class ScenarioFile
             });
         }
 
-        return items;
+        return data.As(items);
     }
 
     /// <summary>Checks that <paramref name="effects"/>, of the item at <paramref name="where"/>, restrict its destruction to one place at most.</summary>
@@ -95,11 +92,11 @@ public static partial class ScenarioFile
     }
 
     /// <summary>Gives each faction the holders its data says it believes in when a run starts.</summary>
-    private static List<Faction> WithBelievedHolders(List<Faction> factions, IReadOnlyList<FactionData> data, List<Item> items, List<Character> characters)
+    private static ScenarioList<Faction> WithBelievedHolders(ScenarioList<Faction> factions, IReadOnlyList<FactionData> data, List<Item> items, List<Character> characters)
     {
         for (int i = 0; i < data.Count; i++)
         {
-            string where = $"factions[{i}].beliefs.holders";
+            string where = $"{factions.WhereIs(i)}.beliefs.holders";
             var holders = new List<ItemHolding>();
             var beliefs = data[i].Beliefs?.Holders ?? [];
             for (int n = 0; n < beliefs.Count; n++)
@@ -144,7 +141,7 @@ public static partial class ScenarioFile
         };
 
     /// <summary>Checks that every item a character's hunt goal names is one of the scenario's items.</summary>
-    private static void CheckHuntedItems(List<Character> characters, List<Item> items)
+    private static void CheckHuntedItems(ScenarioList<Character> characters, List<Item> items)
     {
         for (int i = 0; i < characters.Count; i++)
         {
@@ -152,7 +149,7 @@ public static partial class ScenarioFile
             {
                 if (characters[i].Goals[g] is HuntItemGoal hunt && !items.Exists(item => string.Equals(item.Id, hunt.Item, StringComparison.Ordinal)))
                 {
-                    throw new FormatException($"characters[{i}].goals[{g}].item names '{hunt.Item}', which is not one of the scenario's items.");
+                    throw new FormatException($"{characters.WhereIs(i)}.goals[{g}].item names '{hunt.Item}', which is not one of the scenario's items.");
                 }
             }
         }
