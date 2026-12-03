@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 
 namespace LotrTactics.Core.Factions;
 
@@ -168,22 +167,37 @@ public sealed class Dispositions : IEquatable<Dispositions>
     /// </summary>
     public const int FallsBackInside = 30;
 
-    private readonly ImmutableSortedDictionary<string, int> _bySide;
+    /// <summary>The disposition toward each side it isn't 0 toward, by the side's id in ordinal order. There are only ever a few.</summary>
+    private readonly (string Side, int Toward)[] _bySide;
 
-    private Dispositions(ImmutableSortedDictionary<string, int> bySide) => _bySide = bySide;
+    private Dispositions((string Side, int Toward)[] bySide) => _bySide = bySide;
 
     /// <summary>A disposition of 0 toward every side, or a move that moves nothing.</summary>
-    public static Dispositions None { get; } = new(ImmutableSortedDictionary.Create<string, int>(StringComparer.Ordinal));
+    public static Dispositions None { get; } = new([]);
 
     /// <summary>Whether every disposition is 0.</summary>
-    public bool IsNone => _bySide.IsEmpty;
+    public bool IsNone => _bySide.Length == 0;
 
     /// <summary>The disposition toward <paramref name="side"/>: 0 for one not given, and for neutral, which is no side.</summary>
-    public int Toward(Side side) => _bySide.GetValueOrDefault(side.Id);
+    public int Toward(Side side) => Toward(side.Id);
 
     /// <summary>These dispositions with the one toward <paramref name="side"/> set to <paramref name="disposition"/>.</summary>
-    public Dispositions With(Side side, int disposition) =>
-        new(disposition == 0 ? _bySide.Remove(side.Id) : _bySide.SetItem(side.Id, disposition));
+    public Dispositions With(Side side, int disposition) => With(side.Id, disposition);
+
+    /// <summary>Whether <paramref name="move"/> would move any of these dispositions, each staying within its limits.</summary>
+    public bool AreMovedBy(Dispositions move)
+    {
+        foreach (var (side, by) in move._bySide)
+        {
+            int toward = Toward(side);
+            if (Math.Clamp(toward + by, Lowest, Highest) != toward)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     /// <summary>These dispositions moved by <paramref name="move"/>, side by side, with no limit: see <see cref="Clamped"/>.</summary>
     public Dispositions Plus(Dispositions move)
@@ -191,24 +205,45 @@ public sealed class Dispositions : IEquatable<Dispositions>
         var sum = this;
         foreach (var (side, by) in move._bySide)
         {
-            int total = sum._bySide.GetValueOrDefault(side) + by;
-            sum = new(total == 0 ? sum._bySide.Remove(side) : sum._bySide.SetItem(side, total));
+            sum = sum.With(side, sum.Toward(side) + by);
         }
 
         return sum;
     }
 
     /// <summary>These dispositions, each kept from <see cref="Lowest"/> to <see cref="Highest"/>.</summary>
-    public Dispositions Clamped() =>
-        new(_bySide.SetItems(_bySide.Select(d => KeyValuePair.Create(d.Key, Math.Clamp(d.Value, Lowest, Highest)))));
+    public Dispositions Clamped() => new([.. _bySide.Select(d => (d.Side, Math.Clamp(d.Toward, Lowest, Highest)))]);
 
-    public bool Equals(Dispositions? other) =>
-        other is not null && other._bySide.Count == _bySide.Count
-        && _bySide.All(d => other._bySide.TryGetValue(d.Key, out int value) && value == d.Value);
+    public bool Equals(Dispositions? other) => other is not null && _bySide.SequenceEqual(other._bySide);
 
     public override bool Equals(object? obj) => Equals(obj as Dispositions);
 
-    public override int GetHashCode() => _bySide.Count;
+    public override int GetHashCode() => _bySide.Length;
 
-    public override string ToString() => $"{{ {string.Join(", ", _bySide.Select(d => $"{d.Key}: {d.Value}"))} }}";
+    public override string ToString() => $"{{ {string.Join(", ", _bySide.Select(d => $"{d.Side}: {d.Toward}"))} }}";
+
+    private int Toward(string side)
+    {
+        foreach (var (id, toward) in _bySide)
+        {
+            if (string.Equals(id, side, StringComparison.Ordinal))
+            {
+                return toward;
+            }
+        }
+
+        return 0;
+    }
+
+    private Dispositions With(string side, int disposition)
+    {
+        List<(string Side, int Toward)> bySide = [.. _bySide.Where(d => !string.Equals(d.Side, side, StringComparison.Ordinal))];
+        if (disposition != 0)
+        {
+            int after = bySide.FindIndex(d => string.CompareOrdinal(d.Side, side) > 0);
+            bySide.Insert(after >= 0 ? after : bySide.Count, (side, disposition));
+        }
+
+        return new([.. bySide]);
+    }
 }

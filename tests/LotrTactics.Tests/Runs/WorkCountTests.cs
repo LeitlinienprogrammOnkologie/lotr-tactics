@@ -5,6 +5,7 @@ using LotrTactics.Tests.Armies;
 using LotrTactics.Tests.Encounters;
 using LotrTactics.Tests.Items;
 using LotrTactics.Tests.Scenarios;
+using LotrTactics.Tests.Sway;
 
 namespace LotrTactics.Tests.Runs;
 
@@ -279,6 +280,20 @@ public class WorkCountTests
         run.SimulateTick();
 
         Assert.Equal((2, 2), (run.Work.FactionsWorkedOut, run.Work.RatingsWorkedOut));
+    }
+
+    /// <summary>The warden pulls the West from +95 to +100 on the first day, and can pull it no further on the next two.</summary>
+    [Fact]
+    public void AFactionThatAMoveWouldLeaveWhereItIsHasNothingWorkedOut()
+    {
+        string json = SwayScenario.WithSway(SwayScenario.Led(SwayScenario.Json(west: 95), SwayScenario.West), "\"leaderPull\": 5");
+        var run = Run.Start(SwayScenario.Load(json), seed: 1);
+
+        run.SimulateTick();
+        run.SimulateTick();
+        run.SimulateTick();
+
+        Assert.Equal((100, 1), (run.DispositionOf(SwayScenario.West), run.Work.DispositionsWorkedOut));
     }
 
     /// <summary>The same walkers and riders, whose ratings are all alike, so that every search has the same chance.</summary>

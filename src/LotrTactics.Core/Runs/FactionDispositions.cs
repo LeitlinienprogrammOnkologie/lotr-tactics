@@ -20,6 +20,9 @@ internal sealed class FactionDispositions
     private readonly WorkCounter _work;
     private Sides _sides;
 
+    /// <summary>The moves toward a side worked out since hostility last changed. There are only a few.</summary>
+    private readonly List<(Side Side, int Points, Dispositions Move)> _moves = [];
+
     /// <param name="work">Counts the sides compared and the dispositions worked out.</param>
     public FactionDispositions(Scenario scenario, WorkCounter work)
     {
@@ -69,7 +72,20 @@ internal sealed class FactionDispositions
     /// the side and down toward every side hostile to it now (<see cref="Sides.Toward"/>), the reverse for less than 0,
     /// and nothing for neutral.
     /// </summary>
-    public Dispositions Toward(Side side, int points) => _sides.Toward(side, points);
+    public Dispositions Toward(Side side, int points)
+    {
+        foreach (var known in _moves)
+        {
+            if (known.Points == points && known.Side == side)
+            {
+                return known.Move;
+            }
+        }
+
+        var move = _sides.Toward(side, points);
+        _moves.Add((side, points, move));
+        return move;
+    }
 
     /// <summary>Every change of a faction's side so far, in the order they happened.</summary>
     public IReadOnlyList<SideChange> Changes => _changes;
@@ -90,6 +106,7 @@ internal sealed class FactionDispositions
         }
 
         _sides = _sides.WithHostility(side, other, hostile);
+        _moves.Clear();
         var change = new HostilityChange(tick, side, other, hostile);
         _hostilityChanges.Add(change);
         return change;
@@ -120,8 +137,9 @@ internal sealed class FactionDispositions
     /// <exception cref="KeyNotFoundException">The scenario has no faction with this id.</exception>
     public SideChange? Shift(string faction, Dispositions move, int tick)
     {
+        // Left where its dispositions put it, a faction stays on its side too.
         var standing = Of(faction);
-        if (standing.Fixed)
+        if (standing.Fixed || !standing.Dispositions.AreMovedBy(move))
         {
             return null;
         }

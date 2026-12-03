@@ -36,9 +36,10 @@ internal static class Envoys
     {
         var (scenario, states, companies) = (context.Scenario, context.States, context.Companies);
         var wins = new List<EnvoyWin>();
-        foreach (var envoy in context.Goals.Envoys.Select(scenario.Character))
+        for (int i = 0; i < context.Goals.Envoys.Count; i++)
         {
             context.Work.CheckedCharacter();
+            var envoy = scenario.Character(context.Goals.Envoys[i]);
             if (!states.Acts(envoy.Id) || companies.CompanyOf(envoy.Id) is not { Position: AtPlace here })
             {
                 continue;
@@ -50,11 +51,14 @@ internal static class Envoys
                 continue;
             }
 
-            foreach (string faction in context.Goals.Of(envoy.Id).OfType<SwayFactionGoal>().Select(g => g.Faction).Distinct(StringComparer.Ordinal))
+            var goals = context.Goals.Of(envoy.Id);
+            for (int j = 0; j < goals.Count; j++)
             {
-                if (context.Leaders.Of(faction) is not { } leader
+                if (goals[j] is not SwayFactionGoal { Faction: var faction }
+                    || context.Leaders.Of(faction) is not { } leader
                     || companies.CompanyOf(leader) is not { Position: AtPlace there }
-                    || !string.Equals(here.Place, there.Place, StringComparison.Ordinal))
+                    || !string.Equals(here.Place, there.Place, StringComparison.Ordinal)
+                    || goals.Take(j).Any(g => g is SwayFactionGoal earlier && string.Equals(earlier.Faction, faction, StringComparison.Ordinal)))
                 {
                     continue;
                 }
@@ -76,8 +80,7 @@ internal static class Envoys
     /// <paramref name="side"/>, or null if there are none.
     /// </summary>
     private static int? BestRival(string place, Side side, TickContext context) =>
-        context.Companies
-            .Where(c => c.Position is AtPlace at && string.Equals(at.Place, place, StringComparison.Ordinal))
+        context.Companies.At(place)
             .SelectMany(c => c.Members)
             .Where(m => context.States.Acts(m) && context.Dispositions.AreHostile(context.States.SideOf(m), side))
             .Select(m => (int?)context.Scenario.Character(m).Ratings.Persuasion)

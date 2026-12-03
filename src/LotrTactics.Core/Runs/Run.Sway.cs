@@ -28,7 +28,13 @@ public sealed partial class Run
     /// </summary>
     private void HarmPlacesCaredAbout()
     {
-        foreach (var (faction, by) in Harm.OneTick(Now, [.. _captures.Where(c => c.Tick == Tick)]))
+        int today = _captures.Count;
+        while (today > 0 && _captures[today - 1].Tick == Tick)
+        {
+            today--;
+        }
+
+        foreach (var (faction, by) in Harm.OneTick(Now, _captures[today..]))
         {
             Sway(faction, by);
         }

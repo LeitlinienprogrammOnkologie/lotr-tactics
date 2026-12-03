@@ -31,10 +31,19 @@ internal static class Harm
         foreach (var faction in now.Scenario.Factions)
         {
             var own = now.Dispositions.SideOf(faction.Id);
-            var by = faction.Cares
-                .SelectMany(place => SidesThatHarmed(place, now, captures))
-                .Where(side => !side.IsNeutral && side != own)
-                .Aggregate(Dispositions.None, (sum, side) => sum.Plus(now.Dispositions.Toward(side, -shift)));
+            var by = Dispositions.None;
+            for (int i = 0; i < faction.Cares.Count; i++)
+            {
+                var harmed = SidesThatHarmed(faction.Cares[i], now, captures);
+                for (int j = 0; j < harmed.Count; j++)
+                {
+                    if (!harmed[j].IsNeutral && harmed[j] != own)
+                    {
+                        by = by.Plus(now.Dispositions.Toward(harmed[j], -shift));
+                    }
+                }
+            }
+
             if (!by.IsNone)
             {
                 moves.Add((faction.Id, by));
@@ -49,9 +58,15 @@ internal static class Harm
     /// there: those with an army standing there at the end of the day, the sides that fought a battle there, and the sides
     /// of the factions that captured it.
     /// </summary>
-    private static IEnumerable<Side> SidesThatHarmed(string place, TickContext now, IReadOnlyList<Capture> captures) =>
-        now.Armies.SidesAt(place)
-            .Concat(now.Battles.SidesThatFought(place, now.Tick))
-            .Concat(captures.Where(c => string.Equals(c.Place, place, StringComparison.Ordinal)).Select(c => now.Dispositions.SideOf(c.To)))
-            .Distinct();
+    private static IReadOnlyList<Side> SidesThatHarmed(string place, TickContext now, IReadOnlyList<Capture> captures)
+    {
+        var standing = now.Armies.SidesAt(place);
+        var fought = now.Battles.SidesThatFought(place, now.Tick);
+        return captures.Count == 0 && fought.Count == 0
+            ? standing
+            : [.. standing
+                .Concat(fought)
+                .Concat(captures.Where(c => string.Equals(c.Place, place, StringComparison.Ordinal)).Select(c => now.Dispositions.SideOf(c.To)))
+                .Distinct()];
+    }
 }
