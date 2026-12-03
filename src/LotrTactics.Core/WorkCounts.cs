@@ -54,6 +54,7 @@ namespace LotrTactics.Core;
 /// <param name="PlacesChecked">The places looked at for what armies do there: whom they put at risk, whether they take it, and whether they harm a faction that cares about it.</param>
 /// <param name="SidesWorkedOut">The times the side a faction's dispositions put it on was worked out.</param>
 /// <param name="TurnsTaken">The turns companies took to travel, each a day. A company at rest takes none, and neither does it stand at its place for the anchors to see.</param>
+/// <param name="KnowersListed">The times the factions that know of an entry of a company's or an army's movement or sighting were listed in order.</param>
 public sealed record WorkCounts(
     long Decisions = 0,
     long PathsSearched = 0,
@@ -72,7 +73,8 @@ public sealed record WorkCounts(
     long BeliefsRevised = 0,
     long PlacesChecked = 0,
     long SidesWorkedOut = 0,
-    long TurnsTaken = 0);
+    long TurnsTaken = 0,
+    long KnowersListed = 0);
 
 /// <summary>
 /// Counts a run's work as its rules do it. A run has one for as long as it lasts, and hands it to them with the context
@@ -98,12 +100,13 @@ internal sealed class WorkCounter
     private long _placesChecked;
     private long _sidesWorkedOut;
     private long _turnsTaken;
+    private long _knowersListed;
 
     /// <summary>The work counted so far.</summary>
     public WorkCounts Counts => new(
         _decisions, _pathsSearched, _placesReached, _pairsChecked, _anchorsConsidered, _luresWeighed, _lookedThrough,
         _factionsWorkedOut, _charactersChecked, _idsHashed, _ratingsWorkedOut, _sidesCompared, _dispositionsWorkedOut, _chancesWorkedOut,
-        _beliefsRevised, _placesChecked, _sidesWorkedOut, _turnsTaken);
+        _beliefsRevised, _placesChecked, _sidesWorkedOut, _turnsTaken, _knowersListed);
 
     /// <summary>What <paramref name="read"/> gives, without its work: reading a run is none of the run's work.</summary>
     public T Uncounted<T>(Func<T> read)
@@ -112,7 +115,7 @@ internal sealed class WorkCounter
         var given = read();
         (_decisions, _pathsSearched, _placesReached, _pairsChecked, _anchorsConsidered, _luresWeighed, _lookedThrough,
             _factionsWorkedOut, _charactersChecked, _idsHashed, _ratingsWorkedOut, _sidesCompared, _dispositionsWorkedOut, _chancesWorkedOut,
-            _beliefsRevised, _placesChecked, _sidesWorkedOut, _turnsTaken) = before;
+            _beliefsRevised, _placesChecked, _sidesWorkedOut, _turnsTaken, _knowersListed) = before;
         return given;
     }
 
@@ -153,4 +156,6 @@ internal sealed class WorkCounter
     public void WorkedOutSide() => _sidesWorkedOut++;
 
     public void TookTurn() => _turnsTaken++;
+
+    public void ListedKnowers() => _knowersListed++;
 }

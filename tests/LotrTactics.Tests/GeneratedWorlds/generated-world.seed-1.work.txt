@@ -16,5 +16,6 @@ BeliefsRevised: 407
 PlacesChecked: 2136
 SidesWorkedOut: 286
 TurnsTaken: 1537
+KnowersListed: 127
 Chronicle entries: 2166
 Chronicle SHA-256: e0924d8b2814dfcc43deb387efa3b533723d52d62ad267f936749971eeeb7907

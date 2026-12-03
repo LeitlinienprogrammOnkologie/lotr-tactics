@@ -56,7 +56,7 @@ public sealed partial class Run
     /// <summary>Writes an army's departure or arrival, known to the army's own faction.</summary>
     private void Write(ArmyMovement movement)
     {
-        IReadOnlyList<string> knownTo = [movement.Army.Faction];
+        var knownTo = _knowers.Only(movement.Army.Faction);
         var map = Scenario.Map;
         switch (movement)
         {
@@ -90,7 +90,7 @@ public sealed partial class Run
             {
             }
 
-            Write(first, next == i + 1 ? [first.Faction] : news[i..next].ConvertAll(s => s.Faction));
+            Write(first, next == i + 1 ? _knowers.Only(first.Faction) : _knowers.Of([], news[i..next].ConvertAll(s => s.Faction)));
         }
     }
 

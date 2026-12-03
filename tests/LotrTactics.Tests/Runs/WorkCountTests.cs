@@ -537,6 +537,22 @@ public class WorkCountTests
         Assert.Equal(first, run.Work.LookedThrough);
     }
 
+    /// <summary>The riders and the guards of the West both set out from Ashford on the first day, and only the West knows of either.</summary>
+    [Fact]
+    public void EntriesKnownToTheSameFactionsShareOneListOfThem()
+    {
+        string json = ArmyScenario.Json(
+            armies: [ArmyScenario.Army("riders", "west", "ashford", goes: "coldwell"), ArmyScenario.Army("guards", "west", "ashford", goes: "coldwell")]);
+        var run = Run.Start(ArmyScenario.Load(json), seed: 1);
+
+        run.SimulateTick();
+
+        Assert.Equal(
+            ["23 September 3018: The riders march from Ashford for Brookend.", "23 September 3018: The guards march from Ashford for Brookend."],
+            run.Chronicle.Entries.Where(e => e.KnownTo.SequenceEqual(["west"])).Select(e => e.Text));
+        Assert.Equal(1, run.Work.KnowersListed);
+    }
+
     [Fact]
     public void ReadingARunAddsNoWork()
     {

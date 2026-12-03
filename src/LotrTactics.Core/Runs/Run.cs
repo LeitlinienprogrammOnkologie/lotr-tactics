@@ -62,6 +62,7 @@ public sealed partial class Run
     private readonly Parties _parties;
     private readonly RoutesWeighed _routes;
     private readonly RestingCompanies _resting;
+    private readonly Knowers _knowers;
     private TickContext? _now;
     private readonly WorkCounter _work = new();
 
@@ -91,6 +92,7 @@ public sealed partial class Run
         _lookout = new Lookout(scenario.Map, scenario.DetectionReach, _companies, _armies, _work);
         _parties = new Parties(_companies, _armies, _states, _dispositions, _random);
         _routes = new RoutesWeighed(scenario, _work);
+        _knowers = new Knowers(scenario, _work);
         _resting = new RestingCompanies(_companies, _armies, _states, _goals, _anchors);
         Write(scenario.Templates.Start, EveryFaction);
         Fate.MakeDue(Tick);
@@ -472,7 +474,7 @@ public sealed partial class Run
     {
         var own = _states.FactionsOf(company);
         var others = _sighted.FactionsThatSaw(company.Id);
-        return others.Count == 0 ? own : Scenario.InFactionOrder([.. own, .. others]);
+        return others.Count == 0 ? own : _knowers.Of(own, others);
     }
 
     /// <summary>
@@ -587,7 +589,7 @@ public sealed partial class Run
             {
             }
 
-            Write(first, next == i + 1 ? [first.Faction] : news[i..next].ConvertAll(s => s.Faction));
+            Write(first, next == i + 1 ? _knowers.Only(first.Faction) : _knowers.Of([], news[i..next].ConvertAll(s => s.Faction)));
         }
     }
 
