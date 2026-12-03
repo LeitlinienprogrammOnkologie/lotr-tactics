@@ -16,7 +16,7 @@ public enum PlacementState
     /// <summary>Its anchor rolled while it stood, at the shifted probability, so its points are gone.</summary>
     Spent,
 
-    /// <summary>Withdrawn before its anchor rolled, so its points came back.</summary>
+    /// <summary>Withdrawn before its anchor rolled, so its points came back, less those that lost (<see cref="PlacementRecord.Lost"/>).</summary>
     Refunded,
 
     /// <summary>Still standing when the run ended, because its anchor never rolled, so its points stay locked.</summary>
@@ -34,12 +34,16 @@ public enum PlacementState
 
 /// <summary>One of Fate's placements in a run: what it <paramref name="Cost"/> or would cost, and where it stands.</summary>
 /// <param name="SettledOn">The tick it was spent or refunded on, or null if it was neither.</param>
-public sealed record PlacementRecord(Placement Placement, decimal Cost, PlacementState State, int? SettledOn = null);
+/// <param name="Lost">
+/// How much of its cost didn't come back when it was withdrawn: its part of what the withdrawal lost, which the scenario's
+/// price works out over all the placements taken back (design §3). 0 for a placement that wasn't withdrawn.
+/// </param>
+public sealed record PlacementRecord(Placement Placement, decimal Cost, PlacementState State, int? SettledOn = null, decimal Lost = 0);
 
 /// <summary>
 /// Fate's points in one run (design §3): the scenario's budget, and the placements Fate makes, tick by tick as the run
 /// reaches them. A placement's points are committed while it stands. They are spent when its anchor rolls, refunded if it
-/// is withdrawn first, and locked if the run ends before its anchor rolls.
+/// is withdrawn first, less those the scenario's price takes for that, and locked if the run ends before its anchor rolls.
 /// </summary>
 public sealed class FateAccount
 {
@@ -81,21 +85,28 @@ public sealed class FateAccount
     /// <summary>The points of placements whose anchors rolled while they stood.</summary>
     public decimal Spent => Sum(PlacementState.Spent);
 
-    /// <summary>The points of placements withdrawn before their anchors rolled. Fate can place them again.</summary>
-    public decimal Refunded => Sum(PlacementState.Refunded);
+    /// <summary>The points that came back from placements withdrawn before their anchors rolled. Fate can place them again.</summary>
+    public decimal Refunded => Sum(PlacementState.Refunded) - Lost;
+
+    /// <summary>
+    /// The points withdrawals lost, because they took back placements made on an earlier day. Fate can't place them again.
+    /// Always 0 with a <see cref="PercentagePrice"/>.
+    /// </summary>
+    public decimal Lost => _placements.Sum(p => p.Lost);
 
     /// <summary>The points of placements still standing when the run ended.</summary>
     public decimal Locked => Sum(PlacementState.Locked);
 
-    /// <summary>The points Fate could still place: the budget less what is spent, standing or locked.</summary>
-    public decimal Free => Budget - Spent - Sum(PlacementState.Standing) - Locked;
+    /// <summary>The points Fate could still place: the budget less what is spent, lost, standing or locked.</summary>
+    public decimal Free => Budget - Spent - Lost - Sum(PlacementState.Standing) - Locked;
 
     /// <summary>
     /// Checks that Fate can make <paramref name="inputs"/> in <paramref name="scenario"/>: each placement is on one of its
     /// anchors, as the scenario's price allows there and beside what stands, on a tick from 0, and within the fate budget
     /// on its tick; each withdrawal finds a placement standing. Which anchors roll when is only known as the run goes, so
-    /// this is checked as if none ever rolls. Then every withdrawal is a refund, which is the most a run can free, and no
-    /// more ever stands on an anchor yet to roll than is counted here.
+    /// this is checked as if none ever rolls. Then every placement stands until it is withdrawn, even one the run will find
+    /// too late, and every withdrawal returns what the price gives back. That is the most a run can free of the placements
+    /// made in time, and no more ever stands on an anchor yet to roll than is counted here.
     /// </summary>
     /// <exception cref="FateException">An input cannot be made. The message says which and why.</exception>
     internal static void Check(Scenario scenario, IReadOnlyList<FateInput> inputs)
@@ -177,9 +188,10 @@ public sealed class FateAccount
                 _placements[_nextPlacement++] = record with { State = state };
                 break;
             case Withdrawal withdrawal:
-                foreach (int i in Standing(withdrawal.Anchor))
+                var lostOfEach = _rules.Price.LostByWithdrawing(StandingOn(withdrawal.Anchor), withdrawal.Tick);
+                foreach (var (i, lost) in Standing(withdrawal.Anchor).Zip(lostOfEach))
                 {
-                    _placements[i] = _placements[i] with { State = PlacementState.Refunded, SettledOn = withdrawal.Tick };
+                    _placements[i] = _placements[i] with { State = PlacementState.Refunded, SettledOn = withdrawal.Tick, Lost = lost };
                 }
 
                 break;
@@ -193,6 +205,28 @@ public sealed class FateAccount
     /// standing on it as the scenario's price says.
     /// </summary>
     internal double ProbabilityOf(Anchor anchor, int tick) => _rules.Price.ProbabilityOf(anchor, StandingOn(anchor.Id), tick);
+
+    /// <summary>
+    /// The probability <paramref name="anchor"/> would roll at once every placement standing on it now counts as early, or
+    /// null where the scenario's price has no such bonus.
+    /// </summary>
+    internal double? EarlyProbabilityOf(Anchor anchor) => _rules.Price.EarlyProbabilityOf(anchor, StandingOn(anchor.Id));
+
+    /// <summary>
+    /// What a withdrawal from <paramref name="anchor"/> on <paramref name="tick"/> would return of the points standing there now,
+    /// and what it would lose, or null if none stand there.
+    /// </summary>
+    internal (decimal Returns, decimal Loses)? WithdrawalFrom(string anchor, int tick)
+    {
+        var standing = StandingOn(anchor);
+        if (standing.Count == 0)
+        {
+            return null;
+        }
+
+        decimal lost = _rules.Price.LostByWithdrawing(standing, tick).Sum();
+        return (standing.Sum(p => _rules.CostOf(p.Shift)) - lost, lost);
+    }
 
     /// <summary>Spends the placements standing on <paramref name="anchor"/>, which has just rolled on <paramref name="tick"/>.</summary>
     internal void Rolled(string anchor, int tick)

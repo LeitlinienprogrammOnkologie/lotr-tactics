@@ -3,6 +3,7 @@ using LotrTactics.Core.Placements;
 using LotrTactics.Core.Runs;
 using LotrTactics.Core.Scenarios;
 using LotrTactics.Tests.GoldenRuns;
+using LotrTactics.Tests.InventedWorld;
 using LotrTactics.Tests.Scenarios;
 
 namespace LotrTactics.Tests.Cli;
@@ -11,6 +12,8 @@ namespace LotrTactics.Tests.Cli;
 public class FateOptionTests
 {
     private const string Strider = "strider-joins-at-bree";
+
+    private const string Smoke = "the-smoke-at-scorchgate";
 
     private static string ScenarioPath => RoadToRivendellTests.ScenarioPath;
 
@@ -21,6 +24,74 @@ public class FateOptionTests
 
         Assert.Contains("[--place <anchor>:<shift>[@<tick>]]", usage, StringComparison.Ordinal);
         Assert.Contains("[--withdraw <anchor>@<tick>]", usage, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheUsageSaysWhatTheShiftAndAWithdrawalMeanWithEitherPrice()
+    {
+        string usage = string.Join(' ', Invoke().Output.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
+        Assert.Contains("With \"costPer10Points\", as in the slices, it is percentage points on any anchor, such as some-anchor:-30@2.", usage, StringComparison.Ordinal);
+        Assert.Contains("With \"odds\", it is whole fate points for or against a hinge, such as some-hinge:+2@5.", usage, StringComparison.Ordinal);
+        Assert.Contains("Percentage points come back in full. Of fate points on a hinge, those placed that day come back, and half of the rest, rounded down.", usage, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheSameShiftIsPercentagePointsOnASliceAndFatePointsWhereTheScenarioPricesThemByTheOdds()
+    {
+        // At seed 1 Strider joins at 85%, and the smoke rises at Scorchgate at an even chance, which two points make 4 to 1.
+        var slice = Invoke("run", ScenarioPath, "--place", $"{Strider}:+2@5");
+        var emberWar = Invoke("run", EmberWar.ScenarioPath, "--place", $"{Smoke}:+2@5");
+
+        Assert.EndsWith(
+            """
+            Fate points: budget 12, spent 0.2, refunded 0, locked 0, unused 11.8.
+            strider-joins-at-bree:+2@5 spent 0.2 on 29 September 3018 (tick 6), when the anchor rolled at 87% and fired.
+
+            """.ReplaceLineEndings("\n"),
+            slice.Output,
+            StringComparison.Ordinal);
+        Assert.EndsWith(
+            """
+            Fate points: budget 12, spent 2, refunded 0, lost 0, locked 0, unused 10.
+            the-smoke-at-scorchgate:+2@5 spent 2 on 8 Sowing 412 (tick 7), when the anchor rolled at 80% and fired.
+
+            """.ReplaceLineEndings("\n"),
+            emberWar.Output,
+            StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("run")]
+    [InlineData("batch")]
+    public void ARefusalSaysWhatTheShiftMeansInTheScenario(string command)
+    {
+        var slice = Invoke(command, ScenarioPath, "--place", $"{Strider}:+200");
+        var pastTheLimit = Invoke(command, EmberWar.ScenarioPath, "--place", $"{Smoke}:+30@2");
+        var notAHinge = Invoke(command, EmberWar.ScenarioPath, "--place", "the-margrave-yields:-1");
+
+        Assert.Equal(
+            (Program.PlacementError, "", $"The placement of +200 percentage points on '{Strider}' on tick 0: a placement shifts an anchor by 1 to 100 percentage points, up or down.\n"),
+            slice);
+        Assert.Equal(
+            (Program.PlacementError, "", $"The placement of +30 points on '{Smoke}' on tick 2: a placement is 1 to 4 points, for or against.\n"),
+            pastTheLimit);
+        Assert.Equal(
+            (Program.PlacementError, "", "The placement of -1 point on 'the-margrave-yields' on tick 0: 'the-margrave-yields' is not a hinge, and this scenario's fate points go only on hinges.\n"),
+            notAHinge);
+    }
+
+    /// <summary>It's refused before any scenario is read, so it says what the shift is in either kind.</summary>
+    [Fact]
+    public void AMalformedPlacementIsToldWhatAShiftIsWithEitherPrice()
+    {
+        var (_, _, error) = Invoke("run", ScenarioPath, "--place", $"{Strider}:20");
+
+        Assert.StartsWith(
+            $"--place '{Strider}:20' is not <anchor>:<shift>[@<tick>], with the shift's sign, in percentage points, such as some-anchor:-30@2, " +
+            "or in fate points where the scenario prices them by the odds, such as some-hinge:+2@5.\n",
+            error,
+            StringComparison.Ordinal);
     }
 
     [Fact]
@@ -79,7 +150,7 @@ public class FateOptionTests
         Assert.Empty(output);
         Assert.Equal(
             $"The placement of +30 percentage points on '{Strider}' on tick 1 costs 3 fate points, but only 2 of the fate budget of 12 are free then.\n",
-            error.ReplaceLineEndings("\n"));
+            error);
     }
 
     [Fact]
@@ -135,6 +206,6 @@ public class FateOptionTests
         using var output = new StringWriter();
         using var error = new StringWriter();
         int exit = Program.Run(args, output, error);
-        return (exit, output.ToString(), error.ToString());
+        return (exit, output.ToString(), error.ToString().ReplaceLineEndings("\n"));
     }
 }

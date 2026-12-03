@@ -1,4 +1,5 @@
 using LotrTactics.Core.Batches;
+using LotrTactics.Core.Factions;
 
 namespace LotrTactics.Tests.Batches;
 
@@ -80,6 +81,50 @@ public class BatchReportTests
             Army       Broken        Removed     First seed   Name
             garrison   412 (41.2%)   0 (0.0%)    3            The garrison
             host       75 (7.5%)     60 (6.0%)   18           The host
+
+            """.ReplaceLineEndings("\n"),
+            report.ToText());
+    }
+
+    [Fact]
+    public void AReportOfAScenarioWithVerdictsListsThemAfterTheEndingsWhoseLastRowIsTheRunsStoppedAtTheirVerdict()
+    {
+        var report = new BatchReport(
+            "Test scenario",
+            new SeedRange(First: 1, Count: 1000),
+            [],
+            [new EndingTally("deadline", Runs: 60, FirstSeed: 18), new EndingTally("west-wins", Runs: 15, FirstSeed: 44)])
+        {
+            Stopped = new StoppedTally(Runs: 925, FirstSeed: 1),
+            Verdicts =
+            [
+                new VerdictTally("lamp-sunk", new Side("west", "the West"), Runs: 925, FirstSeed: 1),
+                new VerdictTally("lamp-lit", new Side("horde", "the Horde"), Runs: 0, FirstSeed: null),
+                new VerdictTally("west-wins", new Side("west", "the West"), Runs: 15, FirstSeed: 44),
+                new VerdictTally(Verdict: null, Side: null, Runs: 60, FirstSeed: 18),
+            ],
+            BrokenArmies = [new BrokenArmyTally("host", "The host", Runs: 75, FirstSeed: 18)],
+        };
+
+        Assert.Equal(
+            """
+            Test scenario: 1000 runs, seeds 1 to 1000
+
+            Anchor   Rolled   Fired   Name
+
+            Ending                   Runs          First seed
+            deadline                 60 (6.0%)     18
+            west-wins                15 (1.5%)     44
+            stopped at its verdict   925 (92.5%)   1
+
+            Verdict     Runs          First seed   Side
+            lamp-sunk   925 (92.5%)   1            the West
+            lamp-lit    0 (0.0%)                   the Horde
+            west-wins   15 (1.5%)     44           the West
+            none        60 (6.0%)     18
+
+            Army   Broken      Removed    First seed   Name
+            host   75 (7.5%)   0 (0.0%)   18           The host
 
             """.ReplaceLineEndings("\n"),
             report.ToText());

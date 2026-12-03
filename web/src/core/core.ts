@@ -14,6 +14,7 @@ interface RunExports {
   Resolve(scenario: string, reference: string): string;
   References(scenario: string, text: string): string;
   Step(run: number, ticks: number): string;
+  PlayOn(run: number): string;
   Place(run: number, anchor: string, shift: number): string;
   Withdraw(run: number, anchor: string): string;
   Snapshot(run: number): string;
@@ -37,6 +38,11 @@ export class CoreRun {
   /** Simulates up to `ticks` ticks, fewer if the run ends first. */
   step(ticks = 1): StepResult {
     return JSON.parse(this.exports.Step(this.id, ticks)) as StepResult;
+  }
+
+  /** Plays the run on by a day after its ending, with no ending checked again and Fate closed. A run that isn't over rejects it. */
+  playOn(): StepResult {
+    return JSON.parse(this.exports.PlayOn(this.id)) as StepResult;
   }
 
   /**

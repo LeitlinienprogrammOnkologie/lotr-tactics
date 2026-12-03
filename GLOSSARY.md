@@ -400,6 +400,10 @@ _Avoid_: Win condition, victory condition
 The part of a run after its verdict, played out under the same rules until the ending rule ends it.
 _Avoid_: Epilogue, overtime, mop-up
 
+**Playing on**:
+Simulating a run further after its ending, on request, with no ending checked again and Fate closed. How many days it's played on is an input of the run.
+_Avoid_: Continuing, overtime, sandbox mode
+
 **End condition**:
 An extra way a slice can end a run, on top of the ending rule. A scenario of a whole war has none.
 _Avoid_: Win condition, exit condition

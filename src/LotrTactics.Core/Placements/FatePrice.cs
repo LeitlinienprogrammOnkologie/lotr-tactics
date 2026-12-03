@@ -38,6 +38,18 @@ public abstract record FatePrice
     /// <paramref name="standing"/>, the placements standing on it.
     /// </summary>
     internal abstract double ProbabilityOf(Anchor anchor, IReadOnlyList<Placement> standing, int tick);
+
+    /// <summary>
+    /// The probability <paramref name="anchor"/> would roll at once every one of <paramref name="standing"/>, the placements
+    /// standing on it, had stood long enough to count as early, or null if the price has no such bonus there.
+    /// </summary>
+    internal abstract double? EarlyProbabilityOf(Anchor anchor, IReadOnlyList<Placement> standing);
+
+    /// <summary>
+    /// How many of the points of each of <paramref name="standing"/>, the placements standing on an anchor, are lost when they
+    /// are withdrawn together on <paramref name="tick"/>, in the same order. The rest of them come back.
+    /// </summary>
+    internal abstract IReadOnlyList<decimal> LostByWithdrawing(IReadOnlyList<Placement> standing, int tick);
 }
 
 /// <summary>
@@ -71,6 +83,12 @@ public sealed record PercentagePrice(decimal CostPer10Points) : FatePrice
         // In decimal, so that 0.85 and 10 percentage points make 0.95 and not 0.9499999999999999.
         return (double)Math.Clamp((decimal)anchor.Probability + (shift / 100m), 0m, 1m);
     }
+
+    /// <summary>None: percentage points count the same whenever they were placed.</summary>
+    internal override double? EarlyProbabilityOf(Anchor anchor, IReadOnlyList<Placement> standing) => null;
+
+    /// <summary>None: a withdrawal refunds them in full, on any day.</summary>
+    internal override IReadOnlyList<decimal> LostByWithdrawing(IReadOnlyList<Placement> standing, int tick) => new decimal[standing.Count];
 }
 
 /// <summary>
@@ -112,27 +130,56 @@ public sealed record OddsPrice(double PerPoint, int Limit, int EarlyDays, double
             : null;
     }
 
+    /// <summary>Each placement counts as early if it has stood for <see cref="EarlyDays"/> by <paramref name="tick"/>.</summary>
+    internal override double ProbabilityOf(Anchor anchor, IReadOnlyList<Placement> standing, int tick) =>
+        Moved(anchor, standing, p => tick - p.Tick >= EarlyDays);
+
+    /// <summary>Null for an anchor that isn't a hinge, since no points can stand there.</summary>
+    internal override double? EarlyProbabilityOf(Anchor anchor, IReadOnlyList<Placement> standing) =>
+        anchor.Hinge ? Moved(anchor, standing, _ => true) : null;
+
+    /// <summary>
+    /// None of those placed on <paramref name="tick"/> itself, and of all the others together half, rounded up, since half
+    /// comes back, rounded down. Which of the others an odd point is lost from is only bookkeeping: it's the first.
+    /// </summary>
+    internal override IReadOnlyList<decimal> LostByWithdrawing(IReadOnlyList<Placement> standing, int tick)
+    {
+        var lost = new decimal[standing.Count];
+        decimal older = 0;
+        for (int i = 0; i < standing.Count; i++)
+        {
+            if (standing[i].Tick < tick)
+            {
+                decimal before = older;
+                older += CostOf(standing[i].Shift);
+                lost[i] = Math.Ceiling(older / 2) - Math.Ceiling(before / 2);
+            }
+        }
+
+        return lost;
+    }
+
     /// <summary>
     /// The probability whose odds are the hinge's own, multiplied by <see cref="PerPoint"/> to the power of the summed
-    /// strengths of the placements. The power is worked out with the core's own functions, so that native and WebAssembly
-    /// runs roll at the same probability to the last bit (ADR-0004).
+    /// strengths of the placements, of which those count as early that <paramref name="early"/> says. The power is worked out
+    /// with the core's own functions, so that native and WebAssembly runs roll at the same probability to the last bit
+    /// (ADR-0004).
     /// </summary>
-    internal override double ProbabilityOf(Anchor anchor, IReadOnlyList<Placement> standing, int tick)
+    private double Moved(Anchor anchor, IReadOnlyList<Placement> standing, Func<Placement, bool> early)
     {
         if (standing.Count == 0)
         {
             return anchor.Probability;
         }
 
-        double strength = standing.Sum(p => StrengthOf(p, tick));
+        double strength = standing.Sum(p => StrengthOf(p, early(p)));
         double odds = anchor.Probability / (1 - anchor.Probability) * Maths.Exp(strength * Maths.Log(PerPoint));
         return double.IsPositiveInfinity(odds) ? 1 : odds / (1 + odds);
     }
 
     /// <summary>
-    /// How much <paramref name="placement"/> counts on a hinge that rolls on <paramref name="tick"/>, in points: less than 0
-    /// against it. It's one product, its points times the early bonus, so a weight of fate can join it as a factor (ADR-0008).
+    /// How much <paramref name="placement"/> counts on its hinge, in points: less than 0 against it. It's one product, its
+    /// points times the early bonus if it's <paramref name="early"/>, so a weight of fate can join it as a factor (ADR-0008).
     /// </summary>
-    private double StrengthOf(Placement placement, int tick) =>
-        placement.Shift * (tick - placement.Tick >= EarlyDays ? EarlyFactor : 1);
+    private double StrengthOf(Placement placement, bool early) => placement.Shift * (early ? EarlyFactor : 1);
 }

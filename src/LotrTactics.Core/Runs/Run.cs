@@ -14,7 +14,8 @@ namespace LotrTactics.Core.Runs;
 
 /// <summary>
 /// A scenario played once, from its start date to its ending. Tick 0 is the scenario's start date, and each tick is one
-/// day on the scenario's calendar. Everything a run does is a pure function of its scenario and seed (ADR-0004).
+/// day on the scenario's calendar. Everything a run does is a pure function of its scenario, its seed, Fate's inputs and how
+/// many days it is played on past its ending (ADR-0004).
 /// </summary>
 /// <remarks>
 /// Each chronicle entry records which factions know about it. The start and a date ending are known to every
@@ -92,7 +93,10 @@ public sealed partial class Run
 
     public ulong Seed { get; }
 
-    /// <summary>The current tick: the one <see cref="SimulateTick"/> simulates next, or the last one once the run is over.</summary>
+    /// <summary>
+    /// The current tick: the one <see cref="SimulateTick"/> simulates next, or once the run is over, the last one simulated:
+    /// the one it ended on, or the last it has been played on to (<see cref="PlayOn"/>).
+    /// </summary>
     public int Tick { get; private set; }
 
     /// <summary>The calendar date of <see cref="Tick"/>.</summary>
@@ -130,6 +134,7 @@ public sealed partial class Run
     /// </summary>
     public string? EndedBy { get; private set; }
 
+    /// <summary>Whether the run has ended. It stays so however far it is played on (<see cref="PlayOn"/>).</summary>
     public bool IsOver => EndedBy is not null;
 
     /// <summary>The work simulating the run's days has taken so far (design §12).</summary>
@@ -159,7 +164,7 @@ public sealed partial class Run
     /// <exception cref="FateException">
     /// An input cannot be made in the scenario: a placement is on none of its anchors, is one the scenario's price never
     /// allows or doesn't allow beside those standing (<see cref="FatePrice"/>), is on a tick before 0, or goes over the fate
-    /// budget even if every withdrawal is refunded; or a withdrawal finds no placement standing.
+    /// budget even if every withdrawal comes before its anchor rolls; or a withdrawal finds no placement standing.
     /// </exception>
     public static Run Start(Scenario scenario, ulong seed, IReadOnlyList<FateInput> fate)
     {
@@ -188,14 +193,17 @@ public sealed partial class Run
     public Placement Place(string anchor, int shift) => MakeNow(new Placement(anchor, shift, Tick));
 
     /// <summary>
-    /// Fate takes back every placement standing on <paramref name="anchor"/> now, on the current tick, for a refund. It
-    /// takes effect from the start of this tick, before the day is simulated, as a withdrawal given to
+    /// Fate takes back every placement standing on <paramref name="anchor"/> now, on the current tick, for a refund, in full
+    /// or not as the scenario's price says (<see cref="Withdrawal"/>). It takes effect from the start of this tick, before
+    /// the day is simulated, as a withdrawal given to
     /// <see cref="Start(Scenario, ulong, IReadOnlyList{FateInput})"/> for this tick does.
     /// </summary>
     /// <returns>The withdrawal made, timestamped with the current tick. It joins <see cref="FateInputs"/>.</returns>
     /// <exception cref="FateException">
     /// The run cannot take it, and is unchanged: the anchor is not one of the scenario's, or no placement stands on it,
-    /// because none was made or those made were spent when it rolled.
+    /// because none was made or those made were spent when it rolled. Nor can the run take it if starting the run with
+    /// <see cref="FateInputs"/> and it would be rejected: when a withdrawal given for a later tick would find nothing
+    /// standing, or what is lost leaves too little for a placement given for one.
     /// </exception>
     /// <exception cref="InvalidOperationException">The run is over.</exception>
     public Withdrawal Withdraw(string anchor) => MakeNow(new Withdrawal(anchor, Tick));
@@ -205,7 +213,7 @@ public sealed partial class Run
     {
         if (IsOver)
         {
-            throw new InvalidOperationException($"The run ended on tick {Tick} ({EndedBy}) and Fate can no longer act on it.");
+            throw new InvalidOperationException($"The run ended on tick {EndedOn} ({EndedBy}) and Fate can no longer act on it.");
         }
 
         Fate.MakeNow(input);
@@ -271,9 +279,29 @@ public sealed partial class Run
     {
         if (IsOver)
         {
-            throw new InvalidOperationException($"The run ended on tick {Tick} ({EndedBy}) and cannot simulate another tick.");
+            throw new InvalidOperationException($"The run ended on tick {EndedOn} ({EndedBy}) and cannot simulate another tick.");
         }
 
+        SimulateDay();
+        if (!IsOver)
+        {
+            MoveToNextDay();
+            Fate.MakeDue(Tick);
+        }
+    }
+
+    private void MoveToNextDay()
+    {
+        Tick++;
+        Date = Scenario.Calendar.NextDay(Date);
+    }
+
+    /// <summary>
+    /// Simulates the day of the current tick, as <see cref="SimulateTick"/> says, and ends the run if an end condition or the
+    /// ending rule does, unless it is over already and played on (<see cref="PlayOn"/>).
+    /// </summary>
+    private void SimulateDay()
+    {
         var movements = new List<Movement>();
         var travelling = new List<(int AfterMovements, AnchorFiring Firing)>();
         var decisions = Now.Decisions;
@@ -364,26 +392,10 @@ public sealed partial class Run
         SettleSway();
         PartHostileCompanions();
         SettleVerdict();
-
-        foreach (var condition in Scenario.EndConditions)
+        if (!IsOver)
         {
-            if (Holds(condition, movements))
-            {
-                EndedBy = condition.Id;
-                WriteEnd(condition, sightings);
-                Fate.Close();
-                return;
-            }
+            SettleEnding(movements, sightings);
         }
-
-        if (EndsByEndingRule())
-        {
-            return;
-        }
-
-        Tick++;
-        Date = Scenario.Calendar.NextDay(Date);
-        Fate.MakeDue(Tick);
 
         // A company stands at a place about to choose its way: it is there for the anchors to see, and those due roll.
         Company? AtPlace(Company company)
@@ -410,6 +422,25 @@ public sealed partial class Run
             _states.LeaveDominatedBehind(_companies, company.Id);
             return _companies.WithId(company.Id)!;
         }
+    }
+
+    /// <summary>Ends the run on this tick by the first of its end conditions to hold, or else by the ending rule, if either does.</summary>
+    /// <param name="movements">What the companies did this tick.</param>
+    /// <param name="sightings">The companies sighted this tick, whose factions know where they are.</param>
+    private void SettleEnding(List<Movement> movements, List<Sighting> sightings)
+    {
+        foreach (var condition in Scenario.EndConditions)
+        {
+            if (Holds(condition, movements))
+            {
+                EndedBy = condition.Id;
+                WriteEnd(condition, sightings);
+                Fate.Close();
+                return;
+            }
+        }
+
+        SettleEndingRule();
     }
 
     /// <param name="movements">What the companies did this tick.</param>

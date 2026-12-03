@@ -390,8 +390,12 @@ public class PlacementTests
         Assert.Equal([new Placement("other", +20, Tick: 0)], run.Fate.PlacementsOn("other").Select(p => p.Placement));
     }
 
-    private static (decimal Budget, decimal Spent, decimal Refunded, decimal Locked) Account(Run run) =>
-        (run.Fate.Budget, run.Fate.Spent, run.Fate.Refunded, run.Fate.Locked);
+    /// <summary>The account, in which nothing is ever lost: percentage points come back in full on any day.</summary>
+    private static (decimal Budget, decimal Spent, decimal Refunded, decimal Locked) Account(Run run)
+    {
+        Assert.Equal(0, run.Fate.Lost);
+        return (run.Fate.Budget, run.Fate.Spent, run.Fate.Refunded, run.Fate.Locked);
+    }
 
     private static string Anchor(string id, double probability, string preconditions) =>
         $$"""

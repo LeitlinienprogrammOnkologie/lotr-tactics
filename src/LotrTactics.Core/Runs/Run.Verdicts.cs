@@ -1,3 +1,4 @@
+using LotrTactics.Core.Placements;
 using LotrTactics.Core.Scenarios;
 using LotrTactics.Core.Verdicts;
 
@@ -11,6 +12,23 @@ public sealed partial class Run
     /// always in a scenario without verdict conditions. Once recorded it never changes, and the run plays on to its ending.
     /// </summary>
     public Verdict? Verdict { get; private set; }
+
+    /// <summary>
+    /// Plays a run from its start date, with Fate making <paramref name="fate"/>, each on its tick, until it has its verdict
+    /// at the end of a day, or until it ends if nothing decides its war before. A run stopped at its verdict is not over, and
+    /// can still be played to its ending.
+    /// </summary>
+    /// <exception cref="FateException">An input cannot be made in the scenario, as for <see cref="Start(Scenario, ulong, IReadOnlyList{FateInput})"/>.</exception>
+    public static Run CompleteToVerdict(Scenario scenario, ulong seed, IReadOnlyList<FateInput> fate)
+    {
+        var run = Start(scenario, seed, fate);
+        while (!run.IsOver && run.Verdict is null)
+        {
+            run.SimulateTick();
+        }
+
+        return run;
+    }
 
     /// <summary>
     /// Records the verdict of the first verdict condition, in the scenario's order, whose conditions all hold at the end of

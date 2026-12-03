@@ -67,6 +67,41 @@
       { "place": "the-smoke-at-scorchgate", "shift": 1, "tick": 1 },
       { "place": "the-smoke-at-scorchgate", "shift": 1, "tick": 4 }
     ],
-    "rolledAt": [ { "anchor": "the-smoke-at-scorchgate", "probability": 0.8497788951776651 } ]
+    "rolledAt": [ { "anchor": "the-smoke-at-scorchgate", "probability": 0.8497788951776651 } ],
+    "snapshot": {
+      "tick": 4,
+      "anchors": [
+        {
+          "id": "the-smoke-at-scorchgate",
+          "name": "The smoke at Scorchgate",
+          "rolledOn": null,
+          "fired": false,
+          "probability": 0.8,
+          "placements": [
+            { "shift": -1, "tick": 0, "cost": 1, "state": "refunded", "settledOn": 0 },
+            { "shift": 1, "tick": 1, "cost": 1, "state": "standing", "settledOn": null },
+            { "shift": 1, "tick": 4, "cost": 1, "state": "standing", "settledOn": null }
+          ],
+          "hinge": true,
+          "source": "a fire song of the horde",
+          "earlyProbability": 0.8888888888888888,
+          "withdrawal": { "returns": 1, "loses": 1 }
+        },
+        {
+          "id": "word-of-the-bargain",
+          "name": "Word of the bargain reaches Edda Marl",
+          "rolledOn": null,
+          "fired": false,
+          "probability": 1,
+          "placements": [],
+          "source": "Tamsin Reed's letters to the Queen",
+          "follows": "the-margraves-bargain"
+        }
+      ],
+      "fate": {
+        "budget": 12, "free": 10, "spent": 0, "refunded": 1, "locked": 0,
+        "odds": { "perPoint": 2, "limit": 4, "earlyDays": 5, "earlyFactor": 1.5 }
+      }
+    }
   }
 ]

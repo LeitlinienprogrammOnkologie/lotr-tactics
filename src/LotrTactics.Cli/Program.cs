@@ -31,10 +31,14 @@ public static partial class Program
                   from 0 up, and defaults to 1. The same scenario and seed always give the same run.
                   The chronicle is the true one, unless --faction names one of the scenario's
                   factions: then it is that faction's view, with only the entries it knows about.
-                  As Fate, --place shifts an anchor's probability by a signed number of percentage
-                  points, such as some-anchor:-30@2, from the tick given (0, the start, if left out),
-                  and --withdraw takes back the placements on an anchor on a tick, refunding them if
-                  it has not rolled yet. A run with armies ends with each army's strength, morale and
+                  As Fate, --place moves an anchor's chance by a shift, a whole number with its sign, from
+                  the tick given (0, the start, if left out). What the shift means is up to the price in the
+                  scenario's "fate". With "costPer10Points", as in the slices, it is percentage points on any
+                  anchor, such as some-anchor:-30@2. With "odds", it is whole fate points for or against a
+                  hinge, such as some-hinge:+2@5. --withdraw takes back the placements on an anchor on a
+                  tick, if it has not rolled yet. Percentage points come back in full. Of fate points on a
+                  hinge, those placed that day come back, and half of the rest, rounded down.
+                  A run with armies ends with each army's strength, morale and
                   place, or, for an army gone from the run, how it stood then and how, where and when it
                   left (only the faction's own armies in its view). Then each faction with a leader, or
                   whose disposition moved, has its disposition, side and leader (only the faction's own
@@ -43,12 +47,14 @@ public static partial class Program
                   the war was decided for, what decided it and when, or none.
           batch <scenario.json> [--runs <n>] [--first-seed <n>]
               [--place <anchor>:<shift>[@<tick>]]... [--withdraw <anchor>@<tick>]...
-              [--processes <n>]
+              [--processes <n>] [--aftermath]
                   Run the scenario once for each of n seeds in a row, 1000 by default, starting from the
                   first seed, 1 by default. Print how often each anchor rolled and fired, and how many
                   runs ended each way: on each end condition, or by the ending rule, with a side
                   winning, a draw or undecided. Fate makes the placements and withdrawals in every
-                  run, as for run. With armies, also print how many runs saw each place
+                  run, as for run. With verdict conditions, also print how many runs were decided by each,
+                  and stop each run at its verdict, so that the counts are of the run up to then and it
+                  has no ending, unless --aftermath plays it out to its ending. With armies, also print how many runs saw each place
                   change owner, and each army broken: retreat, rout or be destroyed in battle, or be
                   removed by an anchor, which is also counted apart. With faction leaders, or
                   dispositions that move, also print how many runs ended with each faction on each

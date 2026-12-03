@@ -16,6 +16,8 @@ export type Request =
   | { kind: 'start'; scenario: ScenarioId; seed: string }
   /** Simulates one tick. The page keeps the clock: it asks for the next day when it has shown this one. */
   | { kind: 'step' }
+  /** Plays the run on by a day after its ending, as the person asked. */
+  | { kind: 'playOn' }
   | { kind: 'place'; anchor: string; shift: number }
   | { kind: 'withdraw'; anchor: string };
 
