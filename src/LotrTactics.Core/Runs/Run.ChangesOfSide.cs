@@ -14,13 +14,14 @@ public sealed partial class Run
     /// Parts the companions that the day's changes of side and of hostility have put on hostile sides. Each active member
     /// of a faction that changed side today who now travels with someone acting for a side hostile to theirs leaves
     /// alone, as a corrupted character does, from where their company stands (<see cref="CompanyChanges.Leave"/>). So does
-    /// each active member who travels with someone acting for a side that became hostile to theirs today and who comes
-    /// before them in the company: the company keeps those who come first in it. Neutrals may travel with any side, and a
-    /// corrupted member stays on the side they switched to, so neither leaves for a change of side. Companies go in the
-    /// order they stand, and their members in theirs, so of companions whose factions both changed side today, the first
+    /// each member who acts, for the side they switched to if they are corrupted, who travels with someone acting for a
+    /// side that became hostile to theirs today and who comes before them in the company: the company keeps those who come
+    /// first in it. Neutrals may travel with any side, and a corrupted member stays on the side they switched to whatever
+    /// their faction does, so neither leaves for a change of side. Companies go in the order they stand, and their members
+    /// in theirs, so of companions whose factions both changed side today, the first
     /// leaves.
     /// </summary>
-    private void PartOpposedCompanions()
+    private void PartHostileCompanions()
     {
         var changed = _dispositions.Changes.Where(c => c.Tick == Tick).Select(c => c.Faction).ToHashSet(StringComparer.Ordinal);
         var madeHostile = _dispositions.HostilityChanges
@@ -34,12 +35,12 @@ public sealed partial class Run
 
         foreach (string member in _companies.SelectMany(c => c.Members).ToList())
         {
-            if (_states.Of(member) != CharacterState.Active)
+            if (!_states.Acts(member))
             {
                 continue;
             }
 
-            bool changedSide = Scenario.FactionOf(member) is { } faction && changed.Contains(faction);
+            bool changedSide = _states.Of(member) == CharacterState.Active && Scenario.FactionOf(member) is { } faction && changed.Contains(faction);
             var side = _states.SideOf(member);
             var company = _companies.CompanyOf(member)!;
             int place = company.Members.ToList().IndexOf(member);

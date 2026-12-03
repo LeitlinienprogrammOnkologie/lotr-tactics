@@ -140,7 +140,11 @@ _Avoid_: Team, alliance, alignment
 
 **Hostile**:
 Said of two sides at war with each other, as the scenario declares and anchors can change. Armies of hostile sides fight, companies of hostile sides fall upon each other, and a move toward one side is a move away from every side hostile to it.
-_Avoid_: Enemy, opposed, at war, opposite
+_Avoid_: Enemy (for two sides; whoever someone faces in a fight is still their enemy), opposed, at war, opposite
+
+**Ally**:
+A side not hostile to another, such as the Crown and the Marches before they fall out. Its armies stand beside the other's characters only against an enemy it is hostile to as well.
+_Avoid_: Friend, partner, coalition
 
 **Neutral**:
 A faction or character currently on no side: no disposition has reached +60, or the one toward their side has come back inside +30 since it last did.
@@ -215,6 +219,10 @@ _Avoid_: Alive, free
 **Corrupted**:
 Will broken, so the character has switched to the side named by what corrupted them, such as the Ring's maker's, and is in play for it, whatever their faction does later.
 _Avoid_: Turned, fallen, evil
+
+**Corruption power**:
+How strongly an item corrupts. Of the items a character holds that can corrupt, the one with the greatest names the side they go to.
+_Avoid_: Strength (a lure's), potency, influence
 
 **Subdued**:
 Captured, imprisoned or dominated, and able to come back through rescue or escape, or for the dominated, once their dominator leaves them.
@@ -331,7 +339,7 @@ A battle at a fortified place that lasts several days.
 _Avoid_: Assault (one round of a siege)
 
 **Overrun**:
-A hostile army falling on a company whose side, and whose allies, have no army at the place, putting its characters at risk unless it slips away.
+A hostile army falling on a company whose side, and whose allies who would fight that army, have no army at the place, putting its characters at risk unless it slips away.
 _Avoid_: Ambush, massacre, sweep
 
 **Retreat**:

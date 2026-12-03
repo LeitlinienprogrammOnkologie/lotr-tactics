@@ -59,6 +59,25 @@ public class IncidentNewsTests
     }
 
     [Fact]
+    public void AGiveAwayTellsNoOneOfAnotherSideNotHostileToTheCompanys()
+    {
+        var run = Run.Start(Hunt(LightEffects.GiveAway, TestSides.AtPeace), seed: 1);
+        run.SimulateTick();
+
+        Assert.Null(run.BeliefsOf(HuntScenario.Hunters).WhereIs("walker"));
+        Assert.Equal([HuntScenario.Travellers], Assert.Single(run.Chronicle.Entries, e => string.Equals(e.Kind, "incident", StringComparison.Ordinal)).KnownTo);
+    }
+
+    [Fact]
+    public void ALearnFindsNoOneOfAnotherSideNotHostileToTheSubjects()
+    {
+        var run = Run.Start(Hunt(LightEffects.Learn(100), TestSides.AtPeace), seed: 1);
+        run.SimulateTick();
+
+        Assert.Null(run.BeliefsOf(HuntScenario.Travellers).WhereIsCompany("riders"));
+    }
+
+    [Fact]
     public void ALearnTellsTheSubjectsFactionsWhereTheNearestHostileCompanyWithinReachTrulyIs()
     {
         // The walkers at Ashford: the riders at Coldwell are two and a half days away.
@@ -161,14 +180,14 @@ public class IncidentNewsTests
     /// A hunt with the walker at Eastmoor, whose sightings stay fresh for ten days, the travellers good and the hunters
     /// evil, and one incident for the good side waiting at a place, with <paramref name="effects"/>.
     /// </summary>
-    private static Scenario Hunt(string effects)
+    private static Scenario Hunt(string effects, Func<string, string>? with = null)
     {
         string json = HuntScenario.Json(walkerAt: "eastmoor", staleAfter: 10);
         json = ItemScenario.Replace(json, "\"templates\": {", "\"templates\": {\n    " + EncounterTemplates);
         json = ItemScenario.Replace(json, "\"name\": \"The travellers\",", "\"name\": \"The travellers\", \"disposition\": 100,");
         json = ItemScenario.Replace(json, "\"name\": \"The hunters\",", "\"name\": \"The hunters\", \"disposition\": -100,");
         return TestScenario.LoadWithFiles(
-            IncidentScenario.Section(json, """{ "file": "incidents.json", "dailyChance": 1 }"""),
+            IncidentScenario.Section(with is null ? json : with(json), """{ "file": "incidents.json", "dailyChance": 1 }"""),
             HuntScenario.Map,
             ("incidents.json", IncidentScenario.Here(IncidentScenario.With(IncidentScenario.Incident("spy", effects), "\"side\": \"good\""))));
     }

@@ -59,7 +59,7 @@ persuasion, 1 to 10; hover over one for what it is used for). Open it from the *
 lists everyone by faction, the fallen too, or by clicking a member of the followed company over the map, or a
 character's circle on the map.
 
-A **dominated** character, subdued and held where they are by a named character of the other side, their dominator
+A **dominated** character, subdued and held where they are by a named character not of their own side, their dominator
 (design §5), is said to be "dominated by" that character, by name: on their card, under their name in the cast, and
 when you hover over them on the map or over the map's status panel. A captive is "held captive" instead. When the
 dominator leaves them, or an anchor frees them, the chronicle says so and the words go.

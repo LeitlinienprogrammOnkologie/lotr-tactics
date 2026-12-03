@@ -81,11 +81,11 @@ internal static class ItemEffects
 
     /// <summary>
     /// The side <paramref name="character"/>, whose will fails, is corrupted to (spec "Corruption to a named side"): the
-    /// side named by the first item they hold that can corrupt, in the scenario's order of items, or with none held, by
-    /// the last thing that lowered their will.
+    /// side named by the item they hold that corrupts most strongly (<see cref="Item.StrongestCorrupting"/>), or with none
+    /// held, by the last thing that lowered their will.
     /// </summary>
     private static Side CorruptedTo(string character, TickContext context) =>
-        context.Items.HeldBy(character).Select(context.Scenario.Item).FirstOrDefault(i => i.CanCorrupt)?.CorruptsTo
+        Item.StrongestCorrupting(context.Items.HeldBy(character).Select(context.Scenario.Item))?.CorruptsTo
         ?? context.Pools.WillLastLoweredToward(character)
         ?? throw new InvalidOperationException($"Nothing names the side '{character}' is corrupted to.");
 

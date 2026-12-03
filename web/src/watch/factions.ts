@@ -62,7 +62,7 @@ export function zoneOf(disposition: number): Zone {
 
 /**
  * How a faction leans across the sides: along one bar between two sides hostile to each other, its disposition toward
- * the first; or toward each side on a bar of its own, in the order the sides are declared, marking the side it is on.
+ * the first, if toward the second it is its negative, as it is unless it moved while the two were at peace; or toward each side on a bar of its own, in the order the sides are declared, marking the side it is on.
  */
 export type Leaning =
   | { kind: 'between'; first: SideSnapshot; second: SideSnapshot; disposition: number }
@@ -70,8 +70,8 @@ export type Leaning =
 
 export function leaningOf(faction: FactionSnapshot, run: Pick<RunSnapshot, 'sides' | 'hostility'>): Leaning {
   const toward = (side: SideSnapshot) => faction.dispositions.find((d) => d.side === side.id)?.disposition ?? 0;
-  if (twoHostileSides(run)) {
-    const [first, second] = run.sides;
+  const [first, second] = run.sides;
+  if (twoHostileSides(run) && toward(second) === -toward(first)) {
     return { kind: 'between', first, second, disposition: toward(first) };
   }
 

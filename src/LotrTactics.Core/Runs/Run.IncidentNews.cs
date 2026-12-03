@@ -32,7 +32,7 @@ public sealed partial class Run
     /// The sighting's searcher is the company itself.
     /// </summary>
     /// <returns>The factions that gained the sighting, in the scenario's faction order.</returns>
-    private List<string> GiveAwayToTheOtherSide(IncidentSubject subject, Company company)
+    private List<string> GiveAwayToHostileSides(IncidentSubject subject, Company company)
     {
         var told = Scenario.Factions
             .Where(f => !subject.Factions.Contains(f.Id, StringComparer.Ordinal) && IsHostileTo(subject.Sides, _dispositions.SideOf(f.Id)))

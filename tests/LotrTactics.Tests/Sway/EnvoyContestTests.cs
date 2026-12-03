@@ -117,6 +117,26 @@ public class EnvoyContestTests
     }
 
     [Fact]
+    public void SomeoneOfAnotherSideNotHostileToTheEnvoysDoesNotArgueBack()
+    {
+        // The other, far more persuasive than the herald, is of the east. With its side and the west's hostile they would
+        // block the herald; at peace they are no rival, and the herald argues against the woodfolk's resistance.
+        var scenario = Load(TestSides.AtPeace(Json(
+            [
+                new Member("herald", West, "dunmere", Persuasion: 5, Sways: Woodfolk),
+                new Member("other", East, "dunmere", Persuasion: 10),
+            ],
+            resistance: 1)));
+        for (ulong seed = 1; seed <= 20; seed++)
+        {
+            var run = Run.Start(scenario, seed);
+            run.SimulateTick();
+
+            Assert.Equal(45, run.DispositionOf(Woodfolk));
+        }
+    }
+
+    [Fact]
     public void ASubduedEnvoyMakesNoContest()
     {
         // The elder takes the herald on the first evening, before the envoys argue.

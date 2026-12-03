@@ -5,7 +5,7 @@
 // A bar is filled from the middle, in the colour of the side the faction is on, and grey on the others' bars. The needles
 // glide as the dispositions move from day to day.
 import type { CSSProperties } from 'react';
-import { sideText, twoHostileSides } from '../core/sides.ts';
+import { sideText } from '../core/sides.ts';
 import type { FactionSnapshot, RunSnapshot } from '../core/types.ts';
 import { factionColours, NO_FACTION, sideColours } from '../map/theme.ts';
 import {
@@ -31,9 +31,10 @@ const inColour = (colour: string | undefined) => (colour === undefined ? undefin
 export function FactionPanel({ snapshot }: { snapshot: RunSnapshot }) {
   const colours = factionColours(snapshot.factions, snapshot.sides);
   const sides = sideColours(snapshot.sides);
+  const leanings = snapshot.factions.map((faction) => leaningOf(faction, snapshot));
   return (
     <>
-      {twoHostileSides(snapshot) ? (
+      {leanings.every((leaning) => leaning.kind === 'between') ? (
         <p className="muted factions-key">
           A faction joins a side at ±{JOINS_SIDE_AT}, and falls back to neutral inside ±{FALLS_BACK_INSIDE}.
         </p>
@@ -43,8 +44,8 @@ export function FactionPanel({ snapshot }: { snapshot: RunSnapshot }) {
         </p>
       )}
       <ul className="factions" data-testid="factions">
-        {snapshot.factions.map((faction) => {
-          const leaning = leaningOf(faction, snapshot);
+        {snapshot.factions.map((faction, i) => {
+          const leaning = leanings[i];
           const zone = leaning.kind === 'between' ? ` zone-${zoneOf(leaning.disposition)}` : '';
           return (
             <li key={faction.id} className={`faction${zone}`} data-faction={faction.id} style={inColour(sides.get(faction.side))}>

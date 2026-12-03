@@ -42,6 +42,37 @@ public class CorruptionSideFileTests
     }
 
     [Fact]
+    public void AnItemThatCanCorruptHasACorruptionPowerOf1UnlessItGivesItsOwn()
+    {
+        string trinket = WillScenario.ItemCorruptingTo("evil", "trinket", "walker", WillScenario.Drain(perDay: 1));
+        string amulet = WillScenario.WithCorruptionPower(WillScenario.ItemCorruptingTo("evil", "amulet", "walker", WillScenario.Drain(perDay: 1)), "2.5");
+
+        Assert.Equal([1, 2.5], EffectScenario.Load(EffectScenario.Json(trinket, amulet)).Items.Select(i => i.CorruptionPower));
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("-1")]
+    public void ACorruptionPowerIsMoreThan0(string power)
+    {
+        string trinket = WillScenario.WithCorruptionPower(WillScenario.ItemCorruptingTo("evil", "trinket", "walker", WillScenario.Drain(perDay: 1)), power);
+
+        var e = Assert.Throws<ScenarioException>(() => EffectScenario.Load(EffectScenario.Json(trinket)));
+
+        Assert.Contains($"items[0].corruptionPower must be more than 0, but is {power}.", e.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ACorruptionPowerIsOnlyForAnItemThatCanCorrupt()
+    {
+        string pebble = WillScenario.WithCorruptionPower(WillScenario.ItemCorruptingTo("evil", "pebble", "walker"), "2");
+
+        var e = Assert.Throws<ScenarioException>(() => EffectScenario.Load(EffectScenario.Json(pebble)));
+
+        Assert.Contains("items[0].corruptionPower is only for an item that can corrupt", e.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void AnItemThatCannotCorruptNeedsNoSide()
     {
         var scenario = EffectScenario.Load(ItemScenario.Replace(

@@ -152,10 +152,10 @@ internal sealed class ItemHolders
     /// <summary>
     /// When <paramref name="change"/> subdued or killed a character, the winning side takes what they carried by force
     /// (<see cref="Take"/>), even what they had claimed: each of their items passes to the first member of the company
-    /// that overcame them (<see cref="StateChange.By"/>), in its order, who acts and is on the side opposing theirs. If
+    /// that overcame them (<see cref="StateChange.By"/>), in its order, who acts and is on a side hostile to theirs. If
     /// that company has no such member left, such as when its own characters were overcome in the same encounter, a
     /// killed character's items are taken up by the first of <paramref name="companions"/>, in their order, who acts and
-    /// is not on the side opposing theirs, so nothing is left lying on the body. Otherwise the items stay with their
+    /// is not on a side hostile to theirs, so nothing is left lying on the body. Otherwise the items stay with their
     /// holder: a subdued holder keeps them in captivity, and a killed one with no companion left keeps them for good.
     /// </summary>
     /// <param name="companions">The members of the company the character was in before the change.</param>

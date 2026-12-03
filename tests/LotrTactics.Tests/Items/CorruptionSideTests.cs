@@ -46,7 +46,7 @@ public class CorruptionSideTests
     [Theory]
     [InlineData("shadow", "evil")]
     [InlineData("evil", "shadow")]
-    public void ACharacterHoldingSeveralItemsThatCanCorruptIsCorruptedToTheSideOfTheFirstInScenarioOrder(string first, string second)
+    public void ACharacterHoldingSeveralItemsOfOneCorruptionPowerIsCorruptedToTheSideOfTheFirstInScenarioOrder(string first, string second)
     {
         // The second item's drain alone spends the walker's will.
         var run = Run.Start(
@@ -58,6 +58,42 @@ public class CorruptionSideTests
         run.SimulateTick();
 
         Assert.Equal((CharacterState.Corrupted, first), (run.StateOf("walker"), run.SideOf("walker").Id));
+    }
+
+    [Theory]
+    [InlineData("2", "1", "shadow")]
+    [InlineData("1", "2.5", "evil")]
+    public void TheItemWithTheGreatestCorruptionPowerNamesTheSideWhicheverSpentTheWill(string amulet, string trinket, string side)
+    {
+        // The trinket's drain alone spends the walker's will, and the amulet comes first in the scenario's order.
+        Assert.Equal(side, SideAfterADay(amulet, trinket, WillScenario.Drain(perDay: 4)));
+    }
+
+    [Theory]
+    [InlineData("2", "1", "shadow")]
+    [InlineData("1", "2", "evil")]
+    public void TheItemWithTheGreatestCorruptionPowerNamesTheSideEvenIfTheyClaimAnother(string amulet, string trinket, string side)
+    {
+        // The walker's will falls to 3, at which they claim the trinket, and no one claims the amulet.
+        Assert.Equal(side, SideAfterADay(amulet, trinket, WillScenario.Claim(willAtMost: 3)));
+    }
+
+    /// <summary>
+    /// The side the walker is corrupted to on the first day, holding an amulet that corrupts to the shadow and drains 1 a
+    /// day, and a trinket that corrupts to evil, with <paramref name="trinketEffect"/>, each with its corruption power.
+    /// </summary>
+    private static string SideAfterADay(string amuletPower, string trinketPower, string trinketEffect)
+    {
+        var run = Run.Start(
+            Load(
+                ThreeSides(EncounterScenario.Json(ridersAt: "coldwell")),
+                WillScenario.WithCorruptionPower(WillScenario.ItemCorruptingTo("shadow", "amulet", "walker", WillScenario.Drain(perDay: 1)), amuletPower),
+                WillScenario.WithCorruptionPower(WillScenario.ItemCorruptingTo("evil", "trinket", "walker", trinketEffect), trinketPower)),
+            seed: 1);
+        run.SimulateTick();
+
+        Assert.Equal(CharacterState.Corrupted, run.StateOf("walker"));
+        return run.SideOf("walker").Id;
     }
 
     [Fact]
@@ -130,13 +166,9 @@ public class CorruptionSideTests
     /// number, which only two sides allow, becomes the same dispositions toward good and evil, and 0 toward the shadow.
     /// </summary>
     private static string ThreeSides(string json) =>
-        System.Text.RegularExpressions.Regex.Replace(
+        TestSides.WithDispositionsTowardEach(
             TestScenario.Replace(
                 TestScenario.Replace(json, """{ "id": "evil", "name": "evil" }""", """{ "id": "evil", "name": "evil" }, { "id": "shadow", "name": "the shadow" }"""),
                 """ ["good", "evil"] ],""",
-                """ ["good", "evil"], ["shadow", "good"], ["shadow", "evil"] ],"""),
-            @"""disposition"": (-?\d+)",
-            m => $$"""
-                "dispositions": { "good": {{m.Groups[1].Value}}, "evil": {{-int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture)}} }
-                """);
+                """ ["good", "evil"], ["shadow", "good"], ["shadow", "evil"] ],"""));
 }

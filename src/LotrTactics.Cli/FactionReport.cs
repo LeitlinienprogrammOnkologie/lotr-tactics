@@ -35,13 +35,16 @@ internal static class FactionReport
 
     /// <summary>
     /// The faction's disposition: with exactly two sides, hostile to each other now, the one number toward the first,
-    /// as "64", since toward the second it is its negative; otherwise toward each side, in declaration order, by the
+    /// as "64", if toward the second it is its negative, as it is unless it moved while the two were at peace; otherwise
+    /// toward each side, in declaration order, by the
     /// side's name, as "64 toward the Sun, 0 toward the Moon, -64 toward the Storm".
     /// </summary>
     private static string DispositionOf(Run run, string faction)
     {
         var declared = run.Scenario.Sides.Declared;
-        if (declared is [var first, var second] && run.AreHostile(first, second))
+        if (declared is [var first, var second]
+            && run.AreHostile(first, second)
+            && run.DispositionOf(faction, second) == -run.DispositionOf(faction, first))
         {
             return run.DispositionOf(faction, first).ToString(CultureInfo.InvariantCulture);
         }

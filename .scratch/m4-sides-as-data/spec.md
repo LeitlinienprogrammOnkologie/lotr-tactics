@@ -1,6 +1,6 @@
 # Milestone 4: Sides as data
 
-**Status:** ready-for-agent
+**Status:** done
 
 ## Problem Statement
 
@@ -232,3 +232,21 @@ Wherever the engine asked "the other side" or "opposed", it asks whether the two
   - In the viewer: `web/src/map/theme.ts`, `map/travel.ts` (a hard-coded `opposite()`), `map/MapView.tsx` and `watch/factions.ts`.
 - **The WebAssembly project** is `src/LotrTactics.Browser`. The empty `src/LotrTactics.Web.Engine` folder holds only build output and can be deleted.
 - The code review at the end should check the spec against ADR-0002 (sides and hostility open to see), ADR-0003 (the ending rule), ADR-0004 (determinism), ADR-0005 (no setting in the engine) and ADR-0009.
+
+## Decided during implementation
+
+Where building the milestone settled something this spec left open, or chose differently from it. Each points to where it's recorded.
+
+- **Corruption power.** Each item that can corrupt has one (`items[].corruptionPower`, 1 unless it gives its own). Of the items a character holds, the one with the greatest names the side they go to, whichever of them broke their will or is claimed, and the first in scenario order if they are equal. This replaces "that item's side" for a claim, and first in scenario order alone (the user, 3 December 2026; ticket 11, design §5).
+- **An effect that lowers a will** names the side it corrupts to, and a will that fails with no corrupting item held goes to the side named by the last thing that lowered it (the user, 2 December 2026; ticket 06, design §5).
+- **Corrupted to their own side**, a character keeps serving their own faction while it is on that side, not the first faction on it (the user, 3 December 2026; ticket 11, design §5).
+- **Allies at a battle** are sides not hostile to a character's that are hostile to the enemy there, so an army at peace with both changes nothing for an overrun or a battle's danger (ticket 04, then the user, 3 December 2026; ticket 11, design §9).
+- **An ally of a place's owner** neither takes the place nor keeps it from being taken, and a place no one owns goes to no one while allies hold it together (ticket 04, design §9).
+- **A change of hostility parts companions** so that the company keeps those who come first in it. A corrupted member leaves as an active one does (tickets 05 and 11, design §5).
+- **A side that has fallen stays fallen** for the rest of the run. The one side left wins only if it has someone in play, and otherwise the run is a draw (ticket 07, design §10).
+- **Every side's `wins` and `joins`** are needed where any side's is: working out which sides a scenario can put someone on isn't worth it (tickets 02 and 07). Anything that can corrupt a character counts as able to put one on a side, so a scenario whose characters all start neutral needs those templates too (ticket 11).
+- **`either`** can't be a side's id, as `neutral` can't: it's the incident filter's "any side" (ticket 02).
+- **`forGood` became `permanent`** in the `changeState` effect, so the core names no side (ticket 09).
+- **One number** stands for a faction's two dispositions only where they are each other's negative. A move made while the two sides were at peace can pull them apart, and then `run`'s closing line and the viewer give one for each side, even once the sides are hostile again (ticket 11).
+- **`FactionSnapshot.disposition`**, toward the first side, stays though the viewer no longer reads it: taking it out would take lines out of the tick-1 snapshot golden, which this milestone may only add to. It can go in milestone 5 (ticket 11).
+- **The viewer's per-side bars** are drawn with flat blocks, not a gradient (ticket 10).

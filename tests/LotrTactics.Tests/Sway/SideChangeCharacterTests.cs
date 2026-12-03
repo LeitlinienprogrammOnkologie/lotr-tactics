@@ -61,6 +61,28 @@ public class SideChangeCharacterTests
         Assert.Equal("hillfolk", run.Snapshot().Characters.Single(c => c.Id == "warden").Faction);
     }
 
+    [Fact]
+    public void ACharacterCorruptedToTheirOwnSideServesTheirOwnFactionWhileItIsOnThatSide()
+    {
+        // The west, the first faction on the good side, and the hillfolk are both good. The elder of the hillfolk is
+        // corrupted to good, and still serves the hillfolk, until they fall back to neutral on the second day: then the
+        // elder, still good, serves the west.
+        var run = Run.Start(
+            Load(
+                Json(people: [new Person("elder", "hillfolk", "ashford"), new Person("raider", "east", "coldwell")], hillfolk: 80),
+                SwayScenario.Anchor("breaking", SwayScenario.Corrupt("elder", "good"), day: 23),
+                SwayScenario.Anchor("wavering", SwayScenario.Shift("hillfolk", -60), day: 24)),
+            seed: 1);
+
+        run.SimulateTick();
+        Assert.Equal((Core.Characters.CharacterState.Corrupted, TestSides.Good), (run.StateOf("elder"), run.SideOf("elder")));
+        Assert.Equal("hillfolk", run.Snapshot().Characters.Single(c => c.Id == "elder").Faction);
+
+        run.SimulateTick();
+        Assert.Equal(TestSides.Good, run.SideOf("elder"));
+        Assert.Equal("west", run.Snapshot().Characters.Single(c => c.Id == "elder").Faction);
+    }
+
     [Theory]
     [InlineData(0, "hillfolk", -60, "elder")]
     [InlineData(80, "west", -160, "warden")]

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json.Serialization;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Chronicles;
@@ -16,6 +17,8 @@ namespace LotrTactics.Core.Scenarios;
 ///   "holder": "character-id",     // who holds it when the run starts
 ///   "corruptsTo": "side-id",      // the side a character it corrupts switches to: needed if it can corrupt (it
 ///                                 // drains, is claimed, or drains more when worn), and one of the scenario's sides
+///   "corruptionPower": 1,         // optional, more than 0, only if it can corrupt: of the items a character holds that can
+///                                 // corrupt, the one with the greatest decides the side, the first in this list if equal
 ///   "effects": [                  // optional: what it does, each { "kind": "...", ... }
 ///     { "kind": "drain", "perDay": 0.5 },     // the holder's will falls by this much each day; more than 0
 ///     { "kind": "claim", "willAtMost": 0 },   // a holder whose will falls to this or below claims it; 0 to 100
@@ -62,6 +65,14 @@ public static partial class ScenarioFile
                     : read.CanCorrupt ? throw new FormatException(
                         $"{where}.corruptsTo is needed, because the item can corrupt: name the side a character it corrupts switches to.")
                     : null,
+                CorruptionPower = item.CorruptionPower switch
+                {
+                    null => Item.DefaultCorruptionPower,
+                    _ when !read.CanCorrupt => throw new FormatException($"{where}.corruptionPower is only for an item that can corrupt."),
+                    > 0 => item.CorruptionPower.Value,
+                    _ => throw new FormatException(string.Create(
+                        CultureInfo.InvariantCulture, $"{where}.corruptionPower must be more than 0, but is {item.CorruptionPower}.")),
+                },
             });
         }
 
@@ -146,7 +157,7 @@ public static partial class ScenarioFile
             _ => throw new FormatException($"{where} has a kind this version cannot read."),
         };
 
-    private sealed record ItemData(string Id, string Name, string Holder, IReadOnlyList<ItemEffectData>? Effects = null, string? CorruptsTo = null);
+    private sealed record ItemData(string Id, string Name, string Holder, IReadOnlyList<ItemEffectData>? Effects = null, string? CorruptsTo = null, double? CorruptionPower = null);
 
     private sealed record HeldByEndConditionData(string Id, string Item, string Side, string Template) : EndConditionData(Id, Template);
 

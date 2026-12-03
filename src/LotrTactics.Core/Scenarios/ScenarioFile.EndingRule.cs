@@ -20,9 +20,9 @@ namespace LotrTactics.Core.Scenarios;
 /// A scenario needs the closing entries its runs can reach. The end conditions are checked before the ending rule, so a
 /// date end condition that ends every run by the day the rule could first end one makes that ending unreachable:
 /// <list type="bullet">
-/// <item>each side's <c>wins</c> and <c>draw</c> are needed once a character is on a side, or the scenario can
-/// put one on a side by moving a disposition, unless a date end condition ends every run by the day a last stand opened
-/// on the first day would close.</item>
+/// <item>each side's <c>wins</c> and <c>draw</c> are needed once a character is on a side, or the scenario can put one
+/// on a side by moving a disposition or corrupting them, unless a date end condition ends every run by the day a last
+/// stand opened on the first day would close.</item>
 /// <item><c>undecided</c> is needed unless a date end condition ends every run by the day the stall rule would end a run
 /// in which no one ever changed state.</item>
 /// </list>

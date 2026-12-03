@@ -115,6 +115,12 @@ test('with more sides, a faction leans toward each side on a bar of its own, in 
   });
 });
 
+test('two sides hostile to each other lean on a bar each once a move in a peace between them has pulled the two numbers apart', () => {
+  const warAgain = snapshot([], goodAndEvil, [['good', 'evil']]);
+  assert.equal(leaningOf(leaning('neutral', [['good', 40], ['evil', 30]]), warAgain).kind, 'perSide');
+  assert.equal(leaningOf(leaning('neutral', [['good', 0], ['evil', 0]]), warAgain).kind, 'between');
+});
+
 test('two sides at peace with each other lean on a bar each, as more sides do', () => {
   const atPeace = snapshot([], goodAndEvil, []);
   const leant = leaningOf(leaning('good', [['good', 70], ['evil', -70]]), atPeace);

@@ -33,6 +33,10 @@ internal static class WillScenario
     public static string ItemCorruptingTo(string side, string id, string holder, params string[] effects) =>
         $$"""{ "id": "{{id}}", "name": "the {{id}}", "holder": "{{holder}}", "corruptsTo": "{{side}}", "effects": [ {{string.Join(", ", effects)}} ] }""";
 
+    /// <summary><paramref name="item"/> (an <see cref="ItemCorruptingTo"/>) with the corruption power <paramref name="power"/>, a JSON number.</summary>
+    public static string WithCorruptionPower(string item, string power) =>
+        ItemScenario.Replace(item, "\"effects\":", $"\"corruptionPower\": {power}, \"effects\":");
+
     /// <summary>Adds an "items" list holding <paramref name="items"/>, with the templates for items, will failing and claims.</summary>
     public static string WithItems(string json, params string[] items) =>
         ItemScenario.Replace(ItemScenario.WithItems(json, items), "\"templates\": {", "\"templates\": {\n    " + Templates);

@@ -5,8 +5,8 @@ using static LotrTactics.Tests.Armies.ArmyScenario;
 namespace LotrTactics.Tests.Battles;
 
 /// <summary>
-/// Armies of opposite sides at the same place fight one round a day until one side has no army there (design §9, spec
-/// "Battles"). Each round, each side's casualties come from the other side's strength scaled by morale, times the
+/// Armies of two hostile sides at the same place fight one round a day until one side has no army there (design §9, spec
+/// "Battles"). Each round, each side's casualties come from the other's strength scaled by morale, times the
 /// scenario's casualty rate, with seeded noise. Losses reduce strength and cost morale in proportion to the share of
 /// strength lost, and an army brought to zero strength is destroyed. The chronicle says when a battle begins and when
 /// it ends, with its length in days and each side's losses, known to the factions with an army there.

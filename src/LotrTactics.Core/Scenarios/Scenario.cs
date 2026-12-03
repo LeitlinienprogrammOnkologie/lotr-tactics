@@ -320,7 +320,7 @@ public sealed record ScenarioTemplates(
     public ChronicleTemplate? SiegeBegins { get; init; }
 
     /// <summary>
-    /// A battle ending, once one side has no army left at the place. Slots: <c>{date}</c>, <c>{place}</c>,
+    /// A battle ending, once no two hostile sides have armies left at the place. Slots: <c>{date}</c>, <c>{place}</c>,
     /// <c>{days}</c> for the rounds fought, and <c>{losses:</c> and a side's id <c>}</c>, such as <c>{losses:west}</c>, for
     /// the troops that side lost in it, one for each declared side. Required when the scenario has armies.
     /// </summary>
@@ -375,9 +375,9 @@ public sealed record ScenarioTemplates(
     public ChronicleTemplate? ArmySightingOnRoute { get; init; }
 
     /// <summary>
-    /// A place passing to another faction at the end of a tick, because only armies of that faction's side stand there
-    /// (design §5, §9). Slots: <c>{date}</c>, <c>{place}</c>, <c>{faction}</c> for the place's new owner and
-    /// <c>{army}</c> for the army that took it. Required when the scenario has armies.
+    /// A place passing to another faction at the end of a tick, because no army of its owner's side stands there and
+    /// one of that faction's does (design §5, §9). Slots: <c>{date}</c>, <c>{place}</c>, <c>{faction}</c> for the
+    /// place's new owner and <c>{army}</c> for the army that took it. Required when the scenario has armies.
     /// </summary>
     public ChronicleTemplate? PlaceCaptured { get; init; }
 

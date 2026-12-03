@@ -174,9 +174,6 @@ public sealed class Dispositions : IEquatable<Dispositions>
     /// <summary>A disposition of 0 toward every side, or a move that moves nothing.</summary>
     public static Dispositions None { get; } = new(ImmutableSortedDictionary.Create<string, int>(StringComparer.Ordinal));
 
-    /// <summary>Each disposition other than 0, by the id of the side it is toward.</summary>
-    public IReadOnlyDictionary<string, int> BySide => _bySide;
-
     /// <summary>Whether every disposition is 0.</summary>
     public bool IsNone => _bySide.IsEmpty;
 
