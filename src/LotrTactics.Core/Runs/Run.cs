@@ -51,7 +51,7 @@ public sealed partial class Run
     private readonly ArmyList _armies;
     private readonly BeliefList _beliefs;
     private readonly SightedCompanies _sighted = new();
-    private (int Tick, string Text) _dateInWords;
+    private DateInWords? _today;
     private readonly KeyedRandom _random;
     private readonly AnchorEngine _anchors;
     private readonly CharacterStates _states;
@@ -87,7 +87,6 @@ public sealed partial class Run
         _endingRule = new EndingRuleCheck(scenario, _states, _dispositions, _work);
         _lookout = new Lookout(scenario.Map, scenario.DetectionReach, _companies, _armies, _work);
         _routes = new RoutesWeighed(scenario.Map, _work);
-        _dateInWords = (Tick, scenario.Calendar.Format(Date));
         Write(scenario.Templates.Start, EveryFaction);
         Fate.MakeDue(Tick);
     }
@@ -297,6 +296,7 @@ public sealed partial class Run
     {
         Tick++;
         Date = Scenario.Calendar.NextDay(Date);
+        _today = null;
     }
 
     /// <summary>
@@ -616,20 +616,5 @@ public sealed partial class Run
 
     /// <param name="knownTo">The ids of the factions that know about the event, in the scenario's faction order.</param>
     private void Write(ChronicleTemplate template, IReadOnlyList<string> knownTo, params ReadOnlySpan<(string Slot, string Value)> values) =>
-        Chronicle.Add(new ChronicleEntry(Tick, DateInWords, template.Render(DateInWords, values)) { KnownTo = knownTo, Kind = template.Kind });
-
-    /// <summary>The date of the current tick as the chronicle has it, written once for all the day's entries.</summary>
-    private string DateInWords
-    {
-        get
-        {
-            if (_dateInWords.Tick != Tick)
-            {
-                _work.WroteDate();
-                _dateInWords = (Tick, Scenario.Calendar.Format(Date));
-            }
-
-            return _dateInWords.Text;
-        }
-    }
+        Chronicle.Add(new ChronicleEntry(Tick, _today ??= new DateInWords(Scenario.Calendar, Date), template, values) { KnownTo = knownTo });
 }

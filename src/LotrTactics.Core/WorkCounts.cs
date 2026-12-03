@@ -51,7 +51,6 @@ namespace LotrTactics.Core;
 /// <param name="DispositionsWorkedOut">The times a faction's dispositions were worked out anew, as when its leader pulls it.</param>
 /// <param name="ChancesWorkedOut">The times the chance of a contest that a draw settles was worked out.</param>
 /// <param name="BeliefsRevised">The times a faction's beliefs were made anew, with what it learned.</param>
-/// <param name="DatesWritten">The times a date was put into words for the chronicle.</param>
 public sealed record WorkCounts(
     long Decisions = 0,
     long PathsSearched = 0,
@@ -67,8 +66,7 @@ public sealed record WorkCounts(
     long SidesCompared = 0,
     long DispositionsWorkedOut = 0,
     long ChancesWorkedOut = 0,
-    long BeliefsRevised = 0,
-    long DatesWritten = 0);
+    long BeliefsRevised = 0);
 
 /// <summary>
 /// Counts a run's work as its rules do it. A run has one for as long as it lasts, and hands it to them with the context
@@ -91,13 +89,12 @@ internal sealed class WorkCounter
     private long _dispositionsWorkedOut;
     private long _chancesWorkedOut;
     private long _beliefsRevised;
-    private long _datesWritten;
 
     /// <summary>The work counted so far.</summary>
     public WorkCounts Counts => new(
         _decisions, _pathsSearched, _placesReached, _pairsChecked, _anchorsConsidered, _luresWeighed, _lookedThrough,
         _factionsWorkedOut, _charactersChecked, _idsHashed, _ratingsWorkedOut, _sidesCompared, _dispositionsWorkedOut, _chancesWorkedOut,
-        _beliefsRevised, _datesWritten);
+        _beliefsRevised);
 
     /// <summary>What <paramref name="read"/> gives, without its work: reading a run is none of the run's work.</summary>
     public T Uncounted<T>(Func<T> read)
@@ -106,7 +103,7 @@ internal sealed class WorkCounter
         var given = read();
         (_decisions, _pathsSearched, _placesReached, _pairsChecked, _anchorsConsidered, _luresWeighed, _lookedThrough,
             _factionsWorkedOut, _charactersChecked, _idsHashed, _ratingsWorkedOut, _sidesCompared, _dispositionsWorkedOut, _chancesWorkedOut,
-            _beliefsRevised, _datesWritten) = before;
+            _beliefsRevised) = before;
         return given;
     }
 
@@ -141,6 +138,4 @@ internal sealed class WorkCounter
     public void WorkedOutChance() => _chancesWorkedOut++;
 
     public void RevisedBeliefs() => _beliefsRevised++;
-
-    public void WroteDate() => _datesWritten++;
 }

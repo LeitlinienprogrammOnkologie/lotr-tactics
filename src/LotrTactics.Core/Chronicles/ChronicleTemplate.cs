@@ -82,28 +82,57 @@ public sealed class ChronicleTemplate
     }
 
     /// <exception cref="ArgumentException">A slot the template uses has no value.</exception>
-    public string Render(params ReadOnlySpan<(string Slot, string Value)> values) => Render(date: null, values);
-
-    /// <summary>Renders the template with <paramref name="date"/> in the <see cref="ChronicleSlots.Date"/> slot, if given, beside <paramref name="values"/>.</summary>
-    /// <exception cref="ArgumentException">A slot the template uses has no value.</exception>
-    internal string Render(string? date, ReadOnlySpan<(string Slot, string Value)> values)
+    public string Render(params ReadOnlySpan<(string Slot, string Value)> values)
     {
         var text = new DefaultInterpolatedStringHandler(0, 0, provider: null, stackalloc char[256]);
         foreach (var part in _parts)
         {
-            text.AppendLiteral(part.IsSlot ? ValueOf(part.Text, date, values) : part.Text);
+            text.AppendLiteral(part.IsSlot ? ValueOf(part.Text, values) : part.Text);
         }
 
         return text.ToStringAndClear();
     }
 
-    private static string ValueOf(string slot, string? date, ReadOnlySpan<(string Slot, string Value)> values)
+    /// <summary>
+    /// Puts into <paramref name="filled"/> what fills each slot the template uses, in the order it uses them, except
+    /// <see cref="ChronicleSlots.Date"/>, for <see cref="Render(string, in SlotValues)"/> to render later.
+    /// </summary>
+    /// <returns>Whether there was room for them.</returns>
+    /// <exception cref="ArgumentException">A slot the template uses has no value.</exception>
+    internal bool TryFill(ReadOnlySpan<(string Slot, string Value)> values, ref SlotValues filled)
     {
-        if (date is not null && string.Equals(slot, ChronicleSlots.Date, StringComparison.Ordinal))
+        int i = 0;
+        foreach (var part in _parts)
         {
-            return date;
+            if (part is { IsSlot: true, IsDate: false })
+            {
+                if (i == SlotValues.Room)
+                {
+                    return false;
+                }
+
+                filled[i++] = ValueOf(part.Text, values);
+            }
         }
 
+        return true;
+    }
+
+    /// <summary>Renders the template with <paramref name="date"/> and the values <see cref="TryFill"/> found for it.</summary>
+    internal string Render(string date, in SlotValues values)
+    {
+        var text = new DefaultInterpolatedStringHandler(0, 0, provider: null, stackalloc char[256]);
+        int i = 0;
+        foreach (var part in _parts)
+        {
+            text.AppendLiteral(!part.IsSlot ? part.Text : part.IsDate ? date : values[i++]!);
+        }
+
+        return text.ToStringAndClear();
+    }
+
+    private static string ValueOf(string slot, ReadOnlySpan<(string Slot, string Value)> values)
+    {
         foreach (var (name, value) in values)
         {
             if (string.Equals(name, slot, StringComparison.Ordinal))
@@ -115,5 +144,19 @@ public sealed class ChronicleTemplate
         throw new ArgumentException($"No value was given for the slot {{{slot}}}.", nameof(values));
     }
 
-    private readonly record struct Part(string Text, bool IsSlot);
+    private readonly record struct Part(string Text, bool IsSlot)
+    {
+        public bool IsDate { get; } = IsSlot && string.Equals(Text, ChronicleSlots.Date, StringComparison.Ordinal);
+    }
+}
+
+/// <summary>What fills a template's slots, for those that use no more than there is room for, as nearly all do.</summary>
+[InlineArray(Room)]
+internal struct SlotValues
+{
+    public const int Room = 4;
+
+#pragma warning disable IDE0044, IDE0051 // The runtime lays out the array from it.
+    private string? _first;
+#pragma warning restore IDE0044, IDE0051
 }

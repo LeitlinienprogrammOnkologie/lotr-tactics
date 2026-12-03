@@ -1,34 +1,6 @@
 namespace LotrTactics.Core.Chronicles;
 
 /// <summary>
-/// One event in the chronicle: the tick and date it happened on, its text rendered from a template, and which factions
-/// know about it (design §11).
-/// </summary>
-public sealed record ChronicleEntry(int Tick, string Date, string Text)
-{
-    /// <summary>The ids of the factions that know about the event, in the scenario's faction order.</summary>
-    public IReadOnlyList<string> KnownTo { get; init; } = [];
-
-    /// <summary>
-    /// What kind of event it is: the kind of the template it was written from (<see cref="ChronicleTemplate.Kind"/>), so a
-    /// viewer can tell travel from sightings, anchors and battles without reading the text.
-    /// </summary>
-    public string Kind { get; init; } = "";
-
-    /// <summary>Entries are equal when their tick, date, text, kind and the factions that know about them are.</summary>
-    public bool Equals(ChronicleEntry? other) =>
-        other is not null
-        && Tick == other.Tick
-        && string.Equals(Date, other.Date, StringComparison.Ordinal)
-        && string.Equals(Text, other.Text, StringComparison.Ordinal)
-        && string.Equals(Kind, other.Kind, StringComparison.Ordinal)
-        && KnownTo.SequenceEqual(other.KnownTo, StringComparer.Ordinal);
-
-    /// <summary>Only the tick: string hash codes vary between processes, and nothing in a run hashes entries.</summary>
-    public override int GetHashCode() => Tick;
-}
-
-/// <summary>
 /// Chronicle entries a viewer has not read yet (<see cref="Chronicle.After(int)"/>), as plain data that serialises to
 /// JSON (ADR-0004).
 /// </summary>

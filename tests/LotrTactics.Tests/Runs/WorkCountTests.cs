@@ -351,23 +351,6 @@ public class WorkCountTests
         Assert.Equal(2, run.Work.BeliefsRevised);
     }
 
-    /// <summary>
-    /// The walkers set out on the first day, whose date the chronicle's start has already. On the second they come to Brookend
-    /// and set out for Coldwell, where they come on the third.
-    /// </summary>
-    [Fact]
-    public void ADateIsWrittenOnceForAllTheChronicleSaysOfTheDay()
-    {
-        var run = Run.Start(TestScenario.Load(TestScenario.TravelJson(walkerGoes: "coldwell"), TestScenario.TravelMap), seed: 1);
-
-        run.SimulateTick();
-        run.SimulateTick();
-        run.SimulateTick();
-
-        Assert.Equal([2, 2, 1], Enumerable.Range(0, 3).Select(tick => run.Chronicle.Entries.Count(e => e.Tick == tick)));
-        Assert.Equal(2, run.Work.DatesWritten);
-    }
-
     [Fact]
     public void ReadingARunAddsNoWork()
     {
