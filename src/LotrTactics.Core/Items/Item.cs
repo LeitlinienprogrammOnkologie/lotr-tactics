@@ -94,3 +94,11 @@ public sealed record Lure(double Strength, decimal Range) : ItemEffect
 /// even force lifts this. An item has at most one such effect.
 /// </summary>
 public sealed record RestrictedDestruction(string Place) : ItemEffect;
+
+/// <summary>
+/// When the item is destroyed, <paramref name="Characters"/>, who are bound to it, are killed, and each army of
+/// <paramref name="Factions"/> loses <paramref name="MoraleLoss"/> morale (design §5, spec "Items"). No character or
+/// faction is bound to an item twice.
+/// </summary>
+/// <param name="MoraleLoss">How much morale each of the factions' armies loses; 0 if no faction is bound.</param>
+public sealed record Bound(IReadOnlyList<string> Characters, IReadOnlyList<string> Factions, double MoraleLoss) : ItemEffect;

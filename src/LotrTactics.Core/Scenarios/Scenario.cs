@@ -407,6 +407,18 @@ public sealed record ScenarioTemplates(
     /// <c>{otherSide}</c>, as for <see cref="BecomeHostile"/>. Required when an anchor can end two sides' hostility.
     /// </summary>
     public ChronicleTemplate? MakePeace { get; init; }
+
+    /// <summary>
+    /// A character killed because an item they were bound to was destroyed (design §5). Slots: <c>{date}</c>,
+    /// <c>{character}</c> and <c>{item}</c>. Required when a character is bound to an item.
+    /// </summary>
+    public ChronicleTemplate? BoundKilled { get; init; }
+
+    /// <summary>
+    /// An army losing morale because an item its faction was bound to was destroyed (design §5). Slots: <c>{date}</c>,
+    /// <c>{army}</c> and <c>{item}</c>. Required when a faction is bound to an item.
+    /// </summary>
+    public ChronicleTemplate? BoundMoraleLost { get; init; }
 }
 
 /// <summary>

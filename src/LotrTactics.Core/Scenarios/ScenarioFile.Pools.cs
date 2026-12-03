@@ -39,7 +39,7 @@ public static partial class ScenarioFile
 
     private static ScenarioTemplates WithWillTemplates(ScenarioTemplates templates, TemplatesData data, ScenarioList<Character> characters, ScenarioList<Item> items)
     {
-        var effects = items.SelectMany((item, i) => item.Effects.Select((effect, n) => (Effect: effect, Where: $"{items.WhereIs(i)}.effects[{n}]"))).ToList();
+        var effects = EffectsOf<ItemEffect>(items).ToList();
         string? willRunsOut =
             effects.Where(e => e.Effect is Drain or Claim or Worn { ExtraDrain: > 0 }).Select(e => $"{e.Where} drains or claims it").FirstOrDefault()
             ?? characters.Select((c, i) => (c.Pools, i)).Where(c => c.Pools.IsSpent(Pool.Will)).Select(c => $"{characters.WhereIs(c.i)}.pools.will starts at 0").FirstOrDefault();

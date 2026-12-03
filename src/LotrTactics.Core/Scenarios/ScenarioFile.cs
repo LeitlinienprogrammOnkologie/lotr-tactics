@@ -152,6 +152,7 @@ public static partial class ScenarioFile
             CheckSpentWillsNameASide(characters, items);
             templates = WithWornTemplate(templates, data.Templates, items);
             CheckSignalledFactions(items, factions);
+            CheckBound(items, factions);
             templates = WithLureTemplates(templates, data.Templates, items);
             factions = WithBelievedHolders(factions, data.Factions ?? [], items, characters);
             factions = WithLeaders(factions, data.Factions ?? [], characters);
@@ -182,6 +183,7 @@ public static partial class ScenarioFile
             templates = WithArmyEffectTemplates(templates, data.Templates, anchors);
             templates = WithLeaderTemplate(templates, data.Templates, anchors, armies);
             templates = WithCaptureTemplate(templates, data.Templates, armies.Count > 0 || AddsArmies(anchors));
+            templates = WithBoundTemplates(templates, data.Templates, items);
             // Where each element is written is the loader's alone, so the scenario gets plain lists.
             var scenario = new Scenario(
                 data.Name,
@@ -531,7 +533,9 @@ public static partial class ScenarioFile
         string? PlaceCaptured = null,
         string? FallsBackToNeutral = null,
         string? BecomeHostile = null,
-        string? MakePeace = null);
+        string? MakePeace = null,
+        string? BoundKilled = null,
+        string? BoundMoraleLost = null);
 
     private sealed record FactionData(
         string Id, string Name, IReadOnlyList<string> Members, int? Disposition = null, FactionBeliefsData? Beliefs = null,

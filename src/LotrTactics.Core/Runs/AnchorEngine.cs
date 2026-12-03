@@ -204,6 +204,7 @@ internal sealed class AnchorEngine
                     && firing.Items.Destroy(destroy.Item, firing.Tick, destroy.ByForce, companies) is not null)
                 {
                     TellTheHunters(destroy.Item, firing);
+                    firing.Outcomes.AddRange(BoundToItems.Fall(destroy.Item, firing.Context));
                     break;
                 }
 
@@ -219,12 +220,7 @@ internal sealed class AnchorEngine
                 firing.Armies.RemoveAt(gone);
                 break;
             case AdjustArmy adjust when IndexOfArmy(adjust.Army, firing) is >= 0 and int i:
-                var army = firing.Armies[i];
-                firing.Armies[i] = army with
-                {
-                    Strength = Math.Max(0, army.Strength + adjust.StrengthBy),
-                    Morale = Math.Clamp(army.Morale + adjust.MoraleBy, Army.LowestMorale, Army.HighestMorale),
-                };
+                firing.Armies[i] = firing.Armies[i].Adjust(adjust.StrengthBy, adjust.MoraleBy);
                 break;
             case RewriteArmyGoals rewrite when IndexOfArmy(rewrite.Army, firing) is >= 0 and int r:
                 firing.Armies[r] = firing.Armies[r] with { Goals = rewrite.Goals };

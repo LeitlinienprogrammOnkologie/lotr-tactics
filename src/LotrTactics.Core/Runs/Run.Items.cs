@@ -61,6 +61,35 @@ public sealed partial class Run
         return beliefs;
     }
 
+    /// <summary>
+    /// Writes a character dying with an item they were bound to, followed by what a companion took up from them, known to
+    /// <paramref name="knowers"/>, who know the item was destroyed, and to the factions of those who travelled with them.
+    /// </summary>
+    private void Write(BoundKilled killed, List<string> knowers)
+    {
+        var knownTo = Scenario.InFactionOrder([.. knowers, .. killed.KnownTo]);
+        Write(
+            Scenario.Templates.BoundKilled!,
+            knownTo,
+            (ChronicleSlots.Character, Scenario.Character(killed.Change.Character).Name),
+            (ChronicleSlots.Item, Scenario.Item(killed.Item).Name));
+        foreach (var transfer in killed.Taken)
+        {
+            Write(transfer, knownTo);
+        }
+    }
+
+    /// <summary>
+    /// Writes an army losing morale with an item its faction was bound to, known to <paramref name="knowers"/>, who know the
+    /// item was destroyed, and to the army's faction.
+    /// </summary>
+    private void Write(BoundMoraleLost lost, List<string> knowers) =>
+        Write(
+            Scenario.Templates.BoundMoraleLost!,
+            Scenario.InFactionOrder([.. knowers, lost.Army.Faction]),
+            (ChronicleSlots.Army, lost.Army.Name),
+            (ChronicleSlots.Item, Scenario.Item(lost.Item).Name));
+
     /// <summary>Writes an item changing hands, and teaches the factions that know about it who holds the item now.</summary>
     /// <param name="knownTo">The factions that know about it, in the scenario's faction order.</param>
     private void Write(ItemTransfer transfer, List<string> knownTo)

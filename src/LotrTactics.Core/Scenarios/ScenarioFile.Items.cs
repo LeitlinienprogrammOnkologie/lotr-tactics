@@ -26,7 +26,8 @@ namespace LotrTactics.Core.Scenarios;
 ///     { "kind": "worn", ... },               // the holder can wear it: see ScenarioFile.Worn.cs
 ///     { "kind": "lure", ... },                // those near it want to take it; see ScenarioFile.Lures.cs
 ///     { "kind": "restrictedDestruction",      // it can be destroyed only at this place, while its holder is there; at
-///       "place": "place-id" }                 // most one for an item
+///       "place": "place-id" },                // most one for an item
+///     { "kind": "bound", ... }                // those its destruction brings down: see ScenarioFile.Bound.cs
 ///   ]
 /// } ]
 /// </code>
@@ -57,7 +58,7 @@ public static partial class ScenarioFile
             var item = data[i];
             seen.Add(item.Id, where);
 
-            var effects = (item.Effects ?? []).Select((e, n) => ItemEffect(e, $"{where}.effects[{n}]", map)).ToList();
+            var effects = (item.Effects ?? []).Select((e, n) => ItemEffect(e, $"{where}.effects[{n}]", characters, map)).ToList();
             CheckOnePlaceOfDestruction(effects, where);
             var read = new Item(item.Id, item.Name, CharacterIn(characters, item.Holder, $"{where}.holder"), effects);
             items.Add(read with
@@ -155,7 +156,20 @@ public static partial class ScenarioFile
         }
     }
 
-    private static ItemEffect ItemEffect(ItemEffectData data, string where, Map map) =>
+    /// <summary>Every effect of <paramref name="items"/> of the kind <typeparamref name="T"/>, in order, with where it is written, such as "items[2].effects[0]".</summary>
+    private static IEnumerable<(T Effect, string Where)> EffectsOf<T>(ScenarioList<Item> items)
+        where T : ItemEffect =>
+        Enumerable.Range(0, items.Count).SelectMany(i => EffectsOf<T>(items, i));
+
+    /// <summary>Those of the item at <paramref name="index"/> alone.</summary>
+    private static IEnumerable<(T Effect, string Where)> EffectsOf<T>(ScenarioList<Item> items, int index)
+        where T : ItemEffect =>
+        items[index].Effects
+            .Select((effect, n) => (Effect: effect, Where: $"{items.WhereIs(index)}.effects[{n}]"))
+            .Where(e => e.Effect is T)
+            .Select(e => ((T)e.Effect, e.Where));
+
+    private static ItemEffect ItemEffect(ItemEffectData data, string where, List<Character> characters, Map map) =>
         data switch
         {
             DrainData drain => drain.PerDay > 0
@@ -167,6 +181,7 @@ public static partial class ScenarioFile
             WornData worn => ToWorn(worn, where),
             LureData lure => ToLure(lure, where),
             RestrictedDestructionData restricted => new RestrictedDestruction(PlaceOn(map, restricted.Place, $"{where}.place")),
+            BoundData bound => ToBound(bound, where, characters),
             _ => throw new FormatException($"{where} has a kind this version cannot read."),
         };
 
@@ -185,6 +200,7 @@ public static partial class ScenarioFile
     [JsonDerivedType(typeof(WornData), "worn")]
     [JsonDerivedType(typeof(LureData), "lure")]
     [JsonDerivedType(typeof(RestrictedDestructionData), "restrictedDestruction")]
+    [JsonDerivedType(typeof(BoundData), "bound")]
     private abstract record ItemEffectData;
 
     private sealed record DrainData(double PerDay) : ItemEffectData;

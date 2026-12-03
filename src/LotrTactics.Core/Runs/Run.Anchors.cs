@@ -45,6 +45,12 @@ public sealed partial class Run
                 case ItemPassed passed:
                     Write(passed.Transfer, knownTo);
                     break;
+                case BoundKilled killed:
+                    Write(killed, knownTo);
+                    break;
+                case BoundMoraleLost lost:
+                    Write(lost, knownTo);
+                    break;
                 case PoolFailed failed:
                     Write(failed.Failure);
                     break;
