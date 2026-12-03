@@ -113,6 +113,7 @@ public class ScenarioFolderTests
     [Theory]
     [InlineData("people/west.json", "\"members\": []", "\"members\": [\"nobody\"]", "people/west.json: factions[1].members names 'nobody'")]
     [InlineData("people/west.json", "\"name\": \"The friend\"", "\"name\": \"The friend\", \"disposition\": 5", "people/west.json: characters[1].disposition is only for")]
+    [InlineData("people/west.json", "\"name\": \"The friend\"", "\"name\": \"The friend\", \"faction\": \"west\"", "people/west.json: characters[1].faction is given, and so is people/east.json: factions[0].members")]
     [InlineData("people/west.json", "[\"friend\"], \"at\": \"ashford\"", "[\"friend\"], \"at\": \"nowhere\"", "people/west.json: companies[1].at names 'nowhere'")]
     [InlineData("people/west.json", "\"members\": [\"friend\"]", "\"members\": [\"warden\"]", "people/west.json: companies[1].members names 'warden'")]
     [InlineData("people/west.json", "\"holder\": \"friend\"", "\"holder\": \"nobody\"", "people/west.json: items[1].holder names 'nobody'")]
