@@ -126,7 +126,7 @@ internal static class Lures
                     context.Work.WeighedLure();
                     var company = companies.CompanyOf(character)!;
                     if (string.Equals(company.Id, held.Id, StringComparison.Ordinal)
-                        || TravelDays(company.Position, held.Position, scenario.Map, context.Work) <= lure.Range)
+                        || scenario.Map.TravelDaysBetween(company.Position, held.Position) <= lure.Range)
                     {
                         pulls.Add(new Pull(character, new AcquireItemGoal(item.Id, pull)));
                     }
@@ -135,42 +135,5 @@ internal static class Lures
         }
 
         return pulls;
-    }
-
-    /// <summary>The fewest travel days between two positions along the map's routes, or null if no way joins them.</summary>
-    private static decimal? TravelDays(Position from, Position to, Map map, WorkCounter work)
-    {
-        decimal? best = from is OnRoute a && to is OnRoute b && string.Equals(a.Route, b.Route, StringComparison.Ordinal)
-            ? Math.Abs(DaysFromFirstEnd(a, map) - DaysFromFirstEnd(b, map))
-            : null;
-        foreach (var (toPlace, toDays) in Ends(to, map))
-        {
-            var daysTo = map.TravelDaysTo(toPlace, work);
-            foreach (var (fromPlace, fromDays) in Ends(from, map))
-            {
-                if (daysTo.TryGetValue(fromPlace, out decimal between) && !(best <= fromDays + between + toDays))
-                {
-                    best = fromDays + between + toDays;
-                }
-            }
-        }
-
-        return best;
-    }
-
-    /// <summary>The places a position is at or between, each with the travel days from the position to it.</summary>
-    private static List<(string Place, decimal Days)> Ends(Position position, Map map) =>
-        position switch
-        {
-            AtPlace at => [(at.Place, 0)],
-            OnRoute on => [(on.From, on.DaysTravelled), (on.To, map.Route(on.Route).TravelDays - on.DaysTravelled)],
-            _ => throw new NotSupportedException($"The lure cannot reach across a {position.GetType().Name} yet."),
-        };
-
-    /// <summary>How many travel days along its route <paramref name="on"/> is from the route's first end.</summary>
-    private static decimal DaysFromFirstEnd(OnRoute on, Map map)
-    {
-        var route = map.Route(on.Route);
-        return string.Equals(on.From, route.PlaceA, StringComparison.Ordinal) ? on.DaysTravelled : route.TravelDays - on.DaysTravelled;
     }
 }

@@ -8,17 +8,16 @@ internal static class MapDistances
     /// places either stands at or between, or straight along the route if both are on the same one.
     /// </summary>
     /// <returns>The travel days, or null if no way joins them.</returns>
-    public static decimal? TravelDaysBetween(this Map map, Position from, Position to, WorkCounter work)
+    public static decimal? TravelDaysBetween(this Map map, Position from, Position to)
     {
         decimal? best = (from, to) is (OnRoute a, OnRoute b) && string.Equals(a.Route, b.Route, StringComparison.Ordinal)
             ? Math.Abs(a.DaysTravelled - (string.Equals(a.From, b.From, StringComparison.Ordinal) ? b.DaysTravelled : map.Route(b.Route).TravelDays - b.DaysTravelled))
             : null;
         foreach (var (place, toPlace) in Ends(map, from))
         {
-            var days = map.TravelDaysTo(place, work);
             foreach (var (other, fromOther) in Ends(map, to))
             {
-                if (days.TryGetValue(other, out decimal between) && (best is null || toPlace + between + fromOther < best))
+                if (map.DaysBetween(other, place) is { } between && (best is null || toPlace + between + fromOther < best))
                 {
                     best = toPlace + between + fromOther;
                 }

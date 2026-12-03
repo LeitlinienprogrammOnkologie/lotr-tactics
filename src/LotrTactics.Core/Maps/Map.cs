@@ -36,11 +36,31 @@ public sealed record Route(string Id, string PlaceA, string PlaceB, decimal Trav
 /// place and route comes from map data (ADR-0005). Places and routes keep the order the data lists them in, which
 /// is the order every decision considers them in.
 /// </summary>
+/// <remarks>
+/// How many travel days it is to a place from every other is worked out once for a map, the first time anyone asks, and
+/// read from then on. It is a pure function of the map, which never changes, so it is the same whoever asks first, even two
+/// threads at once. No run counts it as its work, or a run's counts would depend on which runs came before it.
+/// </remarks>
 public sealed class Map
 {
     private readonly Dictionary<string, Place> _places = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Route> _routes = new(StringComparer.Ordinal);
     private readonly Dictionary<string, List<Route>> _routesFrom = new(StringComparer.Ordinal);
+
+    /// <summary>The index of each place in the order the map lists them.</summary>
+    private readonly Dictionary<string, int> _placeIndexes = new(StringComparer.Ordinal);
+
+    /// <summary>For each place, by index, the routes from it in the map's order, each with the place it leads to, by index.</summary>
+    private readonly (int Route, int Place)[][] _waysFrom;
+
+    /// <summary>The travel days of each route, in the map's order.</summary>
+    private readonly decimal[] _travelDays;
+
+    /// <summary>
+    /// For each place, by index, the travel days to it from each place in the map's order, or
+    /// <see cref="CostsToPlace.Unreachable"/>; null until someone asks (<see cref="DaysTo"/>).
+    /// </summary>
+    private readonly decimal[]?[] _daysTo;
 
     /// <exception cref="ArgumentException">
     /// An id is empty or used twice, a place names no region though the map declares some, or one the map lacks, a route
@@ -81,7 +101,10 @@ public sealed class Map
             }
 
             _routesFrom.Add(place.Id, []);
+            _placeIndexes.Add(place.Id, i);
         }
+
+        var waysFrom = places.Select(_ => new List<(int Route, int Place)>()).ToArray();
 
         for (int i = 0; i < routes.Count; i++)
         {
@@ -122,7 +145,14 @@ public sealed class Map
 
             _routesFrom[route.PlaceA].Add(route);
             _routesFrom[route.PlaceB].Add(route);
+            var (a, b) = (_placeIndexes[route.PlaceA], _placeIndexes[route.PlaceB]);
+            waysFrom[a].Add((i, b));
+            waysFrom[b].Add((i, a));
         }
+
+        _waysFrom = [.. waysFrom.Select(ways => ways.ToArray())];
+        _travelDays = [.. routes.Select(r => r.TravelDays)];
+        _daysTo = new decimal[places.Count][];
     }
 
     /// <summary>
@@ -167,45 +197,88 @@ public sealed class Map
     /// <paramref name="place"/> cannot be reached are left out.
     /// </summary>
     /// <exception cref="KeyNotFoundException">The map has no place with this id.</exception>
-    public IReadOnlyDictionary<string, decimal> TravelDaysTo(string place) => TravelDaysTo(place, new WorkCounter());
+    public IReadOnlyDictionary<string, decimal> TravelDaysTo(string place)
+    {
+        var days = DaysTo(place);
+        return Places.Where(p => days.From(p.Id) is not null).ToDictionary(p => p.Id, p => days.From(p.Id)!.Value, StringComparer.Ordinal);
+    }
 
-    /// <summary>As <see cref="TravelDaysTo(string)"/>, for a run whose work <paramref name="work"/> counts.</summary>
+    /// <summary>
+    /// The fewest days from each place to <paramref name="place"/> along the map's routes for someone who takes
+    /// <paramref name="pace"/> days for each travel day, such as an army at its march pace (<see cref="Armies.Army.MarchPace"/>).
+    /// </summary>
     /// <exception cref="KeyNotFoundException">The map has no place with this id.</exception>
-    internal IReadOnlyDictionary<string, decimal> TravelDaysTo(string place, WorkCounter work) => CostsTo(place, route => route.TravelDays, work);
+    internal CostsToPlace DaysTo(string place, decimal pace = 1)
+    {
+        int to = IndexOf(place);
+        if (Volatile.Read(ref _daysTo[to]) is not { } days)
+        {
+            (days, _) = Search(to, _travelDays);
+            Volatile.Write(ref _daysTo[to], days);
+        }
+
+        return new CostsToPlace(_placeIndexes, days, pace);
+    }
+
+    /// <summary>The fewest travel days from <paramref name="from"/> to <paramref name="to"/> along the map's routes, or null if no way joins them.</summary>
+    /// <exception cref="KeyNotFoundException">The map has no place with one of these ids.</exception>
+    internal decimal? DaysBetween(string from, string to) => DaysTo(to).From(from);
 
     /// <summary>
     /// The least cost of getting from each place to <paramref name="place"/> along the map's routes, where taking a
-    /// route costs <paramref name="routeCost"/> of it, which must be 0 or more. Places from which
-    /// <paramref name="place"/> cannot be reached are left out.
+    /// route costs <paramref name="routeCost"/> of it, which must be 0 or more.
     /// </summary>
     /// <param name="work">Counts the search, for the run it is made for. The map keeps no count: runs share it.</param>
     /// <exception cref="KeyNotFoundException">The map has no place with this id.</exception>
-    internal IReadOnlyDictionary<string, decimal> CostsTo(string place, Func<Route, decimal> routeCost, WorkCounter work)
+    internal CostsToPlace CostsTo(string place, Func<Route, decimal> routeCost, WorkCounter work)
     {
-        var costs = new Dictionary<string, decimal>(StringComparer.Ordinal) { [place] = 0 };
-        var done = new HashSet<string>(StringComparer.Ordinal);
-        var frontier = new PriorityQueue<string, decimal>();
-        frontier.Enqueue(place, 0);
-        while (frontier.TryDequeue(out string? here, out decimal soFar))
+        var (costs, reached) = Search(IndexOf(place), [.. Routes.Select(routeCost)]);
+        work.SearchedPaths(reached);
+        return new CostsToPlace(_placeIndexes, costs);
+    }
+
+    /// <summary>
+    /// Finds the least cost of getting to the place <paramref name="to"/> from each place, in the map's order, with
+    /// <see cref="CostsToPlace.Unreachable"/> where there is no way.
+    /// </summary>
+    /// <param name="routeCosts">What each route costs, in the map's order.</param>
+    /// <returns>The costs, and how many places it can be reached from, itself among them.</returns>
+    private (decimal[] Costs, int Reached) Search(int to, decimal[] routeCosts)
+    {
+        decimal[] costs = new decimal[Places.Count];
+        Array.Fill(costs, CostsToPlace.Unreachable);
+        costs[to] = 0;
+        int reached = 1;
+        var frontier = new PriorityQueue<int, decimal>();
+        frontier.Enqueue(to, 0);
+        while (frontier.TryDequeue(out int here, out decimal soFar))
         {
-            if (!done.Add(here))
+            if (soFar > costs[here])
             {
-                continue;
+                continue;   // a cheaper way from here was found, and gone on from, before
             }
 
-            foreach (var route in RoutesFrom(here))
+            foreach (var (route, there) in _waysFrom[here])
             {
-                string there = route.OtherEnd(here);
-                decimal viaHere = soFar + routeCost(route);
-                if (!costs.TryGetValue(there, out decimal known) || viaHere < known)
+                decimal viaHere = soFar + routeCosts[route];
+                decimal known = costs[there];
+                if (known < 0)
                 {
-                    costs[there] = viaHere;
-                    frontier.Enqueue(there, viaHere);
+                    reached++;
                 }
+                else if (viaHere >= known)
+                {
+                    continue;
+                }
+
+                costs[there] = viaHere;
+                frontier.Enqueue(there, viaHere);
             }
         }
 
-        work.SearchedPaths(costs.Count);
-        return costs;
+        return (costs, reached);
     }
+
+    private int IndexOf(string place) =>
+        _placeIndexes.TryGetValue(place, out int index) ? index : throw new KeyNotFoundException($"The map has no place '{place}'.");
 }

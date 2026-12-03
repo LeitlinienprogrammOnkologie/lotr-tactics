@@ -20,26 +20,43 @@ namespace LotrTactics.Core.Decisions;
 /// believes nothing, so only a route's own danger weighs on them.
 /// </para>
 /// </remarks>
-internal static class RouteCosts
+internal sealed class RouteCosts
 {
+    /// <summary>The costs of a character with no caution or route preferences: each route's travel days.</summary>
+    private static readonly RouteCosts TravelDaysAlone = new(null);
+
+    private readonly Func<Route, decimal>? _weighed;
+
+    private RouteCosts(Func<Route, decimal>? weighed) => _weighed = weighed;
+
     /// <summary>What each route costs <paramref name="character"/> on the tick of <paramref name="context"/>. Never below 0.</summary>
-    public static Func<Route, decimal> Of(string character, DecisionContext context)
+    public static RouteCosts Of(string character, DecisionContext context)
     {
         var who = context.Scenario.Character(character);
         var caution = who.Caution;
         var preferences = who.RoutePreferences;
         if (preferences.Count == 0 && caution.DangerWeight == 0 && caution.HunterWeight == 0)
         {
-            return route => route.TravelDays;
+            return TravelDaysAlone;
         }
 
         var factors = preferences.ToDictionary(p => p.Route, p => p.Factor, StringComparer.Ordinal);
         var hunters = HuntersBelievedNear(character, caution, context);
-        return route =>
+        return new RouteCosts(route =>
             (route.TravelDays * factors.GetValueOrDefault(route.Id, 1m))
             + (caution.DangerWeight * (decimal)route.Danger)
-            + (caution.HunterWeight * hunters.Near(route));
+            + (caution.HunterWeight * hunters.Near(route)));
     }
+
+    /// <summary>What <paramref name="route"/> costs.</summary>
+    public decimal Of(Route route) => _weighed is null ? route.TravelDays : _weighed(route);
+
+    /// <summary>
+    /// The least cost of getting to <paramref name="destination"/> from each place: the map's own travel days for a character
+    /// who weighs routes by those alone, and a search of the map for one who weighs them in their own way.
+    /// </summary>
+    public CostsToPlace To(string destination, DecisionContext context) =>
+        _weighed is null ? context.Scenario.Map.DaysTo(destination) : context.Scenario.Map.CostsTo(destination, _weighed, context.Work);
 
     private static Hunters HuntersBelievedNear(string character, Caution caution, DecisionContext context)
     {

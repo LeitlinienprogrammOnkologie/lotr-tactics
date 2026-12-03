@@ -62,7 +62,7 @@ internal static class ArmyDecisions
                 PlaceGoal toPlace => toPlace.Place,
                 _ => throw new NotSupportedException($"An army's {goal.GetType().Name} cannot be scored yet."),
             };
-            var daysToGoal = map.CostsTo(destination, RouteCost, context.Work);
+            var daysToGoal = map.DaysTo(destination, army.MarchPace);
             for (int i = 0; i < actions.Count; i++)
             {
                 scores[i] += goal.Weight * CompanyDecisions.Closeness(CompanyDecisions.DaysToGoalAfter(actions[i], place, daysToGoal, RouteCost, map, lost));
@@ -109,7 +109,7 @@ internal static class ArmyDecisions
         var scenario = context.Scenario;
         var side = context.SideOf(army.Faction);
         int strength = Math.Max(army.Strength, 1);
-        var threats = new List<(IReadOnlyDictionary<string, decimal> DaysFrom, double Advantage)>();
+        var threats = new List<(CostsToPlace DaysTo, double Advantage)>();
         var believed = context.Beliefs.Of(army.Faction).Armies
             .Where(b => !string.Equals(b.Key, army.Id, StringComparison.Ordinal) && context.AreHostile(side, context.SideOf(b.Value.Faction)))
             .GroupBy(b => b.Value.Place, StringComparer.Ordinal)
@@ -119,13 +119,13 @@ internal static class ArmyDecisions
             double advantage = (double)armiesThere.Sum(b => b.Value.Strength) / strength - 1;
             if (advantage > 0)
             {
-                threats.Add((scenario.Map.TravelDaysTo(armiesThere.Key, context.Work), advantage));
+                threats.Add((scenario.Map.DaysTo(armiesThere.Key), advantage));
             }
         }
 
         return place =>
         {
-            double danger = threats.Sum(t => t.Advantage * CompanyDecisions.Closeness(t.DaysFrom.TryGetValue(place, out decimal days) ? days : null));
+            double danger = threats.Sum(t => t.Advantage * CompanyDecisions.Closeness(t.DaysTo.From(place)));
             return context.OwnerOf(place) is { } owner && context.SideOf(owner) == side ? danger / scenario.ProtectionAt(place) : danger;
         };
     }

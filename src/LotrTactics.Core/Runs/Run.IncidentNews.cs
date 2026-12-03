@@ -67,7 +67,7 @@ public sealed partial class Run
         decimal? nearestDays = null;
         foreach (var (company, army, position) in companies.Concat(armies))
         {
-            if (Scenario.Map.TravelDaysBetween(subject.Position, position, _work) is { } days && days <= reach && (nearestDays is null || days < nearestDays))
+            if (Scenario.Map.TravelDaysBetween(subject.Position, position) is { } days && days <= reach && (nearestDays is null || days < nearestDays))
             {
                 (nearest, nearestDays) = ((company, army), days);
             }

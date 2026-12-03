@@ -46,10 +46,10 @@ internal static class CompanyDecisions
         var scores = new double[actions.Count];
         foreach (string member in company.Members.Where(context.Acts))
         {
-            var routeCost = RouteCosts.Of(member, context);
+            var routeCosts = RouteCosts.Of(member, context);
             foreach (var goal in context.GoalsOf(member))
             {
-                var serves = Scorer(goal, member, company, place, routeCost, context);
+                var serves = Scorer(goal, member, company, place, routeCosts, context);
                 for (int i = 0; i < actions.Count; i++)
                 {
                     scores[i] += goal.Weight * serves(actions[i]);
@@ -73,9 +73,9 @@ internal static class CompanyDecisions
     /// How well each action, taken by <paramref name="company"/> at <paramref name="place"/>, serves
     /// <paramref name="member"/>'s <paramref name="goal"/>: from 0 to 1.
     /// </summary>
-    /// <param name="routeCost">What each route costs <paramref name="member"/>, in travel days.</param>
+    /// <param name="routeCosts">What each route costs <paramref name="member"/>, in travel days.</param>
     private static Func<PlaceAction, double> Scorer(
-        Goal goal, string member, Company company, string place, Func<Route, decimal> routeCost, DecisionContext context)
+        Goal goal, string member, Company company, string place, RouteCosts routeCosts, DecisionContext context)
     {
         string? destination = goal switch
         {
@@ -92,8 +92,8 @@ internal static class CompanyDecisions
         }
 
         var map = context.Scenario.Map;
-        var daysToGoal = map.CostsTo(destination, routeCost, context.Work);
-        return action => Closeness(DaysToGoalAfter(action, place, daysToGoal, routeCost, map));
+        var daysToGoal = routeCosts.To(destination, context);
+        return action => Closeness(DaysToGoalAfter(action, place, daysToGoal, routeCosts.Of, map));
     }
 
     /// <summary>
@@ -114,7 +114,7 @@ internal static class CompanyDecisions
     internal static decimal? DaysToGoalAfter(
         PlaceAction action,
         string place,
-        IReadOnlyDictionary<string, decimal> daysToGoal,
+        CostsToPlace daysToGoal,
         Func<Route, decimal> routeCost,
         Map map,
         decimal lost = Travel.DaysPerTick)
@@ -122,10 +122,10 @@ internal static class CompanyDecisions
         switch (action)
         {
             case Stay:
-                return daysToGoal.TryGetValue(place, out decimal fromHere) ? (fromHere == 0 ? 0 : fromHere + lost) : null;
+                return daysToGoal.From(place) is { } fromHere ? (fromHere == 0 ? 0 : fromHere + lost) : null;
             case TakeRoute take:
                 var route = map.Route(take.Route);
-                return daysToGoal.TryGetValue(route.OtherEnd(place), out decimal fromThere) ? routeCost(route) + fromThere : null;
+                return daysToGoal.From(route.OtherEnd(place)) is { } fromThere ? routeCost(route) + fromThere : null;
             default:
                 throw new NotSupportedException($"A {action.GetType().Name} cannot be scored yet.");
         }

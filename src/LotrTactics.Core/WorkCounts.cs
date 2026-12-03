@@ -10,7 +10,10 @@ namespace LotrTactics.Core;
 /// was done, not how long it took.
 /// </remarks>
 /// <param name="Decisions">The times a company or an army at a place weighed what to do: to stay, or which route to take.</param>
-/// <param name="PathsSearched">The searches of the map for the cheapest ways to a place, each over everywhere it can be reached from.</param>
+/// <param name="PathsSearched">
+/// The searches of the map for the cheapest ways to a place, each over everywhere it can be reached from. How many travel
+/// days apart places are takes none: the map works that out once, for every run on it (<see cref="Maps.Map"/>).
+/// </param>
 /// <param name="PlacesReached">The places all those searches reached.</param>
 /// <param name="PairsChecked">
 /// The times detection checked whether one company or army stands where another can see it. Each looks for the other, so

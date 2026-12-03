@@ -93,15 +93,15 @@ internal static class Hunting
         var map = context.Scenario.Map;
         if (belief is null)
         {
-            var reachable = map.TravelDaysTo(place, context.Work);
-            return map.Places.Select(p => p.Id).Where(reachable.ContainsKey).ToList();
+            var daysToHere = map.DaysTo(place);
+            return map.Places.Select(p => p.Id).Where(p => daysToHere.From(p) is not null).ToList();
         }
 
         double reach = (belief.AgeOn(context.Tick) - staleAfter) * searchWidening;
-        var fromSighting = map.TravelDaysTo(belief.Place, context.Work);
+        var daysToSighting = map.DaysTo(belief.Place);
         return map.Places
             .Select(p => p.Id)
-            .Where(p => fromSighting.TryGetValue(p, out decimal days) && (double)days <= reach)
+            .Where(p => daysToSighting.From(p) is { } days && (double)days <= reach)
             .ToList();
     }
 }

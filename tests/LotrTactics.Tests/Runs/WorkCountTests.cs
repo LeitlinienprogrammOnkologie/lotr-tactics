@@ -22,16 +22,33 @@ public class WorkCountTests
         Assert.Equal(new WorkCounts(), run.Work);
     }
 
-    /// <summary>The walker is a day and a half from Brookend, with a goal there, and the friend has no goal.</summary>
+    /// <summary>
+    /// The walker is a day and a half from Brookend, with a goal there, and the friend has no goal. How far apart places
+    /// are is worked out once, with the map, so a character who weighs routes by their travel days alone searches nothing.
+    /// </summary>
     [Fact]
-    public void AGoalWithAPlaceToMakeForCostsASearchOfTheWholeMapEachTimeTheCompanyDecides()
+    public void AGoalWithAPlaceToMakeForCostsNoSearchOfTheMap()
     {
         var run = Run.Start(TestScenario.Load(TestScenario.TravelJson(walkerGoes: "brookend"), TestScenario.TravelMap), seed: 1);
 
         run.SimulateTick();     // decides at Ashford, and sets out
+        run.SimulateTick();     // comes to Brookend halfway through the day, and decides to stay
+
+        Assert.Equal((2, 0, 0), (run.Work.Decisions, run.Work.PathsSearched, run.Work.PlacesReached));
+    }
+
+    /// <summary>The same walker, who weighs the danger on each route too, so that the cheapest ways are their own.</summary>
+    [Fact]
+    public void ACautiousCharactersGoalCostsASearchOfTheMapEachTimeTheCompanyDecides()
+    {
+        string json = TestScenario.Replace(
+            TestScenario.TravelJson(walkerGoes: "brookend"), "\"id\": \"walker\",", "\"id\": \"walker\", \"caution\": { \"dangerWeight\": 1 },");
+        var run = Run.Start(TestScenario.Load(json, TestScenario.TravelMap), seed: 1);
+
+        run.SimulateTick();
         Assert.Equal((1, 1, 4), (run.Work.Decisions, run.Work.PathsSearched, run.Work.PlacesReached));
 
-        run.SimulateTick();     // comes to Brookend halfway through the day, and decides to stay
+        run.SimulateTick();
         Assert.Equal((2, 2, 8), (run.Work.Decisions, run.Work.PathsSearched, run.Work.PlacesReached));
     }
 
@@ -88,13 +105,13 @@ public class WorkCountTests
     /// for the encounters' and for the attempts to take an item.
     /// </summary>
     [Fact]
-    public void ALureIsWeighedForEachCharacterItCouldPullThreeTimesADayWithASearchOfTheMapEachTime()
+    public void ALureIsWeighedForEachCharacterItCouldPullThreeTimesADay()
     {
         var run = Run.Start(LuredScenario(), seed: 1);
 
         run.SimulateTick();
 
-        Assert.Equal((3, 3), (run.Work.LuresWeighed, run.Work.PathsSearched));
+        Assert.Equal((3, 0), (run.Work.LuresWeighed, run.Work.PathsSearched));
     }
 
     [Fact]
