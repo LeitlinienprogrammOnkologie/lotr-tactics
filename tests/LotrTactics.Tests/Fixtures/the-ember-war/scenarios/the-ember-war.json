@@ -114,7 +114,7 @@
   ],
   "items": [
     { "id": "cinder-lamp", "name": "the Cinder Lamp", "holder": "pell", "corruptsTo": "ashen",
-      "effects": [ { "kind": "drain", "perDay": 5 } ] }
+      "effects": [ { "kind": "drain", "perDay": 5 }, { "kind": "restrictedDestruction", "place": "quillmere" } ] }
   ],
   "places": [
     { "place": "vellhaven", "owner": "vellmark", "fortifications": 3 },
@@ -181,13 +181,24 @@
       "preconditions": [
         { "kind": "placeOwned", "place": "scorchgate", "faction": "vellmark" },
         { "kind": "onSide", "faction": "quillmere", "side": "crown" },
-        { "kind": "atPlace", "characters": ["wenna", "pell"], "place": "quillmere" }
+        { "kind": "atPlace", "characters": ["wenna", "pell"], "place": "quillmere" },
+        { "kind": "heldBy", "item": "cinder-lamp", "side": "ashen", "held": true }
       ],
       "effects": [
         { "kind": "changeState", "character": "pell", "state": "subdued", "byCompanyOf": "wenna" },
         { "kind": "destroyItem", "item": "cinder-lamp" }
       ],
       "template": "{date}: Hearing that Scorchgate is the Queen's again, the fisherfolk of Quillmere seize the lampwright who went over to the horde, lock him in a boathouse on the lake, and sink the Cinder Lamp in the deepest water."
+    },
+    {
+      "id": "the-lamp-goes-out",
+      "name": "The Cinder Lamp goes out",
+      "probability": 1,
+      "preconditions": [ { "kind": "itemDestruction", "item": "cinder-lamp", "destroyed": true } ],
+      "effects": [
+        { "kind": "adjustPool", "character": "wenna", "pool": "hope", "by": 20 }
+      ],
+      "template": "{date}: The red glow under the lake at Quillmere fades and goes out, and for the first time that spring the elders sleep with their shutters open."
     },
     {
       "id": "the-margrave-yields",

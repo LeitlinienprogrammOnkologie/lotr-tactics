@@ -200,7 +200,8 @@ internal sealed class AnchorEngine
                 firing.Beliefs.Teach(plant.Faction, beliefs => beliefs.LearnHolder(plant.Item, new HolderBelief(holder, firing.Tick, firing.Date)));
                 break;
             case DestroyItem destroy:
-                if (IsHeldAsNamed(destroy.Item, destroy.Holder, firing.Items) && firing.Items.Destroy(destroy.Item, firing.Tick, destroy.ByForce) is not null)
+                if (IsHeldAsNamed(destroy.Item, destroy.Holder, firing.Items)
+                    && firing.Items.Destroy(destroy.Item, firing.Tick, destroy.ByForce, companies) is not null)
                 {
                     TellTheHunters(destroy.Item, firing);
                     break;
@@ -346,7 +347,7 @@ internal sealed class AnchorEngine
 
     /// <summary>Whether <paramref name="item"/> still exists and, if <paramref name="holder"/> is given, they hold it.</summary>
     private static bool IsHeldAsNamed(string item, string? holder, ItemHolders items) =>
-        !items.IsDestroyed(item) && (holder is null || string.Equals(items.HolderOf(item), holder, StringComparison.Ordinal));
+        holder is null ? !items.IsDestroyed(item) : items.IsHeldBy(item, holder);
 
     private void SkipForCharacter(AnchorEffect effect, string character, Firing firing) =>
         Skip(effect, character, _scenario.Character(character).Name, firing);
@@ -383,6 +384,9 @@ internal sealed class AnchorEngine
             ArmyAt army => context.Armies.At(army.Place).Any(a => string.Equals(a.Id, army.Army, StringComparison.Ordinal)),
             FactionOnSide onSide => context.Dispositions.SideOf(onSide.Faction) == onSide.Side,
             SidesHostile hostile => context.Dispositions.AreHostile(hostile.First, hostile.Second) == hostile.Hostile,
+            ItemDestroyed destroyed => context.Items.IsDestroyed(destroyed.Item) == destroyed.Destroyed,
+            ItemHeldBy held => context.Items.IsHeldBy(held.Item, held.Character) == held.Held,
+            ItemHeldOnSide held => context.Items.IsHeldOn(held.Item, held.Side, context.States) == held.Held,
             _ => throw new NotSupportedException($"A {precondition.GetType().Name} cannot be checked yet."),
         };
 

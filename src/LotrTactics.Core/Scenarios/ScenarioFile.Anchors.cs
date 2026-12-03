@@ -25,7 +25,8 @@ namespace LotrTactics.Core.Scenarios;
 ///     { "kind": "placeOwned", "place": "place-id", "faction": "faction-id" },            // or "side": a side's id or "neutral"
 ///     { "kind": "armyAt", "army": "army-id", "place": "place-id" },                      // a scenario army or one an anchor adds
 ///     { "kind": "onSide", "faction": "faction-id", "side": "side-id" },                  // or "neutral": the faction's side now
-///     { "kind": "hostility", "sides": ["side-id", "side-id"], "hostile": true }          // or false: whether the two are hostile now
+///     { "kind": "hostility", "sides": ["side-id", "side-id"], "hostile": true },         // or false: whether the two are hostile now
+///     { "kind": "itemDestruction", ... }, { "kind": "heldBy", ... }                      // see ScenarioFile.ItemPreconditions.cs
 ///   ],
 ///   "effects": [                                     // optional: applied in order when it fires
 ///     { "kind": "moveCharacter", "character": "character-id", "place": "place-id" },
@@ -63,7 +64,7 @@ public static partial class ScenarioFile
             }
 
             var preconditions = (anchor.Preconditions ?? [])
-                .Select((p, n) => Precondition(p, $"{where}.preconditions[{n}]", anchor.Id, ids, calendar, characters, map, factions, sides))
+                .Select((p, n) => Precondition(p, $"{where}.preconditions[{n}]", anchor.Id, ids, calendar, characters, map, items, factions, sides))
                 .ToList();
             var effects = (anchor.Effects ?? [])
                 .Select((e, n) => Effect(e, $"{where}.effects[{n}]", characters, map, items, factions, sides))
@@ -90,6 +91,7 @@ public static partial class ScenarioFile
         Calendar calendar,
         List<Character> characters,
         Map map,
+        List<Item> items,
         List<Faction> factions,
         Sides sides) =>
         data switch
@@ -107,6 +109,8 @@ public static partial class ScenarioFile
             ArmyAtData army => new ArmyAt(army.Army, PlaceOn(map, army.Place, $"{where}.place")),
             OnSideData onSide => OnSideOf(onSide, where, factions, sides),
             HostilityData hostility => SidesHostileOf(hostility, where, sides),
+            ItemDestructionData destruction => ItemDestroyedOf(destruction, where, items),
+            HeldByData heldBy => HeldByOf(heldBy, where, characters, items, sides),
             _ => throw new FormatException($"{where} has a kind this version cannot read."),
         };
 
@@ -190,6 +194,8 @@ public static partial class ScenarioFile
     [JsonDerivedType(typeof(ArmyAtData), "armyAt")]
     [JsonDerivedType(typeof(OnSideData), "onSide")]
     [JsonDerivedType(typeof(HostilityData), "hostility")]
+    [JsonDerivedType(typeof(ItemDestructionData), "itemDestruction")]
+    [JsonDerivedType(typeof(HeldByData), "heldBy")]
     private abstract record PreconditionData;
 
     private sealed record AtPlaceData(IReadOnlyList<string> Characters, string Place) : PreconditionData;
