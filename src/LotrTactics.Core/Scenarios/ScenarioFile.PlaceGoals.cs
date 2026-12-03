@@ -3,6 +3,7 @@ using LotrTactics.Core.Armies;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Decisions;
 using LotrTactics.Core.Factions;
+using LotrTactics.Core.Maps;
 
 namespace LotrTactics.Core.Scenarios;
 
@@ -18,10 +19,17 @@ namespace LotrTactics.Core.Scenarios;
 /// can't be captured: an army's side is its faction's, a character's the one they start on. That holds only while those
 /// sides can't change against each other: once the scenario can move a disposition, a capture goal on a place another
 /// faction then on the striver's side owns loads, since the sides may differ by the time it matters, and while they are the
-/// same, the goal counts as holding the place (spec "What a change of side does").
+/// same, the goal counts as holding the place (spec "What a change of side does"). An edge place can be reached, held and
+/// protected, but never captured (design §5).
 /// </summary>
 public static partial class ScenarioFile
 {
+    /// <summary>The place a capture goal names, which must be on the map and not an edge place, since no army can capture one.</summary>
+    private static string CapturablePlaceOn(Map map, string place, string where) =>
+        !map.Place(PlaceOn(map, place, where)).Edge
+            ? place
+            : throw new FormatException($"{where} names '{place}', an edge place, which no army can capture.");
+
     /// <summary>
     /// Checks that no capture goal, of a character, an army, an army an anchor adds, or a character or army whose goals an
     /// anchor rewrites, names a place the striver's own side owns when the run starts, unless the owner's side and the striver's

@@ -1,13 +1,21 @@
 {
   "name": "The Vell country",
+  "regions": [
+    { "id": "vell-coast", "name": "the Vell coast" },
+    { "id": "sorrin-uplands", "name": "the Sorrin uplands" },
+    { "id": "lake-country", "name": "the lake country" },
+    { "id": "burnt-lands", "name": "the burnt lands" },
+    { "id": "outer-sea", "name": "the outer sea" }
+  ],
   "places": [
-    { "id": "vellhaven", "name": "Vellhaven", "description": "The Queen's walled harbour town at the mouth of the Vell, its lighthouse lit every night since the Crown was founded." },
-    { "id": "brannock-ford", "name": "Brannock Ford", "description": "A stony crossing of the Vell where the coast road meets the road up to the Marches, with a toll house and an inn." },
-    { "id": "sorrin-keep", "name": "Sorrin Keep", "description": "The Margrave's square tower on its crag above the upland pastures, the seat of the Sorrin Marches." },
-    { "id": "quillmere", "name": "Quillmere", "description": "A village of stilt houses on a wide grey lake, where the fisherfolk keep to themselves and to their boats." },
-    { "id": "reedmarsh", "name": "the Reedmarsh", "description": "Miles of reed beds and channels below Quillmere, where the fisherfolk cut thatch and set their eel traps." },
-    { "id": "scorchgate", "name": "Scorchgate", "description": "A black stone gatehouse across the pass into the burnt lands, taken by the horde a generation ago and held ever since." },
-    { "id": "cinderwaste", "name": "the Cinderwaste", "description": "A plain of ash and slag beyond the pass, where the horde's chiefs keep their camps among the smoking vents." }
+    { "id": "vellhaven", "name": "Vellhaven", "region": "vell-coast", "description": "The Queen's walled harbour town at the mouth of the Vell, its lighthouse lit every night since the Crown was founded." },
+    { "id": "brannock-ford", "name": "Brannock Ford", "region": "vell-coast", "description": "A stony crossing of the Vell where the coast road meets the road up to the Marches, with a toll house and an inn." },
+    { "id": "sorrin-keep", "name": "Sorrin Keep", "region": "sorrin-uplands", "description": "The Margrave's square tower on its crag above the upland pastures, the seat of the Sorrin Marches." },
+    { "id": "quillmere", "name": "Quillmere", "region": "lake-country", "description": "A village of stilt houses on a wide grey lake, where the fisherfolk keep to themselves and to their boats." },
+    { "id": "reedmarsh", "name": "the Reedmarsh", "region": "lake-country", "description": "Miles of reed beds and channels below Quillmere, where the fisherfolk cut thatch and set their eel traps." },
+    { "id": "scorchgate", "name": "Scorchgate", "region": "burnt-lands", "description": "A black stone gatehouse across the pass into the burnt lands, taken by the horde a generation ago and held ever since." },
+    { "id": "cinderwaste", "name": "the Cinderwaste", "region": "burnt-lands", "description": "A plain of ash and slag beyond the pass, where the horde's chiefs keep their camps among the smoking vents." },
+    { "id": "saltern-isles", "name": "the Saltern Isles", "region": "outer-sea", "edge": true, "description": "A scatter of windy islands days out from Vellhaven, whose ships bring salt, and now and then hired spears, to the mainland." }
   ],
   "routes": [
     { "id": "vellhaven-brannock-ford", "between": ["vellhaven", "brannock-ford"], "travelDays": 1.0, "terrain": "road", "danger": 0 },
@@ -16,6 +24,7 @@
     { "id": "quillmere-reedmarsh", "between": ["quillmere", "reedmarsh"], "travelDays": 1.0, "terrain": "marsh", "danger": 2 },
     { "id": "reedmarsh-scorchgate", "between": ["reedmarsh", "scorchgate"], "travelDays": 1.5, "terrain": "marsh", "danger": 3 },
     { "id": "sorrin-keep-scorchgate", "between": ["sorrin-keep", "scorchgate"], "travelDays": 1.0, "terrain": "pass", "danger": 2 },
-    { "id": "scorchgate-cinderwaste", "between": ["scorchgate", "cinderwaste"], "travelDays": 1.0, "terrain": "ash", "danger": 3 }
+    { "id": "scorchgate-cinderwaste", "between": ["scorchgate", "cinderwaste"], "travelDays": 1.0, "terrain": "ash", "danger": 3 },
+    { "id": "vellhaven-saltern-isles", "between": ["vellhaven", "saltern-isles"], "travelDays": 4.0, "terrain": "sea", "danger": 2 }
   ]
 }

@@ -1,6 +1,7 @@
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Factions;
 using LotrTactics.Core.Runs;
+using LotrTactics.Tests.Scenarios;
 using static LotrTactics.Tests.InventedWorld.EmberWar;
 
 namespace LotrTactics.Tests.InventedWorld;
@@ -144,6 +145,53 @@ public class EmberWarTests
         Assert.Null(run.LastStandOf("crown"));
         Assert.Equal("19 Sowing 412: No one is left to stand against the Crown, and the Queen's lighthouse burns over a quiet country.", run.Chronicle.Entries[^1].Text);
     }
+
+    [Fact]
+    public void TheVellCountryIsGroupedIntoRegionsAndTheSalternIslesOverTheSeaAreItsOneEdgePlace()
+    {
+        var map = Scenario.Map;
+
+        Assert.Equal(
+            [
+                ("the Vell coast", "vellhaven brannock-ford"),
+                ("the Sorrin uplands", "sorrin-keep"),
+                ("the lake country", "quillmere reedmarsh"),
+                ("the burnt lands", "scorchgate cinderwaste"),
+                ("the outer sea", "saltern-isles"),
+            ],
+            map.Regions.Select(r => (r.Name, string.Join(' ', map.Places.Where(p => p.Region == r.Id).Select(p => p.Id)))));
+        Assert.Equal(["saltern-isles"], map.Places.Where(p => p.Edge).Select(p => p.Id));
+    }
+
+    [Fact]
+    public void RaidersHoldingTheSalternIslesNeverOwnThemThoughNoOneDoes()
+    {
+        // The same war, where the cinder raiders are at the isles from the first day instead of the Reedmarsh. They would
+        // own an ordinary place that no one owns at the end of that day.
+        var run = PlayUntil(r => r.Tick == 5, scenario: WithRaidersAtTheIsles("""{ "kind": "holdPlace", "place": "saltern-isles", "weight": 1 }"""));
+
+        Assert.Equal([("cinder-raiders", Ashen, 300)], ArmiesAt(run, "saltern-isles"));
+        Assert.Null(run.OwnerOf("saltern-isles"));
+        Assert.DoesNotContain(run.Captures, c => c.Place == "saltern-isles");
+    }
+
+    [Fact]
+    public void RaidersComeOverTheSeaFromTheSalternIslesAndTakeVellhavenWhileTheQueensGuardIsAway()
+    {
+        // Four days by sea, so the raiders land at the end of the fourth, and the Vell guard marched on Scorchgate on the
+        // second. Vellhaven is an ordinary place, so they take it.
+        var run = PlayUntil(r => r.Captures.Count > 0, scenario: WithRaidersAtTheIsles("""{ "kind": "capturePlace", "place": "vellhaven", "weight": 1 }"""));
+
+        Assert.Equal([new Capture("vellhaven", Vellmark, Cinderhorde, "cinder-raiders", 3)], run.Captures);
+        Assert.Equal([("cinder-raiders", Ashen, 300)], ArmiesAt(run, "vellhaven"));
+    }
+
+    /// <summary>The same war, where the cinder raiders start at the Saltern Isles and strive for <paramref name="goal"/>.</summary>
+    private static Core.Scenarios.Scenario WithRaidersAtTheIsles(string goal) =>
+        With(json => TestScenario.Replace(
+            TestScenario.Replace(json, "\"at\": \"reedmarsh\"", "\"at\": \"saltern-isles\""),
+            """{ "kind": "holdPlace", "place": "reedmarsh", "weight": 1 }""",
+            goal));
 
     /// <summary>The day the Margrave's bargain fires at the golden run's seed.</summary>
     private static int BargainTick() => Play().HostilityChanges[0].Tick;

@@ -223,7 +223,11 @@ public static class MapImporter
     {
         try
         {
-            return new Map(recipe.Name, recipe.Places.Select(p => new Place(p.Id, p.Name, p.Description)).ToList(), routes.Select(r => r.Route).ToList());
+            return new Map(
+                recipe.Name,
+                recipe.Places.Select(p => new Place(p.Id, p.Name, p.Description, p.Region, p.Edge)).ToList(),
+                routes.Select(r => r.Route).ToList(),
+                [.. (recipe.Regions ?? []).Select(r => new Region(r.Id, r.Name))]);
         }
         catch (ArgumentException e)
         {
@@ -236,9 +240,18 @@ public static class MapImporter
         var json = new StringBuilder();
         json.Append("{\n");
         json.Append($"  \"name\": {Text(map.Name)},\n");
+        if (map.Regions.Count > 0)
+        {
+            json.Append("  \"regions\": [");
+            json.AppendJoin(",", map.Regions.Select(r => $"\n    {{ \"id\": {Text(r.Id)}, \"name\": {Text(r.Name)} }}"));
+            json.Append("\n  ],\n");
+        }
+
         json.Append("  \"places\": [");
         json.AppendJoin(",", map.Places.Select(p =>
             $"\n    {{ \"id\": {Text(p.Id)}, \"name\": {Text(p.Name)}" +
+            (p.Region is null ? "" : $", \"region\": {Text(p.Region)}") +
+            (p.Edge ? ", \"edge\": true" : "") +
             (p.Description is null ? "" : $", \"description\": {Text(p.Description)}") + " }"));
         json.Append(map.Places.Count > 0 ? "\n  ],\n" : "],\n");
         json.Append("  \"routes\": [");

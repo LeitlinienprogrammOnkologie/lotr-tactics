@@ -5,6 +5,8 @@ import { schematicLayout, type Point } from './geometry.ts';
 
 export interface MapData {
   name: string;
+  /** The named groups of places the map declares, in its order; empty if it declares none. */
+  regions: { id: string; name: string }[];
   places: MapPlace[];
   routes: MapRoute[];
   rivers: { name: string | null; line: Point[] }[];
@@ -17,6 +19,10 @@ export interface MapPlace {
   name: string;
   /** What the place is, from the map file, or null if it gives none. */
   description: string | null;
+  /** The id of the region the place belongs to, or null if the map declares none. */
+  region: string | null;
+  /** Whether the place stands for a land beyond the theatre, which no army can capture (design §5). */
+  edge: boolean;
   at: Point;
 }
 
@@ -32,7 +38,8 @@ export interface MapRoute {
 /** A map file, served under /data/maps/, as the core reads it. */
 interface MapFile {
   name: string;
-  places: { id: string; name: string; description?: string }[];
+  regions?: { id: string; name: string }[];
+  places: { id: string; name: string; region?: string; edge?: boolean; description?: string }[];
   routes: { id: string; between: [string, string]; travelDays: number; terrain: string }[];
 }
 
@@ -53,7 +60,15 @@ export function mapData(mapJson: string, positions: PositionsFile | null): MapDa
 
   return {
     name: map.name,
-    places: map.places.map((p) => ({ id: p.id, name: p.name, description: p.description ?? null, at: at.get(p.id)! })),
+    regions: map.regions ?? [],
+    places: map.places.map((p) => ({
+      id: p.id,
+      name: p.name,
+      description: p.description ?? null,
+      region: p.region ?? null,
+      edge: p.edge ?? false,
+      at: at.get(p.id)!,
+    })),
     routes: map.routes.map((r) => ({
       id: r.id,
       between: r.between,

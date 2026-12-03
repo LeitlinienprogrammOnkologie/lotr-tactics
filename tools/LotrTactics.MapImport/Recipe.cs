@@ -31,9 +31,10 @@ namespace LotrTactics.MapImport;
 ///     ]
 ///   },
 ///   "kmPerDay": { "moor": 10 },
+///   "regions": [ { "id": "region-id", "name": "..." } ],
 ///   "places": [
-///     { "id": "...", "name": "...", "gis": "Name in the place layer", "description": "What the place is, in our own words." },
-///     { "id": "...", "name": "...", "gis": "...", "offRoad": true },
+///     { "id": "...", "name": "...", "gis": "Name in the place layer", "region": "region-id", "description": "What the place is, in our own words." },
+///     { "id": "...", "name": "...", "gis": "...", "offRoad": true, "edge": true },
 ///     { "id": "...", "name": "...", "crossing": { "road": ["place-id", "place-id"], "river": "River name" } },
 ///     { "id": "...", "name": "...", "along": { "road": ["place-id", "place-id"], "fraction": 0.25 } },
 ///     { "id": "...", "name": "...", "along": { "crossCountry": ["place-id", "place-id"], "fraction": 0.7 } }
@@ -43,7 +44,8 @@ namespace LotrTactics.MapImport;
 /// </code>
 /// Paths are relative to the recipe. A layer is named without its extension; the tool reads its .shp and .dbf.
 /// A place on the road is snapped to the nearest road if that is no farther than maxSnapMetres. Road lines whose end
-/// stops within joinMetres of another road are joined to it.
+/// stops within joinMetres of another road are joined to it. Regions and edge places are optional and go into the map
+/// as they are: a recipe with regions must put every place in one, as the map must (<see cref="Core.Scenarios.MapFile"/>).
 /// <para>
 /// Travel days come from the calibration, journeys the books date, because the layers aren't drawn to Tolkien's
 /// scale (design §5). Consecutive stops must be joined by a route. The travellers set out at the start of the first
@@ -67,7 +69,8 @@ internal sealed record Recipe(
     IReadOnlyList<RecipePlace> Places,
     IReadOnlyList<RecipeRoute> Routes,
     IReadOnlyDictionary<string, double>? KmPerDay = null,
-    RecipeCalibration? Calibration = null)
+    RecipeCalibration? Calibration = null,
+    IReadOnlyList<RecipeRegion>? Regions = null)
 {
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -109,7 +112,7 @@ internal sealed record RecipeLayers(string Places, string Roads, string Rivers);
 /// A place on the imported map. It comes from the place layer (<see cref="Gis"/>, the layer's name for it), or is
 /// added by hand where a road crosses a river (<see cref="Crossing"/>) or part of the way along a road or a straight
 /// way across country (<see cref="Along"/>). A place from the layer is snapped to the nearest road unless it is
-/// <see cref="OffRoad"/>.
+/// <see cref="OffRoad"/>. Its description, its region and whether it is an edge place go into the map as they are.
 /// </summary>
 internal sealed record RecipePlace(
     string Id,
@@ -118,7 +121,12 @@ internal sealed record RecipePlace(
     bool OffRoad = false,
     RecipeCrossing? Crossing = null,
     RecipeAlong? Along = null,
-    string? Description = null);
+    string? Description = null,
+    string? Region = null,
+    bool Edge = false);
+
+/// <summary>A named group of places. If a recipe has any, every place names the <see cref="Id"/> of exactly one.</summary>
+internal sealed record RecipeRegion(string Id, string Name);
 
 /// <summary>Where the road between two places crosses the river of this name.</summary>
 internal sealed record RecipeCrossing(IReadOnlyList<string> Road, string River);
