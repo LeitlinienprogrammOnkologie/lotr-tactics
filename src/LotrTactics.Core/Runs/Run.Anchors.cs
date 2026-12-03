@@ -22,8 +22,9 @@ public sealed partial class Run
     /// from that character, items changing hands, armies appearing and leaving the run, and effects skipped. All are
     /// known to those who know the anchor fired, who believe an item's new holder has it. An item destroyed or an army
     /// adjusted has no entry but the anchor's own. A dominated character going free is known, as every freeing is, to
-    /// their faction and their dominator's (<see cref="Write(Freeing)"/>). Then come the wills that failed and the claims made once the effects
-    /// had applied, known, as every will failing is, to the factions of those travelling with the character.
+    /// their faction and their dominator's (<see cref="Write(Freeing)"/>). Then come the wills that failed, the claims made and
+    /// the characters who gave up once the effects had applied, known, as every will failing is, to the factions of those
+    /// travelling with the character.
     /// </summary>
     private void Write(AnchorFiring firing)
     {
@@ -44,7 +45,7 @@ public sealed partial class Run
                 case ItemPassed passed:
                     Write(passed.Transfer, knownTo);
                     break;
-                case WillFailed failed:
+                case PoolFailed failed:
                     Write(failed.Failure);
                     break;
                 case ArmyAdded added:
