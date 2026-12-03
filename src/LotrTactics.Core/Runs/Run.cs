@@ -52,6 +52,7 @@ public sealed partial class Run
     private readonly ItemHolders _items;
     private readonly PlaceOwners _owners;
     private readonly FactionLeaders _leaders;
+    private readonly WorkCounter _work = new();
 
     private Run(Scenario scenario, ulong seed, IReadOnlyList<FateInput> fate)
     {
@@ -121,6 +122,9 @@ public sealed partial class Run
     public string? EndedBy { get; private set; }
 
     public bool IsOver => EndedBy is not null;
+
+    /// <summary>The work simulating the run's days has taken so far (design §12).</summary>
+    public WorkCounts Work => _work.Counts;
 
     /// <summary>The id of the faction that owns <paramref name="place"/> now, or null if no one does (design §5).</summary>
     /// <exception cref="KeyNotFoundException">The scenario's map has no place with this id.</exception>
@@ -272,8 +276,8 @@ public sealed partial class Run
         var marches = MarchArmies(decisions);
         _delays.Clear();
         ArmyLeaders.Follow(_companies, _armies, _states);
-        var searches = Detection.OneTick(_companies, Scenario, _random, Tick, Date, _states);
-        var (armiesSaw, armySightings) = ArmyDetection.OneTick(_companies, _armies, Scenario, _random, Tick, Date, _states, _dispositions);
+        var searches = Detection.OneTick(_companies, Scenario, _random, Tick, Date, _states, _work);
+        var (armiesSaw, armySightings) = ArmyDetection.OneTick(_companies, _armies, Scenario, _random, Tick, Date, _states, _dispositions, _work);
         List<Sighting> sightings = [.. searches, .. armiesSaw];
         var news = sightings.Where(s => BeliefsOf(s.Faction).IsNews(s)).DistinctBy(s => (s.Faction, s.Company)).ToList();
         var armyNews = armySightings.Where(s => BeliefsOf(s.Faction).IsNews(s)).DistinctBy(s => (s.Faction, s.Army)).ToList();
@@ -442,7 +446,7 @@ public sealed partial class Run
     private List<string> EveryFaction => [.. Scenario.Factions.Select(f => f.Id)];
 
     /// <summary>What the parts of the current tick work on: the run as it stands now.</summary>
-    private TickContext Now => new(Scenario, Tick, Date, _random, _companies, _states, _items, _pools, _goals, _beliefs, _armies, _owners, _battles, _dispositions, _leaders);
+    private TickContext Now => new(Scenario, Tick, Date, _random, _companies, _states, _items, _pools, _goals, _beliefs, _armies, _owners, _battles, _dispositions, _leaders, _work);
 
     /// <summary>
     /// Writes the closing entry. Reaching a place is known to those who know where the character's company is this

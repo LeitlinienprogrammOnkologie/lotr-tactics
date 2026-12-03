@@ -39,8 +39,15 @@ internal static class Detection
     /// the sightings of one detection follow each other in the scenario's faction order.
     /// </summary>
     /// <param name="states">Who acts, and the faction each character is in now.</param>
+    /// <param name="work">Counts the pairs checked.</param>
     public static List<Sighting> OneTick(
-        IReadOnlyList<Company> companies, Scenario scenario, KeyedRandom random, int tick, CalendarDate date, CharacterStates states)
+        IReadOnlyList<Company> companies,
+        Scenario scenario,
+        KeyedRandom random,
+        int tick,
+        CalendarDate date,
+        CharacterStates states,
+        WorkCounter work)
     {
         var acts = states.Acts;
         var sightings = new List<Sighting>();
@@ -50,7 +57,7 @@ internal static class Detection
             foreach (var target in companies)
             {
                 if (string.Equals(searcher.Id, target.Id, StringComparison.Ordinal)
-                    || !InSight(searcher.Position, target.Position, scenario.Map, scenario.DetectionReach))
+                    || !InSight(searcher.Position, target.Position, scenario.Map, scenario.DetectionReach, work))
                 {
                     continue;
                 }
@@ -96,14 +103,18 @@ internal static class Detection
     /// Whether companies at these positions can detect each other: they meet, or one stands at a place and the other is
     /// on a route from it, no more than <paramref name="reach"/> travel days out.
     /// </summary>
-    internal static bool InSight(Position a, Position b, Map map, decimal reach) =>
-        Meet(a, b)
-        || (a, b) switch
-        {
-            (AtPlace x, OnRoute y) => DaysFrom(x.Place, y, map) <= reach,
-            (OnRoute x, AtPlace y) => DaysFrom(y.Place, x, map) <= reach,
-            _ => false,
-        };
+    /// <param name="work">Counts the pair checked.</param>
+    internal static bool InSight(Position a, Position b, Map map, decimal reach, WorkCounter work)
+    {
+        work.CheckedPair();
+        return Meet(a, b)
+            || (a, b) switch
+            {
+                (AtPlace x, OnRoute y) => DaysFrom(x.Place, y, map) <= reach,
+                (OnRoute x, AtPlace y) => DaysFrom(y.Place, x, map) <= reach,
+                _ => false,
+            };
+    }
 
     /// <summary>How many travel days along its route <paramref name="on"/> is from <paramref name="place"/>, or null if the route does not lead there.</summary>
     private static decimal? DaysFrom(string place, OnRoute on, Map map) =>
