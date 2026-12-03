@@ -1,4 +1,5 @@
 using LotrTactics.Core.Characters;
+using LotrTactics.Core.Items;
 using LotrTactics.Core.Runs;
 using LotrTactics.Core.Scenarios;
 using LotrTactics.Tests.Encounters;
@@ -104,20 +105,23 @@ public class GivingUpTests
     [Fact]
     public void ACharacterWhoGaveUpIsNotCorruptedTheSameDayEvenIfAnAnchorRestoresThem()
     {
-        // The walker gives up as the day ends, and that day one anchor restores him and the next spends his will.
+        // The walker gives up as the day ends, and that day one anchor restores him and the next spends his will. He holds
+        // an item he would claim with a spent will, and claims it only as his will fails.
         var run = Run.Start(
             EffectScenario.Load(
-                WillScenario.WithPools(EffectScenario.Json(), "walker", "\"hope\": 0"),
+                WillScenario.WithPools(EffectScenario.Json(WillScenario.Item("map", holder: "walker", WillScenario.Claim())), "walker", "\"hope\": 0"),
                 EffectScenario.Anchor("comfort", $"{Restore}, {RaiseHope}"),
                 EffectScenario.Anchor("blow", """{ "kind": "adjustPool", "character": "walker", "pool": "will", "by": -100, "corruptsTo": "evil" }""")),
             seed: 1);
 
         run.SimulateTick();
         Assert.Equal(CharacterState.Active, run.StateOf("walker"));
+        Assert.Empty(run.Claims);
         run.SimulateTick();
 
         Assert.Equal(new StateChange(1, "walker", CharacterState.Active, CharacterState.Corrupted), run.StateChanges[^1]);
         Assert.Equal(3, run.StateChanges.Count);
+        Assert.Equal([new ItemClaim(1, "map", "walker")], run.Claims);
     }
 
     [Theory]
