@@ -4,7 +4,10 @@
 // (tests/LotrTactics.Tests/GoldenRuns), where golden-runs.json defines the runs and their inputs for the .NET tests
 // and this check alike. Run `npm run golden`, which publishes the core first.
 //
-// The invented world's run is also played from a folder (spec "Scenarios in folders"): its scenario file split here into a
+// Where golden-runs.json gives the probabilities anchors rolled at, they are compared to the last bit. Fate's points move a
+// hinge's odds by a power (ADR-0010), and a chronicle would hardly show one worked out a little differently here.
+//
+// The invented world's runs are also played from a folder (spec "Scenarios in folders"): its scenario file split here into a
 // scenario.json and the files it lists, which the core names and nothing lists a directory for.
 //
 // A golden file is what the CLI prints: the chronicle, then, after a blank line, the CLI's own army and Fate reports,
@@ -25,6 +28,7 @@ interface GoldenRun {
   scenario: string;
   seed: string;
   fate: Input[];
+  rolledAt?: { anchor: string; probability: number }[];
 }
 
 // The golden runs and their inputs, as the .NET golden-run tests read them (GoldenRuns/GoldenRun.cs).
@@ -94,6 +98,9 @@ for (const { golden, name, scenario, read: readFile } of runs) {
   }
 
   const unplayed = golden.fate.filter((i) => i.tick > tick);
+  const rolled = run.snapshot().anchors.filter((a) => a.rolledOn !== null);
+  const rolls = (golden.rolledAt ?? []).map((r) => ({ ...r, here: rolled.find((a) => a.id === r.anchor)?.probability }));
+  const rolledOtherwise = rolls.filter((r) => r.here !== r.probability);
   run.end();
 
   const file = readFileSync(join(goldenFolder, golden.file), 'utf8').replaceAll('\r\n', '\n');
@@ -101,8 +108,9 @@ for (const { golden, name, scenario, read: readFile } of runs) {
   const expected = Buffer.from(blank < 0 ? file : file.slice(0, blank + 1), 'utf8');
   const actual = Buffer.from(chronicle, 'utf8');
   const ms = Math.round(performance.now() - started);
-  if (actual.equals(expected) && unplayed.length === 0) {
-    console.log(`ok    ${name}: ${actual.length} bytes, ${tick} ticks, ended by ${endedBy}, ${ms} ms`);
+  if (actual.equals(expected) && unplayed.length === 0 && rolledOtherwise.length === 0) {
+    const at = rolls.map((r) => `, ${r.anchor} rolled at ${r.here}`).join('');
+    console.log(`ok    ${name}: ${actual.length} bytes, ${tick} ticks, ended by ${endedBy}${at}, ${ms} ms`);
     continue;
   }
 
@@ -110,6 +118,14 @@ for (const { golden, name, scenario, read: readFile } of runs) {
   console.log(`FAIL  ${name}`);
   if (unplayed.length > 0) {
     console.log(`      the run ended on tick ${tick}, before Fate's inputs for ticks ${unplayed.map((i) => i.tick).join(', ')}`);
+  }
+
+  for (const roll of rolledOtherwise) {
+    console.log(`      ${roll.anchor} rolled at ${roll.here ?? 'no probability, as it never rolled'}, and at ${roll.probability} natively`);
+  }
+
+  if (actual.equals(expected)) {
+    continue;
   }
 
   const expectedLines = expected.toString('utf8').split('\n');
