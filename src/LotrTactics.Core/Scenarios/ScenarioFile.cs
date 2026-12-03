@@ -36,6 +36,7 @@ namespace LotrTactics.Core.Scenarios;
 ///   },
 ///   "characters": [ {
 ///     "id": "...", "name": "...",
+///     "faction": "faction-id",                          // optional: their main faction; see ScenarioFile.MainFactions.cs
 ///     "goals": [                                        // optional
 ///       { "kind": "reachPlace", "place": "...", "weight": 1 },
 ///       { "kind": "holdPlace", "place": "...", "weight": 1 },      // and "capturePlace" and "protectPlace": see ScenarioFile.PlaceGoals.cs
@@ -50,7 +51,8 @@ namespace LotrTactics.Core.Scenarios;
 ///     "dominatedBy": "character-id"                     // optional: starts the run dominated; see ScenarioFile.Domination.cs
 ///   } ],
 ///   "companies": [ { "id": "...", "name": "...", "members": [ "character-id", ... ], "at": "place-id" } ],
-///   "factions": [ { "id": "...", "name": "...", "members": [ "character-id", ... ], "disposition": -100 to 100,  // optional, 0 by default: toward the first side
+///   "factions": [ { "id": "...", "name": "...", "disposition": -100 to 100,  // optional, 0 by default: toward the first side
+///                   "members": [ "character-id", ... ], // only where no character names their "faction"; see ScenarioFile.MainFactions.cs
 ///                   "fixed": true } ],                 // optional, false by default: nothing in a run moves its disposition
 ///                                                       // and an optional "leader" and "succession": see ScenarioFile.Succession.cs
 ///                                                       // and an optional "resistance": see ScenarioFile.Envoys.cs
@@ -139,7 +141,7 @@ public static partial class ScenarioFile
             var incidents = ReadIncidents(name, data.Incidents, read, map, sides);
             var characters = Characters(data.Characters ?? [], map, [.. (data.Factions ?? []).Select(f => f.Id)], sides);
             var companies = Companies(data.Companies ?? [], characters, map);
-            var factions = Factions(data.Factions ?? [], characters, sides);
+            var factions = Factions(data.Factions ?? [], data.Characters ?? [], characters, sides);
             CheckOwnDispositions(data.Characters ?? [], factions);
             CheckDominators(characters, companies, factions, sides);
             var templates = WithEncounterTemplates(
@@ -237,8 +239,11 @@ public static partial class ScenarioFile
             : null;
     }
 
-    private static ScenarioList<Faction> Factions(ScenarioList<FactionData> data, List<Character> characters, Sides sides)
+    /// <param name="characterData">The scenario's characters as they are written, who may name their factions (ScenarioFile.MainFactions.cs).</param>
+    private static ScenarioList<Faction> Factions(
+        ScenarioList<FactionData> data, ScenarioList<CharacterData> characterData, List<Character> characters, Sides sides)
     {
+        CheckMainFactions(data, characterData);
         var factions = new List<Faction>();
         var seen = new SeenIds();
         var factionOf = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -248,7 +253,8 @@ public static partial class ScenarioFile
             var faction = data[i];
             seen.Add(faction.Id, where);
 
-            foreach (string member in faction.Members)
+            var members = faction.Members ?? CharactersNaming(faction.Id, characterData);
+            foreach (string member in members)
             {
                 _ = CharacterIn(characters, member, $"{where}.members");
                 if (!factionOf.TryAdd(member, faction.Id))
@@ -257,7 +263,7 @@ public static partial class ScenarioFile
                 }
             }
 
-            factions.Add(new Faction(faction.Id, faction.Name, faction.Members)
+            factions.Add(new Faction(faction.Id, faction.Name, members)
             {
                 Dispositions = DispositionsOf(faction.Disposition, faction.Dispositions, sides, where),
                 Fixed = faction.Fixed,
@@ -540,7 +546,7 @@ public static partial class ScenarioFile
         string? ReturnedToMaker = null);
 
     private sealed record FactionData(
-        string Id, string Name, IReadOnlyList<string> Members, int? Disposition = null, FactionBeliefsData? Beliefs = null,
+        string Id, string Name, IReadOnlyList<string>? Members = null, int? Disposition = null, FactionBeliefsData? Beliefs = null,
         string? Leader = null, IReadOnlyList<string>? Succession = null, bool Fixed = false, int? Resistance = null,
         IReadOnlyList<string>? Cares = null, IReadOnlyDictionary<string, int>? Dispositions = null);
 
@@ -554,7 +560,8 @@ public static partial class ScenarioFile
         int? Disposition = null,
         PoolsData? Pools = null,
         string? DominatedBy = null,
-        IReadOnlyDictionary<string, int>? Dispositions = null);
+        IReadOnlyDictionary<string, int>? Dispositions = null,
+        string? Faction = null);
 
     private sealed record RatingsData(int? Prowess = null, int? Stealth = null, int? Perception = null, int? Leadership = null, int? Persuasion = null);
 

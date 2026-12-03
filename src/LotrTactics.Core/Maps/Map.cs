@@ -167,15 +167,20 @@ public sealed class Map
     /// <paramref name="place"/> cannot be reached are left out.
     /// </summary>
     /// <exception cref="KeyNotFoundException">The map has no place with this id.</exception>
-    public IReadOnlyDictionary<string, decimal> TravelDaysTo(string place) => CostsTo(place, route => route.TravelDays);
+    public IReadOnlyDictionary<string, decimal> TravelDaysTo(string place) => TravelDaysTo(place, new WorkCounter());
+
+    /// <summary>As <see cref="TravelDaysTo(string)"/>, for a run whose work <paramref name="work"/> counts.</summary>
+    /// <exception cref="KeyNotFoundException">The map has no place with this id.</exception>
+    internal IReadOnlyDictionary<string, decimal> TravelDaysTo(string place, WorkCounter work) => CostsTo(place, route => route.TravelDays, work);
 
     /// <summary>
     /// The least cost of getting from each place to <paramref name="place"/> along the map's routes, where taking a
     /// route costs <paramref name="routeCost"/> of it, which must be 0 or more. Places from which
     /// <paramref name="place"/> cannot be reached are left out.
     /// </summary>
+    /// <param name="work">Counts the search, for the run it is made for. The map keeps no count: runs share it.</param>
     /// <exception cref="KeyNotFoundException">The map has no place with this id.</exception>
-    internal IReadOnlyDictionary<string, decimal> CostsTo(string place, Func<Route, decimal> routeCost)
+    internal IReadOnlyDictionary<string, decimal> CostsTo(string place, Func<Route, decimal> routeCost, WorkCounter work)
     {
         var costs = new Dictionary<string, decimal>(StringComparer.Ordinal) { [place] = 0 };
         var done = new HashSet<string>(StringComparer.Ordinal);
@@ -200,6 +205,7 @@ public sealed class Map
             }
         }
 
+        work.SearchedPaths(costs.Count);
         return costs;
     }
 }

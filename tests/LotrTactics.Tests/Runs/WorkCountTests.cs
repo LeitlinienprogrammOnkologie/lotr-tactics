@@ -1,0 +1,119 @@
+using LotrTactics.Core;
+using LotrTactics.Core.Runs;
+using LotrTactics.Core.Scenarios;
+using LotrTactics.Tests.Armies;
+using LotrTactics.Tests.Encounters;
+using LotrTactics.Tests.Items;
+using LotrTactics.Tests.Scenarios;
+
+namespace LotrTactics.Tests.Runs;
+
+/// <summary>
+/// The core's count of its own work (design §12, §15; spec "Cost"): what a run has done so far to simulate its days, on
+/// scenarios small enough to count by hand.
+/// </summary>
+public class WorkCountTests
+{
+    [Fact]
+    public void ARunThatHasSimulatedNothingHasDoneNoWork()
+    {
+        var run = Run.Start(TestScenario.Load(TestScenario.TravelJson(walkerGoes: "brookend"), TestScenario.TravelMap), seed: 1);
+
+        Assert.Equal(new WorkCounts(), run.Work);
+    }
+
+    /// <summary>The walker is a day and a half from Brookend, with a goal there, and the friend has no goal.</summary>
+    [Fact]
+    public void AGoalWithAPlaceToMakeForCostsASearchOfTheWholeMapEachTimeTheCompanyDecides()
+    {
+        var run = Run.Start(TestScenario.Load(TestScenario.TravelJson(walkerGoes: "brookend"), TestScenario.TravelMap), seed: 1);
+
+        run.SimulateTick();     // decides at Ashford, and sets out
+        Assert.Equal((1, 1, 4), (run.Work.Decisions, run.Work.PathsSearched, run.Work.PlacesReached));
+
+        run.SimulateTick();     // comes to Brookend halfway through the day, and decides to stay
+        Assert.Equal((2, 2, 8), (run.Work.Decisions, run.Work.PathsSearched, run.Work.PlacesReached));
+    }
+
+    /// <summary>The walkers and the loner are two companies that stay at the far ends of the map.</summary>
+    [Fact]
+    public void EveryCompanyIsCheckedAgainstEveryOtherHoweverFarAwayItStands()
+    {
+        var run = Run.Start(TestScenario.Load(TestScenario.TravelJson(walkerGoes: null, withLoner: true), TestScenario.TravelMap), seed: 1);
+
+        run.SimulateTick();
+        run.SimulateTick();
+
+        Assert.Equal(2 * 2, run.Work.PairsChecked);
+    }
+
+    /// <summary>One company and two armies: each looks for both of the others.</summary>
+    [Fact]
+    public void ArmiesAreCheckedAgainstEachOtherAndAgainstTheCompanies()
+    {
+        string json = ArmyScenario.Json(
+            armies: [ArmyScenario.Army("riders", "west", "ashford"), ArmyScenario.Army("raiders", "east", "dunmere")],
+            scouts: new ArmyScenario.Scouts("west", "coldwell"));
+        var run = Run.Start(ArmyScenario.Load(json), seed: 1);
+
+        run.SimulateTick();
+
+        Assert.Equal(6, run.Work.PairsChecked);
+    }
+
+    /// <summary>
+    /// One anchor rolls on the first day and the other a month on, and one company stays where it stands, at a place
+    /// neither anchor needs anyone at.
+    /// </summary>
+    [Fact]
+    public void AnAnchorIsConsideredForEachCompanyThatStandsAtAPlaceAndAtTheEndOfTheDayUntilItHasRolled()
+    {
+        var scenario = TestScenario.Load(
+            TestScenario.TravelJson(walkerGoes: null),
+            TestScenario.TravelMap,
+            TestScenario.On("23 September 3018", "first"),
+            TestScenario.On("23 October 3018", "second"));
+        var run = Run.Start(scenario, seed: 1);
+
+        run.SimulateTick();
+        Assert.Equal(4, run.Work.AnchorsConsidered);
+
+        run.SimulateTick();
+        Assert.Equal(6, run.Work.AnchorsConsidered);
+    }
+
+    /// <summary>
+    /// The walker holds the trinket at Ashford, with the friend, whose will is full, so that nothing pulls them. The rider
+    /// could be pulled, but waits at Coldwell, beyond the lure's range. The lures are worked out for the day's decisions,
+    /// for the encounters' and for the attempts to take an item.
+    /// </summary>
+    [Fact]
+    public void ALureIsWeighedForEachCharacterItCouldPullThreeTimesADayWithASearchOfTheMapEachTime()
+    {
+        var run = Run.Start(LuredScenario(), seed: 1);
+
+        run.SimulateTick();
+
+        Assert.Equal((3, 3), (run.Work.LuresWeighed, run.Work.PathsSearched));
+    }
+
+    [Fact]
+    public void ReadingARunAddsNoWork()
+    {
+        var run = Run.Start(LuredScenario(), seed: 1);
+        run.SimulateTick();
+        var simulated = run.Work;
+
+        Assert.Empty(run.LureGoalsOf("rider"));
+
+        Assert.Equal(simulated, run.Work);
+    }
+
+    private static Scenario LuredScenario()
+    {
+        string json = LureScenario.WithItems(
+            EncounterScenario.Json(friend: new Stats(), ridersAt: "coldwell", riderHunts: null, huntersDisposition: 100),
+            WillScenario.Item("trinket", holder: "walker", LureScenario.Lure(strength: 4, range: 1)));
+        return EncounterScenario.Load(WillScenario.WithPools(json, "rider", "\"will\": 50"));
+    }
+}
