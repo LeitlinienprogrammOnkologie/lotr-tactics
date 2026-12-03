@@ -468,7 +468,8 @@
           "state": "pending",
           "settledOn": null
         }
-      ]
+      ],
+      "opens": 2
     },
     {
       "id": "huorns-swallow-the-host",
@@ -476,7 +477,8 @@
       "rolledOn": null,
       "fired": false,
       "probability": 0.95,
-      "placements": []
+      "placements": [],
+      "opens": 2
     },
     {
       "id": "hornburg-stormed",

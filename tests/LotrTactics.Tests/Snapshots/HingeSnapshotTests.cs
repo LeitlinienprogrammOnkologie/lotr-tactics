@@ -143,8 +143,8 @@ public class HingeSnapshotTests
 
         Assert.Equivalent(snapshot, RunJson.ReadSnapshot(json), strict: true);
         Assert.Contains("\"hinge\":true,\"source\":\"a legend of the turn\",\"arc\":\"The road\",\"earlyProbability\":0.88", json, StringComparison.Ordinal);
-        Assert.Contains(",\"withdrawal\":{\"returns\":1,\"loses\":1}}", json, StringComparison.Ordinal);
-        Assert.Contains("\"placements\":[],\"source\":\"a legend of the omen\",\"arc\":\"The road\",\"follows\":\"turn\"}", json, StringComparison.Ordinal);
+        Assert.Contains(",\"withdrawal\":{\"returns\":1,\"loses\":1},\"opens\":30}", json, StringComparison.Ordinal);
+        Assert.Contains("\"placements\":[],\"source\":\"a legend of the omen\",\"arc\":\"The road\",\"follows\":\"turn\",\"opens\":31}", json, StringComparison.Ordinal);
         Assert.Contains("\"locked\":0,\"odds\":{\"perPoint\":2,\"limit\":4,\"earlyDays\":10,\"earlyFactor\":1.5}}", json, StringComparison.Ordinal);
     }
 

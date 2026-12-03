@@ -85,7 +85,8 @@
           "hinge": true,
           "source": "a fire song of the horde",
           "earlyProbability": 0.8888888888888888,
-          "withdrawal": { "returns": 1, "loses": 1 }
+          "withdrawal": { "returns": 1, "loses": 1 },
+          "opens": 7
         },
         {
           "id": "word-of-the-bargain",

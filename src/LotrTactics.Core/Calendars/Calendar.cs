@@ -78,6 +78,23 @@ public sealed class Calendar
         return new CalendarDate(year, period, 1);
     }
 
+    /// <summary>How many days <paramref name="to"/> comes after <paramref name="from"/>, or less than 0 if it comes before.</summary>
+    public int DaysBetween(CalendarDate from, CalendarDate to)
+    {
+        if (to < from)
+        {
+            return -DaysBetween(to, from);
+        }
+
+        int days = DaysBefore(to) - DaysBefore(from);
+        for (int year = from.Year; year < to.Year; year++)
+        {
+            days += Year.Where(p => Occurs(p, year)).Sum(p => p.Days);
+        }
+
+        return days;
+    }
+
     public string Format(CalendarDate date)
     {
         var period = Year[date.Period];
@@ -140,6 +157,10 @@ public sealed class Calendar
 
         return date;
     }
+
+    /// <summary>The days of <paramref name="date"/>'s year that come before it.</summary>
+    private int DaysBefore(CalendarDate date) =>
+        Year.Take(date.Period).Where(p => Occurs(p, date.Year)).Sum(p => p.Days) + date.Day - 1;
 
     private bool Occurs(CalendarPeriod period, int year) => !period.LeapYearsOnly || IsLeapYear(year);
 
