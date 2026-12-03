@@ -5,6 +5,7 @@ using LotrTactics.Tests.Armies;
 using LotrTactics.Tests.Runs;
 using static LotrTactics.Tests.Sway.SideChangeScenario;
 using Person = LotrTactics.Tests.Armies.LeaderScenario.Person;
+using LotrTactics.Tests.Scenarios;
 
 namespace LotrTactics.Tests.Sway;
 
@@ -57,7 +58,7 @@ public class SideChangeArmyTests
             seed: 1);
 
         run.SimulateTicks(2);
-        Assert.Equal(Side.Good, run.SideOfFaction("hillfolk"));
+        Assert.Equal(TestSides.Good, run.SideOfFaction("hillfolk"));
         Assert.DoesNotContain(run.Chronicle.Entries, e => e.Text.Contains(" sight ", StringComparison.Ordinal) || e.Text.Contains("battle", StringComparison.Ordinal));
         Assert.Equal([1000, 1000], run.Armies.Select(a => a.Strength));
 
@@ -176,7 +177,7 @@ public class SideChangeArmyTests
 
         run.SimulateTicks(2);
 
-        Assert.Equal(Side.Evil, run.SideOf("marshal"));
+        Assert.Equal(TestSides.Evil, run.SideOf("marshal"));
         Assert.Equal("marshal", run.Armies.Single().Leader);
         Assert.DoesNotContain(run.Chronicle.Entries, e => e.Text.Contains("without a leader", StringComparison.Ordinal));
     }

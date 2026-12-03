@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
     The one-off map import (design §5): turns the fetched ME-GIS layers into a map of places and routes, as an
-    import recipe in data/maps/*.import.json describes. Only the tool and the core know about it; the core never
+    import recipe, such as a slice fixture's maps/*.import.json, describes. Only the tool and the core know about it; the core never
     references the tool.
   -->
   <PropertyGroup>

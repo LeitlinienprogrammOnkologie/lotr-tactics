@@ -26,13 +26,27 @@ internal static class SwayScenario
 
     public const string Woodfolk = "woodfolk";
 
-    /// <summary>The templates for a faction changing side.</summary>
+    /// <summary>
+    /// The scenario's template for a faction falling back to neutral. A faction joining a side is that side's own template
+    /// (<see cref="TestScenario.JoinableSides"/>), which a scenario with these needs too.
+    /// </summary>
     public const string SideTemplates =
         """
-        "joinsGood": "{date}: {faction} join the good side.",
-            "joinsEvil": "{date}: {faction} join the evil side.",
-            "fallsBackToNeutral": "{date}: {faction} fall back to neutral.",
+        "fallsBackToNeutral": "{date}: {faction} fall back to neutral.",
         """;
+
+    /// <summary>Where a load error names each template for a change of side: each side's joins, then falling back to neutral.</summary>
+    public static readonly IReadOnlyList<string> SideTemplateKeys = ["sides[0].templates.joins", "sides[1].templates.joins", "templates.fallsBackToNeutral"];
+
+    /// <summary><paramref name="json"/>, which has the templates for a change of side, without the one <paramref name="key"/> names (<see cref="SideTemplateKeys"/>).</summary>
+    public static string WithoutSideTemplate(string json, string key) =>
+        key switch
+        {
+            "sides[0].templates.joins" => TestScenario.Replace(json, """, "templates":{ "joins": "{date}: {faction} join the good side." }""", ""),
+            "sides[1].templates.joins" => TestScenario.Replace(json, """, "templates":{ "joins": "{date}: {faction} join the evil side." }""", ""),
+            "templates.fallsBackToNeutral" => TestScenario.Replace(json, SideTemplates.Trim(), ""),
+            _ => throw new ArgumentOutOfRangeException(nameof(key), key, "No such template for a change of side."),
+        };
 
     /// <summary>The templates a scenario with armies needs: marching, battles, captures and characters falling in battle.</summary>
     public const string ArmyTemplates =
@@ -40,7 +54,7 @@ internal static class SwayScenario
         "armyDeparture": "{date}: {army} march from {from} for {to}.",
             "armyArrival": "{date}: {army} arrive at {place}.",
             "battleBegins": "{date}: battle is joined at {place}.",
-            "battleEnds": "{date}: the battle at {place} ends after {days} days; the good side lost {goodLosses} and the evil side {evilLosses}.",
+            "battleEnds": "{date}: the battle at {place} ends after {days} days; the good side lost {losses:good} and the evil side {losses:evil}.",
             "armyDestroyed": "{date}: {army} are destroyed at {place}.",
             "armyRetreats": "{date}: {army} fall back from {from} to {to}.",
             "armyRouts": "{date}: {army} break and scatter at {place}.",
@@ -73,6 +87,7 @@ internal static class SwayScenario
           "calendar": "{{TestScenario.ShireCalendar}}",
           "map": "map.json",
           "start": "23 September 3018",
+          {{(sideTemplates ? TestScenario.JoinableSides : TestScenario.Sides)}}
           "templates": {
             "start": "{date}: the run starts.",
             {{(sideTemplates ? SideTemplates : "")}}
@@ -132,8 +147,8 @@ internal static class SwayScenario
     {
         foreach (string faction in factions)
         {
-            string members = $"\"members\": [\"{MemberOf(faction)}\"], \"disposition\"";
-            json = TestScenario.Replace(json, members, $"\"members\": [\"{MemberOf(faction)}\"], \"leader\": \"{MemberOf(faction)}\", \"disposition\"");
+            string members = $"\"members\": [\"{MemberOf(faction)}\"], \"disposition";
+            json = TestScenario.Replace(json, members, $"\"members\": [\"{MemberOf(faction)}\"], \"leader\": \"{MemberOf(faction)}\", \"disposition");
         }
 
         return TestScenario.Replace(
@@ -153,6 +168,10 @@ internal static class SwayScenario
     public static string ChangeState(string character, string state) =>
         $$"""{ "kind": "changeState", "character": "{{character}}", "state": "{{state}}" }""";
 
+    /// <summary>An anchor effect that corrupts <paramref name="character"/> to the side with the id <paramref name="side"/>.</summary>
+    public static string Corrupt(string character, string side) =>
+        $$"""{ "kind": "changeState", "character": "{{character}}", "state": "corrupted", "side": "{{side}}" }""";
+
     /// <summary>An anchor effect that has the raider's company take <paramref name="character"/> captive.</summary>
     public static string Capture(string character) =>
         $$"""{ "kind": "changeState", "character": "{{character}}", "state": "subdued", "byCompanyOf": "raider" }""";
@@ -164,9 +183,14 @@ internal static class SwayScenario
     public static string Anchor(string id, string effects, int day = 23, string? preconditions = null) =>
         EffectScenario.Anchor(id, effects, preconditions ?? $$"""{ "kind": "dateWindow", "from": "{{day}} September 3018", "to": "{{day}} September 3018" }""");
 
-    /// <summary>A shift-a-disposition effect: <paramref name="faction"/>'s disposition moves by <paramref name="by"/>.</summary>
+    /// <summary>
+    /// A shift-a-disposition effect: <paramref name="faction"/>'s disposition toward the good side moves by
+    /// <paramref name="by"/>, toward it for more than 0 and away from it for less, so the other way toward the evil side.
+    /// </summary>
     public static string Shift(string faction, int by) =>
-        $$"""{ "kind": "shiftDisposition", "faction": "{{faction}}", "by": {{by}} }""";
+        by < 0
+            ? $$"""{ "kind": "shiftDisposition", "faction": "{{faction}}", "awayFrom": "good", "by": {{-by}} }"""
+            : $$"""{ "kind": "shiftDisposition", "faction": "{{faction}}", "toward": "good", "by": {{by}} }""";
 
     /// <summary>A precondition that <paramref name="faction"/> is on <paramref name="side"/>: "good", "evil" or "neutral".</summary>
     public static string OnSide(string faction, string side) =>

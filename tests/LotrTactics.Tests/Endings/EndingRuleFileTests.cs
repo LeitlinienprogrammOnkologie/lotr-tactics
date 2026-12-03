@@ -43,16 +43,16 @@ public class EndingRuleFileTests
     }
 
     [Theory]
-    [InlineData("goodWins")]
-    [InlineData("evilWins")]
-    [InlineData("draw")]
-    public void AScenarioWithCharactersOnSidesNeedsTheClosingEntriesOfALastStandItsRunsCanReach(string ending)
+    [InlineData("goodWins", "sides[0].templates.wins")]
+    [InlineData("evilWins", "sides[1].templates.wins")]
+    [InlineData("draw", "endingRule.templates.draw")]
+    public void AScenarioWithCharactersOnSidesNeedsTheClosingEntriesOfALastStandItsRunsCanReach(string ending, string field)
     {
         string json = EndingScenario.Json(endings: [.. EndingScenario.EveryEnding.Where(e => e != ending)]);
 
         var e = Assert.Throws<ScenarioException>(() => EndingScenario.Load(json));
 
-        Assert.Contains($"endingRule.templates.{ending} is needed", e.Message, StringComparison.Ordinal);
+        Assert.Contains($"{field} is needed", e.Message, StringComparison.Ordinal);
         Assert.Contains("90 days", e.Message, StringComparison.Ordinal);
     }
 
@@ -93,7 +93,7 @@ public class EndingRuleFileTests
         var scenario = EndingScenario.Load(EndingScenario.Json(travellersDisposition: 0, huntersDisposition: 0, endings: ["undecided"]));
 
         Assert.NotNull(scenario.EndingRule.Templates.Undecided);
-        Assert.Null(scenario.EndingRule.Templates.GoodWins);
+        Assert.Empty(scenario.EndingRule.Templates.Wins);
     }
 
     [Theory]
@@ -125,5 +125,21 @@ public class EndingRuleFileTests
 
         Assert.Contains("endConditions[0].id", e.Message, StringComparison.Ordinal);
         Assert.Contains("ending rule", e.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ASidesWinIsTheEndingNamedAfterItsIdWithItsOwnClosingEntry()
+    {
+        string json = EndingScenario.Json()
+            .Replace("\"good\"", "\"west\"", StringComparison.Ordinal)
+            .Replace("\"evil\"", "\"shadow\"", StringComparison.Ordinal);
+
+        var rule = EndingScenario.Load(json).EndingRule;
+
+        Assert.Equal(["west-wins", "shadow-wins", EndingRule.Draw, EndingRule.Undecided], rule.Endings);
+        Assert.Equal(("ending", "{date}: the good side wins."), (rule.TemplateOf("west-wins")!.Kind, rule.TemplateOf("west-wins")!.Text));
+        Assert.Equal("{date}: the evil side wins.", rule.TemplateOf("shadow-wins")!.Text);
+        var e = Assert.Throws<ScenarioException>(() => EndingScenario.Load(json.Replace("\"id\": \"deadline\"", "\"id\": \"west-wins\"", StringComparison.Ordinal)));
+        Assert.Contains("endConditions[0].id is 'west-wins', which is one of the ending rule's own endings", e.Message, StringComparison.Ordinal);
     }
 }

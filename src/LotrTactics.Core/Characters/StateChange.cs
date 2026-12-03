@@ -9,5 +9,5 @@ namespace LotrTactics.Core.Characters;
 /// character and now holds them, the one that killed them, or the one they escaped from. A character taken in battle by
 /// an army with no leader is held by the army itself, and this is the army's id.
 /// </param>
-/// <param name="ForGood">Whether the change can never be undone: always for being killed (<see cref="StateRules"/>).</param>
-public sealed record StateChange(int Tick, string Character, CharacterState From, CharacterState To, string? By = null, bool ForGood = false);
+/// <param name="Permanent">Whether the change can never be undone: always for being killed (<see cref="StateRules"/>).</param>
+public sealed record StateChange(int Tick, string Character, CharacterState From, CharacterState To, string? By = null, bool Permanent = false);

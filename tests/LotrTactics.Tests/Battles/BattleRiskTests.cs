@@ -4,6 +4,7 @@ using LotrTactics.Core.Runs;
 using LotrTactics.Tests.Runs;
 using static LotrTactics.Tests.Armies.ArmyScenario;
 using static LotrTactics.Tests.Armies.LeaderScenario;
+using LotrTactics.Tests.Scenarios;
 
 namespace LotrTactics.Tests.Battles;
 
@@ -253,17 +254,18 @@ public class BattleRiskTests
             battles: """{ "battleDanger": 10 }""").Replace(
             "\"endConditions\": [",
             """
-            "endingRule": { "lastStandDays": 0, "templates": { "goodWins": "{date}: the west wins.", "evilWins": "{date}: the east wins.", "draw": "{date}: no one wins." } },
+            "endingRule": { "lastStandDays": 0, "templates": { "draw": "{date}: no one wins." } },
             "endConditions": [
             """,
             StringComparison.Ordinal);
+        json = TestScenario.Replace(json, TestScenario.Sides, TestScenario.SidesJson(goodWins: true, evilWins: true));
 
         var run = Run.Start(Load(json), seed: 1);
         run.SimulateTick();
 
         Assert.NotEqual(CharacterState.Active, run.StateOf("squire"));
-        Assert.Equal(0, run.LastStandOf(Core.Factions.Side.Good));
-        Assert.Equal(Core.Scenarios.EndingRule.EvilWins, run.EndedBy);
-        Assert.Equal("23 September 3018: the east wins.", run.Chronicle.Entries[^1].Text);
+        Assert.Equal(0, run.LastStandOf("good"));
+        Assert.Equal("evil-wins", run.EndedBy);
+        Assert.Equal("23 September 3018: the evil side wins.", run.Chronicle.Entries[^1].Text);
     }
 }

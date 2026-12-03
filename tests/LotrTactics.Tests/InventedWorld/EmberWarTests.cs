@@ -1,0 +1,153 @@
+using LotrTactics.Core.Characters;
+using LotrTactics.Core.Factions;
+using LotrTactics.Core.Runs;
+using static LotrTactics.Tests.InventedWorld.EmberWar;
+
+namespace LotrTactics.Tests.InventedWorld;
+
+/// <summary>
+/// The invented world's war, played (spec "Invented test world"): each case shows a rule of a war among many sides in a
+/// world written for none of them. Unless a case says otherwise, it is the golden run's seed.
+/// </summary>
+public class EmberWarTests
+{
+    [Fact]
+    public void TheCrownTheMarchesAndTheHordeFightOneBattleAtScorchgateAndEachSideLosesMenInTheSameRound()
+    {
+        // The Sorrin spears and the Vell guard both come against the Ashen Host at Scorchgate. The allies don't strike
+        // each other, but each strikes the horde and the horde splits its strike between them, so all three lose men.
+        var run = Run.Start(Scenario, seed: 1);
+        bool foughtByThree = false;
+        while (!run.IsOver && !foughtByThree)
+        {
+            var before = ArmiesAt(run, "scorchgate");
+            run.SimulateTick();
+            var after = ArmiesAt(run, "scorchgate");
+            foughtByThree =
+                before.Select(a => a.Side).Distinct().Count() == 3
+                && before.All(b => after.Any(a => a.Army == b.Army && a.Strength < b.Strength));
+        }
+
+        Assert.True(foughtByThree);
+        Assert.Equal([Marches, Crown, Ashen], ArmiesAt(run, "scorchgate").Select(a => a.Side));
+        while (!run.Chronicle.Entries.Any(e => e.Kind == "battleEnds"))
+        {
+            run.SimulateTick();
+        }
+
+        var end = run.Chronicle.Entries.First(e => e.Kind == "battleEnds");
+        Assert.Matches(@"^\d+ Sowing 412: The fighting at Scorchgate is over after \d+ day\(s\)\. The Crown has lost [1-9]\d*, the Marches [1-9]\d* and the horde [1-9]\d*\.$", end.Text);
+    }
+
+    [Fact]
+    public void ScorchgateFallsToTheMarchesArmyThoughTheCrownsFoughtForItBesideThem()
+    {
+        // When the Ashen Host gives way, the Vell guard and the Sorrin spears both stand at Scorchgate. The pass goes to
+        // the first of them in the scenario's order, the Margrave's spears, and the Crown's army takes nothing.
+        var run = PlayUntil(r => r.Captures.Any(c => c.Place == "scorchgate"));
+
+        Assert.Equal(new Capture("scorchgate", Cinderhorde, Sorrin, "sorrin-spears", run.Tick - 1), run.Captures.Single(c => c.Place == "scorchgate"));
+        Assert.Equal(Sorrin, run.OwnerOf("scorchgate"));
+        Assert.Equal([("sorrin-spears", Marches), ("vell-guard", Crown)], ArmiesAt(run, "scorchgate").Select(a => (a.Army, a.Side)));
+    }
+
+    [Fact]
+    public void TheHordeHarmingQuillmeresReedsSwaysItAwayFromTheHordeAndTowardBothSidesHostileToIt()
+    {
+        // Quillmere starts neutral, at +20 toward the Crown and +10 toward the Marches. On the first day the cinder
+        // raiders stand in the Reedmarsh it cares about: 5 away from the horde, so 5 toward the Crown and 5 toward the
+        // Marches, the two sides hostile to the horde. Tamsin Reed, the Crown's envoy, wins her contest with the elder:
+        // 10 toward the Crown and so 10 away from the horde, while the Marches, the Crown's allies, are left alone.
+        var run = PlayDays(1);
+
+        Assert.Equal((35, 15, -15), Leaning(run, Quillmere));
+        Assert.Equal(Side.Neutral, run.SideOfFaction(Quillmere));
+    }
+
+    [Fact]
+    public void OnceTheMarchesAreHostileToTheCrownWhatMovesQuillmereTowardTheCrownMovesItAwayFromTheMarches()
+    {
+        // The day before the bargain, the raiders' harm still raised Quillmere toward the Marches. On the day of the
+        // bargain it no longer does, since the Marches are at peace with the horde, and Tamsin Reed's won contest (10)
+        // and the elder's pull toward the Crown (2) both lower it toward the Marches, now hostile to the Crown.
+        var dayBefore = PlayDays(BargainTick());
+        var dayOf = PlayDays(BargainTick() + 1);
+
+        Assert.Empty(dayBefore.HostilityChanges);
+        Assert.Equal((100, 60, -100), Leaning(dayBefore, Quillmere));
+        Assert.Equal((100, 48, -100), Leaning(dayOf, Quillmere));
+    }
+
+    [Fact]
+    public void TheLampwrightsWillRunsOutAndTheCinderLampTurnsHimToTheHordeItNames()
+    {
+        // Pell is factionless and neutral. The Cinder Lamp drains 5 of his 30 will a day and names the Ashen Horde as the
+        // side it corrupts to, so once his will is spent he is in play for the horde, though neutral has no other side.
+        var run = PlayUntil(r => r.StateOf("pell") == CharacterState.Corrupted);
+
+        Assert.Equal(Ashen, run.SideOf("pell"));
+        Assert.Equal(0, run.PoolsOf("pell").Will);
+        Assert.Equal(new StateChange(run.Tick - 1, "pell", CharacterState.Active, CharacterState.Corrupted), run.StateChanges.Single(c => c.Character == "pell"));
+        Assert.Equal(Side.Neutral, Run.Start(Scenario, 1).SideOf("pell"));
+    }
+
+    [Fact]
+    public void WhenTheMarchesFallOutWithTheCrownTheEmbassyPartsAndTheCaptiveMargraveWalksFreeOfTheHordeTheNextDay()
+    {
+        // The Margrave's bargain makes the Marches hostile to the Crown and ends their hostility with the horde. The
+        // embassy to Quillmere keeps Tamsin Reed, who comes first in it, and Edda Marl of the Marches leaves it alone.
+        // The Margrave, held by the Kindler's war band since the first day, is no longer held by an enemy and goes free.
+        var run = PlayUntil(r => r.HostilityChanges.Count > 0);
+        int bargain = run.Tick - 1;
+
+        Assert.Equal(
+            [new HostilityChange(bargain, Crown, Marches, Hostile: true), new HostilityChange(bargain, Marches, Ashen, Hostile: false)],
+            run.HostilityChanges);
+        Assert.Equal(["tamsin"], run.Companies.Single(c => c.Id == "embassy").Members);
+        Assert.Equal(["edda"], run.Companies.Single(c => c.Members.Contains("edda")).Members);
+        Assert.Equal(CharacterState.Subdued, run.StateOf("aldric"));
+
+        run.SimulateTick();
+
+        Assert.Equal(CharacterState.Active, run.StateOf("aldric"));
+        Assert.Equal(new StateChange(bargain + 1, "aldric", CharacterState.Subdued, CharacterState.Active, "vosks-company"), run.StateChanges.Last(c => c.Character == "aldric"));
+    }
+
+    [Fact]
+    public void WithoutThePeaceInTheBargainTheMargraveIsStillHeldTheNextDay()
+    {
+        // The control: the same war, where the bargain only sets the Marches against the Crown. The Kindler's war band is
+        // still the Margrave's enemy, and his stealth (1) against its perception (7) keeps him held.
+        var scenario = With(json => json.Replace(
+            """{ "kind": "setHostility", "sides": ["marches", "ashen"], "hostile": false },""", "", StringComparison.Ordinal));
+        var run = PlayUntil(r => r.HostilityChanges.Count > 0, scenario: scenario);
+
+        run.SimulateTick();
+
+        Assert.Equal([new HostilityChange(run.Tick - 2, Crown, Marches, Hostile: true)], run.HostilityChanges);
+        Assert.Equal(CharacterState.Subdued, run.StateOf("aldric"));
+    }
+
+    [Fact]
+    public void TheCrownIsTheLastSideStandingAndWins()
+    {
+        // The Margrave and Edda Marl give up and leave the war, so the Marches fall once their last stand of two days
+        // closes, while the horde still stands and the war goes on. Then the Kindler is slain and the lampwright held, the
+        // horde falls in its turn, and the Crown, the one side left, wins.
+        var run = Play();
+
+        Assert.Equal("crown-wins", run.EndedBy);
+        int? marchesFell = run.LastStandOf("marches") + Scenario.EndingRule.LastStandDays;
+        int? hordeFell = run.LastStandOf("ashen") + Scenario.EndingRule.LastStandDays;
+        Assert.True(marchesFell < hordeFell);
+        Assert.Equal(hordeFell, run.Chronicle.Entries[^1].Tick);
+        Assert.Null(run.LastStandOf("crown"));
+        Assert.Equal("19 Sowing 412: No one is left to stand against the Crown, and the Queen's lighthouse burns over a quiet country.", run.Chronicle.Entries[^1].Text);
+    }
+
+    /// <summary>The day the Margrave's bargain fires at the golden run's seed.</summary>
+    private static int BargainTick() => Play().HostilityChanges[0].Tick;
+
+    private static (int Crown, int Marches, int Ashen) Leaning(Run run, string faction) =>
+        (run.DispositionOf(faction, Crown), run.DispositionOf(faction, Marches), run.DispositionOf(faction, Ashen));
+}

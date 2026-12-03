@@ -1,4 +1,5 @@
 using LotrTactics.Core.Decisions;
+using LotrTactics.Core.Factions;
 using LotrTactics.Core.Maps;
 
 namespace LotrTactics.Core.Characters;
@@ -16,10 +17,10 @@ public sealed record Character(string Id, string Name, IReadOnlyList<Goal> Goals
     public IReadOnlyList<RoutePreference> RoutePreferences { get; init; } = [];
 
     /// <summary>
-    /// How far a factionless character leans towards good or evil, which puts them on a side. A character in a faction
-    /// shares the faction's disposition instead, and has 0 here.
+    /// How far a factionless character leans toward each side, which puts them on a side. A character in a faction shares
+    /// the faction's dispositions instead, and has none here.
     /// </summary>
-    public int Disposition { get; init; }
+    public Dispositions Dispositions { get; init; } = Dispositions.None;
 
     /// <summary>
     /// The id of the character who dominates this one when a run starts (design §5), at the same place and on another

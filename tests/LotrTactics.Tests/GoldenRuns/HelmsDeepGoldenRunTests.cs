@@ -6,9 +6,9 @@ using LotrTactics.Core.Runs;
 namespace LotrTactics.Tests.GoldenRuns;
 
 /// <summary>
-/// The golden run of the milestone-2 scenario, data/scenarios/helms-deep.json (design §15): the chronicle and the closing
+/// The golden run of the milestone-2 scenario, tests/LotrTactics.Tests/Fixtures/helms-deep/scenarios/helms-deep.json (design §15): the chronicle and the closing
 /// army lines the command line prints for seed 1. When a change to the engine or the scenario alters it on purpose,
-/// regenerate the golden file with <c>lotr-tactics run data/scenarios/helms-deep.json --seed 1</c> (the run's
+/// regenerate the golden file with <c>lotr-tactics run tests/LotrTactics.Tests/Fixtures/helms-deep/scenarios/helms-deep.json --seed 1</c> (the run's
 /// <see cref="GoldenRun.CliArguments"/>, from golden-runs.json) redirected into it (the command line writes UTF-8 when
 /// redirected), and review the difference.
 /// </summary>

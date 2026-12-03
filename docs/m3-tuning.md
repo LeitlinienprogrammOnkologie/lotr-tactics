@@ -1,6 +1,6 @@
 # Milestone 3 tuning
 
-How the milestone scenario, `data/scenarios/rohan-and-the-ents.json`, was tuned by batch runs (ticket 14), what it gives now, and why each value moved. The anchors themselves are described in [m3-anchors.md](m3-anchors.md), the scenario's cast, armies and starting values in [ticket 10](../.scratch/m3-rohan-and-the-ents/issues/10-rohan-and-the-ents-scenario-cast-armies-and-end-conditions.md) and its anchors' first probabilities in [ticket 11](../.scratch/m3-rohan-and-the-ents/issues/11-rohan-and-the-ents-anchors.md). Milestone 2's tuning, the prior art, is in [m2-tuning.md](m2-tuning.md).
+How the milestone scenario, `tests/LotrTactics.Tests/Fixtures/rohan-and-the-ents/scenarios/rohan-and-the-ents.json`, was tuned by batch runs (ticket 14), what it gives now, and why each value moved. The anchors themselves are described in [m3-anchors.md](m3-anchors.md), the scenario's cast, armies and starting values in [ticket 10](../.scratch/m3-rohan-and-the-ents/issues/10-rohan-and-the-ents-scenario-cast-armies-and-end-conditions.md) and its anchors' first probabilities in [ticket 11](../.scratch/m3-rohan-and-the-ents/issues/11-rohan-and-the-ents-anchors.md). Milestone 2's tuning, the prior art, is in [m2-tuning.md](m2-tuning.md).
 
 ## The targets
 

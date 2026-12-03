@@ -28,7 +28,7 @@ namespace LotrTactics.Core.Runs;
 /// factions that made it. An anchor firing, and what its effects bring about, is known to the factions of the
 /// characters it names, those it plants a belief in, those of the armies it acts on and those whose dispositions it
 /// shifts, or to every faction if it names none (<see cref="Write(AnchorFiring)"/>), except that a faction changing
-/// side is known to every faction. Encounters, changes of state and escapes are known as
+/// side, and two sides becoming hostile or making peace, are known to every faction. Encounters, changes of state and escapes are known as
 /// <see cref="SettleEncountersAndEscapes"/> says, and so is an item the winners of an encounter take. A will
 /// failing and a claim are known to the factions of those travelling with the character (<see cref="SettleItemEffects"/>),
 /// and so is an attempt to take an item from a companion and the item changing hands (<see cref="SettleLures"/>).
@@ -36,7 +36,7 @@ namespace LotrTactics.Core.Runs;
 /// faction the signal goes to. A dominated character going free, at the end of the day or through an anchor, is known to
 /// their faction and their dominator's (<see cref="SettleDominations"/>). An incident is known to the factions of the
 /// company or army that met it (<see cref="MeetIncidents"/>), and one that gives a company away also to the factions of
-/// the other side.
+/// a side hostile to it.
 /// A company's factions are those of its members who act. A faction's leader being succeeded is known to every faction
 /// (<see cref="SettleSuccessions"/>), and so is a faction changing side as it is swayed at the end of the day
 /// (<see cref="SettleSway"/>), which has no entries of its own. The ending rule's closing entries are known to every faction.
@@ -73,7 +73,7 @@ public sealed partial class Run
         _goals = new CharacterGoals(scenario);
         _anchors = new AnchorEngine(scenario, Fate);
         _incidents = new IncidentDraws(scenario);
-        _endingRule = new EndingRuleCheck(scenario, _states);
+        _endingRule = new EndingRuleCheck(scenario, _states, _dispositions);
         Write(scenario.Templates.Start, EveryFaction);
         Fate.MakeDue(Tick);
     }
@@ -116,7 +116,7 @@ public sealed partial class Run
 
     /// <summary>
     /// How the run ended, or null while it is still going: the id of the end condition that ended it, or one of the
-    /// ending rule's own (<see cref="EndingRule.Endings"/>): a side winning, a draw, or undecided.
+    /// ending rule's own (<see cref="EndingRule.Endings"/>): a side winning, such as <c>west-wins</c>, a draw, or undecided.
     /// </summary>
     public string? EndedBy { get; private set; }
 
@@ -219,22 +219,22 @@ public sealed partial class Run
     /// rolling whenever it stands at a place about to choose its way, then marching every army in the order they stand,
     /// each deciding on what its faction believed at the start of the day, with the company of each army's leader going
     /// where its army goes instead of its own way (<see cref="ArmyLeaders"/>), then letting companies detect each other where
-    /// they stand at the end of the day, then fighting a round of battle wherever armies of opposite sides stand at the
+    /// they stand at the end of the day, then fighting a round of battle wherever armies of hostile sides stand at the
     /// same place, with the characters at those battles, and those overrun by a hostile army, at risk, the companies of
     /// the leaders of armies that broke and retreated going with them, then settling the encounters those detections
     /// bring, in which no one at risk in a battle that day takes part, and the escapes of subdued characters, then the attempts of those in the grip of an item's lure to take it from a companion, then the day's
     /// item effects and the wills they spend, then rolling every anchor that is due, then ending every battle an anchor has
-    /// left without one side's armies, or a change of side has, then taking the leader from every
+    /// left without one side's armies, or a change of side or of hostility has, then taking the leader from every
     /// army whose leader no longer leads it, at a cost in morale, then letting each company, then each army, meet an
-    /// incident (<see cref="MeetIncidents"/>), then giving each place where only the other side's
+    /// incident (<see cref="MeetIncidents"/>), then giving each place where only a hostile side's
     /// armies stand to their faction (<see cref="Captures"/>), then freeing every dominated character whose dominator is no
     /// longer at their place (<see cref="SettleDominations"/>), then handing the leadership of every faction whose leader
     /// was killed or left for good that day to the next in its line of succession (<see cref="Successions"/>), once
     /// every change of state the day brings is settled, then swaying the factions (<see cref="SettleSway"/>): moving their
     /// dispositions by the day's harm to the places they care about, then by the envoys' persuasion contests, then each
     /// faction's leader pulling its disposition toward the side they are in play for, so that a change of side takes effect
-    /// from the next day, then parting the companions the day's changes of side have put on opposite sides
-    /// (<see cref="PartOpposedCompanions"/>), then checking the end conditions, then the ending rule (design §10). If one
+    /// from the next day, then parting the companions the day's changes of side and of hostility have put on hostile sides
+    /// (<see cref="PartHostileCompanions"/>), then checking the end conditions, then the ending rule (design §10). If one
     /// of them ends the
     /// run, it ends on this tick with that ending's closing
     /// entry. Otherwise the run moves on to the next day.
@@ -340,7 +340,7 @@ public sealed partial class Run
         SettleDominations();
         SettleSuccessions();
         SettleSway();
-        PartOpposedCompanions();
+        PartHostileCompanions();
 
         foreach (var condition in Scenario.EndConditions)
         {

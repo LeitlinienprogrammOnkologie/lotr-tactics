@@ -1,0 +1,98 @@
+1 Sowing 412: The chronicle opens in the spring of the year. The Queen of Vellmark and the Margrave of the Sorrin Marches have sworn to drive the horde back through Scorchgate, and its raiders are burning the reed beds below Quillmere.
+1 Sowing 412: Word reaches the embassy to Quillmere of the elders of Quillmere at Quillmere.
+1 Sowing 412: Word reaches the embassy to Quillmere of Pell at Quillmere.
+1 Sowing 412: Word reaches the elders of Quillmere of the embassy to Quillmere at Quillmere.
+1 Sowing 412: Word reaches the elders of Quillmere of Pell at Quillmere.
+1 Sowing 412: Riders of the horde come over the crags by night and carry the Margrave off from his own hall to Scorchgate.
+1 Sowing 412: Margrave Aldric is seized and held by Vosk's war band.
+2 Sowing 412: The Queen and the Margrave's people send their soldiers against Scorchgate, to take the pass and win the Margrave back.
+3 Sowing 412: the Sorrin spears march out of Sorrin Keep towards Scorchgate.
+3 Sowing 412: the Sorrin spears come to Scorchgate.
+3 Sowing 412: the Vell guard march out of Brannock Ford towards Sorrin Keep.
+3 Sowing 412: the Vell guard come to Sorrin Keep.
+3 Sowing 412: Word reaches the Sorrin spears of Vosk's war band at Scorchgate.
+3 Sowing 412: the Sorrin spears, some 1500 strong, are seen at Scorchgate, and word of them goes back from Vosk's war band.
+3 Sowing 412: the Ashen Host, some 2000 strong, are seen at Scorchgate, and word of them goes back from the Sorrin spears.
+3 Sowing 412: The walls of Scorchgate are ringed about, and the siege begins.
+3 Sowing 412: Quillmere hangs out the lighthouse banner and stands with the Crown.
+4 Sowing 412: the Vell guard march out of Sorrin Keep towards Scorchgate.
+4 Sowing 412: the Vell guard come to Scorchgate.
+4 Sowing 412: Word reaches Captain Dorrin of Vosk's war band at Scorchgate.
+4 Sowing 412: Word reaches Vosk's war band of Captain Dorrin at Scorchgate.
+4 Sowing 412: the Ashen Host, some 1933 strong, are seen at Scorchgate, and word of them goes back from Captain Dorrin.
+4 Sowing 412: the Vell guard, some 2500 strong, are seen at Scorchgate, and word of them goes back from Vosk's war band.
+4 Sowing 412: the cinder raiders take the Reedmarsh, and it now belongs to the Cinderhorde.
+5 Sowing 412: Word reaches the embassy to Quillmere of Pell at Quillmere.
+6 Sowing 412: Word reaches the embassy to Quillmere of the elders of Quillmere at Quillmere.
+6 Sowing 412: Pell the lampwright can hold out no longer, and is turned.
+7 Sowing 412: Word reaches the elders of Quillmere of the embassy to Quillmere at Quillmere.
+7 Sowing 412: Word reaches the Sorrin spears of Vosk's war band at Scorchgate.
+9 Sowing 412: Word reaches the embassy to Quillmere of Pell at Quillmere.
+10 Sowing 412: the Ashen Host give way and fall back from Scorchgate towards the Cinderwaste.
+10 Sowing 412: The fighting at Scorchgate is over after 8 day(s). The Crown has lost 673, the Marches 446 and the horde 877.
+10 Sowing 412: the Sorrin spears take Scorchgate, and it now belongs to the Sorrin Marches.
+11 Sowing 412: the Ashen Host come to the Cinderwaste.
+11 Sowing 412: In the Kindler's camp the captive Margrave strikes a bargain: his freedom, and the pass for his own, for turning his spears against the Queen.
+11 Sowing 412: the Crown and the Marches are friends no longer, and every company of theirs must look to its own.
+11 Sowing 412: the Marches and the Ashen Horde lay down their quarrel.
+12 Sowing 412: Word reaches the embassy to Quillmere of Edda Marl at Quillmere.
+12 Sowing 412: Word reaches the elders of Quillmere of Edda Marl at Quillmere.
+12 Sowing 412: Word reaches the Sorrin spears of Captain Dorrin at Scorchgate.
+12 Sowing 412: the Sorrin spears, some 1054 strong, are seen at Scorchgate, and word of them goes back from Captain Dorrin.
+12 Sowing 412: the Vell guard, some 1827 strong, are seen at Scorchgate, and word of them goes back from the Sorrin spears.
+12 Sowing 412: The walls of Scorchgate are ringed about, and the siege begins.
+12 Sowing 412: Margrave Aldric gets away from Vosk's war band, and is free again.
+13 Sowing 412: Leaving the Cinderwaste, Margrave Aldric take the way to Scorchgate.
+13 Sowing 412: Scorchgate is reached by Margrave Aldric.
+13 Sowing 412: Word reaches Captain Dorrin of Margrave Aldric at Scorchgate.
+13 Sowing 412: the Sorrin spears give way and fall back from Scorchgate towards Sorrin Keep.
+13 Sowing 412: The fighting at Scorchgate is over after 2 day(s). The Crown has lost 74, the Marches 176 and the horde 0.
+13 Sowing 412: the Vell guard take Scorchgate, and it now belongs to Vellmark.
+14 Sowing 412: Hearing that Scorchgate is the Queen's again, the fisherfolk of Quillmere seize the lampwright who went over to the horde, lock him in a boathouse on the lake, and sink the Cinder Lamp in the deepest water.
+14 Sowing 412: Pell the lampwright is seized and held by the elders of Quillmere.
+14 Sowing 412: Elder Wenna takes the Cinder Lamp from Pell the lampwright.
+14 Sowing 412: Leaving Scorchgate, Margrave Aldric take the way to Sorrin Keep.
+14 Sowing 412: Sorrin Keep is reached by Margrave Aldric.
+14 Sowing 412: the Sorrin spears come to Sorrin Keep.
+14 Sowing 412: With Scorchgate lost to the Queen, the Margrave's bargain is worth nothing. He gives up his title and rides away into exile, Edda Marl leaves Quillmere to follow him, and the Vell guard go on into the Cinderwaste.
+14 Sowing 412: Margrave Aldric gives up the struggle.
+14 Sowing 412: Edda Marl gives up the struggle.
+15 Sowing 412: the Sorrin spears march out of Sorrin Keep towards Scorchgate.
+15 Sowing 412: the Sorrin spears come to Scorchgate.
+15 Sowing 412: the Vell guard march out of Scorchgate towards the Cinderwaste.
+15 Sowing 412: the Vell guard come to the Cinderwaste.
+15 Sowing 412: Word reaches Captain Dorrin of Vosk's war band at the Cinderwaste.
+15 Sowing 412: Word reaches the embassy to Quillmere of Edda Marl at Quillmere.
+15 Sowing 412: Word reaches the Ashen Host of Captain Dorrin at the Cinderwaste.
+15 Sowing 412: the Ashen Host, some 1123 strong, are seen at the Cinderwaste, and word of them goes back from Captain Dorrin.
+15 Sowing 412: the Vell guard, some 1753 strong, are seen at the Cinderwaste, and word of them goes back from Vosk's war band.
+15 Sowing 412: The walls of the Cinderwaste are ringed about, and the siege begins.
+15 Sowing 412: the Ashen Host give way and fall back from the Cinderwaste towards Scorchgate.
+15 Sowing 412: The fighting at the Cinderwaste is over after 1 day(s). The Crown has lost 42, the Marches 0 and the horde 97.
+15 Sowing 412: the Sorrin spears take Scorchgate, and it now belongs to the Sorrin Marches.
+15 Sowing 412: the Vell guard take the Cinderwaste, and it now belongs to Vellmark.
+16 Sowing 412: the Ashen Host come to Scorchgate.
+16 Sowing 412: Word reaches the elders of Quillmere of the embassy to Quillmere at Quillmere.
+17 Sowing 412: the Ashen Host march out of Scorchgate towards the Cinderwaste.
+17 Sowing 412: the Ashen Host come to the Cinderwaste.
+17 Sowing 412: Word reaches Captain Dorrin of Vosk's war band at the Cinderwaste.
+17 Sowing 412: Word reaches the embassy to Quillmere of the elders of Quillmere at Quillmere.
+17 Sowing 412: Word reaches Vosk's war band of Captain Dorrin at the Cinderwaste.
+17 Sowing 412: the Ashen Host, some 1026 strong, are seen at the Cinderwaste, and word of them goes back from Captain Dorrin.
+17 Sowing 412: the Vell guard, some 1711 strong, are seen at the Cinderwaste, and word of them goes back from Vosk's war band.
+17 Sowing 412: The walls of the Cinderwaste are ringed about, and the siege begins.
+17 Sowing 412: the Ashen Host break at the Cinderwaste and scatter.
+17 Sowing 412: The fighting at the Cinderwaste is over after 1 day(s). The Crown has lost 13, the Marches 0 and the horde 121.
+17 Sowing 412: Among the smoking vents Captain Dorrin meets the Kindler blade to blade, and the Kindler falls.
+17 Sowing 412: Vosk the Kindler is slain by Captain Dorrin.
+19 Sowing 412: No one is left to stand against the Crown, and the Queen's lighthouse burns over a quiet country.
+
+the Sorrin spears (the Sorrin Marches): strength 878, morale 28.3, at Scorchgate.
+the Vell guard (Vellmark): strength 1698, morale 47.2, at the Cinderwaste.
+the Ashen Host (the Cinderhorde): strength 905, morale 4.1, routed at the Cinderwaste on 17 Sowing 412.
+the cinder raiders (the Cinderhorde): strength 300, morale 60, at the Reedmarsh.
+
+Vellmark: disposition 100 toward the Crown, -18 toward the Marches, -38 toward the Ashen Horde, the Crown side, led by Queen Isaveth.
+the Sorrin Marches: disposition -9 toward the Crown, 100 toward the Marches, 5 toward the Ashen Horde, the Marches side, no leader.
+the Cinderhorde: disposition 0 toward the Crown, 0 toward the Marches, 100 toward the Ashen Horde, the Ashen Horde side, no leader.
+Quillmere: disposition 100 toward the Crown, -8 toward the Marches, -100 toward the Ashen Horde, the Crown side, led by Elder Wenna.

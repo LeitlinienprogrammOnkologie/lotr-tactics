@@ -5,7 +5,7 @@ using LotrTactics.Core.Scenarios;
 
 namespace LotrTactics.Tests.GoldenRuns;
 
-/// <summary>The milestone-1 scenario, data/scenarios/road-to-rivendell.json, and ways to play it with anchors settled.</summary>
+/// <summary>The milestone-1 scenario, tests/LotrTactics.Tests/Fixtures/road-to-rivendell/scenarios/road-to-rivendell.json, and ways to play it with anchors settled.</summary>
 internal static class Milestone
 {
     public const string FreePeoples = "free-peoples";

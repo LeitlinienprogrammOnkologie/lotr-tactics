@@ -3,6 +3,7 @@ using LotrTactics.Core.Factions;
 using LotrTactics.Core.Maps;
 using LotrTactics.Core.Runs;
 using LotrTactics.Core.Scenarios;
+using LotrTactics.Tests.Scenarios;
 
 namespace LotrTactics.Tests.GoldenRuns;
 
@@ -22,7 +23,7 @@ public class RohanAndTheEntsWithoutAnchorsTests
 
     private static readonly int HarmShift = WithoutAnchors.Sway.HarmShift;
 
-    private static readonly int Start = WithoutAnchors.Faction(RohanAndTheEnts.Fangorn).Disposition;
+    private static readonly int Start = WithoutAnchors.Faction(RohanAndTheEnts.Fangorn).Dispositions.Toward(TestSides.Good);
 
     private static readonly Scenario HobbitsSilent = WithoutAnchors with
     {
@@ -38,8 +39,8 @@ public class RohanAndTheEntsWithoutAnchorsTests
         for (ulong seed = 1; seed <= Runs; seed++)
         {
             var run = Run.Complete(WithoutAnchors, seed);
-            good += run.SideOfFaction(RohanAndTheEnts.Fangorn) == Side.Good ? 1 : 0;
-            by2March += run.SideChanges.Any(c => c.Faction == RohanAndTheEnts.Fangorn && c.To == Side.Good && c.Tick <= 2) ? 1 : 0;
+            good += run.SideOfFaction(RohanAndTheEnts.Fangorn) == TestSides.Good ? 1 : 0;
+            by2March += run.SideChanges.Any(c => c.Faction == RohanAndTheEnts.Fangorn && c.To == TestSides.Good && c.Tick <= 2) ? 1 : 0;
         }
 
         Assert.InRange(good, Runs * 0.7, Runs * 0.9);
@@ -71,10 +72,10 @@ public class RohanAndTheEntsWithoutAnchorsTests
         {
             var run = Run.Complete(NoFellers, seed);
             int moved = run.DispositionOf(RohanAndTheEnts.Fangorn) - Start;
-            bool good = run.SideOfFaction(RohanAndTheEnts.Fangorn) == Side.Good;
+            bool good = run.SideOfFaction(RohanAndTheEnts.Fangorn) == TestSides.Good;
             Assert.True(good || moved % WithoutAnchors.Sway.EnvoyShift == 0, $"Seed {seed}: Fangorn moved {moved}.");
             alone += good ? 1 : 0;
-            together += Run.Complete(WithoutAnchors, seed).SideOfFaction(RohanAndTheEnts.Fangorn) == Side.Good ? 1 : 0;
+            together += Run.Complete(WithoutAnchors, seed).SideOfFaction(RohanAndTheEnts.Fangorn) == TestSides.Good ? 1 : 0;
         }
 
         // One winning argument and the felling bring the Ents in; without the felling it takes two.
@@ -91,7 +92,7 @@ public class RohanAndTheEntsWithoutAnchorsTests
             var run = Run.Complete(WithoutAnchors, seed);
             dominated += run.StateOf("theoden") == CharacterState.Subdued && run.DominatorOf("theoden") == "grima" ? 1 : 0;
             neutral += run.SideOfFaction(RohanAndTheEnts.Rohan) == Side.Neutral ? 1 : 0;
-            evil += run.SideOfFaction(RohanAndTheEnts.Rohan) == Side.Evil ? 1 : 0;
+            evil += run.SideOfFaction(RohanAndTheEnts.Rohan) == TestSides.Evil ? 1 : 0;
         }
 
         Assert.Equal((Runs, 0), (dominated, evil));

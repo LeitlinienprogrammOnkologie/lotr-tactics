@@ -32,6 +32,7 @@ internal static class SideChangeScenario
         string json = WithArmyAppears(JsonWithPeople(armies ?? [], people ?? [], battles, places: places));
         string cares = hillfolkCare is null ? "" : $", \"cares\": [\"{hillfolkCare}\"]";
         json = TestScenario.Replace(json, "\"disposition\": 0 }", $"\"disposition\": {hillfolk}{cares} }}");
+        json = TestScenario.Replace(json, TestScenario.Sides, TestScenario.SidesJson(joins: true, goodWins: true, evilWins: true));
         json = TestScenario.Replace(
             json,
             "\"start\": \"{date}: the run starts.\",",
@@ -47,8 +48,6 @@ internal static class SideChangeScenario
             "endingRule": {
                 "lastStandDays": {{LastStandDays}},
                 "templates": {
-                  "goodWins": "{date}: the good side wins.",
-                  "evilWins": "{date}: the evil side wins.",
                   "draw": "{date}: the run is a draw.",
                   "undecided": "{date}: the run ends undecided."
                 }

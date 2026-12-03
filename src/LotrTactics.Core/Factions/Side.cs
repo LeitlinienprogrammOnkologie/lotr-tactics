@@ -1,77 +1,213 @@
+using System.Collections.Immutable;
+
 namespace LotrTactics.Core.Factions;
 
-/// <summary>The allegiances whose survival decides a run (design §5, §10), and neither.</summary>
-public enum Side
+/// <summary>
+/// One of the sides a scenario declares (design §5, ADR-0009), whose survival decides a run, or <see cref="Neutral"/>,
+/// which is on no side. A side is plain data: <paramref name="Id"/> is how scenario data names it, and
+/// <paramref name="Name"/> how reports print it.
+/// </summary>
+public sealed record Side(string Id, string Name)
 {
-    /// <summary>On neither side.</summary>
-    Neutral,
+    /// <summary>The word scenario data uses for being on no side, which no side may take as its id.</summary>
+    public const string NeutralId = "neutral";
 
-    Good,
+    /// <summary>On no side: hostile to no one, and no one is hostile to it.</summary>
+    public static Side Neutral { get; } = new(NeutralId, NeutralId);
 
-    Evil,
+    /// <summary>Whether this is <see cref="Neutral"/>, on no side.</summary>
+    public bool IsNeutral => this == Neutral;
+}
+
+/// <summary>Two declared sides at war with each other. Hostility is symmetric: the order of the two says nothing.</summary>
+public sealed record HostilePair(Side First, Side Second)
+{
+    /// <summary>Whether the pair is <paramref name="side"/> and <paramref name="other"/>, in either order.</summary>
+    public bool Between(Side side, Side other) =>
+        (First == side && Second == other) || (First == other && Second == side);
 }
 
 /// <summary>
-/// How far a faction or factionless character leans towards good or evil (design §5): from <see cref="Lowest"/> (evil)
-/// to <see cref="Highest"/> (good). Reaching <see cref="JoinsSideAt"/> either way joins that side, and only coming back
-/// inside <see cref="FallsBackInside"/> returns to neutral. The gap between the two stops a side flip-flopping.
+/// The sides a scenario declares, in declaration order, and the pairs of them that are hostile when a run starts
+/// (spec "Sides and hostility"), or, in a run, as they stand now that anchors may have changed them
+/// (<see cref="WithHostility"/>). Every rule that read "the other side" asks it whether two sides are hostile, or which
+/// sides are hostile to one, always in declaration order, so runs stay deterministic (ADR-0004). It also holds the rules
+/// that tie a faction's side to its dispositions (spec "Dispositions toward each side"): which side they put it on
+/// (<see cref="SideAt"/>, <see cref="SideAfter"/>), and how a move toward a side moves them (<see cref="Toward"/>).
 /// </summary>
-public static class Dispositions
+public sealed record Sides(IReadOnlyList<Side> Declared, IReadOnlyList<HostilePair> Hostility)
+{
+    /// <summary>No sides at all, as a scenario not yet read has.</summary>
+    public static Sides None { get; } = new([], []);
+
+    /// <summary>The declared side with the id <paramref name="id"/>, or <see cref="Side.Neutral"/> for "neutral".</summary>
+    /// <exception cref="KeyNotFoundException">The scenario declares no side with this id.</exception>
+    public Side Named(string id) =>
+        Find(id) ?? throw new KeyNotFoundException($"The scenario declares no side '{id}'.");
+
+    /// <summary>The declared side with the id <paramref name="id"/>, <see cref="Side.Neutral"/> for "neutral", or null.</summary>
+    public Side? Find(string id) =>
+        string.Equals(id, Side.NeutralId, StringComparison.Ordinal) ? Side.Neutral
+        : Declared.FirstOrDefault(s => string.Equals(s.Id, id, StringComparison.Ordinal));
+
+    /// <summary>Whether <paramref name="side"/> and <paramref name="other"/> are hostile to each other. Neutral is hostile to no one.</summary>
+    public bool AreHostile(Side side, Side other)
+    {
+        foreach (var pair in Hostility)
+        {
+            if (pair.Between(side, other))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>The sides hostile to <paramref name="side"/>, in declaration order: none for neutral.</summary>
+    public IReadOnlyList<Side> HostileTo(Side side) => [.. Declared.Where(other => AreHostile(side, other))];
+
+    /// <summary>
+    /// These sides with <paramref name="side"/> and <paramref name="other"/>, two different declared sides, made hostile
+    /// to each other if <paramref name="hostile"/>, or at peace if not: as a run's hostility stands after an anchor
+    /// changes it. Unchanged if that already holds.
+    /// </summary>
+    public Sides WithHostility(Side side, Side other, bool hostile) =>
+        AreHostile(side, other) == hostile ? this
+        : hostile ? this with { Hostility = [.. Hostility, new HostilePair(side, other)] }
+        : this with { Hostility = [.. Hostility.Where(p => !p.Between(side, other))] };
+
+    /// <summary>
+    /// The side a faction or factionless character with <paramref name="dispositions"/> is on when they had no side
+    /// before, as when a run starts: the side they favour most among those at +60 or more, ties going to the side declared
+    /// first, and neutral if there is none.
+    /// </summary>
+    public Side SideAt(Dispositions dispositions) => SideAfter(Side.Neutral, dispositions);
+
+    /// <summary>
+    /// The side a faction or factionless character on <paramref name="side"/> is on once their dispositions have moved to
+    /// <paramref name="dispositions"/>. On no side, they join the side they favour most at +60 or more (<see cref="SideAt"/>).
+    /// On a side, they move to another only when their disposition toward that one has reached +60 and is higher than
+    /// toward their own, to the highest such, ties going to the side declared first. Otherwise they stay on their side,
+    /// unless their disposition toward it has come back inside +30, which is neutral.
+    /// </summary>
+    public Side SideAfter(Side side, Dispositions dispositions)
+    {
+        int own = dispositions.Toward(side);
+        Side? best = null;
+        int highest = 0;
+        foreach (var other in Declared)
+        {
+            int toward = dispositions.Toward(other);
+            if (other != side && toward >= Dispositions.JoinsSideAt && (side.IsNeutral || toward > own) && (best is null || toward > highest))
+            {
+                (best, highest) = (other, toward);
+            }
+        }
+
+        return best ?? (!side.IsNeutral && own >= Dispositions.FallsBackInside ? side : Side.Neutral);
+    }
+
+    /// <summary>
+    /// How a move of <paramref name="points"/> toward <paramref name="side"/> moves a faction's dispositions: up by that
+    /// much toward the side, and down by as much toward every side hostile to it. A move of less than 0 is a move away
+    /// from the side, the reverse. A move toward neutral, which is no side, moves nothing.
+    /// </summary>
+    public Dispositions Toward(Side side, int points)
+    {
+        if (side.IsNeutral)
+        {
+            return Dispositions.None;
+        }
+
+        var move = Dispositions.None.With(side, points);
+        foreach (var hostile in HostileTo(side))
+        {
+            move = move.With(hostile, -points);
+        }
+
+        return move;
+    }
+
+    /// <summary>
+    /// The dispositions a single number gives, which only a scenario with exactly two sides, hostile to each other, may
+    /// write: <paramref name="disposition"/> toward the first side, and its negative toward the second.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The scenario does not have exactly two sides, hostile to each other.</exception>
+    public Dispositions FromOneNumber(int disposition) =>
+        HaveOneNumber
+            ? Dispositions.None.With(Declared[0], disposition).With(Declared[1], -disposition)
+            : throw new InvalidOperationException("Only a scenario with exactly two sides, hostile to each other, has a disposition of one number.");
+
+    /// <summary>
+    /// Whether a disposition can be written as one number: the scenario has exactly two sides, hostile to each other, so
+    /// a disposition toward the first is always the negative of the one toward the second.
+    /// </summary>
+    public bool HaveOneNumber => Declared.Count == 2 && AreHostile(Declared[0], Declared[1]);
+}
+
+/// <summary>
+/// How far a faction or factionless character leans toward each side (design §5), from <see cref="Lowest"/> to
+/// <see cref="Highest"/>, 0 toward a side not given. Reaching <see cref="JoinsSideAt"/> toward a side joins it, and only
+/// coming back inside <see cref="FallsBackInside"/> returns to neutral. The gap between the two stops a side flip-flopping
+/// (<see cref="Sides.SideAfter"/>). The same shape also says how far a move shifts each disposition
+/// (<see cref="Sides.Toward"/>), which <see cref="Plus"/> adds. Two are equal when they lean the same way toward every side.
+/// </summary>
+public sealed class Dispositions : IEquatable<Dispositions>
 {
     public const int Lowest = -100;
 
     public const int Highest = 100;
 
-    /// <summary>How far from 0 a disposition must reach to join a side. A tuning value (design §16).</summary>
+    /// <summary>How far toward a side a disposition must reach to join it. A tuning value (design §16).</summary>
     public const int JoinsSideAt = 60;
 
     /// <summary>
-    /// How close to 0 a disposition on a side must come to fall back to neutral: below +30 for the good side, above -30
-    /// for the evil side. A tuning value (design §16).
+    /// How far toward its side a disposition on a side must stay not to fall back to neutral. A tuning value (design §16).
     /// </summary>
     public const int FallsBackInside = 30;
 
-    /// <summary>
-    /// The side <paramref name="disposition"/> puts a faction or factionless character on when they have no side before
-    /// it, as when a run starts.
-    /// </summary>
-    public static Side SideOf(int disposition) =>
-        disposition >= JoinsSideAt ? Side.Good
-        : disposition <= -JoinsSideAt ? Side.Evil
-        : Side.Neutral;
+    private readonly ImmutableSortedDictionary<string, int> _bySide;
 
-    /// <summary>
-    /// The side a faction or factionless character on <paramref name="side"/> is on once their disposition has moved to
-    /// <paramref name="disposition"/>: the side it reaches at ±60, or else the side they were on, unless it has come back
-    /// inside ±30, which is neutral.
-    /// </summary>
-    public static Side SideAfter(Side side, int disposition) =>
-        SideOf(disposition) is var reached and not Side.Neutral ? reached
-        : side == Side.Good && disposition >= FallsBackInside ? Side.Good
-        : side == Side.Evil && disposition <= -FallsBackInside ? Side.Evil
-        : Side.Neutral;
+    private Dispositions(ImmutableSortedDictionary<string, int> bySide) => _bySide = bySide;
 
-    /// <summary>The other side: good for evil and evil for good. Neutral has no other side.</summary>
-    public static Side Opposite(this Side side) =>
-        side switch
+    /// <summary>A disposition of 0 toward every side, or a move that moves nothing.</summary>
+    public static Dispositions None { get; } = new(ImmutableSortedDictionary.Create<string, int>(StringComparer.Ordinal));
+
+    /// <summary>Whether every disposition is 0.</summary>
+    public bool IsNone => _bySide.IsEmpty;
+
+    /// <summary>The disposition toward <paramref name="side"/>: 0 for one not given, and for neutral, which is no side.</summary>
+    public int Toward(Side side) => _bySide.GetValueOrDefault(side.Id);
+
+    /// <summary>These dispositions with the one toward <paramref name="side"/> set to <paramref name="disposition"/>.</summary>
+    public Dispositions With(Side side, int disposition) =>
+        new(disposition == 0 ? _bySide.Remove(side.Id) : _bySide.SetItem(side.Id, disposition));
+
+    /// <summary>These dispositions moved by <paramref name="move"/>, side by side, with no limit: see <see cref="Clamped"/>.</summary>
+    public Dispositions Plus(Dispositions move)
+    {
+        var sum = this;
+        foreach (var (side, by) in move._bySide)
         {
-            Side.Good => Side.Evil,
-            Side.Evil => Side.Good,
-            _ => Side.Neutral,
-        };
+            int total = sum._bySide.GetValueOrDefault(side) + by;
+            sum = new(total == 0 ? sum._bySide.Remove(side) : sum._bySide.SetItem(side, total));
+        }
 
-    /// <summary>Whether <paramref name="side"/> and <paramref name="other"/> are the good side and the evil side.</summary>
-    public static bool Opposes(this Side side, Side other) => side != Side.Neutral && other == side.Opposite();
+        return sum;
+    }
 
-    /// <summary>
-    /// A move of <paramref name="points"/> disposition points toward <paramref name="side"/>: up for good, down for evil,
-    /// and none for neutral, which is no side.
-    /// </summary>
-    public static int Signed(this Side side, int points) =>
-        side switch
-        {
-            Side.Good => points,
-            Side.Evil => -points,
-            _ => 0,
-        };
+    /// <summary>These dispositions, each kept from <see cref="Lowest"/> to <see cref="Highest"/>.</summary>
+    public Dispositions Clamped() =>
+        new(_bySide.SetItems(_bySide.Select(d => KeyValuePair.Create(d.Key, Math.Clamp(d.Value, Lowest, Highest)))));
+
+    public bool Equals(Dispositions? other) =>
+        other is not null && other._bySide.Count == _bySide.Count
+        && _bySide.All(d => other._bySide.TryGetValue(d.Key, out int value) && value == d.Value);
+
+    public override bool Equals(object? obj) => Equals(obj as Dispositions);
+
+    public override int GetHashCode() => _bySide.Count;
+
+    public override string ToString() => $"{{ {string.Join(", ", _bySide.Select(d => $"{d.Key}: {d.Value}"))} }}";
 }

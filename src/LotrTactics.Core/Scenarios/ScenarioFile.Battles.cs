@@ -1,5 +1,6 @@
 using LotrTactics.Core.Armies;
 using LotrTactics.Core.Chronicles;
+using LotrTactics.Core.Factions;
 
 namespace LotrTactics.Core.Scenarios;
 
@@ -25,8 +26,9 @@ namespace LotrTactics.Core.Scenarios;
 /// armies needs the battle templates:
 /// <code>
 /// "templates": {
-///   "battleBegins": "{date}: ... {place}.",            // armies of the two sides joining battle at a place
-///   "battleEnds": "{date}: ... {place} ... {days} ... {goodLosses} ... {evilLosses}.",  // its length in days, each side's losses
+///   "battleBegins": "{date}: ... {place}.",            // armies of hostile sides joining battle at a place
+///   "battleEnds": "{date}: ... {place} ... {days} ... {losses:west} ...",  // its length in days, and {losses:<side id>} for each
+///                                                      // declared side's losses
 ///   "armyDestroyed": "{date}: {army} ... {place}.",    // an army brought to zero strength in a battle
 ///   "armyRetreats": "{date}: {army} ... {from} ... {to}.",  // a broken army leaving the battle along a route
 ///   "armyRouts": "{date}: {army} ... {place}.",        // a broken army with nowhere to go, or below the rout threshold, leaving the run
@@ -93,13 +95,13 @@ public static partial class ScenarioFile
             };
     }
 
-    private static ScenarioTemplates WithBattleTemplates(ScenarioTemplates templates, TemplatesData data, bool hasArmies) =>
+    private static ScenarioTemplates WithBattleTemplates(ScenarioTemplates templates, TemplatesData data, bool hasArmies, Sides sides) =>
         templates with
         {
             BattleBegins = ArmyTemplate("battleBegins", data.BattleBegins, hasArmies, ChronicleSlots.Date, ChronicleSlots.Place),
             BattleEnds = ArmyTemplate(
                 "battleEnds", data.BattleEnds, hasArmies,
-                ChronicleSlots.Date, ChronicleSlots.Place, ChronicleSlots.Days, ChronicleSlots.GoodLosses, ChronicleSlots.EvilLosses),
+                [ChronicleSlots.Date, ChronicleSlots.Place, ChronicleSlots.Days, .. sides.Declared.Select(ChronicleSlots.LossesOf)]),
             ArmyDestroyed = ArmyTemplate(
                 "armyDestroyed", data.ArmyDestroyed, hasArmies, ChronicleSlots.Date, ChronicleSlots.Army, ChronicleSlots.Place),
             ArmyRetreats = ArmyTemplate(

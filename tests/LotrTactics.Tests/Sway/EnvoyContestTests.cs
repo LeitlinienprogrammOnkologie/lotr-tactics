@@ -2,6 +2,7 @@ using LotrTactics.Core.Factions;
 using LotrTactics.Core.Runs;
 using LotrTactics.Core.Scenarios;
 using static LotrTactics.Tests.Sway.EnvoyScenario;
+using LotrTactics.Tests.Scenarios;
 
 namespace LotrTactics.Tests.Sway;
 
@@ -21,7 +22,7 @@ public class EnvoyContestTests
         {
             var run = Run.Complete(scenario, seed);
 
-            Assert.Equal([new SideChange(3, Woodfolk, Side.Neutral, Side.Good)], run.SideChanges);
+            Assert.Equal([new SideChange(3, Woodfolk, Side.Neutral, TestSides.Good)], run.SideChanges);
             Assert.Equal(80, run.DispositionOf(Woodfolk));
             Assert.Equal(
                 ["23 September 3018: the run starts.", "26 September 3018: The Woodfolk join the good side.", "30 September 3018: the deadline passes."],
@@ -37,7 +38,7 @@ public class EnvoyContestTests
         {
             var run = Run.Complete(scenario, seed);
 
-            Assert.Equal([new SideChange(3, Woodfolk, Side.Neutral, Side.Evil)], run.SideChanges);
+            Assert.Equal([new SideChange(3, Woodfolk, Side.Neutral, TestSides.Evil)], run.SideChanges);
             Assert.Equal(-80, run.DispositionOf(Woodfolk));
         }
     }
@@ -116,6 +117,26 @@ public class EnvoyContestTests
     }
 
     [Fact]
+    public void SomeoneOfAnotherSideNotHostileToTheEnvoysDoesNotArgueBack()
+    {
+        // The other, far more persuasive than the herald, is of the east. With its side and the west's hostile they would
+        // block the herald; at peace they are no rival, and the herald argues against the woodfolk's resistance.
+        var scenario = Load(TestSides.AtPeace(Json(
+            [
+                new Member("herald", West, "dunmere", Persuasion: 5, Sways: Woodfolk),
+                new Member("other", East, "dunmere", Persuasion: 10),
+            ],
+            resistance: 1)));
+        for (ulong seed = 1; seed <= 20; seed++)
+        {
+            var run = Run.Start(scenario, seed);
+            run.SimulateTick();
+
+            Assert.Equal(45, run.DispositionOf(Woodfolk));
+        }
+    }
+
+    [Fact]
     public void ASubduedEnvoyMakesNoContest()
     {
         // The elder takes the herald on the first evening, before the envoys argue.
@@ -147,7 +168,7 @@ public class EnvoyContestTests
             run.SimulateTick();
 
             Assert.Equal(60, run.DispositionOf(Woodfolk));
-            Assert.Equal([new SideChange(1, Woodfolk, Side.Neutral, Side.Good)], run.SideChanges);
+            Assert.Equal([new SideChange(1, Woodfolk, Side.Neutral, TestSides.Good)], run.SideChanges);
         }
     }
 

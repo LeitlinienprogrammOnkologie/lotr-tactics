@@ -35,7 +35,7 @@ public static class Batch
         var brokenArmies = scenario.FieldedArmies.Select(a => new Tally(a.Id, a.Name)).ToList();
         // Only armies take places, so a scenario that fields none has no captures to tally, and reports as it always did.
         var captures = brokenArmies.Count > 0 ? scenario.Map.Places.Select(p => new Tally(p.Id, p.Name)).ToList() : [];
-        var sides = scenario.Factions.Select(f => new SideCount(f.Id, f.Name)).ToList();
+        var sides = scenario.Factions.Select(f => new SideCount(f.Id, f.Name, scenario.Sides.Declared)).ToList();
         // A scenario where no faction has a leader or moves has no sides worth tallying, and reports as it always did.
         bool sidesTallied = scenario.Factions.Any(f => f.Leader is not null);
         var incidents = scenario.Incidents.Incidents.Select(i => new Tally(i.Id, i.Name)).ToList();
@@ -114,8 +114,9 @@ public static class Batch
             Captures = [.. captures.Select(t => new PlaceCaptureTally(t.Id, t.Name, t.Runs, t.FirstSeed))],
             BrokenArmies = [.. brokenArmies.Select(t => new BrokenArmyTally(t.Id, t.Name, t.Runs, t.FirstSeed) { Removed = t.Removed })],
             Sides = sidesTallied
-                ? [.. sides.Select(t => new FactionSideTally(t.Id, t.Name, t.Good, t.Neutral, t.Evil, t.ChangedSide, t.FirstSeed, t.LeaderSucceeded))]
+                ? [.. sides.Select(t => new FactionSideTally(t.Id, t.Name, [.. t.OnSides], t.Neutral, t.ChangedSide, t.FirstSeed, t.LeaderSucceeded))]
                 : [],
+            DeclaredSides = sidesTallied ? scenario.Sides.Declared : [],
             Incidents = [.. incidents.Select(t => new IncidentTally(t.Id, t.Name, t.Runs, t.FirstSeed))],
         };
     }
@@ -157,20 +158,21 @@ public static class Batch
     }
 
     /// <summary>
-    /// For one faction, the runs, so far, that ended with it on each side, that saw it change side, and that saw its
-    /// leader succeeded.
+    /// For one faction, the runs, so far, that ended with it on each of <paramref name="declared"/>, the scenario's sides,
+    /// or neutral, that saw it change side, and that saw its leader succeeded.
     /// </summary>
-    private sealed class SideCount(string id, string name)
+    private sealed class SideCount(string id, string name, IReadOnlyList<Side> declared)
     {
+        private readonly int[] _onSide = new int[declared.Count];
+
         public string Id { get; } = id;
 
         public string Name { get; } = name;
 
-        public int Good { get; private set; }
+        /// <summary>The runs that ended with the faction on each declared side, in declaration order.</summary>
+        public IEnumerable<SideRuns> OnSides => declared.Select((side, i) => new SideRuns(side.Id, _onSide[i]));
 
         public int Neutral { get; private set; }
-
-        public int Evil { get; private set; }
 
         public int ChangedSide { get; private set; }
 
@@ -182,17 +184,14 @@ public static class Batch
         /// <summary>Counts the finished run of <paramref name="seed"/>, played after every run counted so far.</summary>
         public void Saw(Run run, ulong seed)
         {
-            switch (run.SideOfFaction(Id))
+            var side = run.SideOfFaction(Id);
+            if (side.IsNeutral)
             {
-                case Side.Good:
-                    Good++;
-                    break;
-                case Side.Evil:
-                    Evil++;
-                    break;
-                default:
-                    Neutral++;
-                    break;
+                Neutral++;
+            }
+            else
+            {
+                _onSide[IndexOf(side)]++;
             }
 
             if (run.SideChanges.Any(c => string.Equals(c.Faction, Id, StringComparison.Ordinal)))
@@ -205,6 +204,19 @@ public static class Batch
             {
                 LeaderSucceeded++;
             }
+        }
+
+        private int IndexOf(Side side)
+        {
+            for (int i = 0; i < declared.Count; i++)
+            {
+                if (declared[i] == side)
+                {
+                    return i;
+                }
+            }
+
+            throw new KeyNotFoundException($"The scenario declares no side '{side.Id}'.");
         }
     }
 }

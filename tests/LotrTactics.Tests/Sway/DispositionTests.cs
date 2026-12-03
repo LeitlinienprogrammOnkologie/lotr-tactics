@@ -1,6 +1,7 @@
 using LotrTactics.Core.Anchors;
 using LotrTactics.Core.Factions;
 using LotrTactics.Core.Runs;
+using LotrTactics.Tests.Scenarios;
 using static LotrTactics.Tests.Sway.SwayScenario;
 
 namespace LotrTactics.Tests.Sway;
@@ -13,20 +14,20 @@ namespace LotrTactics.Tests.Sway;
 public class DispositionTests
 {
     [Theory]
-    [InlineData(80, Side.Good)]
-    [InlineData(60, Side.Good)]
-    [InlineData(59, Side.Neutral)]
-    [InlineData(40, Side.Neutral)]
-    [InlineData(-59, Side.Neutral)]
-    [InlineData(-60, Side.Evil)]
-    [InlineData(-100, Side.Evil)]
-    public void AFactionStartsOnTheSideItsDispositionGivesAtSixtyAndNeutralOtherwise(int disposition, Side side)
+    [InlineData(80, "good")]
+    [InlineData(60, "good")]
+    [InlineData(59, "neutral")]
+    [InlineData(40, "neutral")]
+    [InlineData(-59, "neutral")]
+    [InlineData(-60, "evil")]
+    [InlineData(-100, "evil")]
+    public void AFactionStartsOnTheSideItsDispositionGivesAtSixtyAndNeutralOtherwise(int disposition, string side)
     {
         var run = Run.Start(Load(Json(woodfolk: disposition)), seed: 1);
 
-        Assert.Equal((disposition, side), (run.DispositionOf(Woodfolk), run.SideOfFaction(Woodfolk)));
-        Assert.Equal((80, Side.Good), (run.DispositionOf(West), run.SideOfFaction(West)));
-        Assert.Equal((-80, Side.Evil), (run.DispositionOf(East), run.SideOfFaction(East)));
+        Assert.Equal((disposition, TestSides.Of(side)), (run.DispositionOf(Woodfolk), run.SideOfFaction(Woodfolk)));
+        Assert.Equal((80, TestSides.Good), (run.DispositionOf(West), run.SideOfFaction(West)));
+        Assert.Equal((-80, TestSides.Evil), (run.DispositionOf(East), run.SideOfFaction(East)));
     }
 
     [Fact]
@@ -38,10 +39,10 @@ public class DispositionTests
         Assert.Equal((40, Side.Neutral), (run.DispositionOf(Woodfolk), run.SideOfFaction(Woodfolk)));
 
         run.SimulateTick();
-        Assert.Equal((60, Side.Good), (run.DispositionOf(Woodfolk), run.SideOfFaction(Woodfolk)));
-        Assert.Equal([new SideChange(1, Woodfolk, Side.Neutral, Side.Good)], run.SideChanges);
+        Assert.Equal((60, TestSides.Good), (run.DispositionOf(Woodfolk), run.SideOfFaction(Woodfolk)));
+        Assert.Equal([new SideChange(1, Woodfolk, Side.Neutral, TestSides.Good)], run.SideChanges);
         var entry = run.Chronicle.Entries.Single(e => e.Text.Contains("join", StringComparison.Ordinal));
-        Assert.Equal(("24 September 3018: The Woodfolk join the good side.", "joinsGood"), (entry.Text, entry.Kind));
+        Assert.Equal(("24 September 3018: The Woodfolk join the good side.", "joins:good"), (entry.Text, entry.Kind));
         Assert.Equal([West, East, Woodfolk], entry.KnownTo);
         Assert.Equal("24 September 3018: rousing fires.", run.Chronicle.Entries[^2].Text);
     }
@@ -50,11 +51,11 @@ public class DispositionTests
     public void ASnapshotShowsEachFactionOnTheSideItIsOnNow()
     {
         var run = Run.Start(Load(Json(woodfolk: 40), Anchor("rousing", Shift(Woodfolk, +20))), seed: 1);
-        Assert.Equal([Side.Good, Side.Evil, Side.Neutral], run.Snapshot().Factions.Select(f => f.Side));
+        Assert.Equal(["good", "evil", "neutral"], run.Snapshot().Factions.Select(f => f.Side));
 
         run.SimulateTick();
 
-        Assert.Equal([Side.Good, Side.Evil, Side.Good], run.Snapshot().Factions.Select(f => f.Side));
+        Assert.Equal(["good", "evil", "good"], run.Snapshot().Factions.Select(f => f.Side));
     }
 
     [Fact]
@@ -70,25 +71,27 @@ public class DispositionTests
     }
 
     [Theory]
-    [InlineData(40, new[] { +19 }, 59, new Side[0])]
-    [InlineData(40, new[] { +20, -30 }, 30, new[] { Side.Good })]
-    [InlineData(40, new[] { +20, -31 }, 29, new[] { Side.Good, Side.Neutral })]
-    [InlineData(40, new[] { -99 }, -59, new Side[0])]
-    [InlineData(-40, new[] { -20, +30 }, -30, new[] { Side.Evil })]
-    [InlineData(-40, new[] { -20, +31 }, -29, new[] { Side.Evil, Side.Neutral })]
-    [InlineData(80, new[] { -140 }, -60, new[] { Side.Evil })]
-    [InlineData(80, new[] { -120 }, -40, new[] { Side.Neutral })]
-    [InlineData(-80, new[] { +150, -40 }, 30, new[] { Side.Good })]
-    public void AFactionJoinsASideAtSixtyAndFallsBackToNeutralOnlyWhenItComesInsideThirty(int start, int[] shifts, int disposition, Side[] sides)
+    [InlineData(40, new[] { +19 }, 59, new string[0])]
+    [InlineData(40, new[] { +20, -30 }, 30, new[] { "good" })]
+    [InlineData(40, new[] { +20, -31 }, 29, new[] { "good", "neutral" })]
+    [InlineData(40, new[] { -99 }, -59, new string[0])]
+    [InlineData(-40, new[] { -20, +30 }, -30, new[] { "evil" })]
+    [InlineData(-40, new[] { -20, +31 }, -29, new[] { "evil", "neutral" })]
+    [InlineData(80, new[] { -140 }, -60, new[] { "evil" })]
+    [InlineData(80, new[] { -120 }, -40, new[] { "neutral" })]
+    [InlineData(-80, new[] { +150, -40 }, 30, new[] { "good" })]
+    public void AFactionJoinsASideAtSixtyAndFallsBackToNeutralOnlyWhenItComesInsideThirty(int start, int[] shifts, int disposition, string[] joined)
     {
         var run = Run.Start(Load(Json(woodfolk: start), Anchor("shifts", string.Join(", ", shifts.Select(by => Shift(Woodfolk, by))))), seed: 1);
+        var sides = joined.Select(TestSides.Of).ToArray();
+        var started = run.Scenario.StartingSideOf(Woodfolk);
 
         run.SimulateTick();
 
         Assert.Equal(disposition, run.DispositionOf(Woodfolk));
         Assert.Equal(sides, run.SideChanges.Select(c => c.To));
-        Assert.Equal(sides.Prepend(Dispositions.SideOf(start)).SkipLast(1), run.SideChanges.Select(c => c.From));
-        Assert.Equal(sides.Length == 0 ? Dispositions.SideOf(start) : sides[^1], run.SideOfFaction(Woodfolk));
+        Assert.Equal(sides.Prepend(started).SkipLast(1), run.SideChanges.Select(c => c.From));
+        Assert.Equal(sides.Length == 0 ? started : sides[^1], run.SideOfFaction(Woodfolk));
     }
 
     [Fact]
@@ -99,8 +102,8 @@ public class DispositionTests
         var run = Run.Start(scenario, seed: 1);
         run.SimulateTick();
 
-        Assert.Equal((80, Side.Good), (run.DispositionOf(West), run.SideOfFaction(West)));
-        Assert.Equal((60, Side.Good), (run.DispositionOf(Woodfolk), run.SideOfFaction(Woodfolk)));
+        Assert.Equal((80, TestSides.Good), (run.DispositionOf(West), run.SideOfFaction(West)));
+        Assert.Equal((60, TestSides.Good), (run.DispositionOf(Woodfolk), run.SideOfFaction(Woodfolk)));
         Assert.Equal([new SkippedEffect(0, "turning", scenario.Anchors[0].Effects[0], West)], run.SkippedEffects);
         Assert.Equal(
             [
@@ -112,14 +115,14 @@ public class DispositionTests
     }
 
     [Theory]
-    [InlineData(40, new[] { +100, -50 }, 50, Side.Good)]
-    [InlineData(-80, new[] { -50, +71 }, -29, Side.Neutral)]
-    public void ADispositionStaysBetweenMinusAndPlusAHundred(int start, int[] shifts, int disposition, Side side)
+    [InlineData(40, new[] { +100, -50 }, 50, "good")]
+    [InlineData(-80, new[] { -50, +71 }, -29, "neutral")]
+    public void ADispositionStaysBetweenMinusAndPlusAHundred(int start, int[] shifts, int disposition, string side)
     {
         var run = Run.Start(Load(Json(woodfolk: start), Anchor("shifts", string.Join(", ", shifts.Select(by => Shift(Woodfolk, by))))), seed: 1);
 
         run.SimulateTick();
 
-        Assert.Equal((disposition, side), (run.DispositionOf(Woodfolk), run.SideOfFaction(Woodfolk)));
+        Assert.Equal((disposition, TestSides.Of(side)), (run.DispositionOf(Woodfolk), run.SideOfFaction(Woodfolk)));
     }
 }

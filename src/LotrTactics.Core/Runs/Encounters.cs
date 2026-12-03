@@ -10,7 +10,7 @@ using LotrTactics.Core.Scenarios;
 namespace LotrTactics.Core.Runs;
 
 /// <summary>
-/// Two companies on opposite sides met, and at least one spotted the other and fell upon it. <paramref name="Searcher"/>
+/// Two companies on hostile sides met, and at least one spotted the other and fell upon it. <paramref name="Searcher"/>
 /// is the one that fell upon the other, the one that made the first of those sightings if both did, and
 /// <paramref name="Spotted"/> is the company it fell upon, both as they stood before the encounter.
 /// </summary>
@@ -29,11 +29,11 @@ internal sealed record Encounter(
 }
 
 /// <summary>
-/// Encounters (design §9): when a company spots a company of the other side that it wants to fall upon, such as one it
+/// Encounters (design §9): when a company spots a company of a hostile side that it wants to fall upon, such as one it
 /// hunts (<see cref="CompanyDecisions.FallsUpon"/>), it falls upon it. A company that spots an enemy it wants nothing of,
 /// such as its hunters, only learns where they are, and so does one that sees an enemy from afar: they must meet, at
-/// the same place or on the same route, to fall upon each other. Two companies are enemies when an active character of one is on the
-/// side opposing an active character of the other. Here, as everywhere characters act, "active" means those who act
+/// the same place or on the same route, to fall upon each other. Two companies are enemies when an active character of one is on a
+/// side hostile to an active character's of the other; companies of allied sides never fall upon each other. Here, as everywhere characters act, "active" means those who act
 /// (<see cref="StateRules.Acts"/>), so a corrupted character acts for the side they switched to.
 /// </summary>
 /// <remarks>
@@ -214,7 +214,7 @@ internal static class Encounters
         ActingMembers.Best(company, context.Scenario, context.States.Acts, r => r.Leadership);
 
     private static bool AreEnemies(Company a, Company b, CharacterStates states) =>
-        a.Members.Where(states.Acts).Any(x => b.Members.Where(states.Acts).Any(y => states.SideOf(x).Opposes(states.SideOf(y))));
+        a.Members.Where(states.Acts).Any(x => b.Members.Where(states.Acts).Any(y => states.AreHostile(states.SideOf(x), states.SideOf(y))));
 
     private static bool SamePair((string A, string B) one, (string A, string B) other) =>
         (string.Equals(one.A, other.A, StringComparison.Ordinal) && string.Equals(one.B, other.B, StringComparison.Ordinal))

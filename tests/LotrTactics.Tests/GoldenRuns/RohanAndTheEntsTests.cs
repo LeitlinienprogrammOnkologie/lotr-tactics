@@ -6,7 +6,7 @@ using LotrTactics.Tests.Build;
 namespace LotrTactics.Tests.GoldenRuns;
 
 /// <summary>
-/// The milestone-3 scenario, data/scenarios/rohan-and-the-ents.json: the week from 30 February 3019, when the Entmoot
+/// The milestone-3 scenario, tests/LotrTactics.Tests/Fixtures/rohan-and-the-ents/scenarios/rohan-and-the-ents.json: the week from 30 February 3019, when the Entmoot
 /// begins at Derndingle while Théoden sits under Gríma's counsel at Edoras, to 7 March 3019 (spec "Scope and slice").
 /// </summary>
 public class RohanAndTheEntsTests
@@ -15,7 +15,7 @@ public class RohanAndTheEntsTests
     public void TheScenarioRunsOnTheShireCalendarOnTheFangornAndWestfoldMapFrom30FebruaryTo7March3019()
     {
         var scenario = ScenarioFile.Load(RohanAndTheEnts.ScenarioPath);
-        var sharedMap = MapFile.Load(RepoPaths.At("data", "maps", "fangorn-and-the-westfold.json"));
+        var sharedMap = MapFile.Load(RepoPaths.Fixture("rohan-and-the-ents", "maps", "fangorn-and-the-westfold.json"));
 
         Assert.Equal("Shire Reckoning", scenario.Calendar.Name);
         Assert.Equal(sharedMap.Places, scenario.Map.Places);
@@ -35,7 +35,7 @@ public class RohanAndTheEntsTests
             var run = Run.Complete(scenario, seed);
 
             Assert.True(run.IsOver);
-            Assert.Contains(run.EndedBy, scenario.EndConditions.Select(c => c.Id).Concat(EndingRule.Endings));
+            Assert.Contains(run.EndedBy, scenario.EndConditions.Select(c => c.Id).Concat(scenario.EndingRule.Endings));
         }
     }
 }

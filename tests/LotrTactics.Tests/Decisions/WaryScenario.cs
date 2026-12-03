@@ -65,6 +65,7 @@ internal static class WaryScenario
           "calendar": "{{TestScenario.ShireCalendar}}",
           "map": "map.json",
           "start": "23 September 3018",
+          {{TestScenario.Sides}}
           "templates": {
             "start": "{date}: the run starts.",
             "departure": "{date}: {company} set out from {from} for {to}.",

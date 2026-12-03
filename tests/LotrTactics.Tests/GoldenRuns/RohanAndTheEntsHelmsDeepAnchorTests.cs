@@ -5,6 +5,7 @@ using LotrTactics.Core.Factions;
 using LotrTactics.Core.Maps;
 using LotrTactics.Core.Runs;
 using LotrTactics.Core.Scenarios;
+using LotrTactics.Tests.Scenarios;
 
 namespace LotrTactics.Tests.GoldenRuns;
 
@@ -91,7 +92,7 @@ public class RohanAndTheEntsHelmsDeepAnchorTests
     {
         var anchor = Assert.Single(RohanAndTheEnts.Scenario.Anchors, a => a.Id == Gather);
         Assert.Contains(new BattleAt("hornburg"), anchor.Preconditions);
-        Assert.Contains(new FactionOnSide(RohanAndTheEnts.Fangorn, Side.Good), anchor.Preconditions);
+        Assert.Contains(new FactionOnSide(RohanAndTheEnts.Fangorn, TestSides.Good), anchor.Preconditions);
 
         int gathered = 0;
         for (ulong seed = 1; seed <= 20; seed++)
@@ -142,7 +143,7 @@ public class RohanAndTheEntsHelmsDeepAnchorTests
         for (ulong seed = 1; seed <= 40; seed++)
         {
             var run = RohanAndTheEnts.PlayUntilTick(seed, 5, [.. HostAndKingRide, (Fords, true), (Seeks, true), (Gather, true), (Dawn, true), (Swallow, true), (Stormed, false), ("entmoot-turns-away", false)]);
-            if (run.SideChanges.FirstOrDefault(c => c.Faction == RohanAndTheEnts.Fangorn && c.To == Side.Good) is not { Tick: <= 3 })
+            if (run.SideChanges.FirstOrDefault(c => c.Faction == RohanAndTheEnts.Fangorn && c.To == TestSides.Good) is not { Tick: <= 3 })
             {
                 continue;
             }

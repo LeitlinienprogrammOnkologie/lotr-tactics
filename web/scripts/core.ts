@@ -1,5 +1,6 @@
 // Publishes the core for the browser (src/LotrTactics.Browser) and copies what the page needs into public/: its
-// _framework folder, the scenario, map and calendar files from data/, and the positions files in data/gis/positions/
+// _framework folder, the slices' scenario, map, incidents and calendar files from their fixtures in
+// tests/LotrTactics.Tests/Fixtures/, each laid out as data/ is, and the positions files in data/gis/positions/
 // if the map import has written them here. Those hold coordinates derived from ME-GIS, so their copy is gitignored like
 // the originals and the page is never deployed (design §13). The raw layers and the .import.json files are not copied.
 import { spawnSync } from 'node:child_process';
@@ -22,14 +23,18 @@ rmSync(publicFramework, { recursive: true, force: true });
 // The precompressed .br and .gz copies are for a production server; Vite serves the plain files.
 cpSync(framework, publicFramework, { recursive: true, filter: (source) => !/\.(br|gz)$/.test(source) });
 
+// Each slice's fixture is laid out as data/ is, so the page serves them all merged under /data/, as before they moved.
+const fixtures = join(repo, 'tests', 'LotrTactics.Tests', 'Fixtures');
 const publicData = join(web, 'public', 'data');
 rmSync(publicData, { recursive: true, force: true });
-for (const folder of ['scenarios', 'maps', 'calendars', 'incidents']) {
-  mkdirSync(join(publicData, folder), { recursive: true });
-  const files = existsSync(join(repo, 'data', folder)) ? readdirSync(join(repo, 'data', folder)) : [];
-  for (const file of files) {
-    if (file.endsWith('.json') && !file.endsWith('.import.json')) {
-      cpSync(join(repo, 'data', folder, file), join(publicData, folder, file));
+for (const slice of readdirSync(fixtures)) {
+  for (const folder of ['scenarios', 'maps', 'calendars', 'incidents']) {
+    mkdirSync(join(publicData, folder), { recursive: true });
+    const files = existsSync(join(fixtures, slice, folder)) ? readdirSync(join(fixtures, slice, folder)) : [];
+    for (const file of files) {
+      if (file.endsWith('.json') && !file.endsWith('.import.json')) {
+        cpSync(join(fixtures, slice, folder, file), join(publicData, folder, file));
+      }
     }
   }
 }

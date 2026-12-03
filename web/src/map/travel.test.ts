@@ -84,9 +84,14 @@ const snapshot = (): RunSnapshot => ({
   ],
   armies: [],
   places: [],
+  sides: [
+    { id: 'good', name: 'good' },
+    { id: 'evil', name: 'evil' },
+  ],
+  hostility: [['good', 'evil']],
   factions: [
-    { id: 'free', name: 'Free', side: 'good', disposition: 100, leader: null },
-    { id: 'dark', name: 'Dark', side: 'evil', disposition: -100, leader: null },
+    { id: 'free', name: 'Free', side: 'good', disposition: 100, dispositions: [], leader: null },
+    { id: 'dark', name: 'Dark', side: 'evil', disposition: -100, dispositions: [], leader: null },
   ],
   characters: [character('w1', 'free'), character('w2', 'free'), character('g', 'free'), character('h1', 'dark'), character('h2', 'dark')],
   anchors: [],
@@ -112,8 +117,48 @@ test("a company's side and its foes follow its faction's side as it changes duri
   assert.equal(nearestFoe(turned.companies[2], turned, map), null);
 });
 
-test('the viewer follows the biggest company on the good side', () => {
+test('the viewer follows the biggest company on the first side declared', () => {
   assert.equal(defaultFocus(snapshot()), 'walkers');
+  // The same run with the sides declared the other way round: the hunters' side comes first.
+  const run = snapshot();
+  const reversed = { ...run, sides: [...run.sides].reverse() };
+  assert.equal(defaultFocus(reversed), 'near');
+});
+
+/** The walkers' realm and the guide's allies, and a horde hostile to both: the hunters. */
+const threeSides = (hostility: [string, string][]): RunSnapshot => {
+  const run = snapshot();
+  return {
+    ...run,
+    sides: [
+      { id: 'crown', name: 'the Crown' },
+      { id: 'marches', name: 'the Marches' },
+      { id: 'ashen', name: 'the Ashen Horde' },
+    ],
+    hostility,
+    factions: [
+      { id: 'free', name: 'Free', side: 'crown', disposition: 100, dispositions: [], leader: null },
+      { id: 'allies', name: 'Allies', side: 'marches', disposition: 0, dispositions: [], leader: null },
+      { id: 'dark', name: 'Dark', side: 'ashen', disposition: -100, dispositions: [], leader: null },
+    ],
+    characters: run.characters.map((c) => (c.id === 'g' ? { ...c, faction: 'allies' } : c)),
+  };
+};
+
+test('a foe is a company or army of a side hostile to the company, and an ally is none, until they fall out', () => {
+  const allied = threeSides([
+    ['crown', 'ashen'],
+    ['marches', 'ashen'],
+  ]);
+  assert.equal(nearestFoe(allied.companies[0], allied, map)?.id, 'near');
+  assert.equal(nearestFoe(allied.companies[1], allied, map)?.id, 'near');
+  // The guide's allies make peace with the horde and fall out with the walkers' realm.
+  const fallenOut = threeSides([
+    ['crown', 'ashen'],
+    ['crown', 'marches'],
+  ]);
+  assert.equal(nearestFoe(fallenOut.companies[1], fallenOut, map)?.id, 'walkers');
+  assert.equal(nearestFoe(fallenOut.companies[2], fallenOut, map)?.id, 'walkers');
 });
 
 test('travel days read to the half day, singular for one', () => {

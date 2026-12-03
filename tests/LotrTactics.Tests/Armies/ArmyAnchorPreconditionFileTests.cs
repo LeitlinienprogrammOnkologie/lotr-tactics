@@ -30,7 +30,7 @@ public class ArmyAnchorPreconditionFileTests
             [
                 new BattleAt("brookend"),
                 new PlaceOwned(new OwnerTest("brookend", "west", null)),
-                new PlaceOwned(new OwnerTest("coldwell", null, Side.Evil)),
+                new PlaceOwned(new OwnerTest("coldwell", null, TestSides.Evil)),
                 new ArmyAt("raiders", "coldwell"),
             ],
             anchor.Preconditions);
@@ -42,7 +42,7 @@ public class ArmyAnchorPreconditionFileTests
     [InlineData("""{ "kind": "placeOwned", "place": "brookend", "faction": "west" }""", """{ "kind": "placeOwned", "place": "brookend", "faction": "south" }""", "anchors[0].preconditions[1].faction names 'south'")]
     [InlineData("""{ "kind": "placeOwned", "place": "brookend", "faction": "west" }""", """{ "kind": "placeOwned", "place": "brookend" }""", "anchors[0].preconditions[1] must name a faction or a side.")]
     [InlineData("""{ "kind": "placeOwned", "place": "brookend", "faction": "west" }""", """{ "kind": "placeOwned", "place": "brookend", "faction": "west", "side": "good" }""", "anchors[0].preconditions[1] names both a faction and a side")]
-    [InlineData("""{ "kind": "placeOwned", "place": "coldwell", "side": "evil" }""", """{ "kind": "placeOwned", "place": "coldwell", "side": "dark" }""", "anchors[0].preconditions[2].side must be \"good\", \"evil\" or \"neutral\", but is 'dark'.")]
+    [InlineData("""{ "kind": "placeOwned", "place": "coldwell", "side": "evil" }""", """{ "kind": "placeOwned", "place": "coldwell", "side": "dark" }""", "anchors[0].preconditions[2].side names 'dark', which is not one of the scenario's sides ('good', 'evil') or \"neutral\".")]
     [InlineData("""{ "kind": "armyAt", "army": "raiders", "place": "coldwell" }""", """{ "kind": "armyAt", "army": "riders", "place": "coldwell" }""", "anchors[0].preconditions[3].army names 'riders', which is not one of the scenario's armies.")]
     [InlineData("""{ "kind": "armyAt", "army": "raiders", "place": "coldwell" }""", """{ "kind": "armyAt", "army": "raiders", "place": "nowhere" }""", "anchors[0].preconditions[3].place names 'nowhere', which is not a place on the map")]
     public void ABadPreconditionOnTheWarFailsToLoadNamingTheField(string valid, string invalid, string reason)

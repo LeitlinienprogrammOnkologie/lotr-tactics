@@ -40,7 +40,35 @@ public class SideChangeFileTests
         var e = Assert.Throws<ScenarioException>(() => SwayScenario.Load(json, SwayScenario.Anchor("rousing", SwayScenario.Shift(SwayScenario.Woodfolk, +20))));
 
         Assert.Contains(
-            "endingRule.templates.goodWins is needed, because anchors[0].effects[0] can put characters on a side, and no date end condition ends its runs before a last stand of 2 days can close.",
+            "sides[0].templates.wins is needed, because anchors[0].effects[0] can put characters on a side, and no date end condition ends its runs before a last stand of 2 days can close.",
+            e.Message,
+            StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("encounterAtPlace")]
+    [InlineData("subdued")]
+    [InlineData("escape")]
+    public void AScenarioWhoseCharactersAllStartNeutralNeedsTheEncounterTemplatesOnceItCanCorruptOne(string template)
+    {
+        string json = WithoutTemplate(SwayScenario.Json(west: 40, east: -40, woodfolk: 40), template);
+
+        var e = Assert.Throws<ScenarioException>(() => SwayScenario.Load(json, SwayScenario.Anchor("whispers", SwayScenario.Corrupt("elder", "evil"))));
+
+        Assert.Contains($"templates.{template} is needed, because anchors[0].effects[0] can put characters on a side.", e.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AScenarioWhoseCharactersAllStartNeutralNeedsTheEndingRulesTemplatesOnceAWillItLowersCanCorruptOne()
+    {
+        string json = SwayScenario.Json(west: 40, east: -40, woodfolk: 40)
+            .Replace("\"endConditions\": [", "\"endingRule\": { \"lastStandDays\": 2 },\n  \"endConditions\": [", StringComparison.Ordinal);
+
+        var e = Assert.Throws<ScenarioException>(() => SwayScenario.Load(
+            json, SwayScenario.Anchor("wound", """{ "kind": "adjustPool", "character": "elder", "pool": "will", "by": -100, "corruptsTo": "evil" }""")));
+
+        Assert.Contains(
+            "sides[0].templates.wins is needed, because anchors[0].effects[0] can put characters on a side, and no date end condition ends its runs before a last stand of 2 days can close.",
             e.Message,
             StringComparison.Ordinal);
     }

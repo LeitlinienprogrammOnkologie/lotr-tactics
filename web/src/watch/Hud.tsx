@@ -43,7 +43,7 @@ export function Hud({
     <div className="hud" data-testid="hud">
       <div className="hud-company">{company.name}</div>
       <div className="hud-where">{where}</div>
-      <div className={`hud-foe ${danger}`} title="Travel days to the nearest company or army of the other side">
+      <div className={`hud-foe ${danger}`} title="Travel days to the nearest company or army of a side hostile to theirs">
         <span className="hud-label">{foe === null ? 'No foe can reach them' : `${foe.name}: ${daysText(foe.days)}`}</span>
         <span className="meter" aria-hidden="true">
           <span style={{ width: `${Math.round(closeness * 100)}%` }} />

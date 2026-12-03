@@ -38,6 +38,7 @@ internal static class SuccessionScenario
           "calendar": "{{TestScenario.ShireCalendar}}",
           "map": "map.json",
           "start": "23 September 3018",
+          {{TestScenario.JoinableSides}}
           "templates": {
             "start": "{date}: the run starts.",
             "departure": "{date}: {company} set out from {from} for {to}.",
@@ -88,5 +89,5 @@ internal static class SuccessionScenario
 
     /// <summary>An anchor effect that makes <paramref name="character"/> leave Middle-earth: give up for good.</summary>
     public static string Leave(string character) =>
-        $$"""{ "kind": "changeState", "character": "{{character}}", "state": "gaveUp", "forGood": true }""";
+        $$"""{ "kind": "changeState", "character": "{{character}}", "state": "gaveUp", "permanent": true }""";
 }

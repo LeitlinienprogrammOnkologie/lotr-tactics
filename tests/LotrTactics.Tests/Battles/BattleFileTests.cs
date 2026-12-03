@@ -24,6 +24,8 @@ public class BattleFileTests
     [InlineData("\"battleBegins\": \"{date}: battle is joined at {place}.\",", "", "templates.battleBegins", "is needed, because the scenario has armies")]
     [InlineData("\"armyDestroyed\": \"{date}: {army} are destroyed at {place}.\",", "", "templates.armyDestroyed", "is needed, because the scenario has armies")]
     [InlineData("ends after {days} days", "ends after {rounds} days", "templates.battleEnds", "{rounds}")]
+    [InlineData("the good side lost {losses:good}", "the good side lost {losses:west}", "templates.battleEnds", "{losses:west}")]
+    [InlineData("the good side lost {losses:good}", "the good side lost {goodLosses}", "templates.battleEnds", "{goodLosses}")]
     public void BadBattleDataFailsToLoadNamingTheField(string valid, string invalid, string expectedLocation, string expectedReason)
     {
         string json = Json(armies: [Army("guard", "west", "ashford"), Army("raiders", "east", "ashford")], battles: BattleSection());

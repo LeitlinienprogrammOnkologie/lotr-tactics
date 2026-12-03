@@ -5,6 +5,7 @@ using LotrTactics.Core.Maps;
 using LotrTactics.Core.Runs;
 using LotrTactics.Tests.Encounters;
 using LotrTactics.Tests.Items;
+using LotrTactics.Tests.Scenarios;
 
 namespace LotrTactics.Tests.Runs;
 
@@ -25,7 +26,7 @@ public class AnchorStateEffectTests
             seed: 1);
 
         Assert.Equal(CharacterState.Killed, run.StateOf("walker"));
-        Assert.Equal([new StateChange(0, "walker", CharacterState.Active, CharacterState.Killed, By: "riders", ForGood: true)], run.StateChanges);
+        Assert.Equal([new StateChange(0, "walker", CharacterState.Active, CharacterState.Killed, By: "riders", Permanent: true)], run.StateChanges);
         Assert.Equal(["friend"], run.Companies.Single(c => c.Id == "walkers").Members);
         Assert.DoesNotContain(run.Companies, c => c.Members.Contains("walker"));
         Assert.Equal(
@@ -152,7 +153,7 @@ public class AnchorStateEffectTests
         var run = Run.Complete(
             EffectScenario.Load(
                 EffectScenario.Json(),
-                EffectScenario.Anchor("sailing", """{ "kind": "changeState", "character": "friend", "state": "gaveUp", "forGood": true }"""),
+                EffectScenario.Anchor("sailing", """{ "kind": "changeState", "character": "friend", "state": "gaveUp", "permanent": true }"""),
                 EffectScenario.Anchor(
                     "hope",
                     """{ "kind": "changeState", "character": "friend", "state": "active" }""",
@@ -167,11 +168,11 @@ public class AnchorStateEffectTests
     public void ACharacterCorruptedByAnAnchorSwitchesSideAndLeavesTheirCompanions()
     {
         var run = Run.Complete(
-            EffectScenario.Load(EffectScenario.Json(), EffectScenario.Anchor("whispers", """{ "kind": "changeState", "character": "friend", "state": "corrupted" }""")),
+            EffectScenario.Load(EffectScenario.Json(), EffectScenario.Anchor("whispers", """{ "kind": "changeState", "character": "friend", "state": "corrupted", "side": "evil" }""")),
             seed: 1);
 
         Assert.Equal(CharacterState.Corrupted, run.StateOf("friend"));
-        Assert.Equal(Side.Evil, run.SideOf("friend"));
+        Assert.Equal(TestSides.Evil, run.SideOf("friend"));
         Assert.Equal(["walker"], run.Companies.Single(c => c.Id == "walkers").Members);
         Assert.Contains("23 September 3018: the will of The friend fails.", run.Chronicle.Entries.Select(e => e.Text));
     }

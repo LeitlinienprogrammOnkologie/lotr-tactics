@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { AnchorSnapshot, ChronicleEntry, RunSnapshot } from '../core/types.ts';
+import type { AnchorSnapshot, ChronicleEntry, RunSnapshot, SideSnapshot } from '../core/types.ts';
 import { beatOf, DAY_MS, dayOf, holdMs, isTravel, severityOf, stopsFor, strongest, toneOf, withoutDate } from './pacing.ts';
 
 const entry = (kind: string, text = 'x'): ChronicleEntry => ({ tick: 4, date: '27 September 3018', text, knownTo: [], kind });
@@ -19,12 +19,24 @@ const snapshot = (anchors: AnchorSnapshot[], endedBy: string | null = null): Run
   companies: [],
   armies: [],
   places: [],
+  sides: [],
+  hostility: [],
   factions: [],
   characters: [],
   anchors,
   fate: { budget: 0, free: 0, spent: 0, refunded: 0, locked: 0 },
   incidents: { spent: [], cooldowns: [], commonsMet: [], delays: [] },
 });
+
+const goodAndEvil: SideSnapshot[] = [
+  { id: 'good', name: 'good' },
+  { id: 'evil', name: 'evil' },
+];
+const threeSides: SideSnapshot[] = [
+  { id: 'crown', name: 'the Crown' },
+  { id: 'marches', name: 'the Marches' },
+  { id: 'ashen', name: 'the Ashen Horde' },
+];
 
 test('travel is routine, a sighting worth noticing, and anchors, encounters and deaths are turning points', () => {
   assert.equal(severityOf('departure'), 0);
@@ -33,18 +45,36 @@ test('travel is routine, a sighting worth noticing, and anchors, encounters and 
   assert.equal(severityOf('anchor'), 2);
   assert.equal(severityOf('killed'), 2);
   assert.equal(severityOf('some-kind-a-later-core-adds'), 0);
-  assert.deepEqual(['anchor', 'ending', 'escape', 'killed', 'arrival'].map(toneOf), ['fate', 'end', 'hope', 'danger', 'routine']);
+  assert.deepEqual(
+    ['anchor', 'ending', 'escape', 'killed', 'arrival'].map((kind) => toneOf(kind, goodAndEvil)),
+    ['fate', 'end', 'hope', 'danger', 'routine'],
+  );
 });
 
 test('a change of side, a domination ending and a succession are turning points, coloured by what they mean', () => {
-  const politics = ['joinsGood', 'joinsEvil', 'fallsBackToNeutral', 'dominationEnds', 'succession'];
+  const politics = ['joins:good', 'joins:evil', 'fallsBackToNeutral', 'dominationEnds', 'succession'];
   assert.deepEqual(politics.map(severityOf), [2, 2, 2, 2, 2]);
-  assert.deepEqual(politics.map(toneOf), ['hope', 'danger', 'danger', 'hope', 'danger']);
+  assert.deepEqual(politics.map((kind) => toneOf(kind, goodAndEvil)), ['hope', 'danger', 'danger', 'hope', 'danger']);
   assert.ok(politics.every((kind) => !isTravel(kind)));
 });
 
+test('joining the first side declared reads as hope and joining any other as danger, whatever the sides are called', () => {
+  assert.deepEqual(['joins:crown', 'joins:marches', 'joins:ashen'].map((kind) => toneOf(kind, threeSides)), ['hope', 'danger', 'danger']);
+  assert.equal(toneOf('joins:good', [...goodAndEvil].reverse()), 'danger');
+  assert.equal(toneOf('joins:evil', [...goodAndEvil].reverse()), 'hope');
+});
+
+test('a change of hostility is a turning point: sides falling out read as danger, and making peace as hope', () => {
+  assert.deepEqual(['becomeHostile', 'makePeace'].map(severityOf), [2, 2]);
+  assert.deepEqual(['becomeHostile', 'makePeace'].map((kind) => toneOf(kind, threeSides)), ['danger', 'hope']);
+  const bargain = beatOf(snapshot([anchor('bargain', 3, true)]), [entry('anchor'), entry('becomeHostile'), entry('makePeace')], 'd3');
+  assert.equal(beatOf(snapshot([]), [entry('departure'), entry('becomeHostile')], 'd3').severity, 2);
+  assert.equal(stopsFor(bargain, [], new Set(['bargain'])), true);
+  assert.deepEqual(strongest(bargain.entries, 3).shown.map((e) => e.kind), ['anchor', 'becomeHostile', 'makePeace']);
+});
+
 test('the clock slows and stops for a change of side, a domination ending and a succession as for other turning points', () => {
-  for (const kind of ['joinsGood', 'joinsEvil', 'fallsBackToNeutral', 'dominationEnds', 'succession']) {
+  for (const kind of ['joins:good', 'joins:evil', 'joins:third', 'fallsBackToNeutral', 'dominationEnds', 'succession']) {
     const beat = beatOf(snapshot([]), [entry('departure'), entry(kind)], 'd3');
     assert.equal(beat.severity, 2, kind);
     assert.deepEqual(beat.entries.map((e) => e.kind), [kind]);
@@ -54,9 +84,9 @@ test('the clock slows and stops for a change of side, a domination ending and a 
 
   // A change of side an anchor brings comes with the anchor's entry: the clock stops for it even when Fate was warned
   // of the roll, as it does for a death the anchor brings.
-  const shifted = beatOf(snapshot([anchor('entmoot', 3, true)]), [entry('anchor'), entry('joinsGood')], 'd3');
+  const shifted = beatOf(snapshot([anchor('entmoot', 3, true)]), [entry('anchor'), entry('joins:good')], 'd3');
   assert.equal(stopsFor(shifted, [], new Set(['entmoot'])), true);
-  assert.deepEqual(strongest(shifted.entries, 3).shown.map((e) => e.kind), ['anchor', 'joinsGood']);
+  assert.deepEqual(strongest(shifted.entries, 3).shown.map((e) => e.kind), ['anchor', 'joins:good']);
 });
 
 test("a day's beat is its strongest event, and an anchor that rolled that day is a turning point even if it missed", () => {

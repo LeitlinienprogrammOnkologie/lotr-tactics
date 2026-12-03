@@ -40,6 +40,9 @@ internal sealed record ArmyRemoved(Army Army) : EffectOutcome;
 /// <summary>A faction changed side, its disposition shifted.</summary>
 internal sealed record SideChanged(SideChange Change) : EffectOutcome;
 
+/// <summary>Two sides became hostile to each other, or made peace.</summary>
+internal sealed record HostilityChanged(HostilityChange Change) : EffectOutcome;
+
 /// <summary>An effect was skipped (<see cref="SkippedEffect"/>); <paramref name="SubjectName"/> names what it could not apply to.</summary>
 internal sealed record Skipped(SkippedEffect Effect, string SubjectName) : EffectOutcome;
 
@@ -142,7 +145,8 @@ internal sealed class AnchorEngine
     /// Applies <paramref name="effect"/> of the anchor firing, or skips it if it can no longer apply, adding what came of it
     /// to the firing's outcomes. Moving a character, joining or leaving a company, adjusting a pool or rewriting goals is
     /// skipped if a character it names has been killed, and removing, adjusting or rewriting the goals of an army if it is
-    /// not in the run. A planted belief, an adjusted army and an army's rewritten goals have no entry but the anchor's own.
+    /// not in the run, and a change of hostility if it already holds. A planted belief, an adjusted army and an army's
+    /// rewritten goals have no entry but the anchor's own.
     /// </summary>
     private void Apply(AnchorEffect effect, Firing firing)
     {
@@ -171,7 +175,7 @@ internal sealed class AnchorEngine
                 Apply(transfer, firing);
                 break;
             case AdjustPool adjust when firing.States.Of(adjust.Character) != CharacterState.Killed:
-                firing.Context.Pools.Adjust(adjust.Character, adjust.Pool, adjust.By);
+                firing.Context.Pools.Adjust(adjust.Character, adjust.Pool, adjust.By, adjust.CorruptsTo);
                 break;
             case AdjustPool adjust:
                 SkipForCharacter(adjust, adjust.Character, firing);
@@ -231,11 +235,20 @@ internal sealed class AnchorEngine
                 Skip(shift, shift.Faction, _scenario.Faction(shift.Faction).Name, firing);
                 break;
             case ShiftDisposition shift:
-                if (firing.Context.Dispositions.Shift(shift.Faction, shift.By, firing.Tick) is { } sideChange)
+                if (firing.Context.Dispositions.Shift(shift.Faction, firing.Context.Dispositions.Toward(shift.Side, shift.By), firing.Tick) is { } sideChange)
                 {
                     firing.Outcomes.Add(new SideChanged(sideChange));
                 }
 
+                break;
+            case SetHostility set:
+                if (firing.Context.Dispositions.SetHostility(set.First, set.Second, set.Hostile, firing.Tick) is { } hostilityChange)
+                {
+                    firing.Outcomes.Add(new HostilityChanged(hostilityChange));
+                    break;
+                }
+
+                Skip(set, $"{set.First.Id},{set.Second.Id}", $"{set.First.Name} and {set.Second.Name}", firing);
                 break;
             default:
                 throw new NotSupportedException($"A {effect.GetType().Name} cannot be applied yet.");
@@ -267,7 +280,7 @@ internal sealed class AnchorEngine
         }
 
         var companions = companies.CompanyOf(change.Character)?.Members ?? [];
-        if (firing.States.Change(change.Character, change.To, firing.Tick, companies, by?.Id, change.ForGood) is not { } changed)
+        if (firing.States.Change(change.Character, change.To, firing.Tick, companies, by?.Id, change.Permanent, change.Side) is not { } changed)
         {
             SkipForCharacter(change, change.Character, firing);
             return;
@@ -369,6 +382,7 @@ internal sealed class AnchorEngine
             PlaceOwned owned => context.Owners.Pass(owned.Owner),
             ArmyAt army => context.Armies.At(army.Place).Any(a => string.Equals(a.Id, army.Army, StringComparison.Ordinal)),
             FactionOnSide onSide => context.Dispositions.SideOf(onSide.Faction) == onSide.Side,
+            SidesHostile hostile => context.Dispositions.AreHostile(hostile.First, hostile.Second) == hostile.Hostile,
             _ => throw new NotSupportedException($"A {precondition.GetType().Name} cannot be checked yet."),
         };
 

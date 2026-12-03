@@ -5,31 +5,75 @@ using LotrTactics.Core.Scenarios;
 namespace LotrTactics.Core.Runs;
 
 /// <summary>
-/// Each faction's disposition and side in a run (design §5): at first, the scenario's, each faction on the side its
-/// disposition gives (<see cref="Dispositions.SideOf"/>). This is the one place a faction's disposition moves
-/// (<see cref="Shift"/>), and the one place its side is read from: everything in a run that depends on a faction's side,
-/// its members', its armies' or its places', reads it here as it is now, so a change of side takes effect everywhere at
-/// once (spec "What a change of side does"). A fixed faction's never moves.
+/// Each faction's dispositions and side in a run (design §5), and the hostility between sides: at first, the scenario's,
+/// each faction on the side its dispositions give (<see cref="Sides.SideAt"/>). This is the one place a faction's
+/// dispositions move (<see cref="Shift"/>), the one place hostility changes (<see cref="SetHostility"/>), and the one
+/// place a faction's side, and whether two sides are hostile, are read from: everything in a run that depends on a
+/// faction's side, its members', its armies' or its places', or on hostility, reads it here as it is now, so a change of
+/// side or of hostility takes effect everywhere at once (spec "When it takes effect"). A fixed faction's never move.
 /// </summary>
 internal sealed class FactionDispositions
 {
     private readonly Dictionary<string, Standing> _factions = new(StringComparer.Ordinal);
     private readonly List<SideChange> _changes = [];
+    private readonly List<HostilityChange> _hostilityChanges = [];
+    private Sides _sides;
 
     public FactionDispositions(Scenario scenario)
     {
+        _sides = scenario.Sides;
         foreach (var faction in scenario.Factions)
         {
-            _factions[faction.Id] = new Standing(faction.Disposition, faction.StartingSide, faction.Fixed);
+            _factions[faction.Id] = new Standing(faction.Dispositions, _sides.SideAt(faction.Dispositions), faction.Fixed);
         }
     }
+
+    /// <summary>The scenario's sides, in declaration order.</summary>
+    public IReadOnlyList<Side> Declared => _sides.Declared;
+
+    /// <summary>The pairs of sides hostile to each other now (<see cref="Sides.Hostility"/>).</summary>
+    public IReadOnlyList<HostilePair> Hostility => _sides.Hostility;
+
+    /// <summary>Whether <paramref name="side"/> and <paramref name="other"/> are hostile to each other now. Neutral is hostile to no one.</summary>
+    public bool AreHostile(Side side, Side other) => _sides.AreHostile(side, other);
+
+    /// <summary>The sides hostile to <paramref name="side"/> now, in declaration order.</summary>
+    public IReadOnlyList<Side> HostileTo(Side side) => _sides.HostileTo(side);
+
+    /// <summary>
+    /// How a move of <paramref name="points"/> toward <paramref name="side"/> moves a faction's dispositions: up toward
+    /// the side and down toward every side hostile to it now (<see cref="Sides.Toward"/>), the reverse for less than 0,
+    /// and nothing for neutral.
+    /// </summary>
+    public Dispositions Toward(Side side, int points) => _sides.Toward(side, points);
 
     /// <summary>Every change of a faction's side so far, in the order they happened.</summary>
     public IReadOnlyList<SideChange> Changes => _changes;
 
-    /// <summary>The disposition <paramref name="faction"/> has now, from -100 (evil) to +100 (good).</summary>
+    /// <summary>Every change of hostility between two sides so far, in the order they happened.</summary>
+    public IReadOnlyList<HostilityChange> HostilityChanges => _hostilityChanges;
+
+    /// <summary>
+    /// Makes <paramref name="side"/> and <paramref name="other"/>, two different declared sides, hostile to each other if
+    /// <paramref name="hostile"/>, or ends their hostility if not, from now on.
+    /// </summary>
+    /// <returns>The change this brought on <paramref name="tick"/>, or null if it already held.</returns>
+    public HostilityChange? SetHostility(Side side, Side other, bool hostile, int tick)
+    {
+        if (AreHostile(side, other) == hostile)
+        {
+            return null;
+        }
+
+        _sides = _sides.WithHostility(side, other, hostile);
+        var change = new HostilityChange(tick, side, other, hostile);
+        _hostilityChanges.Add(change);
+        return change;
+    }
+
+    /// <summary>The dispositions <paramref name="faction"/> has now toward each side, each from -100 to +100.</summary>
     /// <exception cref="KeyNotFoundException">The scenario has no faction with this id.</exception>
-    public int DispositionOf(string faction) => Of(faction).Disposition;
+    public Dispositions DispositionsOf(string faction) => Of(faction).Dispositions;
 
     /// <summary>The side <paramref name="faction"/> is on now.</summary>
     /// <exception cref="KeyNotFoundException">The scenario has no faction with this id.</exception>
@@ -44,13 +88,13 @@ internal sealed class FactionDispositions
     public bool IsFixed(string faction) => Of(faction).Fixed;
 
     /// <summary>
-    /// Moves <paramref name="faction"/>'s disposition by <paramref name="by"/>, up for more than 0 and down for less,
-    /// staying from -100 to +100, and its side follows (<see cref="Dispositions.SideAfter"/>). A fixed faction's
-    /// disposition stays as it is.
+    /// Moves <paramref name="faction"/>'s dispositions by <paramref name="move"/> (<see cref="Toward"/>, or several such
+    /// moves added up), each staying from -100 to +100 once the whole move is made, and its side follows
+    /// (<see cref="Sides.SideAfter"/>). A fixed faction's dispositions stay as they are.
     /// </summary>
     /// <returns>The change of side this brought on <paramref name="tick"/>, or null if the faction stays on its side.</returns>
     /// <exception cref="KeyNotFoundException">The scenario has no faction with this id.</exception>
-    public SideChange? Shift(string faction, int by, int tick)
+    public SideChange? Shift(string faction, Dispositions move, int tick)
     {
         var standing = Of(faction);
         if (standing.Fixed)
@@ -58,9 +102,9 @@ internal sealed class FactionDispositions
             return null;
         }
 
-        int disposition = Math.Clamp(standing.Disposition + by, Dispositions.Lowest, Dispositions.Highest);
-        var side = Dispositions.SideAfter(standing.Side, disposition);
-        _factions[faction] = standing with { Disposition = disposition, Side = side };
+        var dispositions = standing.Dispositions.Plus(move).Clamped();
+        var side = _sides.SideAfter(standing.Side, dispositions);
+        _factions[faction] = standing with { Dispositions = dispositions, Side = side };
         if (side == standing.Side)
         {
             return null;
@@ -76,5 +120,5 @@ internal sealed class FactionDispositions
             ? standing
             : throw new KeyNotFoundException($"The scenario has no faction '{faction}'.");
 
-    private sealed record Standing(int Disposition, Side Side, bool Fixed);
+    private sealed record Standing(Dispositions Dispositions, Side Side, bool Fixed);
 }

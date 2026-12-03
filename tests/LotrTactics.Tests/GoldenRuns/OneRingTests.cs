@@ -91,7 +91,7 @@ public class OneRingTests
 
             claimed++;
             Assert.Equal([new ItemClaim(3, Ring, "frodo")], run.Claims);
-            Assert.Equal((CharacterState.Corrupted, Side.Evil), (run.StateOf("frodo"), run.SideOf("frodo")));
+            Assert.Equal((CharacterState.Corrupted, TestSides.Evil), (run.StateOf("frodo"), run.SideOf("frodo")));
             Assert.Equal(3, run.Tick);
             Assert.Equal(
                 [
@@ -143,7 +143,7 @@ public class OneRingTests
     public void TheRunEndsOnTheDayTheBlackRidersTakeTheRing()
     {
         var lost = Assert.Single(Scenario.EndConditions.OfType<HeldByEndCondition>());
-        Assert.Equal((Ring, Side.Evil), (lost.Item, lost.Side));
+        Assert.Equal((Ring, TestSides.Evil), (lost.Item, lost.Side));
         int taken = 0;
 
         for (ulong seed = 1; seed <= 300; seed++)
@@ -157,7 +157,7 @@ public class OneRingTests
             }
 
             taken++;
-            Assert.Equal(("frodo", Side.Evil), (transfer.From, run.SideOf(transfer.To)));
+            Assert.Equal(("frodo", TestSides.Evil), (transfer.From, run.SideOf(transfer.To)));
             Assert.Equal((lost.Id, transfer.Tick), (run.EndedBy, run.Tick));
             Assert.Equal(
                 $"{run.Chronicle.Entries[^1].Date}: {Scenario.Character(transfer.To).Name} now holds the One Ring for the Enemy. The Ring is lost, and this stretch of the chronicle closes.",
@@ -201,8 +201,8 @@ public class OneRingTests
 
         return TestScenario.LoadWithFiles(
             json,
-            File.ReadAllText(RepoPaths.At("data", "maps", "road-to-rivendell.json")),
-            ("incidents.json", File.ReadAllText(RepoPaths.At("data", "incidents", "road-to-rivendell.json")))) with
+            File.ReadAllText(RepoPaths.Fixture("road-to-rivendell", "maps", "road-to-rivendell.json")),
+            ("incidents.json", File.ReadAllText(RepoPaths.Fixture("road-to-rivendell", "incidents", "road-to-rivendell.json")))) with
         {
             Incidents = IncidentRules.None,
         };

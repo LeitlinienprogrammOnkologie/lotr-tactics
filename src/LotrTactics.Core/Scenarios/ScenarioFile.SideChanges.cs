@@ -1,26 +1,43 @@
+using LotrTactics.Core.Anchors;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Factions;
+using LotrTactics.Core.Items;
 
 namespace LotrTactics.Core.Scenarios;
 
 /// <summary>
 /// What a change of side means at load (spec "What a change of side does"). A scenario that can move a disposition
-/// (<see cref="WhatMovesADisposition"/>) can put its characters on a side though none starts on one, so it needs the
-/// templates for encounters and changes of state (ScenarioFile.Sides.cs), for characters at risk in battle
-/// (ScenarioFile.Battles.cs) and for the ending rule (ScenarioFile.EndingRule.cs). And two factions' sides can change
-/// against each other during a run, so the checks that compare them at the start let through what may hold by the time it
-/// matters: a capture goal on a place a faction then on the striver's side owns (ScenarioFile.PlaceGoals.cs), and the
-/// leader of an army an anchor adds who is then on another side (ScenarioFile.Leaders.cs).
+/// (<see cref="WhatMovesADisposition"/>), or corrupt a character (<see cref="WhatCorrupts"/>), can put its characters
+/// on a side though none starts on one, so it needs the templates for encounters and changes of state
+/// (ScenarioFile.Sides.cs), for characters at risk in battle (ScenarioFile.Battles.cs) and for the ending rule
+/// (ScenarioFile.EndingRule.cs). And two factions' sides can change against each other during a run, so the checks that
+/// compare them at the start let through what may hold by the time it matters: a capture goal on a place a faction then
+/// on the striver's side owns (ScenarioFile.PlaceGoals.cs), and the leader of an army an anchor adds who is then on
+/// another side (ScenarioFile.Leaders.cs).
 /// </summary>
 public static partial class ScenarioFile
 {
     /// <summary>
     /// Where the scenario first says something that can put a character on a side though none starts on one, such as
     /// "anchors[2].effects[0]", or null if a character starts on a side, or nothing can: <paramref name="movedBy"/>, where
-    /// it first says something that can move a disposition, if a faction that is not fixed has members.
+    /// it first says something that can move a disposition, if a faction that is not fixed has members; otherwise, where
+    /// it first says something that can corrupt a character (<see cref="WhatCorrupts"/>).
     /// </summary>
-    private static string? WhatPutsCharactersOnASide(List<Character> characters, List<Faction> factions, string? movedBy) =>
-        HasSides(characters, factions) || !factions.Exists(f => !f.Fixed && f.Members.Count > 0) ? null : movedBy;
+    private static string? WhatPutsCharactersOnASide(
+        List<Character> characters, List<Faction> factions, List<Item> items, List<Anchor> anchors, Sides sides, string? movedBy) =>
+        HasSides(characters, factions, sides) ? null
+        : (factions.Exists(f => !f.Fixed && f.Members.Count > 0) ? movedBy : null) ?? WhatCorrupts(items, anchors);
+
+    /// <summary>
+    /// Where the scenario first names a side a character can be corrupted to, or null if nothing can corrupt one: an item
+    /// that can corrupt, such as "items[0].corruptsTo", or else an anchor effect that corrupts a character or lowers a will.
+    /// </summary>
+    private static string? WhatCorrupts(List<Item> items, List<Anchor> anchors) =>
+        items.Select((item, i) => item.CanCorrupt ? $"items[{i}].corruptsTo" : null).OfType<string>()
+            .Concat(EffectsOf(anchors)
+                .Where(e => e.Effect is ChangeState { To: CharacterState.Corrupted } or AdjustPool { CorruptsTo: not null })
+                .Select(e => e.Where))
+            .FirstOrDefault();
 
     /// <summary>
     /// Checks that the scenario has the templates for encounters and changes of state, which it needs because

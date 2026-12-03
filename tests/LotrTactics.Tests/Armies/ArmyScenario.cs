@@ -29,6 +29,7 @@ internal static class ArmyScenario
           "calendar": "{{TestScenario.ShireCalendar}}",
           "map": "map.json",
           "start": "23 September 3018",
+          {{TestScenario.Sides}}
           "templates": {
             "start": "{date}: the run starts.",
             "departure": "{date}: {company} set out from {from} for {to}.",
@@ -37,7 +38,7 @@ internal static class ArmyScenario
             "armyArrival": "{date}: {army} arrive at {place}.",
             "battleBegins": "{date}: battle is joined at {place}.",
             "siegeBegins": "{date}: the siege of {place} begins.",
-            "battleEnds": "{date}: the battle at {place} ends after {days} days; the good side lost {goodLosses} and the evil side {evilLosses}.",
+            "battleEnds": "{date}: the battle at {place} ends after {days} days; the good side lost {losses:good} and the evil side {losses:evil}.",
             "armyDestroyed": "{date}: {army} are destroyed at {place}.",
             "armyRetreats": "{date}: {army} fall back from {from} to {to}.",
             "armyRouts": "{date}: {army} break and scatter at {place}.",

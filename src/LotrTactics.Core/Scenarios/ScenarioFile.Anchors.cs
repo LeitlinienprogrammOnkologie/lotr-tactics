@@ -22,16 +22,17 @@ namespace LotrTactics.Core.Scenarios;
 ///     { "kind": "fired", "anchor": "anchor-id" },
 ///     { "kind": "notFired", "anchor": "anchor-id" },                                     // not rolled yet, or rolled and missed
 ///     { "kind": "battleAt", "place": "place-id" },                                       // a battle or siege is fought there that day
-///     { "kind": "placeOwned", "place": "place-id", "faction": "faction-id" },            // or "side": "good", "evil" or "neutral"
+///     { "kind": "placeOwned", "place": "place-id", "faction": "faction-id" },            // or "side": a side's id or "neutral"
 ///     { "kind": "armyAt", "army": "army-id", "place": "place-id" },                      // a scenario army or one an anchor adds
-///     { "kind": "onSide", "faction": "faction-id", "side": "good" }                      // or "evil" or "neutral": the faction's side now
+///     { "kind": "onSide", "faction": "faction-id", "side": "side-id" },                  // or "neutral": the faction's side now
+///     { "kind": "hostility", "sides": ["side-id", "side-id"], "hostile": true }          // or false: whether the two are hostile now
 ///   ],
 ///   "effects": [                                     // optional: applied in order when it fires
 ///     { "kind": "moveCharacter", "character": "character-id", "place": "place-id" },
 ///     { "kind": "joinCompany", "character": "character-id", "companyOf": "character-id" },
 ///     { "kind": "leaveCompany", "character": "character-id" },
-///     ...                                            // and the effects in ScenarioFile.AnchorEffects.cs, ScenarioFile.ArmyEffects.cs
-///                                                    // and ScenarioFile.Dispositions.cs
+///     ...                                            // and the effects in ScenarioFile.AnchorEffects.cs, ScenarioFile.ArmyEffects.cs,
+///                                                    // ScenarioFile.Dispositions.cs and ScenarioFile.Hostility.cs
 ///   ],
 ///   "template": "{date}: ..."
 /// }
@@ -40,7 +41,7 @@ namespace LotrTactics.Core.Scenarios;
 public static partial class ScenarioFile
 {
     private static List<Anchor> Anchors(
-        IReadOnlyList<AnchorData> data, Calendar calendar, List<Character> characters, Map map, List<Item> items, List<Faction> factions)
+        IReadOnlyList<AnchorData> data, Calendar calendar, List<Character> characters, Map map, List<Item> items, List<Faction> factions, Sides sides)
     {
         var ids = new HashSet<string>(StringComparer.Ordinal);
         for (int i = 0; i < data.Count; i++)
@@ -62,10 +63,10 @@ public static partial class ScenarioFile
             }
 
             var preconditions = (anchor.Preconditions ?? [])
-                .Select((p, n) => Precondition(p, $"{where}.preconditions[{n}]", anchor.Id, ids, calendar, characters, map, factions))
+                .Select((p, n) => Precondition(p, $"{where}.preconditions[{n}]", anchor.Id, ids, calendar, characters, map, factions, sides))
                 .ToList();
             var effects = (anchor.Effects ?? [])
-                .Select((e, n) => Effect(e, $"{where}.effects[{n}]", characters, map, items, factions))
+                .Select((e, n) => Effect(e, $"{where}.effects[{n}]", characters, map, items, factions, sides))
                 .ToList();
             anchors.Add(new Anchor(
                 anchor.Id,
@@ -89,7 +90,8 @@ public static partial class ScenarioFile
         Calendar calendar,
         List<Character> characters,
         Map map,
-        List<Faction> factions) =>
+        List<Faction> factions,
+        Sides sides) =>
         data switch
         {
             AtPlaceData at => new CharactersAtPlace(
@@ -101,15 +103,16 @@ public static partial class ScenarioFile
             FiredData fired => new AnchorFired(OtherAnchor(anchors, self, fired.Anchor, $"{where}.anchor")),
             NotFiredData notFired => new AnchorNotFired(OtherAnchor(anchors, self, notFired.Anchor, $"{where}.anchor")),
             BattleAtData battle => new BattleAt(PlaceOn(map, battle.Place, $"{where}.place")),
-            PlaceOwnedData owned => PlaceOwnedOf(owned, where, map, factions),
+            PlaceOwnedData owned => PlaceOwnedOf(owned, where, map, factions, sides),
             ArmyAtData army => new ArmyAt(army.Army, PlaceOn(map, army.Place, $"{where}.place")),
-            OnSideData onSide => OnSideOf(onSide, where, factions),
+            OnSideData onSide => OnSideOf(onSide, where, factions, sides),
+            HostilityData hostility => SidesHostileOf(hostility, where, sides),
             _ => throw new FormatException($"{where} has a kind this version cannot read."),
         };
 
-    private static PlaceOwned PlaceOwnedOf(PlaceOwnedData data, string where, Map map, List<Faction> factions)
+    private static PlaceOwned PlaceOwnedOf(PlaceOwnedData data, string where, Map map, List<Faction> factions, Sides sides)
     {
-        return new PlaceOwned(OwnerTestOf(data.Place, data.Faction, data.Side, where, map, factions));
+        return new PlaceOwned(OwnerTestOf(data.Place, data.Faction, data.Side, where, map, factions, sides));
     }
 
     private static DateWindow DateWindowOn(Calendar calendar, DateWindowData data, string where)
@@ -142,7 +145,7 @@ public static partial class ScenarioFile
     }
 
     private static AnchorEffect Effect(
-        EffectData data, string where, List<Character> characters, Map map, List<Item> items, List<Faction> factions) =>
+        EffectData data, string where, List<Character> characters, Map map, List<Item> items, List<Faction> factions, Sides sides) =>
         data switch
         {
             MoveCharacterData move => new MoveCharacter(
@@ -154,17 +157,18 @@ public static partial class ScenarioFile
                     ? throw new FormatException($"{where}.companyOf names '{join.CompanyOf}', the character who joins.")
                     : CharacterIn(characters, join.CompanyOf, $"{where}.companyOf")),
             LeaveCompanyData leave => new LeaveCompany(CharacterIn(characters, leave.Character, $"{where}.character")),
-            ChangeStateData change => ChangeStateOf(change, where, characters),
+            ChangeStateData change => ChangeStateOf(change, where, characters, sides),
             TransferItemData transfer => TransferItemOf(transfer, where, characters, items),
             DestroyItemData destroy => DestroyItemOf(destroy, where, characters, items),
-            AdjustPoolData adjust => AdjustPoolOf(adjust, where, characters),
+            AdjustPoolData adjust => AdjustPoolOf(adjust, where, characters, sides),
             RewriteGoalsData rewrite => RewriteGoalsOf(rewrite, where, characters, map, items),
             PlantBeliefData plant => PlantBeliefOf(plant, where, characters, map, items, factions),
             AddArmyData add => AddArmyOf(add, where, characters, map, factions),
             RemoveArmyData remove => new RemoveArmy(remove.Army),
             AdjustArmyData adjust => AdjustArmyOf(adjust, where),
             RewriteArmyGoalsData rewrite => RewriteArmyGoalsOf(rewrite, where, characters, map),
-            ShiftDispositionData shift => ShiftDispositionOf(shift, where, factions),
+            ShiftDispositionData shift => ShiftDispositionOf(shift, where, factions, sides),
+            SetHostilityData set => SetHostilityOf(set, where, sides),
             _ => throw new FormatException($"{where} has a kind this version cannot read."),
         };
 
@@ -185,6 +189,7 @@ public static partial class ScenarioFile
     [JsonDerivedType(typeof(PlaceOwnedData), "placeOwned")]
     [JsonDerivedType(typeof(ArmyAtData), "armyAt")]
     [JsonDerivedType(typeof(OnSideData), "onSide")]
+    [JsonDerivedType(typeof(HostilityData), "hostility")]
     private abstract record PreconditionData;
 
     private sealed record AtPlaceData(IReadOnlyList<string> Characters, string Place) : PreconditionData;
@@ -216,6 +221,7 @@ public static partial class ScenarioFile
     [JsonDerivedType(typeof(AdjustArmyData), "adjustArmy")]
     [JsonDerivedType(typeof(RewriteArmyGoalsData), "rewriteArmyGoals")]
     [JsonDerivedType(typeof(ShiftDispositionData), "shiftDisposition")]
+    [JsonDerivedType(typeof(SetHostilityData), "setHostility")]
     private abstract record EffectData;
 
     private sealed record MoveCharacterData(string Character, string Place) : EffectData;

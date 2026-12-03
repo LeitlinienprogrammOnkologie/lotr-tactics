@@ -7,7 +7,7 @@ using LotrTactics.Tests.Build;
 namespace LotrTactics.Tests.GoldenRuns;
 
 /// <summary>
-/// The milestone-2 scenario, data/scenarios/helms-deep.json (spec "Map and scenario data"), and ways to play it with
+/// The milestone-2 scenario, tests/LotrTactics.Tests/Fixtures/helms-deep/scenarios/helms-deep.json (spec "Map and scenario data"), and ways to play it with
 /// anchors settled.
 /// </summary>
 internal static class HelmsDeep
@@ -20,7 +20,7 @@ internal static class HelmsDeep
 
     public const string Fangorn = "fangorn";
 
-    public static string ScenarioPath { get; } = RepoPaths.At("data", "scenarios", "helms-deep.json");
+    public static string ScenarioPath { get; } = RepoPaths.Fixture("helms-deep", "scenarios", "helms-deep.json");
 
     public static Scenario Scenario { get; } = ScenarioFile.Load(ScenarioPath);
 

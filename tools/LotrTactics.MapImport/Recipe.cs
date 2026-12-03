@@ -4,14 +4,14 @@ using System.Text.Json.Serialization;
 namespace LotrTactics.MapImport;
 
 /// <summary>
-/// An import recipe, data/maps/*.import.json: which layers to read, which places to take from them or add by hand,
+/// An import recipe, such as tests/LotrTactics.Tests/Fixtures/road-to-rivendell/maps/road-to-rivendell.import.json: which layers to read, which places to take from them or add by hand,
 /// and which routes join them. It holds names and choices only, never coordinates, so it can be committed.
 /// <code>
 /// {
 ///   "name": "...",
-///   "layers": { "places": "../gis/me-gis/Combined_Placenames", "roads": "...", "rivers": "..." },
+///   "layers": { "places": "../../../../../data/gis/me-gis/Combined_Placenames", "roads": "...", "rivers": "..." },
 ///   "map": "road-to-rivendell.json",
-///   "positions": "../gis/positions/road-to-rivendell.json",
+///   "positions": "../../../../../data/gis/positions/road-to-rivendell.json",
 ///   "maxSnapMetres": 6000,
 ///   "joinMetres": 500,
 ///   "calibration": {

@@ -16,7 +16,7 @@ public class AnchorEffectDataTests
     private const string Effects =
         """
         { "kind": "changeState", "character": "walker", "state": "subdued", "byCompanyOf": "rider" },
-        { "kind": "changeState", "character": "friend", "state": "gaveUp", "forGood": true },
+        { "kind": "changeState", "character": "friend", "state": "gaveUp", "permanent": true },
         { "kind": "transferItem", "item": "map", "from": "walker", "to": "friend", "byForce": true },
         { "kind": "destroyItem", "item": "map", "holder": "friend" },
         { "kind": "adjustPool", "character": "champion", "pool": "hope", "by": -12.5 },
@@ -48,7 +48,7 @@ public class AnchorEffectDataTests
         var effects = EffectScenario.Load(Json, EffectScenario.Anchor("everything", Effects)).Anchors[0].Effects;
 
         Assert.Equal(new ChangeState("walker", CharacterState.Subdued, ByCompanyOf: "rider"), effects[0]);
-        Assert.Equal(new ChangeState("friend", CharacterState.GaveUp, ForGood: true), effects[1]);
+        Assert.Equal(new ChangeState("friend", CharacterState.GaveUp, Permanent: true), effects[1]);
         Assert.Equal(new TransferItem("map", "friend", From: "walker", ByForce: true), effects[2]);
         Assert.Equal(new DestroyItem("map", Holder: "friend"), effects[3]);
         Assert.Equal(new AdjustPool("champion", Pool.Hope, -12.5), effects[4]);
@@ -67,8 +67,8 @@ public class AnchorEffectDataTests
     [InlineData(", \"byCompanyOf\": \"rider\"", "", "anchors[0].effects[0].byCompanyOf", "needed")]
     [InlineData("\"byCompanyOf\": \"rider\"", "\"byCompanyOf\": \"walker\"", "anchors[0].effects[0].byCompanyOf", "whose state changes")]
     [InlineData("\"byCompanyOf\": \"rider\"", "\"byCompanyOf\": \"stranger\"", "anchors[0].effects[0].byCompanyOf", "stranger")]
-    [InlineData("\"state\": \"gaveUp\", \"forGood\": true", "\"state\": \"gaveUp\", \"forGood\": true, \"byCompanyOf\": \"rider\"", "anchors[0].effects[1].byCompanyOf", "only for")]
-    [InlineData("\"state\": \"gaveUp\", \"forGood\": true", "\"state\": \"corrupted\", \"forGood\": true", "anchors[0].effects[1].forGood", "only for")]
+    [InlineData("\"state\": \"gaveUp\", \"permanent\": true", "\"state\": \"gaveUp\", \"permanent\": true, \"byCompanyOf\": \"rider\"", "anchors[0].effects[1].byCompanyOf", "only for")]
+    [InlineData("\"state\": \"gaveUp\", \"permanent\": true", "\"state\": \"corrupted\", \"permanent\": true", "anchors[0].effects[1].permanent", "only for")]
     [InlineData("\"item\": \"map\", \"from\": \"walker\"", "\"item\": \"compass\", \"from\": \"walker\"", "anchors[0].effects[2].item", "compass")]
     [InlineData("\"from\": \"walker\", \"to\": \"friend\"", "\"from\": \"friend\", \"to\": \"friend\"", "anchors[0].effects[2].from", "also")]
     [InlineData("\"to\": \"friend\", \"byForce\"", "\"to\": \"stranger\", \"byForce\"", "anchors[0].effects[2].to", "stranger")]
@@ -102,8 +102,8 @@ public class AnchorEffectDataTests
     [InlineData("subdued", """{ "kind": "changeState", "character": "friend", "state": "subdued", "byCompanyOf": "loner" }""")]
     [InlineData("escape", """{ "kind": "changeState", "character": "friend", "state": "subdued", "byCompanyOf": "loner" }""")]
     [InlineData("killed", """{ "kind": "changeState", "character": "friend", "state": "killed", "byCompanyOf": "loner" }""")]
-    [InlineData("corrupted", """{ "kind": "changeState", "character": "friend", "state": "corrupted" }""")]
-    [InlineData("corrupted", """{ "kind": "adjustPool", "character": "friend", "pool": "will", "by": -1 }""")]
+    [InlineData("corrupted", """{ "kind": "changeState", "character": "friend", "state": "corrupted", "side": "evil" }""")]
+    [InlineData("corrupted", """{ "kind": "adjustPool", "character": "friend", "pool": "will", "by": -1, "corruptsTo": "evil" }""")]
     public void AScenarioNeedsTheTemplatesItsEffectsCanNeed(string template, string effect)
     {
         // A scenario with nobody on a side has none of the templates for changes of state, unless the test gives them.

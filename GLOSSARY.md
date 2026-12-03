@@ -1,6 +1,6 @@
 # lotr-tactics
 
-A strategy simulation of the War of the Ring that mostly plays itself. The book's events happen only when the simulation leads to them, and the player, as Fate, tips the odds.
+A strategy simulation of the War of the Ring that mostly plays itself, across the whole theatre of the war. The book's events happen only when the simulation leads to them, and the player, as Fate, tips the odds. The engine is a generic simulator of world-spanning wars, and the War of the Ring is the scenario it's proved on.
 
 ## Language
 
@@ -11,8 +11,20 @@ One play-through of a scenario, from its start date to its ending.
 _Avoid_: Game, match, playthrough, session
 
 **Scenario**:
-The data a run starts from: calendar, starting world, anchors, end conditions and fate budget.
-_Avoid_: Level, mission, setup
+One war, simulated across its whole world from one canonical start, such as the War of the Ring from 23 September 3018. It's the data a run starts from: calendar, map, starting world, sides, anchors, verdict conditions, settings and fate budget.
+_Avoid_: Level, mission, setup, world
+
+**Starting world**:
+Who and what is where in a scenario on its start date: every faction, character, army and item, and their dispositions, states and goals.
+_Avoid_: Initial state, setup, world state
+
+**Slice**:
+One of the first three milestones' small scenarios (the road to Rivendell, Helm's Deep, Rohan and the Ents), each a few weeks of one region. They're now test fixtures, not scenarios to play.
+_Avoid_: Mini-scenario, level, chapter
+
+**Invented test world**:
+A small scenario in the tests set in no book, the Ember War, on its own map and calendar, with three sides whose hostility changes during the run. It proves the engine knows no setting, and grows a case with each generic mechanic.
+_Avoid_: Test setting, fake world, second setting
 
 **Tick**:
 One simulated day.
@@ -29,11 +41,11 @@ _Avoid_: Log line, message
 ### Canon and Fate
 
 **Canon**:
-The events of the books, with Appendix B as the reference timeline. It's never the films.
+Tolkien's published works and those his family edited, from *The Hobbit* to the *Letters*, with Appendix B as the reference timeline of the War of the Ring. It's never the films or later adaptations.
 _Avoid_: Lore, the script, the story
 
 **Anchor**:
-A canonical event that rolls only when its preconditions arise in a run, then fires with a probability.
+A canonical event that rolls only once, when its preconditions first arise in a run, then fires with a probability that Fate can shift. Anchors come from *The Lord of the Rings* and its appendices.
 _Avoid_: Scripted event, trigger, story beat
 
 **Incident**:
@@ -47,6 +59,14 @@ _Avoid_: Local event, place event
 **Common incident**:
 An incident that can happen at any place or on any route its filters allow, to each company or army at most once per run. After it happens, nobody meets it for a cooldown.
 _Avoid_: Global event, generic incident
+
+**Lasting condition**:
+A state an **incident** puts on a route or place for some days, such as a pass closed by snow.
+_Avoid_: Status effect, modifier, buff
+
+**Rule**:
+The one shape behind anchors, incidents, item effects and verdicts: a trigger, conditions, a probability and effects. They differ in how they roll, whether Fate may act on them, and their source.
+_Avoid_: Script, trigger, event handler
 
 **Fate**:
 The player's role: a power on no side that shifts anchor probabilities by spending fate points.
@@ -63,23 +83,31 @@ _Avoid_: Mana, energy
 ### World
 
 **Map**:
-The network of places and routes that scenarios share.
+A scenario's network of places and routes.
 _Avoid_: World graph, board
+
+**Region**:
+A named group of places on a map, such as the Shire, the Misty Mountains or Ithilien. Each place belongs to exactly one.
+_Avoid_: Area, zone, province, territory
+
+**Edge place**:
+A place that stands for a land beyond the scenario's theatre, such as Harad or Umbar, that armies arrive from but that has no interior of its own.
+_Avoid_: Off-map place, spawn point, border
 
 **Place**:
 A named location on the map, such as Bree, Moria or Edoras.
-_Avoid_: Node, location, region, tile, hex
+_Avoid_: Node, location, tile, hex
 
 **Route**:
 A way between two places, with its travel time, terrain and danger.
 _Avoid_: Edge, path, road, link
 
 **Owner**:
-The faction a place belongs to. Armies of the other side can take it from them.
+The faction a place belongs to. Armies of a side hostile to the owner's can take it from them.
 _Avoid_: Controller, holder (which belongs to items)
 
 **Capture**:
-A place passing to another faction at the end of a day, because an army of that faction's side stands there and none of its owner's side does.
+A place passing to another faction at the end of a day, because an army of a side hostile to its owner's stands there and none of its owner's side does. It goes to the first such army's faction in scenario order.
 _Avoid_: Conquest, seizure, takeover
 
 **Fortifications**:
@@ -91,7 +119,7 @@ The armies of a place's owner's side that are at the place. It isn't kept apart 
 _Avoid_: Guard, defenders, holding force
 
 **Faction**:
-A people or power with its own leader and disposition, such as Gondor, Mordor or the Ents.
+A people or power with its own leader and dispositions, such as Gondor, Mordor or the Ents.
 _Avoid_: Nation, kingdom, team, player
 
 **Leader**:
@@ -103,19 +131,27 @@ The members of a faction who take over its leadership, in order, once the leader
 _Avoid_: Heirs, chain of command, succession order
 
 **Pull**:
-The daily move a faction's leader gives its disposition, at the end of each day, toward the side they're in play for: while they're active, the side the faction started on, or for a faction that started neutral, the side it's on now; the side they switched to once corrupted; and their dominator's while dominated. So a faction swayed off its side comes back once its leader is free, and a faction that was won is held on the side it joined. A captured leader, a leader who has given up, the active leader of a faction that started neutral and is neutral still, and a faction with no leader pull nowhere, and a fixed faction never moves. The rate is scenario data.
+The daily move a faction's leader gives its dispositions, at the end of each day, toward the side they're in play for: while they're active, the side the faction started on, or for a faction that started neutral, the side it's on now; the side they switched to once corrupted; and their dominator's while dominated. So a faction swayed off its side comes back once its leader is free, and a faction that was won is held on the side it joined. A captured leader, a leader who has given up, the active leader of a faction that started neutral and is neutral still, and a faction with no leader pull nowhere, and a fixed faction never moves. The rate is scenario data.
 _Avoid_: Drag, drift, leader effect, influence
 
 **Side**:
-Good or evil: the two allegiances whose survival decides a run. A faction joins one when its disposition reaches +60 or −60, and stays on it until its disposition comes back inside ±30. Its members, armies and places are on its side as it is now, and sides are open to see.
+One of the allegiances a scenario declares, with an id and a name, whose survival decides a run, such as the Free Peoples' and Sauron's. It holds the chronicle's wording for a faction joining it and for its winning. A faction joins one when its disposition toward it reaches +60, and stays on it until that disposition comes back inside +30. Its members, armies and places are on its side as it is now, and sides are open to see.
 _Avoid_: Team, alliance, alignment
 
+**Hostile**:
+Said of two sides at war with each other, as the scenario declares and anchors can change. Armies of hostile sides fight, companies of hostile sides fall upon each other, and a move toward one side is a move away from every side hostile to it.
+_Avoid_: Enemy (for two sides; whoever someone faces in a fight is still their enemy), opposed, at war, opposite
+
+**Ally**:
+A side not hostile to another, such as the Crown and the Marches before they fall out. Its armies stand beside the other's characters only against an enemy it is hostile to as well.
+_Avoid_: Friend, partner, coalition
+
 **Neutral**:
-A faction or character currently on neither side: their disposition hasn't reached ±60, or has come back inside ±30 since it last did.
+A faction or character currently on no side: no disposition has reached +60, or the one toward their side has come back inside +30 since it last did.
 _Avoid_: Unaligned, independent
 
 **Disposition**:
-How far a faction or factionless character leans towards good or evil, from −100 to +100. It can move during a run, and their side follows it.
+How far a faction or factionless character leans toward one side, from −100 to +100. Each holds one toward every side, they can move during a run, and their side follows them.
 _Avoid_: Loyalty, alignment, attitude, reputation
 
 **Fixed**:
@@ -123,7 +159,7 @@ Said of a faction's disposition that nothing in a run can move, as marked in sce
 _Avoid_: Locked, frozen, unswayable, immovable
 
 **Cares**:
-The places a faction cares about, such as its land or its forests, listed in scenario data. A side it isn't on harming one of them, by an army standing, fighting or capturing there, sways the faction away from that side.
+The places a faction cares about, such as its land or its forests, listed in scenario data. A side it isn't on harming one of them, by an army standing, fighting or capturing there, sways the faction away from that side, and so toward the sides hostile to it.
 _Avoid_: Interests, homeland, territory, holdings
 
 **Harm**:
@@ -131,7 +167,7 @@ What an army of a side does to a place a faction cares about by standing there a
 _Avoid_: Damage, ravaging, despoiling, threat
 
 **Sway**:
-To move a faction's disposition towards a side, either through an envoy winning persuasion contests with it or through events. A fixed disposition can't be swayed.
+To move a faction's dispositions towards a side, either through an envoy winning persuasion contests with it or through events. A fixed disposition can't be swayed.
 _Avoid_: Recruit, convince, convert
 
 **Sway phase**:
@@ -143,7 +179,7 @@ A character striving to sway a faction: they make for wherever its leader is, an
 _Avoid_: Diplomat, ambassador, emissary
 
 **Resistance**:
-How hard a faction is to sway, from 1 to 10 like a rating: what an envoy's persuasion is set against at the leader's place when no one of the side opposed to the envoy is there to argue back.
+How hard a faction is to sway, from 1 to 10 like a rating: what an envoy's persuasion is set against at the leader's place when no one of a side hostile to the envoy's is there to argue back.
 _Avoid_: Stubbornness, defiance, will (which is a character's pool)
 
 ### Characters and their condition
@@ -181,8 +217,12 @@ In play for their side.
 _Avoid_: Alive, free
 
 **Corrupted**:
-Will broken, so the character has switched to the other side from the one they were on then, and is in play for it, whatever their faction does later.
+Will broken, so the character has switched to the side named by what corrupted them, such as the Ring's maker's, and is in play for it, whatever their faction does later.
 _Avoid_: Turned, fallen, evil
+
+**Corruption power**:
+How strongly an item corrupts. Of the items a character holds that can corrupt, the one with the greatest names the side they go to.
+_Avoid_: Strength (a lure's), potency, influence
 
 **Subdued**:
 Captured, imprisoned or dominated, and able to come back through rescue or escape, or for the dominated, once their dominator leaves them.
@@ -259,7 +299,7 @@ An opposed test of one rating against another, settled by chance.
 _Avoid_: Roll, check, test
 
 **Encounter**:
-A company falling upon a company of the other side that it has spotted and wants to take on, such as one it hunts, settled by prowess contests: each character at risk escapes, is subdued or is killed.
+A company falling upon a company of a hostile side that it has spotted and wants to take on, such as one it hunts, settled by prowess contests: each character at risk escapes, is subdued or is killed.
 _Avoid_: Skirmish, combat, ambush, fight
 
 **Army**:
@@ -283,19 +323,23 @@ How many days an army takes for each travel day of a route: below 1 for riders, 
 _Avoid_: Speed, movement rate
 
 **Battle**:
-Hostile armies fighting at one place, one round per day, until one side breaks.
+Hostile armies fighting at one place, one round per day, until no two hostile sides are left there. Any number of sides can fight in one, each striking at the sides hostile to it.
 _Avoid_: Combat, engagement, fight
 
 **Round**:
 One day of a battle.
 _Avoid_: Turn, phase
 
+**Strike**:
+What one side deals in a round: its armies' strength scaled by morale and its leadership, times the casualty rate, split among the hostile sides at the place in proportion to their strength scaled by morale. A side's losses in a round are the sum of the strikes aimed at it.
+_Avoid_: Attack, damage
+
 **Siege**:
 A battle at a fortified place that lasts several days.
 _Avoid_: Assault (one round of a siege)
 
 **Overrun**:
-A hostile army falling on a company whose side has no army at the place, putting its characters at risk unless it slips away.
+A hostile army falling on a company whose side, and whose allies who would fight that army, have no army at the place, putting its characters at risk unless it slips away.
 _Avoid_: Ambush, massacre, sweep
 
 **Retreat**:
@@ -309,11 +353,11 @@ _Avoid_: Flight, scatter, disband
 ### Endings
 
 **Ending rule**:
-The rule that a run ends once one side has no active characters and its last stand has passed.
+The rule that a run ends once a side's last stand closes and only one side, or none, still stands: the one left wins if it has active characters, and otherwise the run is a draw.
 _Avoid_: Win condition, game over
 
 **Last stand**:
-The window after a side has lost its last active character, during which any change that gives it an active character again revives it.
+The window after a side has lost its last active character, during which any change that gives it an active character again revives it. A last stand that closes with the side still empty means the side has fallen, for the rest of the run.
 _Avoid_: Grace period, overtime
 
 **Stall rule**:
@@ -324,6 +368,18 @@ _Avoid_: Timeout, stalemate
 An event that decides the war's course without ending the run, such as the Ring's destruction.
 _Avoid_: Ending, victory
 
+**Verdict**:
+The side a run's war is decided for, recorded once as a turning point when a verdict condition first holds, or when the ending rule leaves one side standing. The run plays on past it.
+_Avoid_: Victory, win, result, outcome
+
+**Verdict condition**:
+A condition in a scenario's data that decides the war for a side, such as the Ring destroyed for the Free Peoples' side.
+_Avoid_: Win condition, victory condition
+
+**Aftermath**:
+The part of a run after its verdict, played out under the same rules until the ending rule ends it.
+_Avoid_: Epilogue, overtime, mop-up
+
 **End condition**:
-An extra way a scenario can end a run, on top of the ending rule.
+An extra way a slice can end a run, on top of the ending rule. A scenario of a whole war has none.
 _Avoid_: Win condition, exit condition

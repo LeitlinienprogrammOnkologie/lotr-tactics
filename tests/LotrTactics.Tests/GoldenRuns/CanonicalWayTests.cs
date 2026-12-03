@@ -42,7 +42,7 @@ public class CanonicalWayTests
     /// <summary>The stops of the journey the map's travel days are calibrated to, in order, with their dates if dated.</summary>
     private static List<(string Place, string? Date)> Journey()
     {
-        using var recipe = JsonDocument.Parse(File.ReadAllText(RepoPaths.At("data", "maps", "road-to-rivendell.import.json")));
+        using var recipe = JsonDocument.Parse(File.ReadAllText(RepoPaths.Fixture("road-to-rivendell", "maps", "road-to-rivendell.import.json")));
         return [.. recipe.RootElement.GetProperty("calibration").GetProperty("journeys")[0].GetProperty("stops").EnumerateArray()
             .Select(stop => (stop.GetProperty("place").GetString()!, stop.TryGetProperty("date", out var date) ? date.GetString() : null))];
     }

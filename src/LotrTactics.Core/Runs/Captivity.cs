@@ -17,23 +17,24 @@ internal sealed record Escape(StateChange Change, string HeldBy, IReadOnlyList<s
 
 /// <summary>
 /// Subdued characters held by a company or an army (design §5). A company's captives travel in it, and their captors are
-/// those in it who act for the side opposed to the captive's, each side as it is now. At the end of each day after the
+/// those in it who act for a side hostile to the captive's, each side as it is now. At the end of each day after the
 /// one they were subdued on, a subdued character makes an escape contest of their stealth against their captors' best
 /// perception, and if they win it, they get away: active again, or corrupted again if they were corrupted when taken
 /// (<see cref="CharacterStates.Freed"/>), in a company of one where their captors stand. A character who has no captors
-/// left gets away without a contest: their captors are all gone, subdued or killed themselves, or no longer of the side
-/// opposed to them, since a faction, theirs or the captors', changed side (spec "What a change of side does").
+/// left gets away without a contest: their captors are all gone, subdued or killed themselves, or no longer of a side
+/// hostile to theirs, since a faction, theirs or the captors', changed side (spec "What a change of side does") or the two
+/// sides made peace (spec "When it takes effect").
 /// </summary>
 /// <remarks>
 /// <para>
 /// A character taken in battle by an army with no leader (<see cref="BattleRisk"/>) is held by the army where they were
-/// taken. While the army stands at that place, and is of the side opposed to theirs, they make the escape contest against
+/// taken. While the army stands at that place, and is of a side hostile to theirs, they make the escape contest against
 /// its perception, which, an army having no ratings, is <see cref="Ratings.Unrated"/>. Once it has marched away, is gone,
-/// or is no longer of the side opposed to theirs, they get away without a contest.
+/// or is no longer of a side hostile to theirs, they get away without a contest.
 /// Such an escape is known to the escaper's faction and the army's; one from a company, to the factions of those in it.
 /// </para>
 /// <para>
-/// A dominated character makes no escape contest, and doesn't walk free for want of captors of the opposed side: they go
+/// A dominated character makes no escape contest, and doesn't walk free for want of captors of a hostile side: they go
 /// free as <see cref="Domination"/> says.
 /// </para>
 /// <para>
@@ -62,7 +63,7 @@ internal static class Captivity
             if (HoldingArmy(character.Id, holding, context) is { } army)
             {
                 var armyKey = new DrawKey(Stream, EntityKey.Of(character.Id), (ulong)tick, EntityKey.Of(army.Id));
-                if (Guards(army, holding, context) && context.Dispositions.SideOf(army).Opposes(side)
+                if (Guards(army, holding, context) && context.Dispositions.AreHostile(context.Dispositions.SideOf(army), side)
                     && !scenario.ContestCurve.Succeeds(context.Random, armyKey, character.Ratings.Stealth, Ratings.Unrated))
                 {
                     continue;
@@ -73,7 +74,7 @@ internal static class Captivity
                 continue;
             }
 
-            bool IsCaptor(string member) => states.Acts(member) && states.SideOf(member).Opposes(side);
+            bool IsCaptor(string member) => states.Acts(member) && states.AreHostile(states.SideOf(member), side);
             var key = new DrawKey(Stream, EntityKey.Of(character.Id), (ulong)tick, EntityKey.Of(holding.Id));
             if (holding.Members.Any(IsCaptor)
                 && !scenario.ContestCurve.Succeeds(context.Random, key, character.Ratings.Stealth, ActingMembers.Best(holding, scenario, IsCaptor, r => r.Perception)))

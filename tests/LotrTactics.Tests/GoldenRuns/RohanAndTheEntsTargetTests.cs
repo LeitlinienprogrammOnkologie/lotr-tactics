@@ -66,7 +66,7 @@ public class RohanAndTheEntsTargetTests
     {
         var report = ReportFrom(firstSeed);
 
-        Assert.InRange((double)Sides(report, RohanAndTheEnts.Fangorn).Good / report.Seeds.Count, 0.65, 0.85);
+        Assert.InRange((double)Sides(report, RohanAndTheEnts.Fangorn).On("good") / report.Seeds.Count, 0.65, 0.85);
     }
 
     [Theory]
@@ -75,7 +75,7 @@ public class RohanAndTheEntsTargetTests
     {
         var report = ReportFrom(firstSeed);
 
-        Assert.True(Sides(report, RohanAndTheEnts.Rohan).Good >= report.Seeds.Count * 0.90, $"Rohan ended on the good side in {Sides(report, RohanAndTheEnts.Rohan).Good} of {report.Seeds.Count} runs.");
+        Assert.True(Sides(report, RohanAndTheEnts.Rohan).On("good") >= report.Seeds.Count * 0.90, $"Rohan ended on the good side in {Sides(report, RohanAndTheEnts.Rohan).On("good")} of {report.Seeds.Count} runs.");
     }
 
     [Theory]

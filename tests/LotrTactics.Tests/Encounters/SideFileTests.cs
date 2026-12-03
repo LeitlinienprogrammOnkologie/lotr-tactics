@@ -1,5 +1,6 @@
 using LotrTactics.Core.Factions;
 using LotrTactics.Core.Scenarios;
+using LotrTactics.Tests.Scenarios;
 
 namespace LotrTactics.Tests.Encounters;
 
@@ -15,21 +16,22 @@ public class SideFileTests
     private const string RiderCharacter = "{ \"id\": \"rider\", \"name\": \"The rider\"";
 
     [Theory]
-    [InlineData(100, Side.Good)]
-    [InlineData(60, Side.Good)]
-    [InlineData(59, Side.Neutral)]
-    [InlineData(0, Side.Neutral)]
-    [InlineData(-59, Side.Neutral)]
-    [InlineData(-60, Side.Evil)]
-    [InlineData(-100, Side.Evil)]
-    public void AFactionsMembersAreOnTheSideItsDispositionPutsIt(int disposition, Side side)
+    [InlineData(100, "good")]
+    [InlineData(60, "good")]
+    [InlineData(59, "neutral")]
+    [InlineData(0, "neutral")]
+    [InlineData(-59, "neutral")]
+    [InlineData(-60, "evil")]
+    [InlineData(-100, "evil")]
+    public void AFactionsMembersAreOnTheSideItsDispositionPutsIt(int disposition, string id)
     {
+        var side = TestSides.Of(id);
         var scenario = EncounterScenario.Load(EncounterScenario.Json(friend: new Stats(), travellersDisposition: disposition));
 
-        Assert.Equal(disposition, scenario.Factions[0].Disposition);
+        Assert.Equal(disposition, scenario.Factions[0].Dispositions.Toward(TestSides.Good));
         Assert.Equal(side, scenario.SideOf("walker"));
         Assert.Equal(side, scenario.SideOf("friend"));
-        Assert.Equal(Side.Evil, scenario.SideOf("rider"));
+        Assert.Equal(TestSides.Evil, scenario.SideOf("rider"));
     }
 
     [Fact]
@@ -39,16 +41,17 @@ public class SideFileTests
 
         var scenario = EncounterScenario.Load(json);
 
-        Assert.Equal(0, scenario.Factions[1].Disposition);
+        Assert.Equal(Dispositions.None, scenario.Factions[1].Dispositions);
         Assert.Equal(Side.Neutral, scenario.SideOf("rider"));
     }
 
     [Theory]
-    [InlineData(", \"disposition\": -70", Side.Evil)]
-    [InlineData(", \"disposition\": 75", Side.Good)]
-    [InlineData("", Side.Neutral)]
-    public void AFactionlessCharacterIsOnTheSideOfTheirOwnDisposition(string disposition, Side side)
+    [InlineData(", \"disposition\": -70", "evil")]
+    [InlineData(", \"disposition\": 75", "good")]
+    [InlineData("", "neutral")]
+    public void AFactionlessCharacterIsOnTheSideOfTheirOwnDisposition(string disposition, string id)
     {
+        var side = TestSides.Of(id);
         string json = EncounterScenario.Json()
             .Replace(RiderInHunters, "\"members\": [] }", StringComparison.Ordinal)
             .Replace(RiderCharacter, RiderCharacter + disposition, StringComparison.Ordinal);

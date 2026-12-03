@@ -3,6 +3,8 @@
   "calendar": "../calendars/shire-reckoning.json",
   "map": "../maps/road-to-rivendell.json",
   "start": "23 September 3018",
+  "sides": [ { "id": "good", "name": "good" }, { "id": "evil", "name": "evil" } ],
+  "hostility": [ ["good", "evil"] ],
   "templates": {
     "start": "{date}: The chronicle opens in the Shire. The Ring must leave Bag End before the Enemy's riders come looking for it.",
     "departure": "{date}: {company} set out from {from}, making for {to}.",
@@ -124,7 +126,7 @@
       "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 2.5, "weight": 1 } ] }
   ],
   "items": [
-    { "id": "one-ring", "name": "the One Ring", "holder": "frodo", "effects": [
+    { "id": "one-ring", "name": "the One Ring", "holder": "frodo", "corruptsTo": "evil", "effects": [
       { "kind": "drain", "perDay": 0.5 },
       { "kind": "claim", "willAtMost": 0 },
       { "kind": "worn", "stealthBonus": 5, "extraDrain": 5, "signalTo": "mordor", "signalledBonus": 5 },
@@ -179,7 +181,7 @@
         { "kind": "atPlace", "characters": ["frodo"], "place": "weathertop" }
       ],
       "effects": [
-        { "kind": "adjustPool", "character": "frodo", "pool": "will", "by": -30 },
+        { "kind": "adjustPool", "character": "frodo", "pool": "will", "by": -30, "corruptsTo": "evil" },
         { "kind": "plantBelief", "faction": "mordor", "characters": ["frodo"] },
         { "kind": "rewriteGoals", "character": "black-rider-1", "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 2.5, "weight": 1 } ] },
         { "kind": "rewriteGoals", "character": "black-rider-2", "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 2.5, "weight": 1 } ] },
@@ -233,7 +235,7 @@
         { "kind": "notFired", "anchor": "ford-of-bruinen" }
       ],
       "effects": [
-        { "kind": "adjustPool", "character": "frodo", "pool": "will", "by": -60 }
+        { "kind": "adjustPool", "character": "frodo", "pool": "will", "by": -60, "corruptsTo": "evil" }
       ],
       "template": "{date}: The Nine overtake Frodo at the Ford of Bruinen, and no flood comes to stop them. Their lord bids him halt, and the cursed wound from Weathertop bends Frodo's will to the command."
     }

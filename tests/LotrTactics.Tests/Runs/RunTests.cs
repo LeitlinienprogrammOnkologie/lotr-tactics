@@ -49,6 +49,7 @@ public class RunTests
               "name": "Two deadlines",
               "calendar": "{{TestScenario.ShireCalendar}}",
               "start": "29 September 3018",
+              {{TestScenario.Sides}}
               "templates": { "start": "{date}: start." },
               "endConditions": [
                 { "kind": "date", "id": "late", "date": "5 October 3018", "template": "{date}: late." },

@@ -9,16 +9,11 @@ namespace LotrTactics.Core.Factions;
 public sealed record Faction(string Id, string Name, IReadOnlyList<string> Members)
 {
     /// <summary>
-    /// How far the faction leans towards good or evil when a run starts, which puts its members on a side
-    /// (<see cref="Dispositions"/>). A run can move it, unless the faction is <see cref="Fixed"/>.
+    /// How far the faction leans toward each side when a run starts, which puts its members on a side
+    /// (<see cref="Sides.SideAt"/>; <c>Scenario.StartingSideOf</c>). A run can move them, unless the faction is
+    /// <see cref="Fixed"/>.
     /// </summary>
-    public int Disposition { get; init; }
-
-    /// <summary>
-    /// The side the faction starts a run on, from its <see cref="Disposition"/>. A run keeps the side it is on now
-    /// (<c>Run.SideOfFaction</c>).
-    /// </summary>
-    public Side StartingSide => Dispositions.SideOf(Disposition);
+    public Dispositions Dispositions { get; init; } = Dispositions.None;
 
     /// <summary>Whether the faction's disposition is fixed: nothing in a run moves it (design §5).</summary>
     public bool Fixed { get; init; }
@@ -43,7 +38,7 @@ public sealed record Faction(string Id, string Name, IReadOnlyList<string> Membe
 
     /// <summary>
     /// How hard the faction is to sway (design §8): the rating an envoy's persuasion contests against at its leader's
-    /// place when no one of the side opposed to the envoy is there to argue back. From 1 to 10, like a rating.
+    /// place when no one of a side hostile to the envoy's is there to argue back. From 1 to 10, like a rating.
     /// </summary>
     public int Resistance { get; init; } = Characters.Ratings.Unrated;
 

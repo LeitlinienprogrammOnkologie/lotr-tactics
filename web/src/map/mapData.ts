@@ -29,7 +29,7 @@ export interface MapRoute {
   travelDays: number;
 }
 
-/** A map file in data/maps/, as the core reads it. */
+/** A map file, served under /data/maps/, as the core reads it. */
 interface MapFile {
   name: string;
   places: { id: string; name: string; description?: string }[];

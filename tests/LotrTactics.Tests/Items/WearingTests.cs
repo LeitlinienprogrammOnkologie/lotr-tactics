@@ -5,6 +5,7 @@ using LotrTactics.Core.Maps;
 using LotrTactics.Core.Runs;
 using LotrTactics.Core.Scenarios;
 using LotrTactics.Tests.Encounters;
+using LotrTactics.Tests.Scenarios;
 
 namespace LotrTactics.Tests.Items;
 
@@ -279,6 +280,38 @@ public class WearingTests
             {
                 fallenUpon++;
                 Assert.Equal(putsItOn, run.Wearings.Count == 1);
+            }
+        }
+
+        Assert.InRange(fallenUpon, 10, 20);
+    }
+
+    [Fact]
+    public void ASignalToAFactionOfASideNotHostileToTheHoldersCostsNothing()
+    {
+        // As above, but the watchers are on a third side, allied with the walker's and hostile to the rider's: telling them
+        // where the walker is costs nothing, so the walker puts the trinket on.
+        string json = WornScenario.WithItems(
+            EncounterScenario.Json(walker: new Stats(Stealth: 3), rider: new Stats(Stealth: 10, Perception: 8)),
+            WillScenario.Item("trinket", holder: "walker", WornScenario.Worn(stealthBonus: 8, extraDrain: 2, signalTo: WornScenario.Watchers)));
+        json = TestSides.WithDispositionsTowardEach(json);
+        json = TestScenario.Replace(json, """{ "id": "evil", "name": "evil" }""", """{ "id": "evil", "name": "evil" }, { "id": "ally", "name": "the allies" }""");
+        json = TestScenario.Replace(json, """ ["good", "evil"] ],""", """ ["good", "evil"], ["ally", "evil"] ],""");
+        json = TestScenario.Replace(
+            json,
+            """ "name": "The watchers", "dispositions": { "good": -100, "evil": 100 }""",
+            """ "name": "The watchers", "dispositions": { "ally": 100 }""");
+        var scenario = EncounterScenario.Load(json);
+        int fallenUpon = 0;
+
+        for (ulong seed = 1; seed <= 20; seed++)
+        {
+            var run = Run.Start(scenario, seed);
+            run.SimulateTick();
+            if (run.Chronicle.Entries.Select(EncounterTests.Known).Contains(Fallen))
+            {
+                fallenUpon++;
+                Assert.Single(run.Wearings);
             }
         }
 

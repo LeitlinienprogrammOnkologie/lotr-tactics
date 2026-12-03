@@ -34,7 +34,7 @@ public class EndingBatchTests
         Assert.Equal("deadline", report.Endings[0].Ending);
         Assert.Equal(0, report.Endings[0].Runs);
         Assert.Superset(
-            new HashSet<string>([EndingRule.GoodWins, EndingRule.EvilWins, EndingRule.Draw]),
+            new HashSet<string>(["good-wins", "evil-wins", EndingRule.Draw]),
             report.Endings.Select(e => e.Ending).ToHashSet());
         Assert.Equal(200, report.Endings.Sum(e => e.Runs));
     }

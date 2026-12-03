@@ -4,6 +4,7 @@ using LotrTactics.Core.Decisions;
 using LotrTactics.Core.Factions;
 using LotrTactics.Core.Maps;
 using LotrTactics.Core.Runs;
+using LotrTactics.Tests.Scenarios;
 
 namespace LotrTactics.Tests.GoldenRuns;
 
@@ -113,7 +114,7 @@ public class EntsBreakIsengardTests
         for (ulong seed = 1; seed <= 40; seed++)
         {
             var run = RohanAndTheEnts.Play(seed, canon);
-            if (run.SideChanges.FirstOrDefault(c => c.Faction == RohanAndTheEnts.Fangorn && c.To == Side.Good) is not { Tick: <= 3 })
+            if (run.SideChanges.FirstOrDefault(c => c.Faction == RohanAndTheEnts.Fangorn && c.To == TestSides.Good) is not { Tick: <= 3 })
             {
                 continue;
             }

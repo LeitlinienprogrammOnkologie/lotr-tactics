@@ -7,15 +7,15 @@ using LotrTactics.Tests.Build;
 namespace LotrTactics.Tests.MapImport;
 
 /// <summary>
-/// The milestone-3 map, data/maps/fangorn-and-the-westfold.json, imported from ME-GIS by the recipe beside it. It is
+/// The milestone-3 map, tests/LotrTactics.Tests/Fixtures/rohan-and-the-ents/maps/fangorn-and-the-westfold.json, imported from ME-GIS by the recipe beside it. It is
 /// the Westfold with the heart of Fangorn joined to it. These tests read only committed files, so they pass on a fresh
 /// clone without the ME-GIS layers, except the one marked as needing them.
 /// </summary>
 public class FangornAndTheWestfoldMapTests
 {
-    public static string MapPath { get; } = RepoPaths.At("data", "maps", "fangorn-and-the-westfold.json");
+    public static string MapPath { get; } = RepoPaths.Fixture("rohan-and-the-ents", "maps", "fangorn-and-the-westfold.json");
 
-    public static string RecipePath { get; } = RepoPaths.At("data", "maps", "fangorn-and-the-westfold.import.json");
+    public static string RecipePath { get; } = RepoPaths.Fixture("rohan-and-the-ents", "maps", "fangorn-and-the-westfold.import.json");
 
     private static Map FangornAndTheWestfold => MapFile.Load(MapPath);
 

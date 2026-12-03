@@ -3,6 +3,8 @@
   "calendar": "../calendars/shire-reckoning.json",
   "map": "../maps/westfold.json",
   "start": "2 March 3019",
+  "sides": [ { "id": "good", "name": "good" }, { "id": "evil", "name": "evil" } ],
+  "hostility": [ ["good", "evil"] ],
   "templates": {
     "start": "{date}: The chronicle opens at Edoras. Théoden is himself again and rides west with his riders, while out of Isengard Saruman's host comes down upon the Westfold.",
     "departure": "{date}: {company} set out from {from}, making for {to}.",
@@ -20,7 +22,7 @@
     "armySightingOnRoute": "{date}: {army}, some {strength} strong, are seen on the road from {from} to {to}, and word of them goes back from {searcher}.",
     "battleBegins": "{date}: Battle is joined at {place}.",
     "siegeBegins": "{date}: The enemy closes about {place}, and the siege begins.",
-    "battleEnds": "{date}: The fighting at {place} is over after {days} day(s). The Rohirrim and their friends have lost {goodLosses}, and Isengard {evilLosses}.",
+    "battleEnds": "{date}: The fighting at {place} is over after {days} day(s). The Rohirrim and their friends have lost {losses:good}, and Isengard {losses:evil}.",
     "armyDestroyed": "{date}: {army} are cut down to the last at {place}.",
     "armyRetreats": "{date}: {army} give way and fall back from {from} towards {to}.",
     "armyRouts": "{date}: {army} break at {place} and scatter in flight.",

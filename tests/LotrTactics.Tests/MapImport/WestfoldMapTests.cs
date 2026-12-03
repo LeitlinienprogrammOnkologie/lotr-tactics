@@ -7,14 +7,14 @@ using LotrTactics.Tests.Build;
 namespace LotrTactics.Tests.MapImport;
 
 /// <summary>
-/// The milestone-2 map, data/maps/westfold.json, imported from ME-GIS by the recipe beside it. These tests read only
+/// The milestone-2 map, tests/LotrTactics.Tests/Fixtures/helms-deep/maps/westfold.json, imported from ME-GIS by the recipe beside it. These tests read only
 /// committed files, so they pass on a fresh clone without the ME-GIS layers, except the one marked as needing them.
 /// </summary>
 public class WestfoldMapTests
 {
-    public static string MapPath { get; } = RepoPaths.At("data", "maps", "westfold.json");
+    public static string MapPath { get; } = RepoPaths.Fixture("helms-deep", "maps", "westfold.json");
 
-    public static string RecipePath { get; } = RepoPaths.At("data", "maps", "westfold.import.json");
+    public static string RecipePath { get; } = RepoPaths.Fixture("helms-deep", "maps", "westfold.import.json");
 
     private static Map Westfold => MapFile.Load(MapPath);
 

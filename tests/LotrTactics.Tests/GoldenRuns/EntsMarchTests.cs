@@ -4,6 +4,7 @@ using LotrTactics.Core.Decisions;
 using LotrTactics.Core.Factions;
 using LotrTactics.Core.Maps;
 using LotrTactics.Core.Scenarios;
+using LotrTactics.Tests.Scenarios;
 
 namespace LotrTactics.Tests.GoldenRuns;
 
@@ -20,7 +21,7 @@ public class EntsMarchTests
     public void TheEntsMarchTheMorningAfterFangornComesToTheGoodSideAnd2MarchAtTheEarliest()
     {
         var anchor = Assert.Single(RohanAndTheEnts.Scenario.Anchors, a => a.Id == AnchorId);
-        Assert.Contains(new FactionOnSide(RohanAndTheEnts.Fangorn, Side.Good), anchor.Preconditions);
+        Assert.Contains(new FactionOnSide(RohanAndTheEnts.Fangorn, TestSides.Good), anchor.Preconditions);
         var at = Assert.Single(anchor.Preconditions.OfType<CharactersAtPlace>());
         Assert.Equal(["treebeard"], at.Characters);
         Assert.Equal("derndingle", at.Place);
@@ -36,7 +37,7 @@ public class EntsMarchTests
                 continue;
             }
 
-            var joined = run.SideChanges.First(s => s.Faction == RohanAndTheEnts.Fangorn && s.To == Side.Good);
+            var joined = run.SideChanges.First(s => s.Faction == RohanAndTheEnts.Fangorn && s.To == TestSides.Good);
             Assert.Equal(Math.Max(joined.Tick + 1, 2), roll.Tick);
             ticks.Add(roll.Tick);
         }

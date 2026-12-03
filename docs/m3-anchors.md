@@ -1,6 +1,6 @@
 # Milestone 3 anchors, for review
 
-The anchors of the Rohan and the Ents scenario, `data/scenarios/rohan-and-the-ents.json`, are where the slice's feel lives (design §13), so they are listed here for review, as milestones 1 and 2's are in [m1-anchors.md](m1-anchors.md) and [m2-anchors.md](m2-anchors.md). Each one rolls once, on the first day all its preconditions hold, and fires if its draw falls below its probability (design §4). Preconditions on the war (a battle at a place, an army at a place, a faction's side) are checked at the end of the day, after the day's battles. An anchor that also needs a character at a place rolls as soon as that character's company stands there about to choose its way, which is the morning for a company that starts the day there. Fate shifts an anchor's probability at 1 point per 10 percentage points, from a budget of 12.
+The anchors of the Rohan and the Ents scenario, `tests/LotrTactics.Tests/Fixtures/rohan-and-the-ents/scenarios/rohan-and-the-ents.json`, are where the slice's feel lives (design §13), so they are listed here for review, as milestones 1 and 2's are in [m1-anchors.md](m1-anchors.md) and [m2-anchors.md](m2-anchors.md). Each one rolls once, on the first day all its preconditions hold, and fires if its draw falls below its probability (design §4). Preconditions on the war (a battle at a place, an army at a place, a faction's side) are checked at the end of the day, after the day's battles. An anchor that also needs a character at a place rolls as soon as that character's company stands there about to choose its way, which is the morning for a company that starts the day there. Fate shifts an anchor's probability at 1 point per 10 percentage points, from a budget of 12.
 
 Each anchor's starting probability is the one every run starts from, before Fate moves it. Ticket 11 made the first choices, and ticket 14 tuned them against the milestone's targets, which the user took on 1 December 2026: where it moved one, the anchor's section says from what, and [m3-tuning.md](m3-tuning.md) says why. A test (`RohanAndTheEntsAnchorReviewListTests`) checks that this list names every anchor in the scenario's order, with its preconditions, its starting probability, the anchors it depends on and its canonical basis, so change both together.
 
@@ -216,7 +216,7 @@ It rolls on the morning of 1 March, the moot's second day, in nearly every run: 
 
 ## What 1,000 seeds give with these values
 
-Seeds 1 to 1,000, with no fate placements and ticket 14's values (`lotr-tactics batch data/scenarios/rohan-and-the-ents.json`). The last column is how often the anchor fired in the runs where it rolled.
+Seeds 1 to 1,000, with no fate placements and ticket 14's values (`lotr-tactics batch tests/LotrTactics.Tests/Fixtures/rohan-and-the-ents/scenarios/rohan-and-the-ents.json`). The last column is how often the anchor fired in the runs where it rolled.
 
 | Anchor | Rolled | Fired | Fired when rolled |
 | --- | --- | --- | --- |

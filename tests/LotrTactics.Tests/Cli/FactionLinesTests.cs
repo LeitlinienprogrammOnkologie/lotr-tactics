@@ -58,6 +58,25 @@ public sealed class FactionLinesTests : IDisposable
     }
 
     [Fact]
+    public void ASideIsPrintedByTheNameTheScenarioGivesIt()
+    {
+        string path = Write("");
+        File.WriteAllText(
+            path,
+            File.ReadAllText(path)
+                .Replace("{ \"id\": \"good\", \"name\": \"good\"", "{ \"id\": \"good\", \"name\": \"the realm's\"", StringComparison.Ordinal)
+                .Replace("{ \"id\": \"evil\", \"name\": \"evil\"", "{ \"id\": \"evil\", \"name\": \"the dark\"", StringComparison.Ordinal));
+
+        var (_, output, _) = Invoke("run", path);
+
+        Assert.EndsWith(
+            "\n\nThe horde: disposition -100, the dark side, led by The villain.\n" +
+            "The woods: disposition 40, neutral, led by The warden.\n",
+            output,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void AFactionThatChangedSideGetsALineEvenIfItsDispositionCameBackToWhereItStarted()
     {
         // The leaderless realm falls back to neutral at 29, then rejoins the good side at 100.
@@ -118,7 +137,7 @@ public sealed class FactionLinesTests : IDisposable
     {
         // The hillfolk, with no leader, are moved from 0 to 20 on the first day.
         string json = TestScenario.WithAnchors(
-            ArmyScenario.Json(armies: [ArmyScenario.Army("riders", "west", "ashford")]).Replace(
+            TestScenario.Replace(ArmyScenario.Json(armies: [ArmyScenario.Army("riders", "west", "ashford")]), TestScenario.Sides, TestScenario.JoinableSides).Replace(
                 "\"templates\": {",
                 "\"templates\": {\n    " + SwayScenario.SideTemplates + "\n    \"effectSkipped\": \"{date}: {anchor} passes {subject} by.\",",
                 StringComparison.Ordinal),
@@ -136,6 +155,65 @@ public sealed class FactionLinesTests : IDisposable
             "The riders (The West): strength 1000, morale 80, at Ashford.\n" +
             "\n" +
             "The Hillfolk: disposition 20, neutral, no leader.\n",
+            output,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void WithMoreThanTwoSidesEachLineGivesTheDispositionTowardEachSideInDeclarationOrderByItsName()
+    {
+        // The fixed West, led by the warden, leans +80 toward the Sun. On the first day the Woodfolk move 30 toward the
+        // Moon, and so 30 away from the Storm, hostile to it. The East neither has a leader nor moves.
+        string json = SwayScenario.Led(ThreeSideScenario.Json(fixedFactions: [SwayScenario.West]), SwayScenario.West);
+        string path = WriteScenario(TestScenario.WithAnchors(json, SwayScenario.Anchor("stirring", ThreeSideScenario.ShiftToward(SwayScenario.Woodfolk, "moon", 30))));
+
+        var (exit, output, error) = Invoke("run", path);
+
+        Assert.Equal((Program.Success, ""), (exit, error));
+        Assert.EndsWith(
+            "30 September 3018: the deadline passes.\n" +
+            "\n" +
+            "The West: disposition 80 toward the Sun, 0 toward the Moon, 0 toward the Storm, the Sun side, led by The warden.\n" +
+            "The Woodfolk: disposition 0 toward the Sun, 30 toward the Moon, -30 toward the Storm, neutral, no leader.\n",
+            output,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TwoSidesThatHaveMadePeaceGetTheDispositionTowardEachSide()
+    {
+        // The good and evil sides make peace on the first day, so a disposition toward one no longer says the other.
+        string path = WriteScenario(TestScenario.WithAnchors(
+            ThreeSides.WithHostilityTemplates(Json("")),
+            TestScenario.On("23 September 3018", "truce", ThreeSides.SetHostility("good", "evil", hostile: false))));
+
+        var (exit, output, error) = Invoke("run", path);
+
+        Assert.Equal((Program.Success, ""), (exit, error));
+        Assert.EndsWith(
+            "\n\nThe horde: disposition -100 toward good, 100 toward evil, evil side, led by The villain.\n" +
+            "The woods: disposition 40 toward good, -40 toward evil, neutral, led by The warden.\n",
+            output,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TwoSidesAtWarAgainGetTheDispositionTowardEachSideWhereItMovedInThePeace()
+    {
+        // In the peace, the woods moving 70 toward evil leaves their disposition toward good where it was, so once the two
+        // are hostile again, one no longer says the other. The horde never moved.
+        string path = WriteScenario(TestScenario.WithAnchors(
+            ThreeSides.WithHostilityTemplates(Json("")),
+            TestScenario.On("23 September 3018", "truce", ThreeSides.SetHostility("good", "evil", hostile: false)),
+            TestScenario.On("24 September 3018", "gifts", """{ "kind": "shiftDisposition", "faction": "woods", "toward": "evil", "by": 70 }"""),
+            TestScenario.On("25 September 3018", "war", ThreeSides.SetHostility("good", "evil", hostile: true))));
+
+        var (exit, output, error) = Invoke("run", path);
+
+        Assert.Equal((Program.Success, ""), (exit, error));
+        Assert.EndsWith(
+            "\n\nThe horde: disposition -100, evil side, led by The villain.\n" +
+            "The woods: disposition 40 toward good, 30 toward evil, neutral, led by The warden.\n",
             output,
             StringComparison.Ordinal);
     }
@@ -161,6 +239,15 @@ public sealed class FactionLinesTests : IDisposable
         File.WriteAllText(Path.Combine(_directory.FullName, "map.json"), TestScenario.TravelMap);
         string path = Path.Combine(_directory.FullName, "scenario.json");
         File.WriteAllText(path, anchors.Length == 0 ? json : TestScenario.WithAnchors(json, anchors));
+        return path;
+    }
+
+    /// <summary>Writes <paramref name="json"/> beside the travel map, and returns its path.</summary>
+    private string WriteScenario(string json)
+    {
+        File.WriteAllText(Path.Combine(_directory.FullName, "map.json"), TestScenario.TravelMap);
+        string path = Path.Combine(_directory.FullName, "scenario.json");
+        File.WriteAllText(path, json);
         return path;
     }
 

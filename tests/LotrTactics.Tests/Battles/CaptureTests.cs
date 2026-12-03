@@ -7,8 +7,8 @@ namespace LotrTactics.Tests.Battles;
 
 /// <summary>
 /// A battle can win a place (spec "Battles"): at the end of a tick, a place whose owner's side has no army there, and
-/// where an army of the other side stands, passes to that army's faction. A place with no owner goes to the first army
-/// of either side to hold it alone. The chronicle tells of it, known to the old and new owners.
+/// where an army of a hostile side stands, passes to that army's faction. A place with no owner goes to the first army
+/// of any side to hold it alone. The chronicle tells of it, known to the old and new owners.
 /// </summary>
 public class CaptureTests
 {

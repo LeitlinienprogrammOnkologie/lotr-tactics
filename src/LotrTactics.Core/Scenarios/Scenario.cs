@@ -30,6 +30,12 @@ public sealed record Scenario(
     IReadOnlyList<Company> Companies,
     IReadOnlyList<Faction> Factions)
 {
+    /// <summary>
+    /// The sides the scenario declares, in declaration order, and which are hostile to which when a run starts
+    /// (spec "Sides and hostility"). Every scenario declares its own; there are no default sides.
+    /// </summary>
+    public Sides Sides { get; init; } = Sides.None;
+
     /// <summary>The canonical events that may happen in a run (design §4), in the order each tick considers them.</summary>
     public IReadOnlyList<Anchor> Anchors { get; init; } = [];
 
@@ -130,16 +136,23 @@ public sealed record Scenario(
         Factions.Select(f => f.Id).Where(f => factions.Contains(f, StringComparer.Ordinal)).ToList();
 
     /// <summary>
-    /// The side <paramref name="character"/> starts on: their faction's, from its disposition, or for a factionless
-    /// character, their own. What happens in a run can change it: their faction's disposition can move, and a corrupted
+    /// The side <paramref name="character"/> starts on: their faction's, from its dispositions, or for a factionless
+    /// character, from their own. What happens in a run can change it: their faction's disposition can move, and a corrupted
     /// character switches side.
     /// </summary>
     /// <exception cref="KeyNotFoundException">The scenario has no character with this id.</exception>
     public Side SideOf(string character)
     {
         var faction = Factions.FirstOrDefault(f => f.Members.Contains(character, StringComparer.Ordinal));
-        return Dispositions.SideOf(faction?.Disposition ?? Character(character).Disposition);
+        return Sides.SideAt(faction?.Dispositions ?? Character(character).Dispositions);
     }
+
+    /// <summary>
+    /// The side <paramref name="faction"/> starts a run on, from its dispositions (<see cref="Sides.SideAt"/>). A run keeps
+    /// the side it is on now (<c>Run.SideOfFaction</c>).
+    /// </summary>
+    /// <exception cref="KeyNotFoundException">The scenario has no faction with this id.</exception>
+    public Side StartingSideOf(string faction) => Sides.SideAt(Faction(faction).Dispositions);
 }
 
 /// <summary>The chronicle templates for events that belong to the scenario as a whole.</summary>
@@ -294,7 +307,7 @@ public sealed record ScenarioTemplates(
     public ChronicleTemplate? Succession { get; init; }
 
     /// <summary>
-    /// Armies of the two sides joining battle at a place (design §9). Slots: <c>{date}</c> and <c>{place}</c>. Required
+    /// Armies of hostile sides joining battle at a place (design §9). Slots: <c>{date}</c> and <c>{place}</c>. Required
     /// when the scenario has armies.
     /// </summary>
     public ChronicleTemplate? BattleBegins { get; init; }
@@ -307,9 +320,9 @@ public sealed record ScenarioTemplates(
     public ChronicleTemplate? SiegeBegins { get; init; }
 
     /// <summary>
-    /// A battle ending, once one side has no army left at the place. Slots: <c>{date}</c>, <c>{place}</c>,
-    /// <c>{days}</c> for the rounds fought, and <c>{goodLosses}</c> and <c>{evilLosses}</c> for the troops each side lost
-    /// in it. Required when the scenario has armies.
+    /// A battle ending, once no two hostile sides have armies left at the place. Slots: <c>{date}</c>, <c>{place}</c>,
+    /// <c>{days}</c> for the rounds fought, and <c>{losses:</c> and a side's id <c>}</c>, such as <c>{losses:west}</c>, for
+    /// the troops that side lost in it, one for each declared side. Required when the scenario has armies.
     /// </summary>
     public ChronicleTemplate? BattleEnds { get; init; }
 
@@ -362,29 +375,38 @@ public sealed record ScenarioTemplates(
     public ChronicleTemplate? ArmySightingOnRoute { get; init; }
 
     /// <summary>
-    /// A place passing to another faction at the end of a tick, because only armies of that faction's side stand there
-    /// (design §5, §9). Slots: <c>{date}</c>, <c>{place}</c>, <c>{faction}</c> for the place's new owner and
-    /// <c>{army}</c> for the army that took it. Required when the scenario has armies.
+    /// A place passing to another faction at the end of a tick, because no army of its owner's side stands there and
+    /// one of that faction's does (design §5, §9). Slots: <c>{date}</c>, <c>{place}</c>, <c>{faction}</c> for the
+    /// place's new owner and <c>{army}</c> for the army that took it. Required when the scenario has armies.
     /// </summary>
     public ChronicleTemplate? PlaceCaptured { get; init; }
 
     /// <summary>
-    /// A faction joining the good side, its disposition having reached +60 (design §5). Slots: <c>{date}</c> and
-    /// <c>{faction}</c>. Required when the scenario can move a disposition.
+    /// A faction joining a side, its disposition toward it having reached +60 (design §5), by the id of the side it joins:
+    /// each side's own template (<c>sides[].templates.joins</c>). Slots: <c>{date}</c> and <c>{faction}</c>. Its entry's
+    /// kind is <c>joins:</c> and the side's id, such as <c>joins:west</c>. Every side has one when the scenario can move
+    /// a disposition, and none has one otherwise.
     /// </summary>
-    public ChronicleTemplate? JoinsGood { get; init; }
-
-    /// <summary>
-    /// A faction joining the evil side, its disposition having reached -60 (design §5). Slots: <c>{date}</c> and
-    /// <c>{faction}</c>. Required when the scenario can move a disposition.
-    /// </summary>
-    public ChronicleTemplate? JoinsEvil { get; init; }
+    public IReadOnlyDictionary<string, ChronicleTemplate> Joins { get; init; } = new Dictionary<string, ChronicleTemplate>(StringComparer.Ordinal);
 
     /// <summary>
     /// A faction on a side falling back to neutral, its disposition having come back inside ±30 (design §5). Slots:
     /// <c>{date}</c> and <c>{faction}</c>. Required when the scenario can move a disposition.
     /// </summary>
     public ChronicleTemplate? FallsBackToNeutral { get; init; }
+
+    /// <summary>
+    /// Two sides becoming hostile to each other through an anchor (spec "Sides and hostility"). Slots: <c>{date}</c>,
+    /// <c>{side}</c> and <c>{otherSide}</c>, the two sides' names in the order the effect names them. Required when an
+    /// anchor can make two sides hostile.
+    /// </summary>
+    public ChronicleTemplate? BecomeHostile { get; init; }
+
+    /// <summary>
+    /// Two sides making peace, their hostility ended by an anchor. Slots: <c>{date}</c>, <c>{side}</c> and
+    /// <c>{otherSide}</c>, as for <see cref="BecomeHostile"/>. Required when an anchor can end two sides' hostility.
+    /// </summary>
+    public ChronicleTemplate? MakePeace { get; init; }
 }
 
 /// <summary>

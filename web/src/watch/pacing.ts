@@ -2,7 +2,7 @@
 // sighting holds longer, a turning point longer still or stops the clock, and days with a foe close at hand slow down.
 // The slowest speeds follow the grand-strategy games (about 2 s a day at their slowest), and the default lets the
 // road to Rivendell play in about a minute rather than eight seconds.
-import type { AnchorSnapshot, ChronicleEntry, RunSnapshot } from '../core/types.ts';
+import type { AnchorSnapshot, ChronicleEntry, RunSnapshot, SideSnapshot } from '../core/types.ts';
 
 /** How long a quiet day lasts at 1×, in milliseconds. */
 export const DAY_MS = 1500;
@@ -56,23 +56,31 @@ const turning = new Set([
   'killedInBattle',
   'takenInBattle',
   'placeCaptured',
-  // The politics: a faction changing side, a dominated character going free, and a faction's leader succeeded.
-  'joinsGood',
-  'joinsEvil',
+  // The politics: a faction changing side, two sides falling out or making peace, a dominated character going free, and
+  // a faction's leader succeeded. A faction joining a side is any kind `joins:<side id>` (isJoining).
   'fallsBackToNeutral',
+  'becomeHostile',
+  'makePeace',
   'dominationEnds',
   'succession',
 ]);
-const hopeful = new Set(['escape', 'restored', 'dominationEnds', 'joinsGood']);
+const hopeful = new Set(['escape', 'restored', 'dominationEnds', 'makePeace']);
+
+/** Whether an entry of `kind` is a faction joining a side: its side's own template, of the kind `joins:<side id>`. */
+const isJoining = (kind: string) => kind.startsWith('joins:');
 
 /** Whether an entry of `kind` is a company or army moving from place to place. */
 export const isTravel = (kind: string) => travel.has(kind);
 
 export function severityOf(kind: string): Severity {
-  return turning.has(kind) ? 2 : noticed.has(kind) ? 1 : 0;
+  return turning.has(kind) || isJoining(kind) ? 2 : noticed.has(kind) ? 1 : 0;
 }
 
-export function toneOf(kind: string): Tone {
+/**
+ * The tone of an entry of `kind` in a run with `sides`. The viewer follows the first side declared (travel.ts's
+ * defaultFocus), so a faction joining it reads as hope, and joining any other as danger.
+ */
+export function toneOf(kind: string, sides: readonly SideSnapshot[]): Tone {
   if (kind === 'anchor') {
     return 'fate';
   }
@@ -81,7 +89,7 @@ export function toneOf(kind: string): Tone {
     return 'end';
   }
 
-  if (hopeful.has(kind)) {
+  if (hopeful.has(kind) || (sides.length > 0 && kind === `joins:${sides[0].id}`)) {
     return 'hope';
   }
 

@@ -4,13 +4,15 @@ using LotrTactics.Core.Runs;
 using LotrTactics.Core.Scenarios;
 using LotrTactics.Tests.Encounters;
 using static LotrTactics.Tests.Encounters.EncounterTests;
+using LotrTactics.Tests.Scenarios;
 
 namespace LotrTactics.Tests.Endings;
 
 /// <summary>
 /// The ending rule (design §10), checked at the end of every tick: once a side has no active characters, its last stand
 /// opens. If it closes with the side still empty, the other side wins. Only named characters on a side count. The
-/// scenarios are <see cref="EndingScenario"/>s, whose deadline lies far beyond any last stand.
+/// scenarios are <see cref="EndingScenario"/>s, with two sides, whose deadline lies far beyond any last stand. The rule
+/// over more sides is in <see cref="ManySidesEndingRuleTests"/>.
 /// </summary>
 public class EndingRuleTests
 {
@@ -30,8 +32,8 @@ public class EndingRuleTests
             lengths: lengths);
 
     [Theory]
-    [InlineData(100, -100, EndingRule.EvilWins, "the evil side wins.")]
-    [InlineData(-100, 100, EndingRule.GoodWins, "the good side wins.")]
+    [InlineData(100, -100, "evil-wins", "the evil side wins.")]
+    [InlineData(-100, 100, "good-wins", "the good side wins.")]
     public void WhenASidesLastStandClosesWithNoActiveCharacterTheOtherSideWins(int travellers, int hunters, string ending, string closing)
     {
         var scenario = EndingScenario.Load(WalkerTakenAtAshford(travellers, hunters));
@@ -83,7 +85,7 @@ public class EndingRuleTests
                 continue; // the walker got away, or the walkers spotted the rider too and the bystander overcame them
             }
 
-            Assert.Equal((0, null), (run.LastStandOf(Side.Good), run.LastStandOf(Side.Evil)));
+            Assert.Equal((0, null), (run.LastStandOf("good"), run.LastStandOf("evil")));
             run.SimulateTick();
             if (run.StateOf("walker") != CharacterState.Active)
             {
@@ -91,7 +93,7 @@ public class EndingRuleTests
             }
 
             checkedRuns++;
-            Assert.Null(run.LastStandOf(Side.Good));
+            Assert.Null(run.LastStandOf("good"));
             run.SimulateTick();
             run.SimulateTick();
             Assert.False(run.IsOver);

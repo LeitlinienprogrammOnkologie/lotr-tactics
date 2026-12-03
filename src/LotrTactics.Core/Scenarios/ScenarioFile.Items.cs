@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json.Serialization;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Chronicles;
@@ -14,6 +15,10 @@ namespace LotrTactics.Core.Scenarios;
 ///   "id": "...",
 ///   "name": "...",
 ///   "holder": "character-id",     // who holds it when the run starts
+///   "corruptsTo": "side-id",      // the side a character it corrupts switches to: needed if it can corrupt (it
+///                                 // drains, is claimed, or drains more when worn), and one of the scenario's sides
+///   "corruptionPower": 1,         // optional, more than 0, only if it can corrupt: of the items a character holds that can
+///                                 // corrupt, the one with the greatest decides the side, the first in this list if equal
 ///   "effects": [                  // optional: what it does, each { "kind": "...", ... }
 ///     { "kind": "drain", "perDay": 0.5 },     // the holder's will falls by this much each day; more than 0
 ///     { "kind": "claim", "willAtMost": 0 },   // a holder whose will falls to this or below claims it; 0 to 100
@@ -29,7 +34,7 @@ namespace LotrTactics.Core.Scenarios;
 /// </code>
 /// An end condition can end the run once an item is held by a character on a side (the side they are on now):
 /// <code>
-/// { "kind": "heldBy", "id": "...", "item": "item-id", "side": "good" | "evil" | "neutral", "template": "{date}: {holder} ... {item} ..." }
+/// { "kind": "heldBy", "id": "...", "item": "item-id", "side": "side-id" | "neutral", "template": "{date}: {holder} ... {item} ..." }
 /// </code>
 /// A faction always knows what its own members hold. It can also start out believing, rightly or wrongly, who holds
 /// another item:
@@ -39,7 +44,7 @@ namespace LotrTactics.Core.Scenarios;
 /// </summary>
 public static partial class ScenarioFile
 {
-    private static List<Item> Items(IReadOnlyList<ItemData> data, List<Character> characters)
+    private static List<Item> Items(IReadOnlyList<ItemData> data, List<Character> characters, Sides sides)
     {
         var items = new List<Item>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
@@ -53,7 +58,22 @@ public static partial class ScenarioFile
             }
 
             var effects = (item.Effects ?? []).Select((e, n) => ItemEffect(e, $"{where}.effects[{n}]")).ToList();
-            items.Add(new Item(item.Id, item.Name, CharacterIn(characters, item.Holder, $"{where}.holder"), effects));
+            var read = new Item(item.Id, item.Name, CharacterIn(characters, item.Holder, $"{where}.holder"), effects);
+            items.Add(read with
+            {
+                CorruptsTo = item.CorruptsTo is { } side ? DeclaredSideNamed(sides, side, $"{where}.corruptsTo")
+                    : read.CanCorrupt ? throw new FormatException(
+                        $"{where}.corruptsTo is needed, because the item can corrupt: name the side a character it corrupts switches to.")
+                    : null,
+                CorruptionPower = item.CorruptionPower switch
+                {
+                    null => Item.DefaultCorruptionPower,
+                    _ when !read.CanCorrupt => throw new FormatException($"{where}.corruptionPower is only for an item that can corrupt."),
+                    > 0 => item.CorruptionPower.Value,
+                    _ => throw new FormatException(string.Create(
+                        CultureInfo.InvariantCulture, $"{where}.corruptionPower must be more than 0, but is {item.CorruptionPower}.")),
+                },
+            });
         }
 
         return items;
@@ -89,19 +109,13 @@ public static partial class ScenarioFile
         return factions;
     }
 
-    private static HeldByEndCondition HeldBy(HeldByEndConditionData data, string where, List<Item> items) =>
+    private static HeldByEndCondition HeldBy(HeldByEndConditionData data, string where, List<Item> items, Sides sides) =>
         new(
             data.Id,
             items.Exists(i => string.Equals(i.Id, data.Item, StringComparison.Ordinal))
                 ? data.Item
                 : throw new FormatException($"{where}.item names '{data.Item}', which is not one of the scenario's items."),
-            data.Side switch
-            {
-                "good" => Side.Good,
-                "evil" => Side.Evil,
-                "neutral" => Side.Neutral,
-                _ => throw new FormatException($"{where}.side must be \"good\", \"evil\" or \"neutral\", but is '{data.Side}'."),
-            },
+            SideNamed(sides, data.Side, $"{where}.side"),
             At($"{where}.template", () => ChronicleTemplate.Parse(data.Template, ChronicleSlots.Date, ChronicleSlots.Holder, ChronicleSlots.Item).As("ending")));
 
     private static ScenarioTemplates WithItemTemplates(ScenarioTemplates templates, TemplatesData data, bool hasItems) =>
@@ -143,7 +157,7 @@ public static partial class ScenarioFile
             _ => throw new FormatException($"{where} has a kind this version cannot read."),
         };
 
-    private sealed record ItemData(string Id, string Name, string Holder, IReadOnlyList<ItemEffectData>? Effects = null);
+    private sealed record ItemData(string Id, string Name, string Holder, IReadOnlyList<ItemEffectData>? Effects = null, string? CorruptsTo = null, double? CorruptionPower = null);
 
     private sealed record HeldByEndConditionData(string Id, string Item, string Side, string Template) : EndConditionData(Id, Template);
 

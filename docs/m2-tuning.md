@@ -1,6 +1,6 @@
 # Milestone 2 tuning
 
-How the milestone scenario, `data/scenarios/helms-deep.json`, was tuned by batch runs (ticket 16), what it gives now, and why each value moved. The anchors themselves are described in [m2-anchors.md](m2-anchors.md), the scenario's cast, armies and starting battle values in [ticket 14](../.scratch/m2-helms-deep/issues/14-helms-deep-scenario-cast-armies-and-end-conditions.md), and milestone 1's tuning, the prior art, in [m1-tuning.md](m1-tuning.md).
+How the milestone scenario, `tests/LotrTactics.Tests/Fixtures/helms-deep/scenarios/helms-deep.json`, was tuned by batch runs (ticket 16), what it gives now, and why each value moved. The anchors themselves are described in [m2-anchors.md](m2-anchors.md), the scenario's cast, armies and starting battle values in [ticket 14](../.scratch/m2-helms-deep/issues/14-helms-deep-scenario-cast-armies-and-end-conditions.md), and milestone 1's tuning, the prior art, in [m1-tuning.md](m1-tuning.md).
 
 ## The targets
 

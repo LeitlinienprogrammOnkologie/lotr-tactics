@@ -5,6 +5,7 @@ using LotrTactics.Tests.Armies;
 using LotrTactics.Tests.Runs;
 using static LotrTactics.Tests.Sway.SideChangeScenario;
 using Person = LotrTactics.Tests.Armies.LeaderScenario.Person;
+using LotrTactics.Tests.Scenarios;
 
 namespace LotrTactics.Tests.Sway;
 
@@ -19,22 +20,22 @@ public class SideChangeCharacterTests
     [Fact]
     public void ACorruptedCharacterStaysOnTheSideTheySwitchedToWhenTheirFactionChangesSideAndRedemptionReturnsThemToItsSideNow()
     {
-        // The warden is corrupted while the west is good, so switches to evil and serves the east. The west then falls
+        // The warden is corrupted to evil while the west is good, and serves the east. The west then falls
         // back to neutral, which leaves the warden evil, until redeemed back to the west's side as it is then.
         var run = Run.Start(
             Load(
                 Json(people: [new Person("warden", "west", "ashford"), new Person("raider", "east", "coldwell")]),
-                SwayScenario.Anchor("breaking", Corrupt("warden"), day: 23),
+                SwayScenario.Anchor("breaking", SwayScenario.Corrupt("warden", "evil"), day: 23),
                 SwayScenario.Anchor("swaying", SwayScenario.Shift("west", -71), day: 24),
                 SwayScenario.Anchor("healing", Restore("warden"), day: 25)),
             seed: 1);
 
         run.SimulateTick();
-        Assert.Equal((CharacterState.Corrupted, Side.Evil), (run.StateOf("warden"), run.SideOf("warden")));
+        Assert.Equal((CharacterState.Corrupted, TestSides.Evil), (run.StateOf("warden"), run.SideOf("warden")));
 
         run.SimulateTick();
         Assert.Equal(Side.Neutral, run.SideOfFaction("west"));
-        Assert.Equal(Side.Evil, run.SideOf("warden"));
+        Assert.Equal(TestSides.Evil, run.SideOf("warden"));
         Assert.Equal("east", run.Snapshot().Characters.Single(c => c.Id == "warden").Faction);
 
         run.SimulateTick();
@@ -43,21 +44,43 @@ public class SideChangeCharacterTests
     }
 
     [Fact]
-    public void ACharacterCorruptedAfterTheirFactionChangedSideSwitchesToTheOtherSideFromTheOneTheyWereOnThen()
+    public void ACharacterCorruptedToTheSideTheirFactionLeftServesTheFirstFactionOnIt()
     {
-        // The west turns evil on the first day, and the warden is corrupted on the second: they switch to good, and serve
-        // the first faction on it, the hillfolk.
+        // The west turns evil on the first day, and the warden is corrupted to good on the second: they serve the first
+        // faction on it, the hillfolk.
         var run = Run.Start(
             Load(
                 Json(people: [new Person("warden", "west", "ashford"), new Person("raider", "east", "coldwell")], hillfolk: 80),
                 SwayScenario.Anchor("turning", SwayScenario.Shift("west", -160), day: 23),
-                SwayScenario.Anchor("breaking", Corrupt("warden"), day: 24)),
+                SwayScenario.Anchor("breaking", SwayScenario.Corrupt("warden", "good"), day: 24)),
             seed: 1);
 
         run.SimulateTicks(2);
 
-        Assert.Equal((Side.Evil, Side.Good), (run.SideOfFaction("west"), run.SideOf("warden")));
+        Assert.Equal((TestSides.Evil, TestSides.Good), (run.SideOfFaction("west"), run.SideOf("warden")));
         Assert.Equal("hillfolk", run.Snapshot().Characters.Single(c => c.Id == "warden").Faction);
+    }
+
+    [Fact]
+    public void ACharacterCorruptedToTheirOwnSideServesTheirOwnFactionWhileItIsOnThatSide()
+    {
+        // The west, the first faction on the good side, and the hillfolk are both good. The elder of the hillfolk is
+        // corrupted to good, and still serves the hillfolk, until they fall back to neutral on the second day: then the
+        // elder, still good, serves the west.
+        var run = Run.Start(
+            Load(
+                Json(people: [new Person("elder", "hillfolk", "ashford"), new Person("raider", "east", "coldwell")], hillfolk: 80),
+                SwayScenario.Anchor("breaking", SwayScenario.Corrupt("elder", "good"), day: 23),
+                SwayScenario.Anchor("wavering", SwayScenario.Shift("hillfolk", -60), day: 24)),
+            seed: 1);
+
+        run.SimulateTick();
+        Assert.Equal((Core.Characters.CharacterState.Corrupted, TestSides.Good), (run.StateOf("elder"), run.SideOf("elder")));
+        Assert.Equal("hillfolk", run.Snapshot().Characters.Single(c => c.Id == "elder").Faction);
+
+        run.SimulateTick();
+        Assert.Equal(TestSides.Good, run.SideOf("elder"));
+        Assert.Equal("west", run.Snapshot().Characters.Single(c => c.Id == "elder").Faction);
     }
 
     [Theory]
@@ -97,7 +120,7 @@ public class SideChangeCharacterTests
 
         run.SimulateTick();
 
-        Assert.Equal(Side.Good, run.SideOfFaction("hillfolk"));
+        Assert.Equal(TestSides.Good, run.SideOfFaction("hillfolk"));
         Assert.Equal([("wayfarers", new[] { "raider" }), ("elder", new[] { "elder" })], run.Companies.Select(c => (c.Id, c.Members.ToArray())));
     }
 
@@ -165,9 +188,6 @@ public class SideChangeCharacterTests
             Assert.Contains("24 September 3018: The squire gets away from The horde. [west, east]", run.Chronicle.Entries.Select(Known));
         }
     }
-
-    private static string Corrupt(string character) =>
-        $$"""{ "kind": "changeState", "character": "{{character}}", "state": "corrupted" }""";
 
     private static string Restore(string character) =>
         $$"""{ "kind": "changeState", "character": "{{character}}", "state": "active" }""";

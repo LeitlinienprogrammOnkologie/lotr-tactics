@@ -28,7 +28,7 @@ internal sealed partial class CharacterStates
         foreach (var character in scenario.Characters)
         {
             _factions.Add(character.Id, scenario.FactionOf(character.Id));
-            _standings.Add(character.Id, new Standing(CharacterState.Active, ForGood: false, Since: 0, SwitchedTo: null, By: null));
+            _standings.Add(character.Id, new Standing(CharacterState.Active, Permanent: false, Since: 0, SwitchedTo: null, KeptSide: false, By: null));
         }
 
         StartDominated();
@@ -42,10 +42,10 @@ internal sealed partial class CharacterStates
 
     /// <summary>
     /// Whether <paramref name="character"/> is in their state for good, never to change again: killed, or given up by
-    /// leaving for good (<see cref="StateRules.CanBeForGood"/>).
+    /// leaving for good (<see cref="StateRules.CanBePermanent"/>).
     /// </summary>
     /// <exception cref="KeyNotFoundException">The scenario has no character with this id.</exception>
-    public bool IsForGood(string character) => StandingOf(character).ForGood;
+    public bool IsPermanent(string character) => StandingOf(character).Permanent;
 
     /// <summary>The tick <paramref name="character"/> entered their state on: 0 for a character who has always been active.</summary>
     public int Since(string character) => StandingOf(character).Since;
@@ -59,7 +59,7 @@ internal sealed partial class CharacterStates
     /// <summary>
     /// The side <paramref name="character"/> is on now: their faction's side as it is now, or for a factionless
     /// character, the one their own disposition gives; or, once they are corrupted, the side they switched to, recorded
-    /// when they were corrupted as the other side from the one they were on then (design §5). A corrupted character stays
+    /// when they were corrupted as the side what corrupted them names (design §5). A corrupted character stays
     /// on that side if they are then subdued, give up or are killed, whatever their faction does later, and only an
     /// active character is back on their faction's side, as it is then.
     /// </summary>
@@ -73,17 +73,22 @@ internal sealed partial class CharacterStates
     /// <exception cref="KeyNotFoundException">The scenario has no faction with the army's faction's id.</exception>
     public Side SideOf(Army army) => _sides.SideOf(army);
 
+    /// <summary>Whether <paramref name="side"/> and <paramref name="other"/> are hostile to each other now (<see cref="FactionDispositions.AreHostile"/>).</summary>
+    public bool AreHostile(Side side, Side other) => _sides.AreHostile(side, other);
+
     /// <summary>
     /// The faction <paramref name="character"/> is in now, which they search for, tell what they see and decide by: the
     /// one they start in, or once they have switched side, the first faction in the scenario's order that is on the side
-    /// they switched to now, since a corrupted character serves that side (design §5). A character who switches to a side
-    /// no faction is on, or who starts in no faction, is in none.
+    /// they switched to now, since a corrupted character serves that side (design §5). One corrupted to the side they were
+    /// on already serves their own faction still, while it is on that side. A character who switches to a side no faction
+    /// is on, or who starts in no faction, is in none.
     /// </summary>
     /// <exception cref="KeyNotFoundException">The scenario has no character with this id.</exception>
     public string? FactionOf(string character)
     {
         string? faction = OwnFactionOf(character);
-        if (StandingOf(character).SwitchedTo is not { } side || faction is null)
+        var standing = StandingOf(character);
+        if (standing.SwitchedTo is not { } side || faction is null || (standing.KeptSide && _sides.SideOf(faction) == side))
         {
             return faction;
         }
@@ -120,21 +125,36 @@ internal sealed partial class CharacterStates
     /// </summary>
     /// <param name="companies">The run's companies, which the change updates.</param>
     /// <param name="by">The id of the company or army on the other side of the change (<see cref="StateChange.By"/>), or null.</param>
-    /// <param name="forGood">Whether the change can never be undone. Being killed always is.</param>
+    /// <param name="permanent">Whether the change can never be undone. Being killed always is.</param>
+    /// <param name="corruptedTo">
+    /// For a change to corrupted, the side named by what corrupted them (spec "Corruption to a named side"), which they
+    /// switch to; a character already on it is corrupted but stays on it. Unused for a character who switched side
+    /// before, who keeps the side they switched to then, as one freed after being taken while corrupted does.
+    /// </param>
     /// <returns>The change, or null if it cannot happen, such as for a character who is already killed.</returns>
-    /// <exception cref="ArgumentException"><paramref name="forGood"/> is set for a state that cannot be entered for good.</exception>
-    public StateChange? Change(string character, CharacterState to, int tick, List<Company> companies, string? by = null, bool forGood = false)
+    /// <exception cref="ArgumentException">
+    /// <paramref name="permanent"/> is set for a state that cannot be entered for good, or a character who has not switched
+    /// side is corrupted with no <paramref name="corruptedTo"/>.
+    /// </exception>
+    public StateChange? Change(
+        string character, CharacterState to, int tick, List<Company> companies, string? by = null, bool permanent = false, Side? corruptedTo = null)
     {
         var from = StandingOf(character);
-        if (!StateRules.CanChange(from.State, from.ForGood, to))
+        if (!StateRules.CanChange(from.State, from.Permanent, to))
         {
             return null;
         }
 
-        if (forGood && !StateRules.CanBeForGood(to))
+        if (permanent && !StateRules.CanBePermanent(to))
         {
-            throw new ArgumentException($"A character cannot become {to} for good.", nameof(forGood));
+            throw new ArgumentException($"A character cannot become {to} permanently.", nameof(permanent));
         }
+
+        var switchedTo = to == CharacterState.Active ? null
+            : from.SwitchedTo ?? (to != CharacterState.Corrupted ? null
+            : corruptedTo ?? throw new ArgumentException($"Nothing names the side '{character}' is corrupted to.", nameof(corruptedTo)));
+
+        bool keptSide = switchedTo is not null && (from.SwitchedTo is null ? switchedTo == OwnSideOf(character) : from.KeptSide);
 
         string name = _scenario.Character(character).Name;
         bool dominated = EndDomination(character);
@@ -159,9 +179,8 @@ internal sealed partial class CharacterStates
                 break;
         }
 
-        var change = new StateChange(tick, character, from.State, to, by, forGood || StateRules.IsAlwaysForGood(to));
-        var switchedTo = to == CharacterState.Active ? null : from.SwitchedTo ?? (to == CharacterState.Corrupted ? OwnSideOf(character).Opposite() : null);
-        _standings[character] = new Standing(to, change.ForGood, tick, switchedTo, by);
+        var change = new StateChange(tick, character, from.State, to, by, permanent || StateRules.IsAlwaysPermanent(to));
+        _standings[character] = new Standing(to, change.Permanent, tick, switchedTo, keptSide, by);
         _changes.Add(change);
         return change;
     }
@@ -188,6 +207,7 @@ internal sealed partial class CharacterStates
     /// The side the character switched to when they were corrupted, which they are on until they are active again, or null
     /// if they have not switched side.
     /// </param>
-    /// <param name="By">The id of the company or army on the other side of the change that put them in their state, or null.</param>
-    private sealed record Standing(CharacterState State, bool ForGood, int Since, Side? SwitchedTo, string? By);
+    /// <param name="KeptSide">Whether <paramref name="SwitchedTo"/> is the side they were on already when they were corrupted.</param>
+    /// <param name="By">The id of the company or army that put them in their state, or null.</param>
+    private sealed record Standing(CharacterState State, bool Permanent, int Since, Side? SwitchedTo, bool KeptSide, string? By);
 }

@@ -5,6 +5,7 @@ using LotrTactics.Core.Factions;
 using LotrTactics.Core.Maps;
 using LotrTactics.Core.Runs;
 using LotrTactics.Core.Scenarios;
+using LotrTactics.Tests.Scenarios;
 
 namespace LotrTactics.Tests.GoldenRuns;
 
@@ -30,12 +31,12 @@ public class RohanAndTheEntsCastTests
     {
         Assert.Equal(
             [
-                (RohanAndTheEnts.Rohan, "Rohan", 80, false, Side.Good),
-                (RohanAndTheEnts.FreePeoples, "The Free Peoples", 100, true, Side.Good),
-                (RohanAndTheEnts.Isengard, "Isengard", -100, true, Side.Evil),
+                (RohanAndTheEnts.Rohan, "Rohan", 80, false, TestSides.Good),
+                (RohanAndTheEnts.FreePeoples, "The Free Peoples", 100, true, TestSides.Good),
+                (RohanAndTheEnts.Isengard, "Isengard", -100, true, TestSides.Evil),
                 (RohanAndTheEnts.Fangorn, "Fangorn", 42, false, Side.Neutral),
             ],
-            Scenario.Factions.Select(f => (f.Id, f.Name, f.Disposition, f.Fixed, f.StartingSide)));
+            Scenario.Factions.Select(f => (f.Id, f.Name, f.Dispositions.Toward(TestSides.Good), f.Fixed, Scenario.StartingSideOf(f.Id))));
     }
 
     [Fact]
@@ -116,8 +117,8 @@ public class RohanAndTheEntsCastTests
         Assert.Equal(
             [("merry", RohanAndTheEnts.Fangorn), ("pippin", RohanAndTheEnts.Fangorn), ("grima", RohanAndTheEnts.Rohan)],
             Scenario.Characters.SelectMany(c => c.Goals.OfType<SwayFactionGoal>().Select(g => (c.Id, g.Faction))));
-        Assert.Equal(Side.Good, Scenario.SideOf("merry"));
-        Assert.Equal(Side.Evil, Scenario.SideOf("grima"));
+        Assert.Equal(TestSides.Good, Scenario.SideOf("merry"));
+        Assert.Equal(TestSides.Evil, Scenario.SideOf("grima"));
     }
 
     [Fact]
@@ -168,7 +169,7 @@ public class RohanAndTheEntsCastTests
         Assert.DoesNotContain(Scenario.Armies, a => a.Faction == RohanAndTheEnts.Rohan && Place(a.Position) == StartingPlaceOf("grima"));
         Assert.DoesNotContain(
             Scenario.Armies,
-            a => Scenario.Faction(a.Faction).StartingSide == Side.Good && FangornsPlaces.Contains(Place(a.Position)));
+            a => Scenario.StartingSideOf(a.Faction) == TestSides.Good && FangornsPlaces.Contains(Place(a.Position)));
     }
 
     [Fact]

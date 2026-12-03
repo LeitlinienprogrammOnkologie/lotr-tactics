@@ -31,7 +31,7 @@ public static partial class ScenarioFile
     /// place, who isn't on the same side as the sides stand at the start, and who doesn't start dominated themselves.
     /// Neutral is no side, so a neutral may dominate a neutral.
     /// </summary>
-    private static void CheckDominators(List<Character> characters, List<Company> companies, List<Faction> factions)
+    private static void CheckDominators(List<Character> characters, List<Company> companies, List<Faction> factions, Sides sides)
     {
         for (int i = 0; i < characters.Count; i++)
         {
@@ -53,10 +53,10 @@ public static partial class ScenarioFile
                 throw new FormatException($"{where} names '{dominator}', who starts dominated themselves.");
             }
 
-            var side = StartingSideOf(character, factions);
-            if (side != Side.Neutral && StartingSideOf(holding, factions) == side)
+            var side = StartingSideOf(character, factions, sides);
+            if (!side.IsNeutral && StartingSideOf(holding, factions, sides) == side)
             {
-                throw new FormatException($"{where} names '{dominator}', who is on the {side.ToString().ToLowerInvariant()} side, as '{character.Id}' is.");
+                throw new FormatException($"{where} names '{dominator}', who is on the {side.Name} side, as '{character.Id}' is.");
             }
 
             string at = PlaceAtStart(character.Id), dominatorAt = PlaceAtStart(dominator);

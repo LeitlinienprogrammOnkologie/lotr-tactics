@@ -1,5 +1,6 @@
 using LotrTactics.Core.Anchors;
 using LotrTactics.Core.Characters;
+using LotrTactics.Core.Factions;
 using LotrTactics.Core.Maps;
 using LotrTactics.Core.Snapshots;
 
@@ -17,7 +18,9 @@ public sealed partial class Run
             [.. _companies.Select(c => new CompanySnapshot(c.Id, c.Name, [.. c.Members], SnapshotOf(c.Position, marchPace: 1)))],
             [.. _armies.Select(a => new ArmySnapshot(a.Id, a.Name, a.Faction, a.Strength, a.Morale, a.Leader, SnapshotOf(a.Position, a.MarchPace)))],
             [.. Scenario.Map.Places.Select(p => new PlaceSnapshot(p.Id, _owners.Of(p.Id), Scenario.FortificationsOf(p.Id)))],
-            [.. Scenario.Factions.Select(f => new FactionSnapshot(f.Id, f.Name, _dispositions.SideOf(f.Id), _dispositions.DispositionOf(f.Id), _leaders.Of(f.Id)))],
+            [.. Scenario.Sides.Declared.Select(s => new SideSnapshot(s.Id, s.Name))],
+            [.. Hostility.Select(p => (IReadOnlyList<string>)[p.First.Id, p.Second.Id])],
+            [.. Scenario.Factions.Select(SnapshotOf)],
             [.. Scenario.Characters.Select(SnapshotOf)],
             [.. Scenario.Anchors.Select(SnapshotOf)],
             new FateSnapshot(Fate.Budget, Fate.Free, Fate.Spent, Fate.Refunded, Fate.Locked),
@@ -47,6 +50,19 @@ public sealed partial class Run
             roll?.Fired ?? false,
             roll?.Probability ?? Fate.ProbabilityOf(anchor),
             [.. Fate.PlacementsOn(anchor.Id).Select(p => new PlacementSnapshot(p.Placement.Shift, p.Placement.Tick, p.Cost, p.State, p.SettledOn))]);
+    }
+
+    /// <summary>The faction, with its dispositions toward every declared side, in declaration order, 0 included.</summary>
+    private FactionSnapshot SnapshotOf(Faction faction)
+    {
+        var dispositions = DispositionsOf(faction.Id);
+        return new FactionSnapshot(
+            faction.Id,
+            faction.Name,
+            SideOfFaction(faction.Id).Id,
+            DispositionOf(faction.Id),
+            [.. Scenario.Sides.Declared.Select(side => new DispositionSnapshot(side.Id, dispositions.Toward(side)))],
+            _leaders.Of(faction.Id));
     }
 
     private CharacterSnapshot SnapshotOf(Character character)

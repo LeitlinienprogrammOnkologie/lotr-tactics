@@ -2,6 +2,7 @@ using LotrTactics.Core.Characters;
 using LotrTactics.Core.Factions;
 using LotrTactics.Core.Runs;
 using LotrTactics.Core.Scenarios;
+using LotrTactics.Tests.Scenarios;
 
 namespace LotrTactics.Tests.GoldenRuns;
 
@@ -13,8 +14,8 @@ public class SidesTests
     [Fact]
     public void TheHobbitsStriderAndGlorfindelAreOnTheGoodSideAndTheNineOnTheEvilSide()
     {
-        Assert.All(["frodo", "sam", "merry", "pippin", "strider", "glorfindel"], c => Assert.Equal(Side.Good, Scenario.SideOf(c)));
-        Assert.All(Milestone.Nine, c => Assert.Equal(Side.Evil, Scenario.SideOf(c)));
+        Assert.All(["frodo", "sam", "merry", "pippin", "strider", "glorfindel"], c => Assert.Equal(TestSides.Good, Scenario.SideOf(c)));
+        Assert.All(Milestone.Nine, c => Assert.Equal(TestSides.Evil, Scenario.SideOf(c)));
     }
 
     [Fact]

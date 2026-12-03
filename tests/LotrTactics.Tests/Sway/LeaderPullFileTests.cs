@@ -42,17 +42,16 @@ public class LeaderPullFileTests
     }
 
     [Theory]
-    [InlineData("joinsGood")]
-    [InlineData("joinsEvil")]
-    [InlineData("fallsBackToNeutral")]
+    [InlineData("sides[0].templates.joins")]
+    [InlineData("sides[1].templates.joins")]
+    [InlineData("templates.fallsBackToNeutral")]
     public void AScenarioWithALeaderOfAFactionThatIsNotFixedNeedsTheTemplatesForAChangeOfSide(string key)
     {
-        string line = SideTemplates.Split('\n').Single(l => l.Contains($"\"{key}\":", StringComparison.Ordinal)).Trim();
-        string json = Json(fixedFactions: [West]).Replace(line, "", StringComparison.Ordinal);
+        string json = WithoutSideTemplate(Json(fixedFactions: [West]), key);
 
         var e = Assert.Throws<ScenarioException>(() => Load(Led(json, West, Woodfolk)));
 
-        Assert.Contains($"templates.{key} is needed, because of factions[2].leader.", e.Message, StringComparison.Ordinal);
+        Assert.Contains($"{key} is needed, because of factions[2].leader.", e.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -60,8 +59,7 @@ public class LeaderPullFileTests
     {
         var scenario = Load(Led(Json(sideTemplates: false, fixedFactions: [West]), West));
 
-        Assert.Null(scenario.Templates.JoinsGood);
-        Assert.Null(scenario.Templates.JoinsEvil);
+        Assert.Empty(scenario.Templates.Joins);
         Assert.Null(scenario.Templates.FallsBackToNeutral);
     }
 }

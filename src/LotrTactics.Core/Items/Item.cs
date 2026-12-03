@@ -1,4 +1,5 @@
 using LotrTactics.Core.Characters;
+using LotrTactics.Core.Factions;
 
 namespace LotrTactics.Core.Items;
 
@@ -8,7 +9,32 @@ namespace LotrTactics.Core.Items;
 /// </summary>
 /// <param name="Holder">The id of the character who holds the item when a run starts.</param>
 /// <param name="Effects">What the item does, in the order the scenario lists them.</param>
-public sealed record Item(string Id, string Name, string Holder, IReadOnlyList<ItemEffect> Effects);
+/// <param name="CorruptsTo">
+/// The side a character the item corrupts switches to (spec "Corruption to a named side"): one the scenario declares,
+/// which every item that <see cref="CanCorrupt"/> names. Null for an item that cannot corrupt and names none.
+/// </param>
+/// <param name="CorruptionPower">
+/// How strongly the item corrupts, more than 0: of the items a character holds that can corrupt, the one with the greatest
+/// names the side they switch to (<see cref="StrongestCorrupting"/>).
+/// </param>
+public sealed record Item(
+    string Id, string Name, string Holder, IReadOnlyList<ItemEffect> Effects, Side? CorruptsTo = null, double CorruptionPower = Item.DefaultCorruptionPower)
+{
+    /// <summary>The corruption power of an item whose data gives none.</summary>
+    public const double DefaultCorruptionPower = 1;
+
+    /// <summary>
+    /// Whether the item can corrupt its holder: it drains their will, is claimed, or drains their will further when worn.
+    /// </summary>
+    public bool CanCorrupt => Effects.Any(e => e is Drain or Claim or Worn { ExtraDrain: > 0 });
+
+    /// <summary>
+    /// Of <paramref name="held"/>, in the scenario's order, the item that can corrupt with the greatest corruption power,
+    /// the first of those with as much, or null if none can corrupt. It names the side their holder is corrupted to,
+    /// whichever of the items spent their will or is claimed (spec "Corruption to a named side").
+    /// </summary>
+    public static Item? StrongestCorrupting(IEnumerable<Item> held) => held.Where(i => i.CanCorrupt).MaxBy(i => i.CorruptionPower);
+}
 
 /// <summary><paramref name="Item"/>, held by the character <paramref name="Holder"/>.</summary>
 public sealed record ItemHolding(string Item, string Holder);

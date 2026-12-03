@@ -1,6 +1,7 @@
 using LotrTactics.Core.Armies;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Decisions;
+using LotrTactics.Core.Factions;
 
 namespace LotrTactics.Core.Anchors;
 
@@ -23,7 +24,10 @@ public abstract record AnchorEffect
 /// <paramref name="Anchor"/> could no longer apply to <paramref name="Subject"/>, so it was skipped. Plain data
 /// (ADR-0004).
 /// </summary>
-/// <param name="Subject">The id of the character, item, army or faction the effect could not apply to.</param>
+/// <param name="Subject">
+/// The id of the character, item, army or faction the effect could not apply to, or for a change of hostility that already
+/// held, the two sides' ids joined by a comma, in the order the effect names them.
+/// </param>
 public sealed record SkippedEffect(int Tick, string Anchor, AnchorEffect Effect, string Subject);
 
 /// <summary>
@@ -64,8 +68,12 @@ public sealed record LeaveCompany(string Character) : AnchorEffect
 /// The id of the character whose company is on the other side of a change to subdued or killed, or null for any other
 /// change. If that character no longer acts, the change is skipped.
 /// </param>
-/// <param name="ForGood">Whether the change can never be undone: only giving up (by leaving) or being killed can be.</param>
-public sealed record ChangeState(string Character, CharacterState To, string? ByCompanyOf = null, bool ForGood = false) : AnchorEffect
+/// <param name="Permanent">Whether the change can never be undone: only giving up (by leaving) or being killed can be.</param>
+/// <param name="Side">
+/// For a change to corrupted, the side they switch to (spec "Corruption to a named side"), unless they switched side
+/// before; null for any other change.
+/// </param>
+public sealed record ChangeState(string Character, CharacterState To, string? ByCompanyOf = null, bool Permanent = false, Side? Side = null) : AnchorEffect
 {
     public override IReadOnlyList<string> Involved => ByCompanyOf is { } by ? [Character, by] : [Character];
 }
@@ -97,7 +105,11 @@ public sealed record DestroyItem(string Item, string? Holder = null, bool ByForc
 /// <paramref name="Character"/>'s <paramref name="Pool"/> moves by <paramref name="By"/>, staying from 0 to 100 (design
 /// §5). A will this spends fails on the same day. Skipped for a character who is killed.
 /// </summary>
-public sealed record AdjustPool(string Character, Pool Pool, double By) : AnchorEffect
+/// <param name="CorruptsTo">
+/// For an effect that lowers a will, the side named as what lowered it: a will this spends fails to that side, unless the
+/// character holds an item that can corrupt (spec "Corruption to a named side"). Null for any other effect.
+/// </param>
+public sealed record AdjustPool(string Character, Pool Pool, double By, Side? CorruptsTo = null) : AnchorEffect
 {
     public override IReadOnlyList<string> Involved => [Character];
 }
@@ -132,11 +144,23 @@ public sealed record PlantHolderBelief(string Faction, string Item, string? Hold
 }
 
 /// <summary>
-/// <paramref name="Faction"/>'s disposition moves by <paramref name="By"/>, up for more than 0 and down for less, staying
-/// from -100 to +100, and its side follows (design §5). Skipped for a fixed faction, whose disposition never moves. The
-/// faction comes to know the anchor fired.
+/// <paramref name="Faction"/>'s dispositions move by <paramref name="By"/> toward <paramref name="Side"/>, or away from
+/// it for less than 0: up toward it and down toward every side hostile to it, or the reverse, each staying from -100 to
+/// +100, and its side follows (design §5). Skipped for a fixed faction, whose dispositions never move. The faction comes
+/// to know the anchor fired.
 /// </summary>
-public sealed record ShiftDisposition(string Faction, int By) : AnchorEffect
+public sealed record ShiftDisposition(string Faction, Side Side, int By) : AnchorEffect
+{
+    public override IReadOnlyList<string> Involved => [];
+}
+
+/// <summary>
+/// <paramref name="First"/> and <paramref name="Second"/>, two different declared sides, become hostile to each other if
+/// <paramref name="Hostile"/>, or make peace if not (spec "Sides and hostility"), from the moment the anchor fires: an
+/// anchor later in the same roll, and everything else that reads hostility, sees it at once. Skipped if it already holds.
+/// The change is known to every faction, as hostility is open to see.
+/// </summary>
+public sealed record SetHostility(Side First, Side Second, bool Hostile) : AnchorEffect
 {
     public override IReadOnlyList<string> Involved => [];
 }

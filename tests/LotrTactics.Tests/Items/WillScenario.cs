@@ -20,9 +20,22 @@ internal static class WillScenario
     public static string Claim(double willAtMost = 0) =>
         string.Create(CultureInfo.InvariantCulture, $$"""{ "kind": "claim", "willAtMost": {{willAtMost}} }""");
 
-    /// <summary>An item with <paramref name="effects"/>, its name "the" followed by its id.</summary>
-    public static string Item(string id, string holder, params string[] effects) =>
-        $$"""{ "id": "{{id}}", "name": "the {{id}}", "holder": "{{holder}}", "effects": [ {{string.Join(", ", effects)}} ] }""";
+    /// <summary>
+    /// An item with <paramref name="effects"/>, its name "the" followed by its id, which corrupts to the evil side if it
+    /// can corrupt (<see cref="ItemCorruptingTo"/>).
+    /// </summary>
+    public static string Item(string id, string holder, params string[] effects) => ItemCorruptingTo("evil", id, holder, effects);
+
+    /// <summary>
+    /// An item with <paramref name="effects"/>, its name "the" followed by its id, that corrupts to the side with the id
+    /// <paramref name="side"/> (<c>"corruptsTo"</c>).
+    /// </summary>
+    public static string ItemCorruptingTo(string side, string id, string holder, params string[] effects) =>
+        $$"""{ "id": "{{id}}", "name": "the {{id}}", "holder": "{{holder}}", "corruptsTo": "{{side}}", "effects": [ {{string.Join(", ", effects)}} ] }""";
+
+    /// <summary><paramref name="item"/> (an <see cref="ItemCorruptingTo"/>) with the corruption power <paramref name="power"/>, a JSON number.</summary>
+    public static string WithCorruptionPower(string item, string power) =>
+        ItemScenario.Replace(item, "\"effects\":", $"\"corruptionPower\": {power}, \"effects\":");
 
     /// <summary>Adds an "items" list holding <paramref name="items"/>, with the templates for items, will failing and claims.</summary>
     public static string WithItems(string json, params string[] items) =>

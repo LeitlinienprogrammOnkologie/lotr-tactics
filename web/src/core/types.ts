@@ -7,6 +7,10 @@ export interface RunSnapshot {
   companies: CompanySnapshot[];
   armies: ArmySnapshot[];
   places: PlaceSnapshot[];
+  /** The scenario's sides, in the order it declares them. */
+  sides: SideSnapshot[];
+  /** The pairs of sides hostile to each other now, each as its two sides' ids. */
+  hostility: [string, string][];
   factions: FactionSnapshot[];
   characters: CharacterSnapshot[];
   anchors: AnchorSnapshot[];
@@ -45,14 +49,29 @@ export interface PlaceSnapshot {
 export interface FactionSnapshot {
   id: string;
   name: string;
+  /** The id of the side it is on now, or `neutral` when it is on none. */
   side: Side;
-  /** How far it leans towards good or evil now, from -100 to +100 (design §5). */
+  /** Its disposition toward the first declared side now, from -100 to +100 (design §5). The viewer reads `dispositions`. */
   disposition: number;
+  /** Its disposition now toward each of the scenario's sides, in declaration order, each from -100 to +100. */
+  dispositions: DispositionSnapshot[];
   /** The character id of its leader now, or null if it has none. */
   leader: string | null;
 }
 
-export type Side = 'neutral' | 'good' | 'evil';
+export interface SideSnapshot {
+  id: string;
+  name: string;
+}
+
+export interface DispositionSnapshot {
+  /** The side's id. */
+  side: string;
+  disposition: number;
+}
+
+/** A side's id, as the scenario declares it in `sides`, or `neutral` for no side (src/core/sides.ts). */
+export type Side = string;
 
 export interface CharacterSnapshot {
   id: string;

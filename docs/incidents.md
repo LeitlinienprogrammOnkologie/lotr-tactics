@@ -31,7 +31,7 @@ How often incidents happen, the daily chance and the cooldown, is set in each sc
 
 [IncidentContentTests](../tests/LotrTactics.Tests/Incidents/IncidentContentTests.cs) checks that every place has at least three place incidents that someone in its scenario could meet, and that every template fills. [IncidentReviewListTests](../tests/LotrTactics.Tests/Incidents/IncidentReviewListTests.cs) checks that this list names every incident in the order the files give them, with its weight and entry. If you change the files, change this list with them.
 
-## The road to Rivendell (`data/incidents/road-to-rivendell.json`)
+## The road to Rivendell (`tests/LotrTactics.Tests/Fixtures/road-to-rivendell/incidents/road-to-rivendell.json`)
 
 ### Hobbiton
 
@@ -209,7 +209,7 @@ How often incidents happen, the daily chance and the cooldown, is set in each sc
 - **Folk flee** (`folk-flee`). Evil companies, at a place. Gives the company away: every faction of the other side gains a sighting of it. Weight 1.
   > {date}: Folk at {place} flee at the sight of {subject}, and word of them spreads fast.
 
-## The Westfold (`data/incidents/westfold.json`)
+## The Westfold (`tests/LotrTactics.Tests/Fixtures/helms-deep/incidents/westfold.json`)
 
 ### Edge of Fangorn
 

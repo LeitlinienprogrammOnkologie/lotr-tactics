@@ -54,5 +54,22 @@ public static partial class ScenarioFile
         };
     }
 
+    /// <summary>
+    /// Checks that every character whose will starts spent, and so is corrupted on the first day, holds an item that can
+    /// corrupt, which names the side they switch to (spec "Corruption to a named side").
+    /// </summary>
+    private static void CheckSpentWillsNameASide(List<Character> characters, List<Item> items)
+    {
+        for (int i = 0; i < characters.Count; i++)
+        {
+            string id = characters[i].Id;
+            if (characters[i].Pools.IsSpent(Pool.Will) && !items.Exists(item => item.CanCorrupt && string.Equals(item.Holder, id, StringComparison.Ordinal)))
+            {
+                throw new FormatException(
+                    $"characters[{i}].pools.will starts at 0, so '{id}' is corrupted at once, but holds no item that can corrupt to name the side they switch to.");
+            }
+        }
+    }
+
     private sealed record PoolsData(double? Will = null, double? Hope = null);
 }
