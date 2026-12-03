@@ -1,6 +1,6 @@
 # lotr-tactics
 
-A strategy simulation of the War of the Ring that mostly plays itself, across the whole theatre of the war. The book's events happen only when the simulation leads to them, and the player, as Fate, tips the odds. The engine is a generic simulator of world-spanning wars, and the War of the Ring is the scenario it's proved on.
+A strategy simulation of the War of the Ring that mostly plays itself, across the whole theatre of the war. The book's events happen only when the simulation leads to them, and the player, as Fate, tips the odds. The engine is a generic simulator of epic fantasy worlds that evolve, and the War of the Ring is the scenario it's proved on.
 
 ## Language
 
@@ -45,8 +45,12 @@ Tolkien's published works and those his family edited, from *The Hobbit* to the 
 _Avoid_: Lore, the script, the story
 
 **Anchor**:
-A canonical event that rolls only once, when its preconditions first arise in a run, then fires with a probability that Fate can shift. Anchors come from *The Lord of the Rings* and its appendices.
+An event the scenario's author wrote, canonical where the scenario has a canon, that rolls only once, when its preconditions first arise in a run, then fires with a probability. Each records its source.
 _Avoid_: Scripted event, trigger, story beat
+
+**Hinge**:
+An anchor the story swings on, really in doubt, and the only kind Fate can place on in a scenario of a whole war. Other anchors follow from what came before.
+_Avoid_: Turning point (that's an event that decides the war's course), crux, key anchor, choice
 
 **Incident**:
 A small, non-canonical event drawn at random for a company or an army where it stands or travels, such as foul weather, a helpful farmer or a spy at an inn. It only nudges the run, and Fate can't act on it.
@@ -69,12 +73,16 @@ The one shape behind anchors, incidents, item effects and verdicts: a trigger, c
 _Avoid_: Script, trigger, event handler
 
 **Fate**:
-The player's role: a power on no side that shifts anchor probabilities by spending fate points.
+The player's role: a power on no side that makes hinges more or less likely by spending fate points.
 _Avoid_: Player intervention, influence, cheat
 
 **Placement**:
-Fate points put on one anchor to raise or lower its probability. It can be withdrawn until that anchor rolls.
+Fate points put on one anchor to make it more or less likely. It counts for more if it has stood long enough when the anchor rolls, and can be withdrawn until then, at a cost after the day it was made. On the slices it has no bonus and no cost.
 _Avoid_: Bet, wager, boost
+
+**Weight of fate**:
+How much more a placement counts on a hinge that involves a character around whom fate gathers. Such a character doesn't bend anything by themselves.
+_Avoid_: Luck, destiny, plot armour
 
 **Fate budget**:
 The fixed number of fate points a scenario gives the player.
@@ -121,6 +129,10 @@ _Avoid_: Guard, defenders, holding force
 **Faction**:
 A people or power with its own leader and dispositions, such as Gondor, Mordor or the Ents.
 _Avoid_: Nation, kingdom, team, player
+
+**Main faction**:
+The one faction that decides a character's side and what they believe, whatever other groups they belong to.
+_Avoid_: Home faction, primary allegiance
 
 **Leader**:
 The member of a faction whose state drives its disposition, through their pull, and its conduct, named in scenario data. They stay the leader while they're alive and in Middle-earth, even captured, dominated, corrupted or given up in despair. Killed or gone, they're succeeded by the next in the faction's line of succession. Not an army leader.

@@ -1,15 +1,15 @@
 # lotr-tactics: design
 
-Agreed on 2026-11-30 in a design grilling session, and revised on 2026-12-02 in a second one that made a scenario one war across its whole world and the engine a generic simulator of such wars. Terms in **bold** are defined in [GLOSSARY.md](../GLOSSARY.md); the load-bearing decisions have ADRs in [docs/adr/](adr/).
+Agreed on 2026-11-30 in a design grilling session, and revised on 2026-12-02 in a second one that made a scenario one war across its whole world and the engine a generic simulator of such wars. A third, on 2026-12-03, settled Fate's reach, price and hinges, and widened the goal to epic fantasy worlds that evolve. Terms in **bold** are defined in [GLOSSARY.md](../GLOSSARY.md); the load-bearing decisions have ADRs in [docs/adr/](adr/).
 
 ## 1. What it is
 
 A strategy simulation of the War of the Ring that mostly plays itself. Each **run** replays the events of *The Lord of the Rings* across the whole theatre of the war at once, but the book's events happen only if the simulation leads there, so runs diverge into many different outcomes. The player is **Fate**: they watch and occasionally tip the odds.
 
-- **A generic simulator of world-spanning wars, proved on the War of the Ring** ([ADR-0008](adr/0008-whole-world-scenarios-for-any-setting.md)). Other wars of Middle-earth, such as the War of Wrath or the war of the Elves and Sauron in the Second Age, or other settings, are scenarios it could run. The engine grows by adding mechanics with generic names, and everything particular to a setting is data. A second setting is decided once the War of the Ring runs as a whole world.
+- **A generic simulator of epic fantasy worlds that evolve, proved on the War of the Ring** ([ADR-0008](adr/0008-whole-world-scenarios-for-any-setting.md), amended). Within a war the world changes for good, and the world a war leaves behind can start the next one. Other wars of Middle-earth, such as the War of Wrath or the war of the Elves and Sauron in the Second Age, or other settings, are scenarios it could run. The engine grows by adding mechanics with generic names, and everything particular to a setting is data. A second setting is decided once the War of the Ring runs as a whole world. *The Wheel of Time* is the leading candidate, and until then every generic mechanic from milestone 5 on is checked against what it would need.
 - **Personal and non-commercial.** It's not for public release, so canon names and lore can be used freely.
 - **Source canon is Tolkien's published works and those his family edited**: *The Hobbit*, *The Lord of the Rings* with its appendices, *The Silmarillion*, *Unfinished Tales*, *The History of Middle-earth*, *The Nature of Middle-earth* and the *Letters*. Never the films or later adaptations.
-  - **Anchors** come only from *The Lord of the Rings* and its appendices. Appendix B, "The Tale of Years", is the backbone of the anchor timeline.
+  - The War of the Ring's **anchors** come only from *The Lord of the Rings* and its appendices, apart from the long shots with no canonical basis (§3). Appendix B, "The Tale of Years", is the backbone of the anchor timeline.
   - **Incidents** (§4.1) and **monsters** may draw on the whole canon, or on plain geography, and each records its source.
 
 ## 2. Scenarios and time
@@ -28,24 +28,31 @@ A strategy simulation of the War of the Ring that mostly plays itself. Each **ru
 ## 3. The player: Fate
 
 - Fate takes no side and has no objective. A run ends on its own terms and leaves a **chronicle**.
-- Fate acts **only on anchors**. Spending fate points raises or lowers an anchor's probability, towards canon or away from it.
+- Fate acts **only on anchors**, and in a scenario of a whole war only on its **hinges** ([ADR-0010](adr/0010-fate-works-on-the-odds-of-hinges.md), from milestone 5): the few anchors in each arc where the story is really in doubt, at about 50–85%, and the long shots. Anchors that follow from an earlier one are shown, but Fate can't place on them.
+- One whole **fate point** doubles or halves a hinge's odds, so no hinge ever becomes certain. At most 4 points stand on one hinge, for or against, counted before the early bonus.
+- The slices keep the price they were tuned with: 1 point shifts any anchor by 10 percentage points, with none of the rules below on early points, limits and the cost of withdrawing.
 - Fate does not act on **incidents** (§4.1). They are colour drawn at random, outside Fate, so the fate budget keeps its meaning ([ADR-0007](adr/0007-incidents-are-outside-fate-and-change-no-state.md)).
 - A **placement** can be made at any time, even before the anchor's preconditions arise. It applies if and when the anchor rolls.
-- A placement can be withdrawn for a refund until its anchor rolls. If the anchor never becomes possible, the points stay locked: committing early is the gamble.
+- **Committing early pays, and is a gamble.** Points that have stood for 30 days when their hinge rolls count one and a half times, each placement by its own age, for or against. If the hinge never becomes possible, the points stay locked.
+- A placement can be withdrawn until its hinge rolls. On the day it was made that returns all of its points, as an undo. After that a withdrawal returns half of the points it takes back, rounded down, so a single point is lost.
 - A placement made after its anchor has rolled has no effect and costs nothing.
-- The budget is fixed per scenario, with no regeneration. Starting values are about 12 points for the War of the Ring and 1 point per 10 percentage points of shift, both to be tuned.
-- Events with no canonical basis, such as "the Eagles come", are anchors with a near-zero base probability that Fate can raise.
+- The budget is fixed per scenario, with no regeneration: one pot for the whole war, its aftermath included. It's about 12 points for the War of the Ring, to be tuned.
+- **Reach**: spending the whole budget well on the Ring's destruction brings it from 10–15% of runs to about 40%, and in each arc 3 points spent well move its main outcome by 10 to 20 percentage points, for or against. No arc lacks a lever (§15).
+- Events with no canonical basis, such as "the Eagles come", are anchors with a near-zero base probability that Fate can raise. They're hinges.
 - Every placement is recorded as a timestamped input, so a run stays reproducible.
 
 ## 4. Canon and emergence: anchors
 
 A pure re-enactment would be a cutscene. A pure simulation would lose most runs to Sauron, because the canonical victory is a long shot by design. Anchors sit in between ([ADR-0001](adr/0001-canon-as-conditional-anchors.md)).
 
-- An **anchor** is a canonical event with **preconditions** on the run's state (who is where, a date window, which anchors have already fired, a battle being fought at a place, who owns a place, where an army stands, which side a faction is on, whether two sides are hostile) and a **base probability**.
+- An **anchor** is a canonical event, or in an invented world one its author wrote, with **preconditions** on the run's state (who is where, a date window, which anchors have already fired, a battle being fought at a place, who owns a place, where an army stands, which side a faction is on, whether two sides are hostile) and a **base probability**.
 - It rolls only when its preconditions hold. If the Fellowship took the Gap of Rohan, "Gandalf falls in Khazad-dûm" never rolls.
 - It rolls once, on the first day its preconditions hold. Whether it fires or not, it never rolls again.
 - Preconditions on the war are checked at the end of the day, after the day's battles and before its captures. An anchor on a battle rolls on a day a round is fought there, even one that ends the battle. An anchor on a place's owner sees a capture the day after it. An army that has routed or been destroyed is at no place. An anchor on a faction's side, or on whether two sides are hostile, sees them as they stand when the anchor is considered, including a change of side or of hostility an earlier anchor in the list brought about that day.
-- Anchors chain: preconditions can name other anchors that have fired.
+- Anchors chain: preconditions can name other anchors that have fired. Most anchors in a chain follow, and a hinge is where the chain can go another way.
+- A hinge's base probability is above 0% and below 100%, since odds can't move either (milestone 5).
+- Each anchor records its **source** in the scenario's own words, such as "Appendix B" or "a legend of the Crown", so nothing assumes there is a book (milestone 5).
+- An anchor can also be written for a **role**, such as "a ruler who dies with no heir", and fits whoever fills it in that run ([ADR-0001](adr/0001-canon-as-conditional-anchors.md), amended). How is decided with the rule primitive (milestone 6).
 - When an anchor fires, it applies effects from a fixed set:
   - change a character's **state**, which frees a dominated character made active
   - move characters
@@ -325,7 +332,7 @@ The war is decided by a **verdict**, and the run plays on past it until one side
   - a 2D stylised map of the place graph, drawn from the GIS coastline and rivers, with tokens moving along routes, coloured by side as sides are now. On the whole world's map it pans and zooms, and the person chooses which company or army the clock follows
   - the chronicle
   - a **faction panel** showing each faction's side, its leader and its leaning across the sides: its disposition toward each side, marked where it joins a side (+60) and falls back to neutral (inside +30). It holds the War of the Ring's fifteen or so factions
-  - an **anchor panel** showing pending anchors, their current probabilities and where fate has been placed
+  - an **anchor panel** showing pending anchors, their current probabilities and where fate has been placed. On the whole world it shows every anchor from the first day, grouped by arc, near ones first, with the anchors that follow a hinge folded under it and no buttons. A hinge has −1 and +1, "less likely" and "more likely", its source, and its chance now and once the early bonus counts. It never says how much a hinge would move the war
   - time controls: pause, speed and step one tick
 
   A dominated character is shown as dominated by their dominator, by name. A change of side, two sides becoming hostile or making peace, a dominated character going free and a succession hold the watch longer, get a card over the map and stop the clock, as anchors rolling, deaths and battles do.
@@ -413,20 +420,22 @@ Milestones 1 to 3 built the mechanics on slices of the war. Their scenarios are 
 - **Map**: the War of the Ring's theatre, about 150 places with regions and edge places, imported from ME-GIS and calibrated to Appendix B. The slices' maps become regions of it, with one set of ids.
 - **Starting world on 23 September 3018**: every faction (the real peoples, with Dunland its own), every character who acts in Appendix B in 3018–3019, leads a faction or an army, or is a named monster, and every army, holding its home place unless canon has it on the move. Each being has one id.
 - **Anchors**: the slices' anchors merged into the world and split by arc. Most of the chain between the Ford of Bruinen and Fangorn (the Council of Elrond, Moria, Lórien, the Breaking of the Fellowship) is still missing, so runs wander after Rivendell.
+- **Fate**: hinges, the odds price, the limit, the early bonus and the cost of withdrawing (§3, [ADR-0010](adr/0010-fate-works-on-the-odds-of-hinges.md)), as scenario data beside the slices' price, with a case in the invented test world. A placement's strength is worked out as one product, so a **weight of fate** can join it. The road to Rivendell's missing hinges, from the books: Gildor's Elves, Bombadil and the decoy beds at Bree, with their list and probabilities for the user's review. The road's frozen slice doesn't get them.
+- **Characters** each name their **main faction**, which decides their side and beliefs, rather than a faction listing its members, so other memberships can be added later ([ADR-0008](adr/0008-whole-world-scenarios-for-any-setting.md), amended).
 - **Verdicts**: generic verdict conditions in data, the Ring's two verdicts, playing on past the verdict, and batch runs stopping at it. The Ring's restricted destruction, bound and returned-to-maker effects, and anchor preconditions on items.
 - **Viewer**: the whole map with pan and zoom, choosing which company or army the clock follows, a faction panel for fifteen or so factions, and playing on past the verdict.
-- **Cost**: the core's work counts, pinned by a test; a generated world at 1×, 2× and 4× size reporting how costs grow; and the world's speed check as a multiple of a reference batch.
-- **Not included**: incidents on the new map, factions choosing their armies' goals, and the arcs' content.
+- **Cost**: the core's work counts, pinned by a test; a generated world at 1×, 2× and 4× size, and at 1× and 4× length, reporting how costs grow; and the world's speed check as a multiple of a reference batch.
+- **Not included**: incidents on the new map, factions choosing their armies' goals, and the arcs' content beyond the road's hinges.
 
 ### Milestone 6: Incidents across the world
 
-- **Mechanics**: the rule primitive (§4), with anchors and incidents moved onto it; incidents acting on a place or region as well as on companies and armies; region incidents; lasting conditions on routes and places; incidents that rouse a force.
+- **Mechanics**: the rule primitive (§4), with anchors and incidents moved onto it, and anchors that can be written for roles; incidents acting on a place or region as well as on companies and armies; region incidents; lasting conditions on routes and places; incidents that rouse a force.
 - **Content**: the shared library of common incidents, and the place and region incidents for Eriador and the Westfold on the War of the Ring's map, each with its source.
 - Item effects and verdicts move onto the rule primitive once it exists.
 
 ### Later: one arc per milestone
 
-In the books' order, each adding its anchors, regions and events to the same world: Moria and Lórien (which needs capabilities, for the West-gate), the Breaking of the Fellowship, Gondor and Denethor (with a leader who gave up stalling their faction, and despair from beliefs), and the road to Mount Doom. Factions choosing their armies' goals gets a milestone of its own once the whole world's stalls show where it's needed.
+In the books' order, each adding its anchors, hinges among them, regions and events to the same world, and meeting Fate's reach for its arc (§15): Moria and Lórien (which needs capabilities, for the West-gate), the Breaking of the Fellowship, Gondor and Denethor (with a leader who gave up stalling their faction, and despair from beliefs), and the road to Mount Doom. Factions choosing their armies' goals gets a milestone of its own once the whole world's stalls show where it's needed.
 
 ## 15. Definition of done
 
@@ -436,7 +445,8 @@ As in `new-tellus`:
 - The core is built test-first.
 - A **golden-run test** pins the chronicle for a fixed scenario and seed, so any change in behaviour shows up.
 - A **batch-speed check** proves tuning is practical. The slices' check is absolute: 1,000 runs of each in under a minute. The whole world's is a multiple of a reference batch (the road to Rivendell fixture's 1,000 runs) timed just before it, so it passes or fails the same way on a slow and a fast machine.
-- The core's **work counts** for a generated world are pinned like a golden run, and a generated world at 1×, 2× and 4× size reports the growth of cost as an exponent, which doesn't depend on the machine.
+- **Fate's reach** (§3) is checked by batch tests on both seed ranges, as the slices' targets are. For each arc: 3 points spent well move its main outcome by 10 to 20 percentage points, for and against. Once every arc is written: a fixed plan that spends the whole budget well, early where that makes sense, brings the Ring's destruction to about 40%.
+- The core's **work counts** for a generated world are pinned like a golden run, and a generated world at 1×, 2× and 4× size, and at 1× and 4× length, reports the growth of cost as an exponent, which doesn't depend on the machine.
 - The whole world has a golden run of its own, pinned again deliberately when a milestone closes.
 - The **invented test world** passes, so no setting's assumptions are in the engine.
 
@@ -447,7 +457,11 @@ Every number below is a starting value. Batch runs will settle them.
 | Value | Starting point |
 | --- | --- |
 | Fate budget, the War of the Ring | ~12 points |
-| Fate cost | 1 point per 10 percentage points |
+| Fate price | The War of the Ring: 1 point doubles or halves a hinge's odds. The slices: 1 point per 10 percentage points |
+| Points on one hinge | At most 4, for or against, before the early bonus |
+| Early bonus | Points that have stood 30 days when their hinge rolls count 1.5 times |
+| Withdrawal | All points back on the day they were placed, then half, rounded down |
+| Hinge base probabilities | About 50–85%, and near zero for long shots. Anchors that follow are near-certain |
 | Disposition join / revert thresholds | +60 / inside +30, toward a side |
 | Leader's pull (disposition points a day a faction's leader moves it toward the side they're in play for) | 5, in scenario data (`sway.leaderPull`); 2 in Rohan and the Ents. It was set so when, at 5, a dominated Théoden and Gríma's counsel took Rohan out of the war in nearly every run without Gandalf; at the tuned envoy shift Gríma's counsel alone does that, the pull hardly shows within the week, and the tuning kept it ([m3-tuning.md](m3-tuning.md)) |
 | Envoy shift (how far an envoy's won persuasion contest moves the faction's disposition) | 5, in scenario data (`sway.envoyShift`); 15 in Rohan and the Ents, so that one winning argument at the Entmoot, with the felling at the eaves, brings the Ents in, while their resistance makes it a real question ([m3-tuning.md](m3-tuning.md)) |
@@ -457,6 +471,7 @@ Every number below is a starting value. Batch runs will settle them.
 | Last stand | 90 days |
 | Whole-world speed check | 1,000 runs to the verdict in at most N times the reference batch, with N set from a measurement on the slower development machine when the check is written (milestone 5) |
 | Target for the finished War of the Ring, with no fate placements | The Ring destroyed in about 10–15% of runs, the evil side winning most of the rest, and the remainder undecided or a side falling without the Ring |
+| Target for Fate's reach | The whole budget spent well on it: the Ring destroyed in about 40% of runs. 3 points spent well in one arc: its main outcome moves 10–20 percentage points |
 | Stall rule | 365 days without a change of state |
 | Ratings / pools | 1–10 / 0–100 |
 | Contest curve steepness | 0.5, in scenario data (`contests.steepness`) |
@@ -485,12 +500,17 @@ Every number below is a starting value. Batch runs will settle them.
 - LLM narration of the chronicle
 - Scored challenges for the player
 - The viewer's art style
+- One run flowing through ages of war and peace, with births, ageing and deaths: a possible direction, not a promise ([ADR-0008](adr/0008-whole-world-scenarios-for-any-setting.md), amended)
+- Starting a war from the world another left behind, designed when there's a second war to start
 - Built when a scenario first needs them ([ADR-0008](adr/0008-whole-world-scenarios-for-any-setting.md)):
   - stats a scenario declares beyond the engine's ratings and pools, when an event or arc first needs one
   - capabilities, and routes only some may use, at the Moria arc (the West-gate), later the Paths of the Dead and the Eagles
   - a map pipeline that doesn't depend on ME-GIS, for a map with no GIS source, such as Beleriand
   - factions choosing their armies' goals, once the whole world's stalls show where it's needed
   - hidden allegiance, a true side others don't see ([ADR-0009](adr/0009-sides-are-scenario-data.md))
-  - a new side forming in the middle of a run
+  - what makes a world evolve within a war: a new side forming in the middle of a run, a faction splitting or falling, heirs and new leaders, places ruined
+  - a character's **weight of fate** ([ADR-0010](adr/0010-fate-works-on-the-odds-of-hinges.md))
+  - belonging to more than one faction, beyond the main one
+  - characters who come back from death, and wills worn down by a condition rather than an item
   - sea travel and fleets
   - renaming `LotrTactics`, once a second setting is real
