@@ -26,10 +26,9 @@ internal sealed partial class CharacterStates
 
     /// <summary>
     /// By company id, what its members who act are together, as worked out for a list of members. Once one of those members
-    /// changes, it is taken out, and once a faction changes side, everything is.
+    /// changes, it is taken out, and once a faction changes side, it is worked out again but for the ratings.
     /// </summary>
     private readonly Dictionary<string, ActingCompany> _acting = new(StringComparer.Ordinal);
-    private int _actingAsOf;
 
     /// <param name="sides">Each faction's side as it is now, which its members are on unless they have switched side.</param>
     /// <param name="work">Counts the work of finding out about characters.</param>
@@ -113,33 +112,52 @@ internal sealed partial class CharacterStates
     /// </summary>
     public ActingCompany ActingIn(Company company)
     {
-        if (_actingAsOf != _sides.Changes.Count)
+        int sidesAsOf = _sides.Changes.Count;
+        if (!_acting.TryGetValue(company.Id, out var known) || !ReferenceEquals(known.Members, company.Members) || known.SidesAsOf != sidesAsOf)
         {
-            _acting.Clear();
-            _actingAsOf = _sides.Changes.Count;
-        }
-
-        if (!_acting.TryGetValue(company.Id, out var known) || !ReferenceEquals(known.Members, company.Members))
-        {
-            _work.WorkedOutFactions();
-            var factions = _scenario.InFactionOrder(company.Members.Where(Acts).Select(FactionOf).OfType<string>());
-            _acting[company.Id] = known = new ActingCompany(company.Members, factions, this);
+            var before = known is not null && ReferenceEquals(known.Members, company.Members) ? known : null;
+            _acting[company.Id] = known = new ActingCompany(company.Members, FactionsActingAmong(company.Members), this, sidesAsOf, before);
         }
 
         return known;
+    }
+
+    private List<string> FactionsActingAmong(IReadOnlyList<string> members)
+    {
+        _work.WorkedOutFactions();
+        List<string> factions = [];
+        for (int i = 0; i < members.Count; i++)
+        {
+            if (Acts(members[i]) && FactionOf(members[i]) is { } faction)
+            {
+                factions.Add(faction);
+            }
+        }
+
+        return _scenario.InFactionOrder(factions);
     }
 
     /// <summary>The ratings a company with <paramref name="members"/> has as one now.</summary>
     public CompanyRatings RatingsOf(IReadOnlyList<string> members)
     {
         _work.WorkedOutRatings();
-        List<Ratings> all = [.. members.Select(m => _scenario.Character(m).Ratings)];
-        List<Ratings> acting = [.. all.Where((_, i) => Acts(members[i]))];
-        return new CompanyRatings(
-            acting.Select(r => r.Perception).DefaultIfEmpty().Max(),
-            acting.Select(r => r.Prowess).DefaultIfEmpty().Max(),
-            acting.Select(r => r.Leadership).DefaultIfEmpty().Max(),
-            (acting.Count > 0 ? acting : all).Min(r => r.Stealth));
+        var acting = new CompanyRatings(Perception: 0, Prowess: 0, Leadership: 0, Stealth: int.MaxValue);
+        int weakest = int.MaxValue;
+        for (int i = 0; i < members.Count; i++)
+        {
+            var ratings = _scenario.Character(members[i]).Ratings;
+            weakest = Math.Min(weakest, ratings.Stealth);
+            if (Acts(members[i]))
+            {
+                acting = new CompanyRatings(
+                    Math.Max(acting.Perception, ratings.Perception),
+                    Math.Max(acting.Prowess, ratings.Prowess),
+                    Math.Max(acting.Leadership, ratings.Leadership),
+                    Math.Min(acting.Stealth, ratings.Stealth));
+            }
+        }
+
+        return acting.Stealth == int.MaxValue ? acting with { Stealth = weakest } : acting;
     }
 
     /// <summary>The best perception among the members of <paramref name="company"/> that <paramref name="counts"/> holds for.</summary>
@@ -167,8 +185,10 @@ internal sealed partial class CharacterStates
             return faction;
         }
 
-        return _scenario.Factions.FirstOrDefault(f => _sides.SideOf(f.Id) == side)?.Id;
+        return FirstFactionOn(side);
     }
+
+    private string? FirstFactionOn(Side side) => _scenario.Factions.FirstOrDefault(f => _sides.SideOf(f.Id) == side)?.Id;
 
     /// <summary>
     /// The id of the company or army that subdued <paramref name="character"/> (<see cref="StateChange.By"/>), or null if

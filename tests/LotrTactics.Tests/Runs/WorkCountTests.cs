@@ -556,6 +556,23 @@ public class WorkCountTests
         Assert.Equal(1, run.Work.KnowersListed);
     }
 
+    /// <summary>
+    /// The warden and the raider are both at Ashford, and search for each other every day. On the second the Woodfolk join the
+    /// good side, which changes nothing in how well either searches or hides.
+    /// </summary>
+    [Fact]
+    public void RatingsAreNotWorkedOutAgainWhenAFactionChangesSide()
+    {
+        string json = TestScenario.Replace(SwayScenario.Json(), "\"members\": [\"raider\"], \"at\": \"coldwell\"", "\"members\": [\"raider\"], \"at\": \"ashford\"");
+        var run = Run.Start(SwayScenario.Load(json, SwayScenario.Anchor("woodfolk-join", SwayScenario.Shift(SwayScenario.Woodfolk, 40), day: 24)), seed: 1);
+
+        run.SimulateTick();
+        run.SimulateTick();
+        run.SimulateTick();
+
+        Assert.Equal((1, 2), (run.SideChanges.Count, run.Work.RatingsWorkedOut));
+    }
+
     [Fact]
     public void ReadingARunAddsNoWork()
     {
