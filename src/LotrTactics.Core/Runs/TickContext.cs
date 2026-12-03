@@ -1,9 +1,7 @@
-using LotrTactics.Core.Armies;
 using LotrTactics.Core.Beliefs;
 using LotrTactics.Core.Calendars;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Decisions;
-using LotrTactics.Core.Maps;
 using LotrTactics.Core.Randomness;
 using LotrTactics.Core.Scenarios;
 

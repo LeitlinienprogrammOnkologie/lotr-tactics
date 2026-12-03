@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 using LotrTactics.Core.Numerics;
@@ -43,10 +42,10 @@ public class CostReport(ITestOutputHelper output)
     {
         var road = ScenarioFile.Load(RoadToRivendellTests.ScenarioPath);
         var planned = GeneratedWorld.Load(seed: 1, size: 1, HalfYear);
-        Play(road, runs: 200);      // the times settle once the runtime has compiled the code for speed
-        Play(planned, runs: 1);
+        TimedRuns.Play(road, firstSeed: 1, 2 * BatchRuns);      // the times settle once the runtime has compiled the code for speed
+        TimedRuns.Play(planned, firstSeed: 1, 40);
 
-        var reference = CpuTime(() => Play(road, BatchRuns));
+        var reference = TimedRuns.CpuTime(() => TimedRuns.Play(road, firstSeed: 1, BatchRuns));
         var size1 = Cost.Of(planned);
         var size2 = Cost.Of(GeneratedWorld.Load(seed: 1, size: 2, HalfYear));
         var size4 = Cost.Of(GeneratedWorld.Load(seed: 1, size: 4, HalfYear));
@@ -88,23 +87,6 @@ public class CostReport(ITestOutputHelper output)
         }
     }
 
-    private static void Play(Scenario scenario, int runs)
-    {
-        for (int seed = 1; seed <= runs; seed++)
-        {
-            Run.Complete(scenario, (ulong)seed);
-        }
-    }
-
-    /// <summary>The CPU time this process spends on <paramref name="action"/>.</summary>
-    private static TimeSpan CpuTime(Action action)
-    {
-        using var process = Process.GetCurrentProcess();
-        var before = process.TotalProcessorTime;
-        action();
-        process.Refresh();
-        return process.TotalProcessorTime - before;
-    }
 
     /// <summary>What a run costs.</summary>
     /// <param name="Lines">Its CPU time, what it allocates and its work counts, by name.</param>
@@ -119,7 +101,7 @@ public class CostReport(ITestOutputHelper output)
             long allocatedBefore = GC.GetAllocatedBytesForCurrentThread();
             for (; spent < Enough; times++)
             {
-                spent += CpuTime(() => run = Run.Complete(scenario, seed: 1));
+                spent += TimedRuns.CpuTime(() => run = Run.Complete(scenario, seed: 1));
             }
 
             double allocated = (double)(GC.GetAllocatedBytesForCurrentThread() - allocatedBefore) / times;

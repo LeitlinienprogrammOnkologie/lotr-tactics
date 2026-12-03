@@ -1,5 +1,4 @@
 using LotrTactics.Core.Armies;
-using LotrTactics.Core.Calendars;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Factions;
 using LotrTactics.Core.Maps;

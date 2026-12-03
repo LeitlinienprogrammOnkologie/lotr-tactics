@@ -1,5 +1,4 @@
 using LotrTactics.Core.Armies;
-using LotrTactics.Core.Beliefs;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Maps;
 using LotrTactics.Core.Contests;

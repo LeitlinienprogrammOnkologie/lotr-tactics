@@ -1,4 +1,3 @@
-using LotrTactics.Core.Calendars;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Contests;
 using LotrTactics.Core.Maps;
