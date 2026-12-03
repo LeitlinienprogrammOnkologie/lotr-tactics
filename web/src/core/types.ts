@@ -18,6 +18,8 @@ export interface RunSnapshot {
   incidents: IncidentsSnapshot;
   /** What decided the war, for which side and when. Left out until something has, and always in a scenario without verdicts. */
   verdict?: VerdictSnapshot;
+  /** How many days the run has been played on past its ending. Left out while it is none. */
+  daysPlayedOn?: number;
 }
 
 export interface VerdictSnapshot {

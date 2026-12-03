@@ -5,6 +5,7 @@
 // deserves, longer for a sighting, longer still for a turning point, and longer while a foe is close or the coming days
 // hold a turning point. A turning point lays a card over the map; with "Stop at turning points" on, the clock stops
 // there until Continue, and it stops the day before an anchor rolls too, so Fate can shift it while it still counts.
+// Once the run has ended the page offers to play on (watch/ending.ts), and asks for the days after it only then.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { scenarios, type Ahead, type Request, type Response, type ScenarioId } from './core/protocol.ts';
 import type { ChronicleEntry, RunSnapshot } from './core/types.ts';
@@ -17,7 +18,8 @@ import { Chronicle, type Detail } from './watch/Chronicle.tsx';
 import { FactionPanel } from './watch/FactionPanel.tsx';
 import { FatePanel } from './watch/FatePanel.tsx';
 import { Hud } from './watch/Hud.tsx';
-import { beatOf, glideMs, holdMs, speeds, stopsFor, type Severity } from './watch/pacing.ts';
+import { cardsOf, nextRequest, offersToPlayOn, statusText } from './watch/ending.ts';
+import { beatOf, glideMs, holdMs, momentOf, speeds, stopsFor, type Severity } from './watch/pacing.ts';
 
 const nothingAhead: Ahead = { rolls: [], severity: 0 };
 
@@ -38,6 +40,8 @@ export function App() {
   const [chronicle, setChronicle] = useState<ChronicleEntry[]>([]);
   const [ahead, setAhead] = useState<Ahead>(nothingAhead);
   const [playing, setPlaying] = useState(false);
+  /** Whether the person has asked to play on after the run's ending. */
+  const [playsOn, setPlaysOn] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [stopAtTurns, setStopAtTurns] = useState(true);
   const [detail, setDetail] = useState<Detail>('key');
@@ -66,7 +70,7 @@ export function App() {
   live.current = { playing, stopAtTurns, focus };
 
   const send = useCallback((request: Request) => {
-    if (request.kind === 'step') {
+    if (request.kind === 'step' || request.kind === 'playOn') {
       pending.current = true;
     }
 
@@ -125,6 +129,7 @@ export function App() {
             const opening = arrival(null, s, s.tick, s.date, false);
             setCards(opening === null ? [] : [opening]);
             setSummaryOpen(false);
+            setPlaysOn(false);
             setPlaceShown(null);
             setCharacterShown(null);
             setDaySeverity(0);
@@ -132,14 +137,12 @@ export function App() {
           }
 
           // The run can end on a step that brings no new day: the end conditions of the last day are checked then.
-          if (s.endedBy !== null) {
-            if (!ended.current) {
-              ended.current = true;
-              setPlaying(false);
-              setCards([]);
-              setSummaryOpen(true);
-            }
-
+          if (s.endedBy !== null && !ended.current) {
+            ended.current = true;
+            setPlaying(false);
+            setCards([]);
+            setDaySeverity(0);
+            setSummaryOpen(true);
             break;
           }
 
@@ -149,7 +152,7 @@ export function App() {
           }
 
           const beat = beatOf(s, entries, dayDate);
-          const moment = coming.rolls.filter((r) => r.inDays === 1 && !warned.current.has(r.anchor));
+          const moment = momentOf(s, coming.rolls, warned.current);
           const stop = live.current.playing && live.current.stopAtTurns && stopsFor(beat, moment, warned.current);
           moment.forEach((r) => warned.current.add(r.anchor));
           if (stop) {
@@ -158,15 +161,7 @@ export function App() {
 
           const came = arrival(before, s, beat.tick, beat.date, stop);
           setDaySeverity(Math.max(beat.severity, came === null ? 0 : 1) as Severity);
-          const shown: Card[] = came === null ? [] : [came];
-          if (beat.severity > 0) {
-            shown.push({ kind: 'beat', beat, paused: stop });
-          }
-
-          if (moment.length > 0) {
-            shown.push({ kind: 'moment', anchors: moment, paused: stop });
-          }
-
+          const shown = cardsOf(s, { arrival: came, beat, moment, paused: stop });
           setCards((was) => [...was.filter((c) => c.paused && !stop), ...shown]);
           break;
         }
@@ -186,6 +181,7 @@ export function App() {
   }, []);
 
   const over = snapshot?.endedBy != null;
+  const next = snapshot === null ? null : nextRequest(snapshot, playsOn);
   const factor = speeds[speed].factor;
   const focused = snapshot?.companies.find((c) => c.id === focus && c.members.length > 0) ?? null;
   const foe = useMemo(
@@ -196,14 +192,14 @@ export function App() {
   // The clock: while playing, hold on the day as long as it deserves, then ask for the next.
   const foeDays = foe?.days ?? null;
   useEffect(() => {
-    if (!playing || snapshot === null || over || pending.current) {
+    if (!playing || next === null || pending.current) {
       return;
     }
 
-    const timer = setTimeout(() => send({ kind: 'step' }), holdMs(daySeverity, factor, foeDays, ahead.severity));
+    const timer = setTimeout(() => send({ kind: next }), holdMs(daySeverity, factor, foeDays, ahead.severity));
     return () => clearTimeout(timer);
     // Once a day, or when the speed or play changes: not when a placement brings the same day back.
-  }, [playing, snapshot?.tick, factor, over]);
+  }, [playing, snapshot?.tick, factor, next]);
 
   const start = (withSeed = seed) => {
     setPlaying(false);
@@ -216,6 +212,13 @@ export function App() {
     setPlaying(true);
   };
 
+  /** Takes the offer to play on after the run's ending: the days go by again, until the person has seen enough. */
+  const playOn = () => {
+    setSummaryOpen(false);
+    setPlaysOn(true);
+    setPlaying(true);
+  };
+
   /** Puts the first card away; when it was the last of those the clock stopped for, plays on. */
   const continueOn = () => {
     const rest = cards.slice(1);
@@ -225,12 +228,12 @@ export function App() {
     }
   };
 
-  const canStep = snapshot !== null && !over && !playing;
+  const canStep = next !== null && !playing;
   const stopped = !playing && cards.some((c) => c.paused);
 
   // Space plays, pauses or continues; the right arrow steps a day; 1 to 5 pick the speed.
-  const keys = useRef({ playing, stopped, canStep, over, snapshot, continueOn, play });
-  keys.current = { playing, stopped, canStep, over, snapshot, continueOn, play };
+  const keys = useRef({ playing, stopped, canStep, next, continueOn, play });
+  keys.current = { playing, stopped, canStep, next, continueOn, play };
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement;
@@ -245,11 +248,11 @@ export function App() {
           k.continueOn();
         } else if (k.playing) {
           setPlaying(false);
-        } else if (k.snapshot !== null && !k.over) {
+        } else if (k.next !== null) {
           k.play();
         }
-      } else if (event.key === 'ArrowRight' && k.canStep && !pending.current) {
-        send({ kind: 'step' });
+      } else if (event.key === 'ArrowRight' && k.canStep && k.next !== null && !pending.current) {
+        send({ kind: k.next });
       } else if (/^[1-5]$/.test(event.key)) {
         setSpeed(Number(event.key) - 1);
       }
@@ -259,12 +262,7 @@ export function App() {
   }, [send]);
 
   const card = cards[0];
-  const status =
-    snapshot === null
-      ? null
-      : `Day ${snapshot.tick} · ${snapshot.date}${
-          over ? ` · Ended by ${snapshot.endedBy}.` : playing ? ' · playing…' : stopped ? ' · stopped for a turning point' : ' · paused'
-        }`;
+  const status = snapshot === null ? null : statusText(snapshot, { playing, stopped, playsOn });
 
   return (
     <div className="app">
@@ -291,12 +289,16 @@ export function App() {
             <button onClick={() => setPlaying(false)} title="Pause (Space)">
               Pause
             </button>
+          ) : snapshot !== null && offersToPlayOn(snapshot, playsOn) ? (
+            <button onClick={playOn} className="primary" title="Watch what comes after the ending">
+              Play on
+            </button>
           ) : (
-            <button disabled={snapshot === null || over} onClick={stopped ? continueOn : play} className="primary" title="Play (Space)">
+            <button disabled={next === null} onClick={stopped ? continueOn : play} className="primary" title="Play (Space)">
               Play
             </button>
           )}
-          <button disabled={!canStep} onClick={() => send({ kind: 'step' })} title="One day (→)">
+          <button disabled={!canStep} onClick={() => next !== null && send({ kind: next })} title="One day (→)">
             Step
           </button>
         </span>
@@ -307,7 +309,7 @@ export function App() {
             </button>
           ))}
         </span>
-        <label title="Stop the clock when an anchor is about to roll or rolls, and at deaths, captures, battles, changes of side or hostility and successions">
+        <label title="Stop the clock when an anchor is about to roll or rolls, and at deaths, captures, battles, changes of side or hostility, successions and the verdict">
           <input type="checkbox" checked={stopAtTurns} onChange={(e) => setStopAtTurns(e.target.checked)} /> Stop at turning points
         </label>
         {status !== null && (
@@ -356,12 +358,13 @@ export function App() {
                 ending={endingOf(chronicle)}
                 onAgain={() => start(seed)}
                 onNext={() => start(nextSeed(seed))}
+                onPlayOn={playOn}
                 onClose={() => setSummaryOpen(false)}
               />
             ) : (
               snapshot !== null &&
               // The card the clock stopped for alone, as the queue's head; otherwise the day's cards together.
-              (card?.paused ? [card] : cards.slice(0, 3)).map((c, i) => (
+              (card?.paused ? [card] : cards.slice(0, 4)).map((c, i) => (
                 <CardView
                   key={`${lastTick.current}-${i}-${c.kind}`}
                   card={c}

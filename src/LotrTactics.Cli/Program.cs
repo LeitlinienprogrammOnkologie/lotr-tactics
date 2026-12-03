@@ -47,12 +47,14 @@ public static partial class Program
                   the war was decided for, what decided it and when, or none.
           batch <scenario.json> [--runs <n>] [--first-seed <n>]
               [--place <anchor>:<shift>[@<tick>]]... [--withdraw <anchor>@<tick>]...
-              [--processes <n>]
+              [--processes <n>] [--aftermath]
                   Run the scenario once for each of n seeds in a row, 1000 by default, starting from the
                   first seed, 1 by default. Print how often each anchor rolled and fired, and how many
                   runs ended each way: on each end condition, or by the ending rule, with a side
                   winning, a draw or undecided. Fate makes the placements and withdrawals in every
-                  run, as for run. With armies, also print how many runs saw each place
+                  run, as for run. With verdict conditions, also print how many runs were decided by each,
+                  and stop each run at its verdict, so that the counts are of the run up to then and it
+                  has no ending, unless --aftermath plays it out to its ending. With armies, also print how many runs saw each place
                   change owner, and each army broken: retreat, rout or be destroyed in battle, or be
                   removed by an anchor, which is also counted apart. With faction leaders, or
                   dispositions that move, also print how many runs ended with each faction on each

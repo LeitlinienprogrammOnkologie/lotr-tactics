@@ -12,7 +12,7 @@ The viewer knows no side of its own. A run's sides, and which are hostile to eac
 
 Quiet days pass at the chosen speed (1× is 1.5 s a day; ½× to 8×). A day with a sighting holds longer, and a turning
 point (an anchor rolling, an encounter, a death, a battle, a faction changing side, two sides becoming hostile or making
-peace, a dominated character going free, a faction's leader succeeded) longer still. Days with a foe close by, or a
+peace, a dominated character going free, a faction's leader succeeded, the war's verdict) longer still. Days with a foe close by, or a
 turning point coming, slow down too. Each day worth noticing is laid over the map as a card; an anchor's card shows its chance and
 whether it came to pass. With **Stop at turning points** on, the clock stops the day before an anchor rolls, so Fate
 can shift it from the card, and at turning points it gave no warning of. **Space** plays, pauses or continues, **→**
@@ -20,6 +20,11 @@ steps a day, and **1** to **5** pick the speed.
 
 The chronicle shows each day once. **Key events** folds away departures; **Everything** shows them. The end of a run is
 summed up, with the next seed a click away.
+
+The war's **verdict** (design §10) has a card of its own, with the side it was decided for, and the run plays on past it.
+The summary names it too. The summary and the transport offer to **Play on** after the ending. Then the days go by as
+before, with the status line saying how the run ended and on which day. Nothing ends it again, and Fate is closed, so the
+clock no longer stops to warn her of an anchor.
 
 The **faction panel**, under the chronicle, shows each faction's leaning across the sides. With exactly two sides hostile
 to each other, as in the slices, that is its disposition on one bar from −100 (the second side, evil, on the left) to +100
@@ -127,10 +132,12 @@ npm run dev        # publishes the core, copies it and the data into public/, an
   he's freed, with the same limits on long tasks and frame gaps. Then Helm's Deep, seed 14: one bar for each faction, and
   the battle marked at the Hornburg until it falls. Last the Ember War, seed 1: a bar for each side for each faction,
   Quillmere moving until it joins the Crown, the card for the allies falling out and the peace with the horde, and no
-  battle marked where the allies stand together at Scorchgate until they have fallen out. Both with the same limits.
+  battle marked where the allies stand together at Scorchgate until they have fallen out. It also checks the verdict's
+  card some days before the ending, the summary naming the verdict, and, once it has taken the offer, that the days go on
+  after the ending, which stands. All with the same limits.
 - `npm test`: the map's geometry, its regions and edge places as read from the map file, travel along the routes
   (including the places passed in a day) and the hunt's travel days, sides and colours as they change, the sides'
-  palette, the battle marker, the pacing (the politics' turning points too), the disposition bars (where a disposition sits on one, which threshold zone it's in, and when a faction has
+  palette, the battle marker, the pacing (the politics' turning points too), the verdict's card, the offer to play on and what the page asks for then, the disposition bars (where a disposition sits on one, which threshold zone it's in, and when a faction has
   one bar or one for each side), the leader's and the dominated's words, and the
   placeholders' initials, with Node's own test runner.
 - `npm run typecheck`.
@@ -140,7 +147,7 @@ npm run dev        # publishes the core, copies it and the data into public/, an
 ## How it fits together
 
 - `src/LotrTactics.Browser` (in the solution) compiles the core to WebAssembly with the interpreter and exports
-  `RunExports` to JavaScript: start, step, place, withdraw, snapshot and chronicle pages, strings and JSON in and out.
+  `RunExports` to JavaScript: start, step, play on, place, withdraw, snapshot and chronicle pages, strings and JSON in and out.
   It also says which files a scenario file references, its listed files among them (design §2), so the page fetches a
   scenario in a folder without listing the folder.
 - `npm run core` (`scripts/core.ts`) publishes it in Release and copies `_framework/` into `public/`, with the
@@ -154,7 +161,8 @@ npm run dev        # publishes the core, copies it and the data into public/, an
   went and the travel days between them, `mapData.ts` the map file and positions put together, `theme.ts` the
   factions' colours, `portraits.ts` the characters' portraits (every JPEG in `portraits/`), and `initials.ts` the
   placeholders' initials.
-- `src/watch/` is the watching: `pacing.ts` how long each day holds and when the clock stops, `factions.ts` the
+- `src/watch/` is the watching: `pacing.ts` how long each day holds and when the clock stops, `ending.ts` the
+  verdict's card and playing on after the ending, `factions.ts` the
   disposition bar and the leader's words for the faction panel (`FactionPanel.tsx`), `states.ts` a character's state in
   words ("dominated by" their dominator), and the chronicle, Fate's panel, the cards and the status panel.
 - The page keeps the clock: while a run plays it asks the worker for one tick, shows it, holds, and asks for the next,
@@ -163,4 +171,4 @@ npm run dev        # publishes the core, copies it and the data into public/, an
 - The worker's **lookahead** is a second run of the same scenario and seed, given Fate's inputs on the same ticks and
   kept two days ahead; when Fate places or withdraws, it is played again from the start. Since a run is a pure function
   of those (ADR-0004), it tells the page which anchors are about to roll and how much the coming days matter, without
-  telling it whether they fire.
+  telling it whether they fire. It looks past the run's ending only once the run has been played on past it.
