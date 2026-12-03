@@ -1,15 +1,19 @@
 # web: the viewer
 
 A Vite + React + TypeScript page that runs the core as WebAssembly in a Web Worker (ADR-0004, amendment of December
-2026). It starts a run of a slice scenario, steps or plays it, and shows it on a map beside its chronicle and its
-anchors, where Fate can place or withdraw while the run plays.
+2026). It starts a run of a slice scenario, or of the Ember War, the invented test world with three sides, steps or plays
+it, and shows it on a map beside its chronicle and its anchors, where Fate can place or withdraw while the run plays.
+
+The viewer knows no side of its own. A run's sides, and which are hostile to each other now, come from the snapshot
+(ADR-0009, `src/core/sides.ts`), and the sides take their colours from a palette in the order the scenario declares them
+(`src/map/theme.ts`): the first blue, the second red, the third purple, the fourth orange.
 
 ## Watching a run
 
 Quiet days pass at the chosen speed (1× is 1.5 s a day; ½× to 8×). A day with a sighting holds longer, and a turning
-point (an anchor rolling, an encounter, a death, a battle, a faction changing side, a dominated character going free, a
-faction's leader succeeded) longer still. Days with a foe close by, or a turning point
-coming, slow down too. Each day worth noticing is laid over the map as a card; an anchor's card shows its chance and
+point (an anchor rolling, an encounter, a death, a battle, a faction changing side, two sides becoming hostile or making
+peace, a dominated character going free, a faction's leader succeeded) longer still. Days with a foe close by, or a
+turning point coming, slow down too. Each day worth noticing is laid over the map as a card; an anchor's card shows its chance and
 whether it came to pass. With **Stop at turning points** on, the clock stops the day before an anchor rolls, so Fate
 can shift it from the card, and at turning points it gave no warning of. **Space** plays, pauses or continues, **→**
 steps a day, and **1** to **5** pick the speed.
@@ -17,8 +21,9 @@ steps a day, and **1** to **5** pick the speed.
 The chronicle shows each day once. **Key events** folds away departures; **Everything** shows them. The end of a run is
 summed up, with the next seed a click away.
 
-The **faction panel**, under the chronicle, shows each faction's disposition on a bar from −100 (evil, on the left) to
-+100 (good, on the right), with the number beside it. The bar is marked where a faction joins a side, at ±60 (solid),
+The **faction panel**, under the chronicle, shows each faction's leaning across the sides. With exactly two sides hostile
+to each other, as in the slices, that is its disposition on one bar from −100 (the second side, evil, on the left) to +100
+(the first, good, on the right), with the number beside it. The bar is marked where a faction joins a side, at ±60 (solid),
 and where one on a side falls back to neutral, inside ±30 (dashed), so the gap between them shows (design §5). It is
 filled from the middle in the colour of the side the faction is on now, so a neutral faction at +45 and a good one at
 +45 look different. Under each bar is the faction's leader, with their state when they are not active ("Led by Théoden,
@@ -26,7 +31,12 @@ dominated by Gríma"), since that decides where they pull their faction, or "No 
 disposition moves from day to day. On Helm's Deep and the road to Rivendell nothing moves a disposition and no faction
 has a leader, so the panel stands still. On Rohan and the Ents it doesn't: Fangorn starts neutral at +42 and moves as
 the Entmoot argues and Saruman's tree-fellers cut at its eaves, until it joins the good side, and Rohan starts led by
-Théoden, dominated by Gríma, until Gandalf heals him. Why it is paced this way, and what other games do:
+Théoden, dominated by Gríma, until Gandalf heals him.
+
+With more sides, or two at peace with each other, each faction has a small bar for each side instead, in the order they
+are declared, from −100 to +100 toward that side, marked at +60 and +30. The side it is on is in bold, and only that bar
+is filled in the side's colour. On the Ember War, Quillmere leans toward the Crown, the Marches and away from the horde
+until it joins the Crown, and then away from the Marches too once the two have fallen out. Why it is paced this way, and what other games do:
 [research](../.scratch/viewer-map/research-watching-a-run.md).
 
 ## The map
@@ -36,7 +46,8 @@ square, bigger the stronger) and any battle there (a red ring). Companies are cl
 character, in their faction's colour; armies are banners with their strength and a morale bar. Tokens glide along the
 routes through each day and leave a trail, with a dashed arrow to where they are making for.
 
-The viewer follows one company, the biggest on the good side unless you click another. A panel over the map shows
+The viewer follows one company, the biggest on the first side declared (good, in the slices) unless you
+click another. A panel over the map shows
 where it is making for, its nearest foe in travel days with a meter that fills as the foe closes, and its members' will
 and hope; on the map a red line joins it to that foe while the foe is within four days. With **Follow** on, the camera
 keeps it in view, with its foe when close. Drag to pan or scroll to zoom, which hands the camera back to you, and
@@ -54,9 +65,10 @@ when you hover over them on the map or over the map's status panel. A captive is
 dominator leaves them, or an anchor frees them, the chronicle says so and the words go.
 
 The colours that follow side follow it as it changes during a run: a faction with no colour chosen for it takes its
-side's (a neutral one is grey), the legend gives each faction's side now, trails are solid for the good side, the red
-ring marks armies of opposite sides at one place, and the followed company's foe is the nearest of the other side
-now. The slice factions keep their own colours whatever side they are on.
+side's (a neutral one is grey), the legend gives each faction's side now, trails are solid for the first side declared,
+the red ring marks armies of hostile sides at one place, and the followed company's foe is the nearest of a side hostile
+to its own now. Allies standing together are marked by no ring, and have one from the day they fall out. The slice
+factions keep their own colours whatever side they are on.
 
 Each character's circle holds their portrait, or until they have one, their initials on their faction's colour. To
 give a character a portrait, save the generated image as `portraits/<character id>.png` (or .jpg or .webp, any size;
@@ -108,10 +120,14 @@ npm run dev        # publishes the core, copies it and the data into public/, an
   a certainty: it checks that the map drew Derndingle and the Western Eaves, that on day 0 the faction panel shows
   Fangorn neutral at +42 and Théoden dominated by Gríma, that Treebeard and Gríma show their initials, and, day by day
   as it plays, that Fangorn's disposition moves until it joins the good side and that Théoden reads as dominated until
-  he's freed, with the same limits on long tasks and frame gaps.
+  he's freed, with the same limits on long tasks and frame gaps. Then Helm's Deep, seed 14: one bar for each faction, and
+  the battle marked at the Hornburg until it falls. Last the Ember War, seed 1: a bar for each side for each faction,
+  Quillmere moving until it joins the Crown, the card for the allies falling out and the peace with the horde, and no
+  battle marked where the allies stand together at Scorchgate until they have fallen out. Both with the same limits.
 - `npm test`: the map's geometry, travel along the routes (including the places passed in a day) and the hunt's
-  travel days, sides and colours as they change, the pacing (the politics' turning points too), the disposition bar
-  (where a disposition sits on it and which threshold zone it's in), the leader's and the dominated's words, and the
+  travel days, sides and colours as they change, the sides' palette, the battle marker, the pacing (the politics' turning
+  points too), the disposition bars (where a disposition sits on one, which threshold zone it's in, and when a faction has
+  one bar or one for each side), the leader's and the dominated's words, and the
   placeholders' initials, with Node's own test runner.
 - `npm run typecheck`.
 
@@ -122,7 +138,7 @@ npm run dev        # publishes the core, copies it and the data into public/, an
 - `src/LotrTactics.Browser` (in the solution) compiles the core to WebAssembly with the interpreter and exports
   `RunExports` to JavaScript: start, step, place, withdraw, snapshot and chronicle pages, strings and JSON in and out.
 - `npm run core` (`scripts/core.ts`) publishes it in Release and copies `_framework/` into `public/`, with the
-  scenario, map and calendar files from `data/`, and the positions in `data/gis/positions/` if the map import wrote
+  scenario, map, incident and calendar files from the fixtures, and the positions in `data/gis/positions/` if the map import wrote
   them. Positions derived from ME-GIS stay local (design §13): every copy is gitignored, the raw layers are never
   copied, and nothing is deployed.
 - `src/core/core.ts` wraps the exports in typed calls; the worker (`src/core/worker.ts`) and the golden check

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { CharacterSnapshot, FactionSnapshot, RunSnapshot } from '../core/types.ts';
-import { barPosition, leaderText, marks, signed, sideText, zoneOf } from './factions.ts';
+import type { CharacterSnapshot, FactionSnapshot, RunSnapshot, SideSnapshot } from '../core/types.ts';
+import { sideText } from '../core/sides.ts';
+import { barPosition, leaderText, leaningOf, marks, sideMarks, signed, theSide, zoneOf } from './factions.ts';
 
 const character = (id: string, name: string, state: CharacterSnapshot['state'] = 'active', dominatedBy: string | null = null): CharacterSnapshot => ({
   id,
@@ -15,15 +16,15 @@ const character = (id: string, name: string, state: CharacterSnapshot['state'] =
   items: [],
 });
 const faction = (leader: string | null, disposition = 80): FactionSnapshot => ({ id: 'realm', name: 'The realm', side: 'good', disposition, dispositions: [], leader });
-const snapshot = (characters: CharacterSnapshot[]): RunSnapshot => ({
+const snapshot = (characters: CharacterSnapshot[], sides: SideSnapshot[] = [], hostility: [string, string][] = []): RunSnapshot => ({
   tick: 0,
   date: '23 September 3018',
   endedBy: null,
   companies: [],
   armies: [],
   places: [],
-  sides: [],
-  hostility: [],
+  sides,
+  hostility,
   factions: [],
   characters,
   anchors: [],
@@ -52,13 +53,82 @@ test('the bar is marked where a faction joins a side, at ±60, and where it fall
 test('a disposition is in the zone of a side from ±60, in a gap from ±30, where a side holds, and neutral inside ±30', () => {
   assert.deepEqual(
     [100, 60, 59, 30, 29, 0, -29, -30, -59, -60, -100].map(zoneOf),
-    ['good', 'good', 'goodGap', 'goodGap', 'neutral', 'neutral', 'neutral', 'evilGap', 'evilGap', 'evil', 'evil'],
+    ['first', 'first', 'firstGap', 'firstGap', 'neutral', 'neutral', 'neutral', 'secondGap', 'secondGap', 'second', 'second'],
   );
 });
 
-test('a disposition is written with its sign, and a side as the glossary names it', () => {
+const goodAndEvil: SideSnapshot[] = [
+  { id: 'good', name: 'good' },
+  { id: 'evil', name: 'evil' },
+];
+const threeSides: SideSnapshot[] = [
+  { id: 'crown', name: 'the Crown' },
+  { id: 'marches', name: 'the Marches' },
+  { id: 'ashen', name: 'the Ashen Horde' },
+];
+
+test('a disposition is written with its sign, and a side by its name as the chronicle names it', () => {
   assert.deepEqual([80, 0, -20].map(signed), ['+80', '0', '−20']);
-  assert.deepEqual((['good', 'evil', 'neutral'] as const).map(sideText), ['good side', 'evil side', 'neutral']);
+  const slice = snapshot([], goodAndEvil);
+  assert.deepEqual(['good', 'evil', 'neutral'].map((side) => sideText(slice, side)), ['good side', 'evil side', 'neutral']);
+  assert.equal(sideText(snapshot([], threeSides), 'ashen'), 'the Ashen Horde side');
+  assert.deepEqual([goodAndEvil[0], threeSides[0]].map(theSide), ['the good side', 'the Crown side']);
+});
+
+const leaning = (side: string, dispositions: [string, number][]): FactionSnapshot => ({
+  id: 'woodfolk',
+  name: 'The woodfolk',
+  side,
+  disposition: dispositions[0]?.[1] ?? 0,
+  dispositions: dispositions.map(([s, disposition]) => ({ side: s, disposition })),
+  leader: null,
+});
+
+test('with two sides hostile to each other, a faction leans along one bar from the second side to the first', () => {
+  const slice = snapshot([], goodAndEvil, [['evil', 'good']]);
+  assert.deepEqual(leaningOf(leaning('neutral', [['good', 42], ['evil', -42]]), slice), {
+    kind: 'between',
+    first: goodAndEvil[0],
+    second: goodAndEvil[1],
+    disposition: 42,
+  });
+});
+
+test('with more sides, a faction leans toward each side on a bar of its own, in the order the sides are declared', () => {
+  const war = snapshot([], threeSides, [['crown', 'ashen'], ['marches', 'ashen']]);
+  assert.deepEqual(leaningOf(leaning('crown', [['crown', 60], ['marches', 48], ['ashen', -38]]), war), {
+    kind: 'perSide',
+    bars: [
+      { side: threeSides[0], disposition: 60, on: true },
+      { side: threeSides[1], disposition: 48, on: false },
+      { side: threeSides[2], disposition: -38, on: false },
+    ],
+  });
+  // A side missing from the dispositions is at 0.
+  assert.deepEqual(leaningOf(leaning('neutral', [['crown', 20]]), war), {
+    kind: 'perSide',
+    bars: [
+      { side: threeSides[0], disposition: 20, on: false },
+      { side: threeSides[1], disposition: 0, on: false },
+      { side: threeSides[2], disposition: 0, on: false },
+    ],
+  });
+});
+
+test('two sides at peace with each other lean on a bar each, as more sides do', () => {
+  const atPeace = snapshot([], goodAndEvil, []);
+  const leant = leaningOf(leaning('good', [['good', 70], ['evil', -70]]), atPeace);
+  assert.equal(leant.kind, 'perSide');
+});
+
+test("a side's own bar is marked where a faction joins it, at +60, and where one on it falls back to neutral, inside +30", () => {
+  assert.deepEqual(
+    sideMarks.map((m) => [m.disposition, m.at, m.joins]),
+    [
+      [30, 0.65, false],
+      [60, 0.8, true],
+    ],
+  );
 });
 
 test("a faction's leader is named, with their state when they are not active, and who dominates them", () => {

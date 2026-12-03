@@ -2,14 +2,14 @@
 // tone. "Key events" folds away the setting out of companies and armies, which is most of the chronicle on a journey,
 // and greys their arrivals, so sightings, anchors and battles stand out (as match engines offer key highlights or all).
 import { useEffect, useRef } from 'react';
-import type { ChronicleEntry } from '../core/types.ts';
+import type { ChronicleEntry, SideSnapshot } from '../core/types.ts';
 import { isTravel, severityOf, toneOf, withoutDate } from './pacing.ts';
 
 export type Detail = 'key' | 'all';
 
 const shown = (entry: ChronicleEntry, detail: Detail) => detail === 'all' || !isTravel(entry.kind) || entry.kind.endsWith('rrival');
 
-export function Chronicle({ entries, detail }: { entries: ChronicleEntry[]; detail: Detail }) {
+export function Chronicle({ entries, detail, sides }: { entries: ChronicleEntry[]; detail: Detail; sides: readonly SideSnapshot[] }) {
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'nearest' });
@@ -39,7 +39,7 @@ export function Chronicle({ entries, detail }: { entries: ChronicleEntry[]; deta
           </h3>
           <ol>
             {day.entries.map((entry, i) => (
-              <li key={i} className={`tone-${toneOf(entry.kind)} severity-${severityOf(entry.kind)}${isTravel(entry.kind) ? ' travel' : ''}`}>
+              <li key={i} className={`tone-${toneOf(entry.kind, sides)} severity-${severityOf(entry.kind)}${isTravel(entry.kind) ? ' travel' : ''}`}>
                 {withoutDate(entry)}
               </li>
             ))}

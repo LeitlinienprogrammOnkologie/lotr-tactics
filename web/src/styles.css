@@ -830,7 +830,11 @@ kbd {
   font-size: 0.8rem;
 }
 
-/* The faction panel: each faction's disposition on a bar from evil (left) to good (right), marked at ±30 and ±60. */
+/*
+ * The faction panel: each faction's disposition on one bar between two hostile sides, from the second (left) to the first
+ * (right), marked at ±30 and ±60, or on a small bar for each side, marked at +30 and +60. --side is the colour of the side
+ * a faction is on, and within a side's own bar that side's; a neutral faction has none.
+ */
 
 .factions-key {
   margin: 0 0 0.4rem;
@@ -863,16 +867,8 @@ kbd {
 }
 
 .faction-side {
-  color: var(--ink-soft);
+  color: var(--side, var(--ink-soft));
   font-size: 0.8rem;
-}
-
-.faction.side-good .faction-side {
-  color: var(--hope);
-}
-
-.faction.side-evil .faction-side {
-  color: var(--danger);
 }
 
 .disposition {
@@ -885,7 +881,13 @@ kbd {
   height: 10px;
   margin: 0.3rem 0 0.2rem;
   border-radius: 2px;
-  /* The sides' own ground beyond ±60, the gaps between ±30 and ±60 paler, and the neutral middle plain. */
+}
+
+/*
+ * The sides' own ground beyond ±60, the gaps between ±30 and ±60 paler, and the neutral middle plain. One bar is only
+ * ever between the first two sides declared, so these are the first two palettes' colours (map/theme.ts).
+ */
+.disposition-bar.between {
   background: linear-gradient(
     to right,
     var(--danger-soft) 0 20%,
@@ -900,19 +902,11 @@ kbd {
   position: absolute;
   top: 3px;
   bottom: 3px;
-  background: var(--ink-soft);
+  background: var(--side, var(--ink-soft));
   opacity: 0.55;
   transition:
     left 600ms ease,
     width 600ms ease;
-}
-
-.faction.side-good .disposition-bar .fill {
-  background: var(--hope);
-}
-
-.faction.side-evil .disposition-bar .fill {
-  background: var(--danger);
 }
 
 .disposition-bar .mark {
@@ -937,6 +931,77 @@ kbd {
   border-radius: 1px;
   background: var(--ink);
   transition: left 600ms ease;
+}
+
+/*
+ * A small bar for each side: the side's own ground from +60, the gap from +30 paler, and the rest plain. The grounds are
+ * flat blocks, not a gradient: the first gradient of a new shape held the page up for over 100 ms when a run was drawn.
+ */
+.side-bars {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0.2rem 0;
+}
+
+.side-bar {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr 2.2rem;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+.side-bar.on {
+  color: var(--ink);
+  font-weight: bold;
+}
+
+.side-bar .side-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.side-bar .disposition {
+  text-align: right;
+}
+
+.disposition-bar.toward {
+  height: 7px;
+  margin: 0;
+  background: rgba(0, 0, 0, 0.05);
+}
+
+.disposition-bar.toward::before,
+.disposition-bar.toward::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--side);
+}
+
+.disposition-bar.toward::before {
+  left: 65%;
+  width: 15%;
+  opacity: 0.08;
+}
+
+.disposition-bar.toward::after {
+  left: 80%;
+  width: 20%;
+  opacity: 0.2;
+}
+
+.disposition-bar.toward .fill {
+  top: 2px;
+  bottom: 2px;
+}
+
+/* Only the bar of the side a faction is on is filled in that side's colour. */
+.side-bar:not(.on) .disposition-bar .fill {
+  background: var(--ink-soft);
 }
 
 .faction-leader {
