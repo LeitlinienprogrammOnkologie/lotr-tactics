@@ -1,17 +1,21 @@
 using LotrTactics.Core.Anchors;
 using LotrTactics.Core.Calendars;
+using LotrTactics.Core.Characters;
+using LotrTactics.Core.Maps;
 
 namespace LotrTactics.Core.Runs;
 
 /// <summary>
 /// The anchors of a run that have yet to roll, filed by what they wait for, so that a day looks only at those that could
-/// roll on it: by the places they need someone at (<see cref="CharactersAtPlace"/>), and by the dates they can roll between
-/// (<see cref="DateWindow"/>). Wherever they are filed, they keep the scenario's order.
+/// roll on it: by the places they need someone at and whom they need there (<see cref="CharactersAtPlace"/>), and by the dates
+/// they can roll between (<see cref="DateWindow"/>). Wherever they are filed, they keep the scenario's order.
 /// </summary>
 internal sealed class PendingAnchors
 {
     private readonly Func<string, bool> _hasRolled;
-    private readonly Dictionary<string, List<Anchor>> _byPlace = new(StringComparer.Ordinal);
+
+    /// <summary>By place, those that need each character there.</summary>
+    private readonly Dictionary<string, Dictionary<string, List<Entry>>> _byPlace = new(StringComparer.Ordinal);
     private readonly List<Entry> _open = [];
 
     /// <summary>Those whose first date is still to come, the soonest last.</summary>
@@ -27,14 +31,22 @@ internal sealed class PendingAnchors
             var windows = anchor.Preconditions.OfType<DateWindow>().ToList();
             var entry = new Entry(anchor, i, windows.Max(w => w.From), windows.Min(w => w.To));
             (entry.From is null ? _open : _toOpen).Add(entry);
-            foreach (string place in anchor.Preconditions.OfType<CharactersAtPlace>().Select(at => at.Place).Distinct(StringComparer.Ordinal))
+            foreach (var wanted in anchor.Preconditions.OfType<CharactersAtPlace>())
             {
-                if (!_byPlace.TryGetValue(place, out var there))
+                if (!_byPlace.TryGetValue(wanted.Place, out var there))
                 {
-                    _byPlace.Add(place, there = []);
+                    _byPlace.Add(wanted.Place, there = new(StringComparer.Ordinal));
                 }
 
-                there.Add(anchor);
+                foreach (string character in wanted.Characters)
+                {
+                    if (!there.TryGetValue(character, out var needing))
+                    {
+                        there.Add(character, needing = []);
+                    }
+
+                    needing.Add(entry);
+                }
             }
         }
 
@@ -42,11 +54,27 @@ internal sealed class PendingAnchors
     }
 
     /// <summary>
-    /// The anchors yet to roll that need someone at <paramref name="place"/>, whatever else they wait for. One that rolls while
-    /// they are gone through is not come to again.
+    /// The anchors yet to roll that need a member of <paramref name="company"/> at the place it stands at, whatever else they
+    /// wait for. On a route it stands nowhere, and none do.
     /// </summary>
-    public IEnumerable<Anchor> NeedingSomeoneAt(string place) =>
-        _byPlace.TryGetValue(place, out var there) ? there.Where(anchor => !_hasRolled(anchor.Id)) : [];
+    public IReadOnlyList<Anchor> NeedingOneOf(Company company)
+    {
+        if (company.Position is not AtPlace at || !_byPlace.TryGetValue(at.Place, out var there))
+        {
+            return [];
+        }
+
+        List<Entry>? due = null;
+        for (int i = 0; i < company.Members.Count; i++)
+        {
+            if (there.TryGetValue(company.Members[i], out var needing))
+            {
+                (due ??= []).AddRange(needing);
+            }
+        }
+
+        return due is null ? [] : [.. due.Where(e => !_hasRolled(e.Anchor.Id)).DistinctBy(e => e.Order).OrderBy(e => e.Order).Select(e => e.Anchor)];
+    }
 
     /// <summary>
     /// The anchors yet to roll whose dates <paramref name="date"/> is not outside. Dates only move on, so an anchor whose last

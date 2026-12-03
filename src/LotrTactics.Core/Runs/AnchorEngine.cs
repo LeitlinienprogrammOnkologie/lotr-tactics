@@ -102,14 +102,10 @@ internal sealed class AnchorEngine
     public IReadOnlyList<AnchorFiring> Roll(TickContext context, Company? standing = null)
     {
         List<AnchorFiring>? fired = null;
-        var due = standing is null ? _pending.OpenOn(context.Date)
-            : standing.Position is AtPlace at ? _pending.NeedingSomeoneAt(at.Place)
-            : [];
-        foreach (var anchor in due)
+        foreach (var anchor in standing is null ? _pending.OpenOn(context.Date) : _pending.NeedingOneOf(standing))
         {
             context.Work.ConsideredAnchor();
-            if ((standing is not null && !NeedsThere(anchor, standing))
-                || !Hold(anchor.Preconditions, context))
+            if (!Hold(anchor.Preconditions, context))
             {
                 continue;
             }
@@ -141,15 +137,20 @@ internal sealed class AnchorEngine
     /// Whether all of <paramref name="preconditions"/> hold now, with the run as <paramref name="context"/> has it: what an
     /// anchor needs to roll, and a verdict condition to decide the war (design §10).
     /// </summary>
-    public bool Hold(IReadOnlyList<AnchorPrecondition> preconditions, TickContext context) => preconditions.All(p => Holds(p, context));
+    public bool Hold(IReadOnlyList<AnchorPrecondition> preconditions, TickContext context)
+    {
+        for (int i = 0; i < preconditions.Count; i++)
+        {
+            if (!Holds(preconditions[i], context))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
 
     private bool HasFired(string anchor) => _rolled.TryGetValue(anchor, out var roll) && roll.Fired;
-
-    /// <summary>Whether <paramref name="anchor"/> needs one of <paramref name="company"/>'s members at the place it stands at.</summary>
-    private static bool NeedsThere(Anchor anchor, Company company) =>
-        company.Position is AtPlace at
-        && anchor.Preconditions.OfType<CharactersAtPlace>()
-            .Any(p => string.Equals(p.Place, at.Place, StringComparison.Ordinal) && p.Characters.Any(company.Has));
 
     /// <summary>The anchor's draw, uniform on [0, 1), keyed by its id with no tick, so it is the same whenever it rolls.</summary>
     private static double Draw(Anchor anchor, KeyedRandom random) =>
@@ -385,7 +386,7 @@ internal sealed class AnchorEngine
     private bool Holds(AnchorPrecondition precondition, TickContext context) =>
         precondition switch
         {
-            CharactersAtPlace at => at.Characters.All(c => Whereabouts.IsAt(c, at.Place, context.Companies, context.States.Acts)),
+            CharactersAtPlace at => AreAt(at, context),
             DateWindow window => (window.From is not { } from || context.Date >= from) && (window.To is not { } to || context.Date <= to),
             AnchorFired fired => HasFired(fired.Anchor),
             AnchorNotFired notFired => !HasFired(notFired.Anchor),
@@ -399,6 +400,19 @@ internal sealed class AnchorEngine
             ItemHeldOnSide held => context.Items.IsHeldOn(held.Item, held.Side, context.States) == held.Held,
             _ => throw new NotSupportedException($"A {precondition.GetType().Name} cannot be checked yet."),
         };
+
+    private static bool AreAt(CharactersAtPlace wanted, TickContext context)
+    {
+        for (int i = 0; i < wanted.Characters.Count; i++)
+        {
+            if (!Whereabouts.IsAt(wanted.Characters[i], wanted.Place, context.Companies, context.States.Acts))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
 
     /// <summary>An anchor firing on the tick of <paramref name="Context"/>, applying its effects to the run.</summary>
     /// <param name="Outcomes">What has come of its effects so far, in order.</param>

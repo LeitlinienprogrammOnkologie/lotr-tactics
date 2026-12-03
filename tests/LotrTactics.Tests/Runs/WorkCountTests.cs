@@ -227,6 +227,23 @@ public class WorkCountTests
     }
 
     /// <summary>
+    /// The anchor needs the loner, who stays at Dunmere, at Ashford, where the walker and the friend are. It is considered at
+    /// the end of the day, but for neither company as it stands at its place: no one it needs is at Ashford.
+    /// </summary>
+    [Fact]
+    public void AnAnchorIsNotConsideredForACompanyWithNoOneItNeeds()
+    {
+        string needsTheLoner = EffectScenario.Anchor(
+            "meeting", "", """{ "kind": "atPlace", "characters": ["loner"], "place": "ashford" }""");
+        var scenario = TestScenario.Load(TestScenario.TravelJson(walkerGoes: null, withLoner: true), TestScenario.TravelMap, needsTheLoner);
+        var run = Run.Start(scenario, seed: 1);
+
+        run.SimulateTick();
+
+        Assert.Equal(1, run.Work.AnchorsConsidered);
+    }
+
+    /// <summary>
     /// The walker and the friend wait at Ashford for the loner, who stays at Dunmere, so the anchor never rolls. It is
     /// considered as the walkers stand at Ashford about to choose their way, and at the end of the day, but not as the loner
     /// stands at Dunmere.
