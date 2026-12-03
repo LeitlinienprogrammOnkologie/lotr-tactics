@@ -53,7 +53,7 @@ internal static class ArmyDetection
 
         var key = new DrawKey(Stream, context.Random.KeyOf(searcher.Id), (ulong)tick, context.Random.KeyOf(target.Id));
         double bonus = target.Army is null ? 0 : scenario.Battles.ArmyDetectionBonus;
-        if (!scenario.ContestCurve.Succeeds(context.Random, key, Perception(searcher, scenario, states), Stealth(target, scenario, states), bonus))
+        if (!scenario.ContestCurve.Succeeds(context.Random, key, Perception(searcher, states), Stealth(target, states), bonus))
         {
             return;
         }
@@ -70,9 +70,9 @@ internal static class ArmyDetection
         }
     }
 
-    private static int Perception(Party party, Scenario scenario, CharacterStates states) =>
-        party.Company is { } company ? Detection.BestPerception(company, scenario, states.Acts) : Ratings.Unrated;
+    private static int Perception(Party party, CharacterStates states) =>
+        party.Company is { } company ? states.BestRating(company, r => r.Perception) : Ratings.Unrated;
 
-    private static int Stealth(Party party, Scenario scenario, CharacterStates states) =>
-        party.Company is { } company ? Detection.WeakestStealth(company, scenario, states.Acts) : Ratings.Unrated;
+    private static int Stealth(Party party, CharacterStates states) =>
+        party.Company is { } company ? states.WeakestStealth(company) : Ratings.Unrated;
 }

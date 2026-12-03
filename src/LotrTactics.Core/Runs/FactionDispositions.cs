@@ -17,10 +17,13 @@ internal sealed class FactionDispositions
     private readonly Dictionary<string, Standing> _factions = new(StringComparer.Ordinal);
     private readonly List<SideChange> _changes = [];
     private readonly List<HostilityChange> _hostilityChanges = [];
+    private readonly WorkCounter _work;
     private Sides _sides;
 
-    public FactionDispositions(Scenario scenario)
+    /// <param name="work">Counts the sides compared and the dispositions worked out.</param>
+    public FactionDispositions(Scenario scenario, WorkCounter work)
     {
+        _work = work;
         _sides = scenario.Sides;
         foreach (var faction in scenario.Factions)
         {
@@ -35,10 +38,14 @@ internal sealed class FactionDispositions
     public IReadOnlyList<HostilePair> Hostility => _sides.Hostility;
 
     /// <summary>Whether <paramref name="side"/> and <paramref name="other"/> are hostile to each other now. Neutral is hostile to no one.</summary>
-    public bool AreHostile(Side side, Side other) => _sides.AreHostile(side, other);
+    public bool AreHostile(Side side, Side other)
+    {
+        _work.ComparedSides();
+        return _sides.AreHostile(side, other);
+    }
 
     /// <summary>The sides hostile to <paramref name="side"/> now, in declaration order.</summary>
-    public IReadOnlyList<Side> HostileTo(Side side) => _sides.HostileTo(side);
+    public IReadOnlyList<Side> HostileTo(Side side) => [.. Declared.Where(other => AreHostile(side, other))];
 
     /// <summary>
     /// How a move of <paramref name="points"/> toward <paramref name="side"/> moves a faction's dispositions: up toward
@@ -102,6 +109,7 @@ internal sealed class FactionDispositions
             return null;
         }
 
+        _work.WorkedOutDispositions();
         var dispositions = standing.Dispositions.Plus(move).Clamped();
         var side = _sides.SideAfter(standing.Side, dispositions);
         _factions[faction] = standing with { Dispositions = dispositions, Side = side };

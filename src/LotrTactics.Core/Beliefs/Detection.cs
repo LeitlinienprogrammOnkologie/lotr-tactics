@@ -45,7 +45,7 @@ internal static class Detection
         List<Party> parties = [
             .. context.Companies.Select(c => new Party(c.Id, c.Position, context.States.FactionsOf(c), c, null)),
             .. context.Armies.Select(a => new Party(a.Id, a.PositionInTravelDays(), [a.Faction], null, a))];
-        lookout.File(parties);
+        lookout.File(parties, context.Work);
         var sightings = new DaysSightings([], [], []);
         for (int i = 0; i < parties.Count; i++)
         {
@@ -74,10 +74,10 @@ internal static class Detection
             return;
         }
 
-        var (scenario, spotted) = (context.Scenario, target.Company!);
-        Func<string, bool> acts = context.States.Acts;
+        var spotted = target.Company!;
         var key = new DrawKey(Stream, context.Random.KeyOf(searcher.Id), (ulong)context.Tick, context.Random.KeyOf(target.Id));
-        if (scenario.ContestCurve.Succeeds(context.Random, key, BestPerception(searcher.Company!, scenario, acts), WeakestStealth(spotted, scenario, acts)))
+        if (context.Scenario.ContestCurve.Succeeds(
+            context.Random, key, context.States.BestRating(searcher.Company!, r => r.Perception), context.States.WeakestStealth(spotted)))
         {
             sightings.Searches.AddRange(
                 learners.Select(f => new Sighting(f, searcher.Id, spotted.Id, spotted.Members, spotted.Position, context.Tick, context.Date)));
@@ -95,14 +95,4 @@ internal static class Detection
             (OnRoute x, OnRoute y) => string.Equals(x.Route, y.Route, StringComparison.Ordinal),
             _ => false,
         };
-
-    internal static int BestPerception(Company company, Scenario scenario, Func<string, bool> acts) =>
-        ActingMembers.Best(company, scenario, acts, r => r.Perception);
-
-    /// <summary>The weakest stealth among those who act, or among everyone in a company where no one does.</summary>
-    internal static int WeakestStealth(Company company, Scenario scenario, Func<string, bool> acts)
-    {
-        var hiding = company.Members.Where(acts).ToList();
-        return (hiding.Count > 0 ? hiding : company.Members).Min(m => scenario.Character(m).Ratings.Stealth);
-    }
 }

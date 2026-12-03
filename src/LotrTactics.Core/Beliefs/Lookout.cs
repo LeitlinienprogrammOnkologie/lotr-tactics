@@ -32,7 +32,8 @@ internal sealed class Lookout(Map map, decimal reach)
     private int[] _next = [];
 
     /// <summary>Files <paramref name="parties"/> where they stand now, in place of whoever was filed before.</summary>
-    public void File(List<Party> parties)
+    /// <param name="work">Counts each of them.</param>
+    public void File(List<Party> parties, WorkCounter work)
     {
         _parties = parties;
         Array.Fill(_firstAtPlace, NoOne);
@@ -45,6 +46,7 @@ internal sealed class Lookout(Map map, decimal reach)
         // From the last to the first, so that each chain goes in their order.
         for (int i = parties.Count - 1; i >= 0; i--)
         {
+            work.LookedAtOne();
             ref int first = ref FirstAt(parties[i].SeenAt);
             _next[i] = first;
             first = i;

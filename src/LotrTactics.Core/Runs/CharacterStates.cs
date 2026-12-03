@@ -117,6 +117,26 @@ internal sealed partial class CharacterStates
         return known.Factions;
     }
 
+    /// <summary>The best <paramref name="rating"/> among the members of <paramref name="company"/> who act.</summary>
+    /// <param name="counts">Whether a member who acts is one of those it is the best of, if not all of them are.</param>
+    /// <exception cref="InvalidOperationException">No member of the company is one of those.</exception>
+    public int BestRating(Company company, Func<Ratings, int> rating, Func<string, bool>? counts = null)
+    {
+        _work.WorkedOutRating();
+        return ActingMembers.Best(company, _scenario, m => Acts(m) && (counts is null || counts(m)), rating);
+    }
+
+    /// <summary>
+    /// The weakest stealth among the members of <paramref name="company"/> who act, or among everyone in a company where no
+    /// one does.
+    /// </summary>
+    public int WeakestStealth(Company company)
+    {
+        _work.WorkedOutRating();
+        var hiding = company.Members.Where(Acts).ToList();
+        return (hiding.Count > 0 ? hiding : company.Members).Min(m => _scenario.Character(m).Ratings.Stealth);
+    }
+
     /// <summary>
     /// The faction <paramref name="character"/> is in now, which they search for, tell what they see and decide by: the
     /// one they start in, or once they have switched side, the first faction in the scenario's order that is on the side

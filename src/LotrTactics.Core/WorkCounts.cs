@@ -43,6 +43,12 @@ namespace LotrTactics.Core;
 /// them, who are envoys, whose hope a maker drains, and who are still in play on a side.
 /// </param>
 /// <param name="IdsHashed">The ids turned into words of a draw's key (<see cref="Randomness.EntityKey"/>).</param>
+/// <param name="RatingsWorkedOut">
+/// The times a rating a company has as one, the best or the weakest of its members', was worked out, as for a search, or
+/// for whether it slips away.
+/// </param>
+/// <param name="SidesCompared">The times a rule asked whether two sides are hostile to each other.</param>
+/// <param name="DispositionsWorkedOut">The times a faction's dispositions were worked out anew, as when its leader pulls it.</param>
 public sealed record WorkCounts(
     long Decisions = 0,
     long PathsSearched = 0,
@@ -53,7 +59,10 @@ public sealed record WorkCounts(
     long LookedThrough = 0,
     long FactionsWorkedOut = 0,
     long CharactersChecked = 0,
-    long IdsHashed = 0);
+    long IdsHashed = 0,
+    long RatingsWorkedOut = 0,
+    long SidesCompared = 0,
+    long DispositionsWorkedOut = 0);
 
 /// <summary>
 /// Counts a run's work as its rules do it. A run has one for as long as it lasts, and hands it to them with the context
@@ -71,11 +80,14 @@ internal sealed class WorkCounter
     private long _factionsWorkedOut;
     private long _charactersChecked;
     private long _idsHashed;
+    private long _ratingsWorkedOut;
+    private long _sidesCompared;
+    private long _dispositionsWorkedOut;
 
     /// <summary>The work counted so far.</summary>
     public WorkCounts Counts => new(
         _decisions, _pathsSearched, _placesReached, _pairsChecked, _anchorsConsidered, _luresWeighed, _lookedThrough,
-        _factionsWorkedOut, _charactersChecked, _idsHashed);
+        _factionsWorkedOut, _charactersChecked, _idsHashed, _ratingsWorkedOut, _sidesCompared, _dispositionsWorkedOut);
 
     /// <summary>What <paramref name="read"/> gives, without its work: reading a run is none of the run's work.</summary>
     public T Uncounted<T>(Func<T> read)
@@ -83,7 +95,7 @@ internal sealed class WorkCounter
         var before = Counts;
         var given = read();
         (_decisions, _pathsSearched, _placesReached, _pairsChecked, _anchorsConsidered, _luresWeighed, _lookedThrough,
-            _factionsWorkedOut, _charactersChecked, _idsHashed) = before;
+            _factionsWorkedOut, _charactersChecked, _idsHashed, _ratingsWorkedOut, _sidesCompared, _dispositionsWorkedOut) = before;
         return given;
     }
 
@@ -108,4 +120,10 @@ internal sealed class WorkCounter
     public void CheckedCharacter() => _charactersChecked++;
 
     public void HashedId() => _idsHashed++;
+
+    public void WorkedOutRating() => _ratingsWorkedOut++;
+
+    public void ComparedSides() => _sidesCompared++;
+
+    public void WorkedOutDispositions() => _dispositionsWorkedOut++;
 }
