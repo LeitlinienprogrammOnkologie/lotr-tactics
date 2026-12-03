@@ -43,6 +43,7 @@ public sealed class KeyedRandom
     private const double TwoToMinus53 = 1.0 / 9007199254740992.0;
 
     private readonly WorkCounter _work;
+    private readonly Dictionary<string, ulong> _keys = new(StringComparer.Ordinal);
 
     public KeyedRandom(ulong seed)
         : this(seed, new WorkCounter())
@@ -60,11 +61,18 @@ public sealed class KeyedRandom
 
     public static ulong SeedFromText(string text) => RandomStream.HashToUInt64(text);
 
-    /// <summary><paramref name="id"/> as a word of a <see cref="DrawKey"/> (<see cref="EntityKey"/>).</summary>
+    /// <summary>
+    /// <paramref name="id"/> as a word of a <see cref="DrawKey"/> (<see cref="EntityKey"/>), kept for the next draw with it.
+    /// </summary>
     internal ulong KeyOf(string id)
     {
-        _work.HashedId();
-        return EntityKey.Of(id);
+        if (!_keys.TryGetValue(id, out ulong key))
+        {
+            _work.HashedId();
+            _keys.Add(id, key = EntityKey.Of(id));
+        }
+
+        return key;
     }
 
     public Philox4x64Block Block(in DrawKey key) =>

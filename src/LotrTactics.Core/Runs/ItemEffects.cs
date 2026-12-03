@@ -68,9 +68,14 @@ internal static class ItemEffects
         var (scenario, companies, states, pools, items, tick) =
             (context.Scenario, context.Companies, context.States, context.Pools, context.Items, context.Tick);
         var failures = new List<PoolFailure>();
-        foreach (var character in scenario.Characters.Select(c => c.Id).Where(states.Acts).ToList())
+        foreach (string character in scenario.InCharacterOrder(pools.Spent.Concat(items.Holders)))
         {
             context.Work.CheckedCharacter();
+            if (!states.Acts(character))
+            {
+                continue;
+            }
+
             double will = pools.Of(character).Will;
             var claimed = items.HeldBy(character)
                 .Where(i => !items.IsClaimed(i) && scenario.Item(i).Effects.OfType<Claim>().Any(c => will <= c.WillAtMost))

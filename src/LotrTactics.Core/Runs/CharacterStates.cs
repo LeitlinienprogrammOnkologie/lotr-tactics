@@ -21,6 +21,13 @@ internal sealed partial class CharacterStates
     private readonly Dictionary<string, Standing> _standings = new(StringComparer.Ordinal);
     private readonly List<StateChange> _changes = [];
 
+    /// <summary>The subdued, by their indexes in the scenario's order of characters.</summary>
+    private readonly SortedSet<int> _subdued = [];
+
+    /// <summary>By company id, the factions of the members who act, as worked out for a list of members since anything last changed.</summary>
+    private readonly Dictionary<string, (IReadOnlyList<string> Members, IReadOnlyList<string> Factions)> _factionsOfCompanies = new(StringComparer.Ordinal);
+    private int _factionsAsOf;
+
     /// <param name="sides">Each faction's side as it is now, which its members are on unless they have switched side.</param>
     /// <param name="work">Counts the work of finding out about characters.</param>
     public CharacterStates(Scenario scenario, FactionDispositions sides, WorkCounter work)
@@ -39,6 +46,15 @@ internal sealed partial class CharacterStates
 
     /// <summary>Every change of state so far, in the order they happened.</summary>
     public IReadOnlyList<StateChange> Changes => _changes;
+
+    /// <summary>
+    /// How often anything has changed that the state, side or faction of a character follows from: their states, and the sides
+    /// of the factions. While it stays the same, so does what was worked out from them.
+    /// </summary>
+    public int Version => _changes.Count + _sides.Changes.Count;
+
+    /// <summary>The subdued, held captive or dominated, in the scenario's order of characters, as they are now.</summary>
+    public IReadOnlyList<string> Subdued => _subdued.Count == 0 ? [] : [.. _subdued.Select(i => _scenario.Characters[i].Id)];
 
     /// <exception cref="KeyNotFoundException">The scenario has no character with this id.</exception>
     public CharacterState Of(string character) => StandingOf(character).State;
@@ -81,12 +97,24 @@ internal sealed partial class CharacterStates
 
     /// <summary>
     /// The factions <paramref name="company"/>'s members who act are in now (<see cref="FactionOf"/>), in the scenario's
-    /// faction order.
+    /// faction order. They are worked out again only once something they follow from has changed.
     /// </summary>
-    public List<string> FactionsOf(Company company)
+    public IReadOnlyList<string> FactionsOf(Company company)
     {
-        _work.WorkedOutFactions();
-        return _scenario.InFactionOrder(company.Members.Where(Acts).Select(FactionOf).OfType<string>());
+        if (_factionsAsOf != Version)
+        {
+            _factionsOfCompanies.Clear();
+            _factionsAsOf = Version;
+        }
+
+        if (!_factionsOfCompanies.TryGetValue(company.Id, out var known) || !ReferenceEquals(known.Members, company.Members))
+        {
+            _work.WorkedOutFactions();
+            known = (company.Members, _scenario.InFactionOrder(company.Members.Where(Acts).Select(FactionOf).OfType<string>()));
+            _factionsOfCompanies[company.Id] = known;
+        }
+
+        return known.Factions;
     }
 
     /// <summary>
@@ -194,8 +222,22 @@ internal sealed partial class CharacterStates
 
         var change = new StateChange(tick, character, from.State, to, by, permanent || StateRules.IsAlwaysPermanent(to));
         _standings[character] = new Standing(to, change.Permanent, tick, switchedTo, keptSide, by);
+        NoteSubdued(character, to);
         _changes.Add(change);
         return change;
+    }
+
+    private void NoteSubdued(string character, CharacterState state)
+    {
+        int index = _scenario.IndexOfCharacter(character);
+        if (state == CharacterState.Subdued)
+        {
+            _subdued.Add(index);
+        }
+        else
+        {
+            _subdued.Remove(index);
+        }
     }
 
     private Standing StandingOf(string character) =>

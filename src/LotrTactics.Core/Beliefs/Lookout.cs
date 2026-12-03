@@ -9,7 +9,7 @@ namespace LotrTactics.Core.Beliefs;
 /// factions it searches for, or whose enemies it hides from. One of <paramref name="Company"/> and <paramref name="Army"/>
 /// is null.
 /// </summary>
-internal sealed record Party(string Id, Position SeenAt, List<string> Factions, Company? Company, Army? Army);
+internal sealed record Party(string Id, Position SeenAt, IReadOnlyList<string> Factions, Company? Company, Army? Army);
 
 /// <summary>
 /// Who can see whom at the end of a day (design §9): everyone, filed by the place they stand at or the route they are on,

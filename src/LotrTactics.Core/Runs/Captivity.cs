@@ -51,10 +51,10 @@ internal static class Captivity
     {
         var (scenario, states, companies, tick) = (context.Scenario, context.States, context.Companies, context.Tick);
         var escapes = new List<Escape>();
-        foreach (var character in scenario.Characters.Where(c => states.DominatorOf(c.Id) is null))
+        foreach (var character in states.Subdued.Where(c => states.DominatorOf(c) is null).Select(scenario.Character))
         {
             context.Work.CheckedCharacter();
-            if (states.Of(character.Id) != CharacterState.Subdued || states.Since(character.Id) >= tick
+            if (states.Since(character.Id) >= tick
                 || companies.CompanyOf(character.Id) is not { } holding)
             {
                 continue;

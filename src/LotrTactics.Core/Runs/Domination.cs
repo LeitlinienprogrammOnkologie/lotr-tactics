@@ -37,16 +37,16 @@ internal static class Domination
     {
         var (states, companies) = (context.States, context.Companies);
         var freeings = new List<Freeing>();
-        foreach (var character in context.Scenario.Characters)
+        foreach (string character in states.Subdued)
         {
             context.Work.CheckedCharacter();
-            if (states.DominatorOf(character.Id) is not { } dominator
-                || (companies.CompanyOf(character.Id)?.Position is AtPlace at && Whereabouts.IsAt(dominator, at.Place, companies, states.Acts)))
+            if (states.DominatorOf(character) is not { } dominator
+                || (companies.CompanyOf(character)?.Position is AtPlace at && Whereabouts.IsAt(dominator, at.Place, companies, states.Acts)))
             {
                 continue;
             }
 
-            freeings.Add(Free(character.Id, context.Tick, companies, states));
+            freeings.Add(Free(character, context.Tick, companies, states));
         }
 
         return freeings;

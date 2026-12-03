@@ -34,6 +34,9 @@ internal sealed class ItemHolders
         }
     }
 
+    /// <summary>Who holds an item, in the scenario's order of items, whether it is destroyed or not.</summary>
+    public IEnumerable<string> Holders => _holders.Values;
+
     /// <summary>Every transfer so far, in the order they happened.</summary>
     public IReadOnlyList<ItemTransfer> Transfers => _transfers;
 

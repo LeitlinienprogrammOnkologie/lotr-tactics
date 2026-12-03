@@ -41,6 +41,7 @@ internal sealed partial class CharacterStates
             {
                 _standings[character.Id] = _standings[character.Id] with { State = CharacterState.Subdued };
                 _dominators.Add(character.Id, dominator);
+                NoteSubdued(character.Id, CharacterState.Subdued);
             }
         }
     }

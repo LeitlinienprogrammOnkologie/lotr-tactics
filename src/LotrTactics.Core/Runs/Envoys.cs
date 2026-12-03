@@ -36,11 +36,10 @@ internal static class Envoys
     {
         var (scenario, states, companies) = (context.Scenario, context.States, context.Companies);
         var wins = new List<EnvoyWin>();
-        foreach (var envoy in scenario.Characters)
+        foreach (var envoy in context.Goals.Envoys.Select(scenario.Character))
         {
             context.Work.CheckedCharacter();
-            var goals = context.Goals.Of(envoy.Id);
-            if (!goals.Any(g => g is SwayFactionGoal) || !states.Acts(envoy.Id) || companies.CompanyOf(envoy.Id) is not { Position: AtPlace here })
+            if (!states.Acts(envoy.Id) || companies.CompanyOf(envoy.Id) is not { Position: AtPlace here })
             {
                 continue;
             }
@@ -51,7 +50,7 @@ internal static class Envoys
                 continue;
             }
 
-            foreach (string faction in goals.OfType<SwayFactionGoal>().Select(g => g.Faction).Distinct(StringComparer.Ordinal))
+            foreach (string faction in context.Goals.Of(envoy.Id).OfType<SwayFactionGoal>().Select(g => g.Faction).Distinct(StringComparer.Ordinal))
             {
                 if (context.Leaders.Of(faction) is not { } leader
                     || companies.CompanyOf(leader) is not { Position: AtPlace there }

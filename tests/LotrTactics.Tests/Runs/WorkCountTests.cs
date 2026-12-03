@@ -215,6 +215,36 @@ public class WorkCountTests
         Assert.Equal(2, run.Work.LuresWeighed);
     }
 
+    /// <summary>
+    /// The walkers and the loner stay where they are, and no one's state or side changes. Who is in play on each side is found
+    /// out on the first day, and no one is held, dominated or an envoy, or has a pool that could fail them.
+    /// </summary>
+    [Fact]
+    public void WhatIsFoundOutAboutCharactersIsKeptWhileNothingChangesIt()
+    {
+        var run = Run.Start(TestScenario.Load(TestScenario.TravelJson(walkerGoes: null, withLoner: true), TestScenario.TravelMap), seed: 1);
+
+        run.SimulateTick();
+        long checkedOnce = run.Work.CharactersChecked;
+        run.SimulateTick();
+        run.SimulateTick();
+
+        Assert.Equal((2, checkedOnce), (run.Work.FactionsWorkedOut, run.Work.CharactersChecked));
+    }
+
+    /// <summary>The walkers and the riders, who are hostile, look for each other at Ashford every day, each with a draw.</summary>
+    [Fact]
+    public void AnIdIsHashedOnceForAllItsDraws()
+    {
+        var run = Run.Start(EncounterScenario.Load(EncounterScenario.Json(riderHunts: null)), seed: 1);
+
+        run.SimulateTick();
+        run.SimulateTick();
+        run.SimulateTick();
+
+        Assert.Equal(2, run.Work.IdsHashed);
+    }
+
     [Fact]
     public void ReadingARunAddsNoWork()
     {

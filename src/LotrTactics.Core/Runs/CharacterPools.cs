@@ -21,12 +21,14 @@ internal sealed class CharacterPools
     private readonly Dictionary<string, Pools> _pools = new(StringComparer.Ordinal);
 
     private readonly Dictionary<string, Side> _willLoweredToward = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _spent = new(StringComparer.Ordinal);
 
     public CharacterPools(Scenario scenario)
     {
         foreach (var character in scenario.Characters)
         {
             _pools.Add(character.Id, character.Pools);
+            NoteSpent(character.Id, character.Pools);
             if (character.Pools.IsSpent(Pool.Will)
                 && Item.StrongestCorrupting(scenario.Items.Where(i => string.Equals(i.Holder, character.Id, StringComparison.Ordinal))) is { CorruptsTo: { } side })
             {
@@ -49,10 +51,27 @@ internal sealed class CharacterPools
     /// </param>
     public void Adjust(string character, Pool pool, double by, Side? corruptsTo = null)
     {
-        _pools[character] = Of(character).Adjust(pool, by);
+        var after = Of(character).Adjust(pool, by);
+        _pools[character] = after;
+        NoteSpent(character, after);
         if (corruptsTo is not null && pool == Pool.Will && by < 0)
         {
             _willLoweredToward[character] = corruptsTo;
+        }
+    }
+
+    /// <summary>The characters with a pool that is spent, in no order anything may follow from.</summary>
+    public IReadOnlyCollection<string> Spent => _spent;
+
+    private void NoteSpent(string character, Pools pools)
+    {
+        if (pools.IsSpent(Pool.Will) || pools.IsSpent(Pool.Hope))
+        {
+            _spent.Add(character);
+        }
+        else
+        {
+            _spent.Remove(character);
         }
     }
 

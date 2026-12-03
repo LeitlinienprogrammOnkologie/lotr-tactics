@@ -127,6 +127,10 @@ public sealed record Scenario(
     /// </summary>
     internal double ProtectionAt(string place) => 1 + (Battles.FortificationsFactor * FortificationsOf(place));
 
+    /// <summary>The ids in <paramref name="characters"/>, each once, in the scenario's order of characters.</summary>
+    internal List<string> InCharacterOrder(IEnumerable<string> characters) =>
+        [.. characters.Select(IndexOfCharacter).Distinct().Order().Select(i => Characters[i].Id)];
+
     /// <summary>Where the scenario lists <paramref name="character"/>, or -1 if it has no such character.</summary>
     internal int IndexOfCharacter(string character) => _index.Of(this).IndexOfCharacter(character);
 

@@ -10,15 +10,24 @@ namespace LotrTactics.Core.Runs;
 /// </summary>
 internal sealed class CharacterGoals
 {
+    private readonly Scenario _scenario;
     private readonly Dictionary<string, IReadOnlyList<Goal>> _goals = new(StringComparer.Ordinal);
+
+    /// <summary>Those with a goal to sway a faction, by their indexes in the scenario's order of characters.</summary>
+    private readonly SortedSet<int> _envoys = [];
 
     public CharacterGoals(Scenario scenario)
     {
+        _scenario = scenario;
         foreach (var character in scenario.Characters)
         {
             _goals.Add(character.Id, character.Goals);
+            NoteEnvoy(character.Id, character.Goals);
         }
     }
+
+    /// <summary>The characters with a goal to sway a faction (<see cref="SwayFactionGoal"/>), in the scenario's order.</summary>
+    public IEnumerable<string> Envoys => _envoys.Select(i => _scenario.Characters[i].Id);
 
     /// <exception cref="KeyNotFoundException">The scenario has no character with this id.</exception>
     public IReadOnlyList<Goal> Of(string character) =>
@@ -30,5 +39,19 @@ internal sealed class CharacterGoals
     {
         _ = Of(character);
         _goals[character] = goals;
+        NoteEnvoy(character, goals);
+    }
+
+    private void NoteEnvoy(string character, IReadOnlyList<Goal> goals)
+    {
+        int index = _scenario.IndexOfCharacter(character);
+        if (goals.Any(g => g is SwayFactionGoal))
+        {
+            _envoys.Add(index);
+        }
+        else
+        {
+            _envoys.Remove(index);
+        }
     }
 }

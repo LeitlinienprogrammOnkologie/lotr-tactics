@@ -20,6 +20,10 @@ internal sealed class EndingRuleCheck
     private readonly LastStands _lastStands;
     private readonly WorkCounter _work;
 
+    /// <summary>Whether a side has a character in play, as found out since anything that follows from last changed.</summary>
+    private readonly Dictionary<Side, bool> _inPlay = [];
+    private int _inPlayAsOf;
+
     /// <param name="sides">The scenario's sides as the run has them.</param>
     /// <param name="work">Counts the characters looked at to see whether a side still has one in play.</param>
     public EndingRuleCheck(Scenario scenario, CharacterStates states, FactionDispositions sides, WorkCounter work)
@@ -56,10 +60,24 @@ internal sealed class EndingRuleCheck
     }
 
     /// <summary>Whether a character is in play for <paramref name="side"/>: one who acts, and is on it now.</summary>
-    private bool HasCharacterInPlay(Side side) =>
-        _scenario.Characters.Any(c =>
+    private bool HasCharacterInPlay(Side side)
+    {
+        if (_inPlayAsOf != _states.Version)
         {
-            _work.CheckedCharacter();
-            return _states.Acts(c.Id) && _states.SideOf(c.Id) == side;
-        });
+            _inPlay.Clear();
+            _inPlayAsOf = _states.Version;
+        }
+
+        if (!_inPlay.TryGetValue(side, out bool inPlay))
+        {
+            inPlay = _scenario.Characters.Any(c =>
+            {
+                _work.CheckedCharacter();
+                return _states.Acts(c.Id) && _states.SideOf(c.Id) == side;
+            });
+            _inPlay.Add(side, inPlay);
+        }
+
+        return inPlay;
+    }
 }
