@@ -25,6 +25,21 @@ public sealed record Anchor(
     /// "Scenarios in folders"). Nothing in a run reads it.
     /// </summary>
     public string? Arc { get; init; }
+
+    /// <summary>
+    /// Whether the story swings on it: it's really in doubt, and where an <see cref="Placements.OddsPrice"/> prices Fate's
+    /// points, it's the only kind of anchor Fate can place them on (design §3, ADR-0010).
+    /// </summary>
+    public bool Hinge { get; init; }
+
+    /// <summary>Where the event comes from in the scenario's own words, such as "a legend of the Crown", or null if it doesn't say.</summary>
+    public string? Source { get; init; }
+
+    /// <summary>
+    /// The id of the anchor it follows from, which the viewer shows it under, or null (spec, P10). Nothing in a run reads
+    /// it: what must have happened before it can roll is in its <see cref="Preconditions"/>.
+    /// </summary>
+    public string? Follows { get; init; }
 }
 
 /// <summary>An anchor having rolled on <paramref name="Tick"/>, with the probability it rolled at and whether it fired.</summary>

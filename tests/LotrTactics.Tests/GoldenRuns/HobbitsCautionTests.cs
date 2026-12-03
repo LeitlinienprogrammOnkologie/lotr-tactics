@@ -18,7 +18,7 @@ public class HobbitsCautionTests
     [Fact]
     public void WhatTheFreePeoplesSeeOfTheRidersTurnsTheHobbitsFromTheirWayInSomeRuns()
     {
-        var cautious = Milestone.Scenario with { Fate = new FateRules(Budget: 1000, CostPer10Points: 1) };
+        var cautious = Milestone.Scenario with { Fate = new FateRules(Budget: 1000, new PercentagePrice(CostPer10Points: 1)) };
         var heedless = cautious with
         {
             Characters = [.. cautious.Characters.Select(c => c.Caution.HunterWeight > 0 ? c with { Caution = c.Caution with { HunterWeight = 0 } } : c)],
