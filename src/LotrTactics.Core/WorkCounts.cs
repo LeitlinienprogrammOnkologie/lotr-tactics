@@ -14,10 +14,11 @@ namespace LotrTactics.Core;
 /// lead stays with nothing to weigh.
 /// </param>
 /// <param name="PathsSearched">
-/// The searches of the map for the cheapest ways to a place, each over everywhere it can be reached from. How many travel
-/// days apart places are takes none: the map works that out once, for every run on it (<see cref="Maps.Map"/>).
+/// The searches of the map for the cheapest ways to a place, made for a character who weighs routes in their own way and
+/// kept for as long as the routes are weighed as they were. How many travel days apart places are takes none: the map works
+/// that out once, for every run on it (<see cref="Maps.Map"/>).
 /// </param>
-/// <param name="PlacesReached">The places all those searches reached.</param>
+/// <param name="PlacesReached">The places from which those searches found the cheapest way. They go no further than they have to.</param>
 /// <param name="PairsChecked">
 /// The times detection checked whether one company or army stands where another can see it: for two at the same place or on
 /// the same route, or one at a place and the other on a route from it. Each looks for the other, so two of them are two
@@ -74,11 +75,9 @@ internal sealed class WorkCounter
     public void Decided() => _decisions++;
 
     /// <param name="places">The places the search reached.</param>
-    public void SearchedPaths(int places)
-    {
-        _pathsSearched++;
-        _placesReached += places;
-    }
+    public void SearchedPaths() => _pathsSearched++;
+
+    public void ReachedPlace() => _placesReached++;
 
     public void CheckedPair() => _pairsChecked++;
 

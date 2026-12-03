@@ -79,6 +79,23 @@ public class WorkCountTests
         Assert.Equal((1, 1, 4), (run.Work.Decisions, run.Work.PathsSearched, run.Work.PlacesReached));
     }
 
+    /// <summary>
+    /// The cautious walker sets out from Ashford for Coldwell, and decides again at Brookend on the second day. They weigh the
+    /// routes as they did, with no hunters to keep away from, so what the first search found still holds.
+    /// </summary>
+    [Fact]
+    public void ACautiousCharacterOnTheSameWayNeedsNoOtherSearch()
+    {
+        string json = TestScenario.Replace(
+            TestScenario.TravelJson(walkerGoes: "coldwell"), "\"id\": \"walker\",", "\"id\": \"walker\", \"caution\": { \"dangerWeight\": 1 },");
+        var run = Run.Start(TestScenario.Load(json, TestScenario.TravelMap), seed: 1);
+
+        run.SimulateTick();
+        run.SimulateTick();
+
+        Assert.Equal((2, 1, 4), (run.Work.Decisions, run.Work.PathsSearched, run.Work.PlacesReached));
+    }
+
     /// <summary>The walkers and the loner are two companies that stay at the far ends of the map.</summary>
     [Fact]
     public void CompaniesThatStandFarApartAreNotCheckedAgainstEachOther()

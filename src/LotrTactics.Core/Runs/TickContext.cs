@@ -22,6 +22,7 @@ namespace LotrTactics.Core.Runs;
 /// <param name="Battles">The battles being fought now.</param>
 /// <param name="Dispositions">Each faction's disposition and side now.</param>
 /// <param name="Leaders">Who leads each faction now.</param>
+/// <param name="Routes">What the map's routes cost each character, kept from one decision to the next.</param>
 /// <param name="Work">Counts the work the tick takes. No rule reads it.</param>
 internal sealed record TickContext(
     Scenario Scenario,
@@ -39,6 +40,7 @@ internal sealed record TickContext(
     Battles Battles,
     FactionDispositions Dispositions,
     FactionLeaders Leaders,
+    RoutesWeighed Routes,
     WorkCounter Work)
 {
     /// <summary>
@@ -52,7 +54,7 @@ internal sealed record TickContext(
         {
             var pulls = Lures.Pulls(this);
             var leaders = WhereLeadersAre();
-            return new DecisionContext(Scenario, Tick, Random, [.. Beliefs], Work)
+            return new DecisionContext(Scenario, Tick, Random, [.. Beliefs], Routes, Work)
             {
                 Acts = States.Acts,
                 FactionOf = States.FactionOf,

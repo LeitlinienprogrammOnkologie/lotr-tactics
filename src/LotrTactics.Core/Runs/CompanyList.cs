@@ -86,7 +86,7 @@ internal sealed class CompanyList(IEnumerable<Company> companies, Map map, WorkC
         var indexes = new SortedSet<int>();
         if (position is OnRoute on)
         {
-            AddOn(_spots.OfRoute(map.IndexOfRoute(on.Route)));
+            AddOn(map.SpotOf(on));
         }
 
         // Whoever is near enough is at a place near enough, or on a route from one.
@@ -104,7 +104,7 @@ internal sealed class CompanyList(IEnumerable<Company> companies, Map map, WorkC
                 AddOn(place);
                 foreach (var (route, _) in map.WaysFrom(place))
                 {
-                    AddOn(_spots.OfRoute(route));
+                    AddOn(map.SpotOfRoute(route));
                 }
             }
         }

@@ -56,6 +56,7 @@ public sealed partial class Run
     private readonly PlaceOwners _owners;
     private readonly FactionLeaders _leaders;
     private readonly Lookout _lookout;
+    private readonly RoutesWeighed _routes;
     private TickContext? _now;
     private readonly WorkCounter _work = new();
 
@@ -81,6 +82,7 @@ public sealed partial class Run
         _incidents = new IncidentDraws(scenario);
         _endingRule = new EndingRuleCheck(scenario, _states, _dispositions);
         _lookout = new Lookout(scenario.Map, scenario.DetectionReach);
+        _routes = new RoutesWeighed(scenario.Map, _work);
         Write(scenario.Templates.Start, EveryFaction);
         Fate.MakeDue(Tick);
     }
@@ -463,7 +465,7 @@ public sealed partial class Run
     private TickContext Now =>
         _now?.Tick == Tick
             ? _now
-            : _now = new(Scenario, Tick, Date, _random, _companies, _states, _items, _pools, _goals, _beliefs, _armies, _owners, _battles, _dispositions, _leaders, _work);
+            : _now = new(Scenario, Tick, Date, _random, _companies, _states, _items, _pools, _goals, _beliefs, _armies, _owners, _battles, _dispositions, _leaders, _routes, _work);
 
     /// <summary>
     /// Writes the closing entry. Reaching a place is known to those who know where the character's company is this

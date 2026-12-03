@@ -57,11 +57,11 @@ internal static class CompanyDecisions
                 routeCosts = RouteCosts.Of(aim.Member, context);
                 for (int i = 0; i < costs.Length; i++)
                 {
-                    costs[i] = routeCosts.Of(map.Routes[choice.Ways[i].Route]);
+                    costs[i] = routeCosts.Of(choice.Ways[i].Route, here, choice.Ways[i].Place);
                 }
             }
 
-            choice.Weigh(aim.Weight, routeCosts.To(aim.Destination, context), costs, Travel.DaysPerTick);
+            choice.Weigh(aim.Weight, routeCosts.To(aim.Destination), costs, Travel.DaysPerTick);
         }
 
         return choice.Best;

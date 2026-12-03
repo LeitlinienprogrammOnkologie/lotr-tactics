@@ -1,4 +1,5 @@
 using LotrTactics.Core.Beliefs;
+using LotrTactics.Core.Maps;
 using LotrTactics.Core.Randomness;
 
 namespace LotrTactics.Core.Decisions;
@@ -79,29 +80,33 @@ internal static class Hunting
             return belief.Place;
         }
 
-        var area = SearchArea(staleAfter, searchWidening, belief, place, context);
+        var map = context.Scenario.Map;
+        var area = belief is null
+            ? map.NearestTo(map.IndexOfPlace(place))
+            : Around(map.IndexOfPlace(belief.Place), (belief.AgeOn(context.Tick) - staleAfter) * searchWidening, map);
         var key = new DrawKey(Stream, EntityKey.Of(company), (ulong)context.Tick, EntityKey.Of(quarry));
-        return area[(int)(context.Random.Uniform(key) * area.Count)];
+        int pick = (int)(context.Random.Uniform(key) * area.Length);
+        return map.Places[area.Length == map.Places.Count ? pick : InMapOrder(area)[pick]].Id;
     }
 
-    /// <summary>
-    /// The places to search, in the map's order: those around a stale sighting, or with no sighting at all, every place
-    /// the hunters at <paramref name="place"/> can reach. Never empty: it holds the sighted place, or the hunters' own.
-    /// </summary>
-    private static List<string> SearchArea(int staleAfter, double searchWidening, PositionBelief? belief, string place, DecisionContext context)
+    /// <summary>The places within <paramref name="reach"/> travel days of the one with the index <paramref name="sighting"/>, itself first.</summary>
+    private static ReadOnlySpan<int> Around(int sighting, double reach, Map map)
     {
-        var map = context.Scenario.Map;
-        if (belief is null)
+        var nearest = map.NearestTo(sighting);
+        var days = map.DaysTo(sighting);
+        int within = 1;
+        while (within < nearest.Length && (double)days.From(nearest[within])!.Value <= reach)
         {
-            var daysToHere = map.DaysTo(place);
-            return map.Places.Select(p => p.Id).Where(p => daysToHere.From(p) is not null).ToList();
+            within++;
         }
 
-        double reach = (belief.AgeOn(context.Tick) - staleAfter) * searchWidening;
-        var daysToSighting = map.DaysTo(belief.Place);
-        return map.Places
-            .Select(p => p.Id)
-            .Where(p => daysToSighting.From(p) is { } days && (double)days <= reach)
-            .ToList();
+        return nearest[..within];
+    }
+
+    private static int[] InMapOrder(ReadOnlySpan<int> places)
+    {
+        int[] ordered = places.ToArray();
+        Array.Sort(ordered);
+        return ordered;
     }
 }

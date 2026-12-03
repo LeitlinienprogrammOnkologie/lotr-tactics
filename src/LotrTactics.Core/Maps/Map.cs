@@ -56,9 +56,6 @@ public sealed class Map
     /// <summary>For each place, by index, the routes from it in the map's order, each with the place it leads to, by index.</summary>
     private readonly (int Route, int Place)[][] _waysFrom;
 
-    /// <summary>The travel days of each route, in the map's order.</summary>
-    private readonly decimal[] _travelDays;
-
     /// <summary>
     /// For each place, by index, the travel days to it from each place in the map's order, or
     /// <see cref="CostsToPlace.Unreachable"/>; null until someone asks (<see cref="DaysTo"/>).
@@ -158,7 +155,7 @@ public sealed class Map
         }
 
         _waysFrom = [.. waysFrom.Select(ways => ways.ToArray())];
-        _travelDays = [.. routes.Select(r => r.TravelDays)];
+
         _daysTo = new decimal[places.Count][];
         _nearestTo = new int[places.Count][];
     }
@@ -208,7 +205,9 @@ public sealed class Map
     public IReadOnlyDictionary<string, decimal> TravelDaysTo(string place)
     {
         var days = DaysTo(place);
-        return Places.Where(p => days.From(p.Id) is not null).ToDictionary(p => p.Id, p => days.From(p.Id)!.Value, StringComparer.Ordinal);
+        return Enumerable.Range(0, Places.Count)
+            .Where(p => days.From(p) is not null)
+            .ToDictionary(p => Places[p].Id, p => days.From(p)!.Value, StringComparer.Ordinal);
     }
 
     /// <summary>
@@ -223,11 +222,11 @@ public sealed class Map
     {
         if (Volatile.Read(ref _daysTo[place]) is not { } days)
         {
-            (days, _) = Search(place, _travelDays);
+            days = SearchDaysTo(place);
             Volatile.Write(ref _daysTo[place], days);
         }
 
-        return new CostsToPlace(_placeIndexes, days, pace);
+        return new CostsToPlace(days, pace);
     }
 
     /// <summary>
@@ -247,58 +246,20 @@ public sealed class Map
     }
 
     /// <summary>
-    /// The least cost of getting from each place to <paramref name="place"/> along the map's routes, where taking a
-    /// route costs <paramref name="routeCost"/> of it, which must be 0 or more.
-    /// </summary>
-    /// <param name="work">Counts the search, for the run it is made for. The map keeps no count: runs share it.</param>
-    /// <exception cref="KeyNotFoundException">The map has no place with this id.</exception>
-    internal CostsToPlace CostsTo(string place, Func<Route, decimal> routeCost, WorkCounter work)
-    {
-        var (costs, reached) = Search(IndexOfPlace(place), [.. Routes.Select(routeCost)]);
-        work.SearchedPaths(reached);
-        return new CostsToPlace(_placeIndexes, costs);
-    }
-
-    /// <summary>
-    /// Finds the least cost of getting to the place <paramref name="to"/> from each place, in the map's order, with
+    /// The fewest travel days to the place with the index <paramref name="place"/> from each place, in the map's order, with
     /// <see cref="CostsToPlace.Unreachable"/> where there is no way.
     /// </summary>
-    /// <param name="routeCosts">What each route costs, in the map's order.</param>
-    /// <returns>The costs, and how many places it can be reached from, itself among them.</returns>
-    private (decimal[] Costs, int Reached) Search(int to, decimal[] routeCosts)
+    private decimal[] SearchDaysTo(int place)
     {
-        decimal[] costs = new decimal[Places.Count];
-        Array.Fill(costs, CostsToPlace.Unreachable);
-        costs[to] = 0;
-        int reached = 1;
-        var frontier = new PriorityQueue<int, decimal>();
-        frontier.Enqueue(to, 0);
-        while (frontier.TryDequeue(out int here, out decimal soFar))
+        // The map keeps what it finds for every run on it, so no run counts the search.
+        var ways = new CheapestWays(this, place, (route, _, _) => Routes[route].TravelDays, new WorkCounter());
+        decimal[] days = new decimal[Places.Count];
+        for (int i = 0; i < days.Length; i++)
         {
-            if (soFar > costs[here])
-            {
-                continue;   // a cheaper way from here was found, and gone on from, before
-            }
-
-            foreach (var (route, there) in _waysFrom[here])
-            {
-                decimal viaHere = soFar + routeCosts[route];
-                decimal known = costs[there];
-                if (known < 0)
-                {
-                    reached++;
-                }
-                else if (viaHere >= known)
-                {
-                    continue;
-                }
-
-                costs[there] = viaHere;
-                frontier.Enqueue(there, viaHere);
-            }
+            days[i] = ways.From(i);
         }
 
-        return (costs, reached);
+        return days;
     }
 
     /// <summary>The index of <paramref name="place"/> in the order the map lists its places.</summary>
@@ -315,6 +276,21 @@ public sealed class Map
     /// <exception cref="KeyNotFoundException">The map has no route with this id.</exception>
     internal int IndexOfRoute(string route) =>
         _routeIndexes.TryGetValue(route, out int index) ? index : throw new KeyNotFoundException($"The map has no route '{route}'.");
+
+    /// <summary>
+    /// The spot <paramref name="position"/> is at: the index of the place, or for a route, its index after those of the places.
+    /// </summary>
+    /// <exception cref="KeyNotFoundException">The map has no such place or route.</exception>
+    internal int SpotOf(Position position) =>
+        position switch
+        {
+            AtPlace at => IndexOfPlace(at.Place),
+            OnRoute on => SpotOfRoute(IndexOfRoute(on.Route)),
+            _ => throw new NotSupportedException($"A {position.GetType().Name} is no spot yet."),
+        };
+
+    /// <summary>The spot of the route with the index <paramref name="route"/> (<see cref="SpotOf"/>).</summary>
+    internal int SpotOfRoute(int route) => Places.Count + route;
 
     /// <summary>The routes from the place at index <paramref name="place"/>, in the map's order, each with the place it leads to, all by index.</summary>
     internal ReadOnlySpan<(int Route, int Place)> WaysFrom(int place) => _waysFrom[place];

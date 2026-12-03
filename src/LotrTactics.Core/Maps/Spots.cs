@@ -1,9 +1,9 @@
 namespace LotrTactics.Core.Maps;
 
 /// <summary>
-/// Files those who move on a map, by their indexes in a list, under the spot each is at: a place, or a route. Those at a spot
-/// are chained in the order of their indexes, so that they are found without looking at anyone elsewhere, and one who moves
-/// on is filed anew without the others.
+/// Files those who move on a map, by their indexes in a list, under the spot each is at (<see cref="Map.SpotOf"/>): a place,
+/// or a route. Those at a spot are chained in the order of their indexes, so that they are found without looking at anyone
+/// elsewhere, and one who moves on is filed anew without the others.
 /// </summary>
 internal sealed class Spots
 {
@@ -21,19 +21,6 @@ internal sealed class Spots
         _first = new int[map.Places.Count + map.Routes.Count];
         Array.Fill(_first, NoOne);
     }
-
-    /// <summary>The spot of a place or a route, by its index in the map's order.</summary>
-    public int OfRoute(int route) => _map.Places.Count + route;
-
-    /// <summary>The spot <paramref name="position"/> is at. A place's is its index in the map's order.</summary>
-    /// <exception cref="KeyNotFoundException">The map has no such place or route.</exception>
-    public int Of(Position position) =>
-        position switch
-        {
-            AtPlace at => _map.IndexOfPlace(at.Place),
-            OnRoute on => OfRoute(_map.IndexOfRoute(on.Route)),
-            _ => throw new NotSupportedException($"No one at a {position.GetType().Name} can be found yet."),
-        };
 
     /// <summary>Whether <paramref name="one"/> and <paramref name="other"/> are at the same place or on the same route.</summary>
     public static bool AreSame(Position one, Position other) =>
@@ -59,7 +46,7 @@ internal sealed class Spots
     /// <summary>Files the one with <paramref name="index"/> at <paramref name="position"/>, before everyone filed there already.</summary>
     public void AddFirst(int index, Position position)
     {
-        int spot = Of(position);
+        int spot = _map.SpotOf(position);
         _spots[index] = spot;
         _next[index] = _first[spot];
         _first[spot] = index;
@@ -77,7 +64,7 @@ internal sealed class Spots
         }
 
         from = _next[index];
-        int spot = Of(position);
+        int spot = _map.SpotOf(position);
         _spots[index] = spot;
         ref int to = ref _first[spot];
         while (to != NoOne && to < index)
