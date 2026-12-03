@@ -39,6 +39,8 @@ public static partial class Program
                   left (only the faction's own armies in its view). Then each faction with a leader, or
                   whose disposition moved, has its disposition, side and leader (only the faction's own
                   line in its view), and a run with placements ends with an account of Fate's points.
+                  With verdict conditions, the line after the chronicle is the run's verdict: the side
+                  the war was decided for, what decided it and when, or none.
           batch <scenario.json> [--runs <n>] [--first-seed <n>]
               [--place <anchor>:<shift>[@<tick>]]... [--withdraw <anchor>@<tick>]...
               [--processes <n>]
@@ -142,6 +144,7 @@ public static partial class Program
         }
 
         output.Write(faction is null ? run.Chronicle.ToText() : run.Chronicle.ToText(faction));
+        VerdictReport.Write(run, output);
         ArmyReport.Write(run, faction, output);
         FactionReport.Write(run, faction, output);
         if (fate.Count > 0)

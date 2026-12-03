@@ -13,8 +13,8 @@ public sealed partial class Run
     public int? LastStandOf(string side) => _endingRule.LastStandOf(Scenario.Sides.Named(side));
 
     /// <summary>
-    /// Checks the ending rule at the end of the tick. If it ends the run, records how and writes the closing entry, which
-    /// every faction knows.
+    /// Checks the ending rule at the end of the tick. If it ends the run, records how, and the verdict if a side wins a war
+    /// that had none (<see cref="SettleVerdictBy"/>), and writes the closing entry, which every faction knows.
     /// </summary>
     /// <returns>Whether the run is over.</returns>
     private bool EndsByEndingRule()
@@ -25,6 +25,7 @@ public sealed partial class Run
         }
 
         EndedBy = ending;
+        SettleVerdictBy(ending);
         Write(Scenario.EndingRule.TemplateOf(ending)!, EveryFaction);
         Fate.Close();
         return true;

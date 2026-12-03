@@ -28,7 +28,10 @@ public sealed partial class Run
                 _incidents.Spent,
                 [.. _incidents.LastMet.Select(m => new CooldownSnapshot(m.Incident, m.Tick))],
                 [.. _incidents.CommonsMet.Select(m => new CommonMetSnapshot(m.Incident, m.Subject))],
-                [.. _delays.OrderBy(d => d.Key, StringComparer.Ordinal).Select(d => new DelaySnapshot(d.Key, d.Value))]));
+                [.. _delays.OrderBy(d => d.Key, StringComparer.Ordinal).Select(d => new DelaySnapshot(d.Key, d.Value))]))
+        {
+            Verdict = Verdict is { } verdict ? new VerdictSnapshot(verdict.Id, verdict.Side.Id, verdict.Tick) : null,
+        };
 
     /// <param name="marchPace">How many days the company or army takes for each travel day of a route: 1 for a company.</param>
     private PositionSnapshot SnapshotOf(Position position, decimal marchPace) =>
