@@ -23,13 +23,13 @@ A strategy simulation of the War of the Ring that mostly plays itself. Each **ru
 - **Scenarios share only what they reference**: calendars, and a library of common incidents in `data/incidents/`. Each scenario has its own map, cast, factions and anchors, so a being who lives through several ages, as Galadriel, Elrond or Sauron, is defined anew in each with the values of that age.
 - One **tick** is one day. The calendar belongs to the scenario. The War of the Ring uses Shire Reckoning, twelve 30-day months plus the extra days.
 - **The slices are test fixtures.** The road to Rivendell, Helm's Deep, and Rohan and the Ents were milestones 1 to 3's scenarios. They live in the tests, frozen with their golden runs and tuned shares, as benches for one mechanic each, and aren't kept in step with the War of the Ring. They keep the date end conditions a slice needs (§10).
-- **The invented test world** is a fourth fixture, the Ember War (`tests/LotrTactics.Tests/Fixtures/the-ember-war/`), set in no book, on its own map and its own calendar (the Lantern Count). Two allied realms, the Crown and the Marches, fight a horde hostile to both, until an anchor turns the Marches against the Crown and makes peace between them and the horde. It has a golden run, its tests show each rule of a war among many sides in play, and it grows a case with each later generic mechanic ([ADR-0008](adr/0008-whole-world-scenarios-for-any-setting.md)). A build test checks that the core's compiled names and strings say neither "good" nor "evil", so no fixed pair of sides can come back.
+- **The invented test world** is a fourth fixture, the Ember War (`tests/LotrTactics.Tests/Fixtures/the-ember-war/`), set in no book, on its own map and its own calendar (the Lantern Count). Two allied realms, the Crown and the Marches, fight a horde hostile to both, until an anchor turns the Marches against the Crown and makes peace between them and the horde. Its fate points are priced by the odds (§3), and it has one hinge. It has golden runs with and without placements, its tests show each rule of a war among many sides in play, and it grows a case with each later generic mechanic ([ADR-0008](adr/0008-whole-world-scenarios-for-any-setting.md)). A build test checks that the core's compiled names and strings say neither "good" nor "evil", so no fixed pair of sides can come back.
 
 ## 3. The player: Fate
 
 - Fate takes no side and has no objective. A run ends on its own terms and leaves a **chronicle**.
 - Fate acts **only on anchors**, and in a scenario of a whole war only on its **hinges** ([ADR-0010](adr/0010-fate-works-on-the-odds-of-hinges.md), from milestone 5): the few anchors in each arc where the story is really in doubt, at about 50–85%, and the long shots. Anchors that follow from an earlier one are shown, but Fate can't place on them.
-- One whole **fate point** doubles or halves a hinge's odds, so no hinge ever becomes certain. At most 4 points stand on one hinge, for or against, counted before the early bonus.
+- One whole **fate point** doubles or halves a hinge's odds, so no hinge ever becomes certain. At most 4 points stand on one hinge, for or against, counted before the early bonus. Points for and against never stand on one hinge together: Fate withdraws first to place the other way.
 - The slices keep the price they were tuned with: 1 point shifts any anchor by 10 percentage points, with none of the rules below on early points, limits and the cost of withdrawing. Which of the two prices a scenario has is in its data, and so is every number of either.
 - Fate does not act on **incidents** (§4.1). They are colour drawn at random, outside Fate, so the fate budget keeps its meaning ([ADR-0007](adr/0007-incidents-are-outside-fate-and-change-no-state.md)).
 - A **placement** can be made at any time, even before the anchor's preconditions arise. It applies if and when the anchor rolls.
@@ -232,8 +232,20 @@ An active character whose hope reaches 0 **gives up**, with a chronicle entry kn
 | Lure | Characters nearby want to take it, scaled by the item's power against their will. This is how Boromir's breaking and Gollum's pursuit emerge |
 | Restricted destruction | It can only be destroyed at one place (Sammath Naur), even by force. It's where its holder is, and on a route that's at no place. A killed holder is nowhere |
 | Claim | A holder whose will runs out claims it and won't give it up or destroy it, and is corrupted to the side the item names, unless they hold one of greater corruption power. Captors can still take it by force |
-| Bound | When it's destroyed, bound characters are killed (Sauron, the Nazgûl) and bound factions' armies suffer a morale collapse |
-| Returned to maker | If the maker holds it again, their faction's armies gain strength and morale, and the hope of every character on a side hostile to the maker's drains daily |
+| Bound | When it's destroyed, bound characters are killed for good (Sauron, the Nazgûl) and bound factions' armies lose morale |
+| Returned to maker | The first time the maker holds it again, their faction's armies gain strength and morale. While they hold it, the hope of every character on a side hostile to the maker's drains daily |
+
+**Bound** is settled the moment an anchor destroys the item, wherever those bound to it are:
+
+- Each bound character is killed, whatever their state, in the scenario's order of characters. No one killed them, so no one takes what they carried but a companion who isn't killed with them. A character killed already or gone for good is left as they are.
+- Then each army in the run of a bound faction loses the morale the data gives, down to 0. An army whose morale this takes below the break threshold doesn't break there and then, since armies break in battle alone: it stands or marches on as it is, and retreats or routs after the next round it fights. The same goes for morale an anchor takes and for a leader lost.
+- Each death and each army's loss has a chronicle entry, known to those who know the anchor fired, and to the factions of those travelling with the dead and to the army's.
+
+**Returned to maker** asks for an item that names its maker, and for the item to have passed to them during the run:
+
+- A maker who holds it from the start gets nothing until they've lost it and hold it again. A killed maker gets nothing.
+- The gain comes once in a run for an item, to each army then in the run of the faction the maker is in by then, with one chronicle entry for the return. It's settled just before the day's item effects and again once an anchor's effects have applied, however the item came to the maker.
+- The drain on hope is one of the day's item effects, so it starts that day if the maker took the item in the day's encounters, and the next day if an anchor brought it to them. It falls on every day they hold it, a second time they regain it too. Sides and hostility are read as they stand that day. It reaches a character in any state but killed or gone for good, and one whose hope runs out gives up as from any other cause.
 
 The Ring is ordinary data built from these effects. Gollum at the Cracks of Doom is an anchor, not special code.
 

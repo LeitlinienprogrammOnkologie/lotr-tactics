@@ -56,5 +56,17 @@
     "scenario": "the-ember-war",
     "seed": "1",
     "fate": []
+  },
+  {
+    "file": "the-ember-war.seed-1.placements.txt",
+    "scenario": "the-ember-war",
+    "seed": "1",
+    "fate": [
+      { "place": "the-smoke-at-scorchgate", "shift": -1, "tick": 0 },
+      { "withdraw": "the-smoke-at-scorchgate", "tick": 0 },
+      { "place": "the-smoke-at-scorchgate", "shift": 1, "tick": 1 },
+      { "place": "the-smoke-at-scorchgate", "shift": 1, "tick": 4 }
+    ],
+    "rolledAt": [ { "anchor": "the-smoke-at-scorchgate", "probability": 0.8497788951776651 } ]
   }
 ]

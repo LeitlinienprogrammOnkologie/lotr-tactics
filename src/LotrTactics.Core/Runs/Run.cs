@@ -28,7 +28,9 @@ namespace LotrTactics.Core.Runs;
 /// factions that made it. An anchor firing, and what its effects bring about, is known to the factions of the
 /// characters it names, those it plants a belief in, those of the armies it acts on and those whose dispositions it
 /// shifts, or to every faction if it names none (<see cref="Write(AnchorFiring)"/>), except that a faction changing
-/// side, and two sides becoming hostile or making peace, are known to every faction. Encounters, changes of state and escapes are known as
+/// side, and two sides becoming hostile or making peace, are known to every faction. What an item's destruction does to
+/// those bound to it is also known to the factions of those travelling with a character it kills, and to that of an army
+/// it disheartens. An item back with its maker is known to their faction and those travelling with them. Encounters, changes of state and escapes are known as
 /// <see cref="SettleEncountersAndEscapes"/> says, and so is an item the winners of an encounter take. A will
 /// failing and a claim are known to the factions of those travelling with the character (<see cref="SettleItemEffects"/>),
 /// and so is an attempt to take an item from a companion and the item changing hands (<see cref="SettleLures"/>).
@@ -152,9 +154,9 @@ public sealed partial class Run
     /// chronicle holds the start entry.
     /// </summary>
     /// <exception cref="FateException">
-    /// An input cannot be made in the scenario: a placement is on none of its anchors, shifts by 0 or by more than 100
-    /// percentage points, is on a tick before 0, or goes over the fate budget even if every withdrawal is refunded; or a
-    /// withdrawal finds no placement standing.
+    /// An input cannot be made in the scenario: a placement is on none of its anchors, is one the scenario's price never
+    /// allows or doesn't allow beside those standing (<see cref="FatePrice"/>), is on a tick before 0, or goes over the fate
+    /// budget even if every withdrawal is refunded; or a withdrawal finds no placement standing.
     /// </exception>
     public static Run Start(Scenario scenario, ulong seed, IReadOnlyList<FateInput> fate)
     {
@@ -165,17 +167,19 @@ public sealed partial class Run
     }
 
     /// <summary>
-    /// Fate puts points on <paramref name="anchor"/> now, on the current tick, to shift its probability by
-    /// <paramref name="shift"/> percentage points. It takes effect from the start of this tick, before the day is
+    /// Fate puts points on <paramref name="anchor"/> now, on the current tick: those that shift its probability by
+    /// <paramref name="shift"/> percentage points, or <paramref name="shift"/> points themselves where the scenario prices
+    /// them by the odds (<see cref="Placement"/>). It takes effect from the start of this tick, before the day is
     /// simulated, as a placement given to <see cref="Start(Scenario, ulong, IReadOnlyList{FateInput})"/> for this tick
     /// does. On an anchor that has already rolled it is too late: it has no effect and costs nothing.
     /// </summary>
     /// <returns>The placement made, timestamped with the current tick. It joins <see cref="FateInputs"/>.</returns>
     /// <exception cref="FateException">
-    /// The run cannot take it, and is unchanged: the placement is on none of the scenario's anchors, shifts by 0 or by
-    /// more than 100 percentage points, or costs more than the points free now. Nor can the run take it if starting the
-    /// run with <see cref="FateInputs"/> and it would be rejected, which counts every placement as standing until
-    /// withdrawn: when it takes points a placement given for a later tick needs, or those of placements made too late.
+    /// The run cannot take it, and is unchanged: the placement is on none of the scenario's anchors, is one the scenario's
+    /// price never allows or doesn't allow beside those standing now, or costs more than the points free now. Nor can the
+    /// run take it if starting the run with <see cref="FateInputs"/> and it would be rejected, which counts every placement
+    /// as standing until withdrawn: when it takes points a placement given for a later tick needs, or those of placements
+    /// made too late, or when one given for a later tick could not stand beside it.
     /// </exception>
     /// <exception cref="InvalidOperationException">The run is over.</exception>
     public Placement Place(string anchor, int shift) => MakeNow(new Placement(anchor, shift, Tick));
@@ -230,7 +234,8 @@ public sealed partial class Run
     /// they stand at the end of the day, then fighting a round of battle wherever armies of hostile sides stand at the
     /// same place, with the characters at those battles, and those overrun by a hostile army, at risk, the companies of
     /// the leaders of armies that broke and retreated going with them, then settling the encounters those detections
-    /// bring, in which no one at risk in a battle that day takes part, and the escapes of subdued characters, then the attempts of those in the grip of an item's lure to take it from a companion, then the day's
+    /// bring, in which no one at risk in a battle that day takes part, and the escapes of subdued characters, then the attempts of those in the grip of an item's lure to take it from a companion, then the
+    /// items that have come back to their makers, then the day's
     /// item effects and what the spent pools bring about, then rolling every anchor that is due, then ending every battle an anchor has
     /// left without one side's armies, or a change of side or of hostility has, then taking the leader from every
     /// army whose leader no longer leads it, at a cost in morale, then letting each company, then each army, meet an

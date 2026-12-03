@@ -32,6 +32,7 @@ const noticed = new Set([
   'armyRemoved',
   'armyRetreats',
   'armyLeaderless',
+  'boundMoraleLost',
   'battleEnds',
   'lureAttempt',
   'claim',
@@ -55,6 +56,9 @@ const turning = new Set([
   'armyRouts',
   'killedInBattle',
   'takenInBattle',
+  // An item destroyed with a character bound to it, and one back in its maker's hands.
+  'boundKilled',
+  'returnedToMaker',
   'placeCaptured',
   // The politics: a faction changing side, two sides falling out or making peace, a dominated character going free, and
   // a faction's leader succeeded. A faction joining a side is any kind `joins:<side id>` (isJoining).
