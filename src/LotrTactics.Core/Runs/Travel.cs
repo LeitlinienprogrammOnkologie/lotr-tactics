@@ -67,12 +67,11 @@ internal static class Travel
 
             if (company.Position is AtPlace at)
             {
-                if (CompanyDecisions.Choose(company, at.Place, context) is not TakeRoute take)
+                if (CompanyDecisions.Choose(company, at.Place, context) is not { } route)
                 {
                     break;
                 }
 
-                var route = scenario.Map.Route(take.Route);
                 company = settingOut(company) with { Position = new OnRoute(route.Id, at.Place, route.OtherEnd(at.Place), 0) };
                 movements.Add(new Departure(company, at.Place, route.OtherEnd(at.Place)));
             }

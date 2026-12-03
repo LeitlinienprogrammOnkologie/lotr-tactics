@@ -32,24 +32,51 @@ public class WorkCountTests
         var run = Run.Start(TestScenario.Load(TestScenario.TravelJson(walkerGoes: "brookend"), TestScenario.TravelMap), seed: 1);
 
         run.SimulateTick();     // decides at Ashford, and sets out
-        run.SimulateTick();     // comes to Brookend halfway through the day, and decides to stay
 
-        Assert.Equal((2, 0, 0), (run.Work.Decisions, run.Work.PathsSearched, run.Work.PlacesReached));
+        Assert.Equal((1, 0, 0), (run.Work.Decisions, run.Work.PathsSearched, run.Work.PlacesReached));
+    }
+
+    /// <summary>The same walker, who comes to Brookend halfway through the second day, where their one goal leads.</summary>
+    [Fact]
+    public void ACompanyAlreadyWhereItsGoalsLeadHasNothingToDecide()
+    {
+        var run = Run.Start(TestScenario.Load(TestScenario.TravelJson(walkerGoes: "brookend"), TestScenario.TravelMap), seed: 1);
+
+        run.SimulateTick();
+        run.SimulateTick();
+        run.SimulateTick();
+
+        Assert.Equal(1, run.Work.Decisions);
+    }
+
+    /// <summary>
+    /// The riders hold Ashford and the raiders Dunmere, far from each other, so that neither has seen the other and there is
+    /// no danger to weigh. Both are where their goals lead, and the scouts have none.
+    /// </summary>
+    [Fact]
+    public void AnArmyAlreadyWhereItsGoalsLeadHasNothingToDecideWhileItKnowsOfNoDanger()
+    {
+        string json = ArmyScenario.Json(
+            armies: [ArmyScenario.Army("riders", "west", "ashford"), ArmyScenario.Army("raiders", "east", "dunmere")],
+            scouts: new ArmyScenario.Scouts("west", "ashford"));
+        var run = Run.Start(ArmyScenario.Load(json), seed: 1);
+
+        run.SimulateTick();
+
+        Assert.Equal(0, run.Work.Decisions);
     }
 
     /// <summary>The same walker, who weighs the danger on each route too, so that the cheapest ways are their own.</summary>
     [Fact]
-    public void ACautiousCharactersGoalCostsASearchOfTheMapEachTimeTheCompanyDecides()
+    public void ACautiousCharactersGoalCostsASearchOfTheMapWhenTheCompanyDecides()
     {
         string json = TestScenario.Replace(
             TestScenario.TravelJson(walkerGoes: "brookend"), "\"id\": \"walker\",", "\"id\": \"walker\", \"caution\": { \"dangerWeight\": 1 },");
         var run = Run.Start(TestScenario.Load(json, TestScenario.TravelMap), seed: 1);
 
         run.SimulateTick();
-        Assert.Equal((1, 1, 4), (run.Work.Decisions, run.Work.PathsSearched, run.Work.PlacesReached));
 
-        run.SimulateTick();
-        Assert.Equal((2, 2, 8), (run.Work.Decisions, run.Work.PathsSearched, run.Work.PlacesReached));
+        Assert.Equal((1, 1, 4), (run.Work.Decisions, run.Work.PathsSearched, run.Work.PlacesReached));
     }
 
     /// <summary>The walkers and the loner are two companies that stay at the far ends of the map.</summary>

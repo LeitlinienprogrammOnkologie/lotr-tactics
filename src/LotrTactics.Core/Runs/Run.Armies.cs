@@ -20,9 +20,10 @@ public sealed partial class Run
     {
         var movements = new List<ArmyMovement>();
         var context = decisions with { OwnerOf = _owners.Of };
+        var threats = new BelievedThreats(context);
         for (int i = 0; i < _armies.Count; i++)
         {
-            _armies[i] = March.OneTick(_armies[i], context, movements, DelayOf(_armies[i].Id));
+            _armies[i] = March.OneTick(_armies[i], context, threats, movements, DelayOf(_armies[i].Id));
         }
 
         return movements;

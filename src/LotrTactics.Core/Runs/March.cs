@@ -25,9 +25,10 @@ internal static class March
     /// Moves <paramref name="army"/> through one tick, adding what it did to <paramref name="movements"/>. It decides at
     /// places with what <paramref name="context"/> lets it know.
     /// </summary>
+    /// <param name="threats">The armies that the armies deciding today fear.</param>
     /// <param name="delay">The part of the day the army has lost, such as to an incident, and does not march.</param>
     /// <returns>The army where it stands at the end of the tick.</returns>
-    public static Army OneTick(Army army, DecisionContext context, List<ArmyMovement> movements, decimal delay = 0)
+    public static Army OneTick(Army army, DecisionContext context, BelievedThreats threats, List<ArmyMovement> movements, decimal delay = 0)
     {
         var map = context.Scenario.Map;
         decimal left = Travel.DaysPerTick - delay;
@@ -35,12 +36,11 @@ internal static class March
         {
             if (army.Position is AtPlace at)
             {
-                if (ArmyDecisions.Choose(army, at.Place, context) is not TakeRoute take)
+                if (ArmyDecisions.Choose(army, at.Place, context, threats) is not { } route)
                 {
                     break;
                 }
 
-                var route = map.Route(take.Route);
                 army = army with { Position = new OnRoute(route.Id, at.Place, route.OtherEnd(at.Place), 0) };
                 movements.Add(new ArmyDeparture(army, at.Place, route.OtherEnd(at.Place)));
             }

@@ -26,9 +26,12 @@ internal readonly struct CostsToPlace
 
     /// <summary>What getting to the destination from <paramref name="place"/> costs, or null if no way joins them.</summary>
     /// <exception cref="KeyNotFoundException">The map has no place with this id.</exception>
-    public decimal? From(string place)
+    public decimal? From(string place) => From(_indexes[place]);
+
+    /// <summary>What getting to the destination from the place with the index <paramref name="place"/> costs, or null if no way joins them.</summary>
+    public decimal? From(int place)
     {
-        decimal cost = _costs[_indexes[place]];
+        decimal cost = _costs[place];
         return cost < 0 ? null : _times == 1 ? cost : cost * _times;
     }
 }

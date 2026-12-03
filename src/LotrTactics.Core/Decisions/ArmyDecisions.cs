@@ -41,92 +41,76 @@ namespace LotrTactics.Core.Decisions;
 /// make for a fortified place its side owns, and one that has not seen the enemy marches on. Who owns a place, and the
 /// side each faction is on, are open to see, like the map, so an army reads both as they are now.
 /// </para>
-/// <para>Ties go to the action considered first: staying, then the routes in the map's order. An army with no goals stays.</para>
+/// <para>
+/// Ties go to the action considered first: staying, then the routes in the map's order. An army with no goals stays, and so
+/// does one already where all its goals lead while its faction believes in no armies that outnumber it: nothing is closer,
+/// and there is no danger to keep away from, so it has nothing to weigh.
+/// </para>
 /// </remarks>
 internal static class ArmyDecisions
 {
-    public static PlaceAction Choose(Army army, string place, DecisionContext context)
+    /// <param name="threats">The armies each faction believes in and has to fear, as the armies of the day decide.</param>
+    /// <returns>The route <paramref name="army"/> sets out along, or null if it stays at <paramref name="place"/>.</returns>
+    public static Route? Choose(Army army, string place, DecisionContext context, BelievedThreats threats)
     {
+        double caution = context.Scenario.Battles.ArmyCaution;
+        var feared = caution > 0 && army.Goals.Count > 0 ? threats.To(army) : [];
+        if (feared.Count == 0 && !army.Goals.Any(goal => !string.Equals(DestinationOf(goal), place, StringComparison.Ordinal)))
+        {
+            return null;
+        }
+
         context.Work.Decided();
         var map = context.Scenario.Map;
-        var actions = new List<PlaceAction> { new Stay() };
-        actions.AddRange(map.RoutesFrom(place).Select(r => new TakeRoute(r.Id)));
+        int here = map.IndexOfPlace(place);
+        var choice = new Choice(map, here);
+        decimal[] costs = new decimal[choice.Ways.Length];
+        decimal lost = Travel.DaysPerTick;
+        for (int i = 0; i < costs.Length; i++)
+        {
+            costs[i] = map.Routes[choice.Ways[i].Route].TravelDays * army.MarchPace;
+            lost = Math.Min(lost, costs[i]);
+        }
 
-        decimal RouteCost(Route route) => route.TravelDays * army.MarchPace;
-        decimal lost = map.RoutesFrom(place).Select(RouteCost).Append(Travel.DaysPerTick).Min();
-        var scores = new double[actions.Count];
         foreach (var goal in army.Goals)
         {
-            string destination = goal switch
-            {
-                PlaceGoal toPlace => toPlace.Place,
-                _ => throw new NotSupportedException($"An army's {goal.GetType().Name} cannot be scored yet."),
-            };
-            var daysToGoal = map.DaysTo(destination, army.MarchPace);
-            for (int i = 0; i < actions.Count; i++)
-            {
-                scores[i] += goal.Weight * CompanyDecisions.Closeness(CompanyDecisions.DaysToGoalAfter(actions[i], place, daysToGoal, RouteCost, map, lost));
-            }
+            choice.Weigh(goal.Weight, map.DaysTo(DestinationOf(goal), army.MarchPace), costs, lost);
         }
 
-        double caution = context.Scenario.Battles.ArmyCaution;
-        if (caution > 0 && army.Goals.Count > 0)
+        if (feared.Count > 0)
         {
-            var danger = Danger(army, context);
-            for (int i = 0; i < actions.Count; i++)
+            var side = context.SideOf(army.Faction);
+            choice.LessStaying(caution * Danger(here, feared, side, context));
+            for (int i = 0; i < costs.Length; i++)
             {
-                scores[i] -= caution * danger(LeadsTo(actions[i], place, map));
+                choice.LessTaking(i, caution * Danger(choice.Ways[i].Place, feared, side, context));
             }
         }
 
-        int best = 0;
-        for (int i = 1; i < actions.Count; i++)
-        {
-            if (scores[i] > scores[best])
-            {
-                best = i;
-            }
-        }
-
-        return actions[best];
+        return choice.Best;
     }
 
-    /// <summary>The place <paramref name="action"/>, taken at <paramref name="place"/>, leads to.</summary>
-    private static string LeadsTo(PlaceAction action, string place, Map map) =>
-        action switch
+    private static string DestinationOf(Goal goal) =>
+        goal switch
         {
-            Stay => place,
-            TakeRoute take => map.Route(take.Route).OtherEnd(place),
-            _ => throw new NotSupportedException($"A {action.GetType().Name} cannot be scored yet."),
+            PlaceGoal toPlace => toPlace.Place,
+            _ => throw new NotSupportedException($"An army's {goal.GetType().Name} cannot be scored yet."),
         };
 
     /// <summary>
-    /// How much danger <paramref name="army"/>'s faction believes waits at each place, from the hostile armies it believes
-    /// outnumber the army, as <see cref="ArmyDecisions"/> describes.
+    /// How much danger waits at a place for an army on <paramref name="side"/> from the armies that outnumber it, as
+    /// <see cref="ArmyDecisions"/> describes.
     /// </summary>
-    private static Func<string, double> Danger(Army army, DecisionContext context)
+    /// <param name="place">The place's index in the map's order.</param>
+    private static double Danger(int place, List<Threat> feared, Side side, DecisionContext context)
     {
-        var scenario = context.Scenario;
-        var side = context.SideOf(army.Faction);
-        int strength = Math.Max(army.Strength, 1);
-        var threats = new List<(CostsToPlace DaysTo, double Advantage)>();
-        var believed = context.Beliefs.Of(army.Faction).Armies
-            .Where(b => !string.Equals(b.Key, army.Id, StringComparison.Ordinal) && context.AreHostile(side, context.SideOf(b.Value.Faction)))
-            .GroupBy(b => b.Value.Place, StringComparer.Ordinal)
-            .OrderBy(g => g.Key, StringComparer.Ordinal);
-        foreach (var armiesThere in believed)
+        double danger = 0;
+        foreach (var threat in feared)
         {
-            double advantage = (double)armiesThere.Sum(b => b.Value.Strength) / strength - 1;
-            if (advantage > 0)
-            {
-                threats.Add((scenario.Map.DaysTo(armiesThere.Key), advantage));
-            }
+            danger += threat.Advantage * Choice.Closeness(threat.DaysTo.From(place));
         }
 
-        return place =>
-        {
-            double danger = threats.Sum(t => t.Advantage * CompanyDecisions.Closeness(t.DaysTo.From(place)));
-            return context.OwnerOf(place) is { } owner && context.SideOf(owner) == side ? danger / scenario.ProtectionAt(place) : danger;
-        };
+        string id = context.Scenario.Map.Places[place].Id;
+        return context.OwnerOf(id) is { } owner && context.SideOf(owner) == side ? danger / context.Scenario.ProtectionAt(id) : danger;
     }
 }

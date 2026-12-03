@@ -9,7 +9,10 @@ namespace LotrTactics.Core;
 /// Only what simulating takes counts, so reading a run, as a viewer does, adds nothing. A count says how often something
 /// was done, not how long it took.
 /// </remarks>
-/// <param name="Decisions">The times a company or an army at a place weighed what to do: to stay, or which route to take.</param>
+/// <param name="Decisions">
+/// The times a company or an army at a place weighed what to do: to stay, or which route to take. One already where its goals
+/// lead stays with nothing to weigh.
+/// </param>
 /// <param name="PathsSearched">
 /// The searches of the map for the cheapest ways to a place, each over everywhere it can be reached from. How many travel
 /// days apart places are takes none: the map works that out once, for every run on it (<see cref="Maps.Map"/>).
