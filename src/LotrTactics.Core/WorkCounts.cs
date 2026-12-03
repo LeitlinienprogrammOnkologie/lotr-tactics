@@ -37,6 +37,12 @@ namespace LotrTactics.Core;
 /// The companies and armies looked at to find those wanted among a run's: the one with an id, the one a character is in,
 /// those at a place or near one, or the army whose leader a company has.
 /// </param>
+/// <param name="FactionsWorkedOut">The times the factions of a company's members who act were worked out.</param>
+/// <param name="CharactersChecked">
+/// The characters looked at to find those a daily rule is about: who are held captive, who are dominated, whose pools fail
+/// them, who are envoys, whose hope a maker drains, and who are still in play on a side.
+/// </param>
+/// <param name="IdsHashed">The ids turned into words of a draw's key (<see cref="Randomness.EntityKey"/>).</param>
 public sealed record WorkCounts(
     long Decisions = 0,
     long PathsSearched = 0,
@@ -44,7 +50,10 @@ public sealed record WorkCounts(
     long PairsChecked = 0,
     long AnchorsConsidered = 0,
     long LuresWeighed = 0,
-    long LookedThrough = 0);
+    long LookedThrough = 0,
+    long FactionsWorkedOut = 0,
+    long CharactersChecked = 0,
+    long IdsHashed = 0);
 
 /// <summary>
 /// Counts a run's work as its rules do it. A run has one for as long as it lasts, and hands it to them with the context
@@ -59,22 +68,27 @@ internal sealed class WorkCounter
     private long _anchorsConsidered;
     private long _luresWeighed;
     private long _lookedThrough;
+    private long _factionsWorkedOut;
+    private long _charactersChecked;
+    private long _idsHashed;
 
     /// <summary>The work counted so far.</summary>
-    public WorkCounts Counts => new(_decisions, _pathsSearched, _placesReached, _pairsChecked, _anchorsConsidered, _luresWeighed, _lookedThrough);
+    public WorkCounts Counts => new(
+        _decisions, _pathsSearched, _placesReached, _pairsChecked, _anchorsConsidered, _luresWeighed, _lookedThrough,
+        _factionsWorkedOut, _charactersChecked, _idsHashed);
 
     /// <summary>What <paramref name="read"/> gives, without its work: reading a run is none of the run's work.</summary>
     public T Uncounted<T>(Func<T> read)
     {
         var before = Counts;
         var given = read();
-        (_decisions, _pathsSearched, _placesReached, _pairsChecked, _anchorsConsidered, _luresWeighed, _lookedThrough) = before;
+        (_decisions, _pathsSearched, _placesReached, _pairsChecked, _anchorsConsidered, _luresWeighed, _lookedThrough,
+            _factionsWorkedOut, _charactersChecked, _idsHashed) = before;
         return given;
     }
 
     public void Decided() => _decisions++;
 
-    /// <param name="places">The places the search reached.</param>
     public void SearchedPaths() => _pathsSearched++;
 
     public void ReachedPlace() => _placesReached++;
@@ -87,4 +101,11 @@ internal sealed class WorkCounter
 
     /// <summary>Looked at one company or army, to see whether it is wanted.</summary>
     public void LookedAtOne() => _lookedThrough++;
+
+    public void WorkedOutFactions() => _factionsWorkedOut++;
+
+    /// <summary>Looked at one character, to see whether a daily rule is about them.</summary>
+    public void CheckedCharacter() => _charactersChecked++;
+
+    public void HashedId() => _idsHashed++;
 }

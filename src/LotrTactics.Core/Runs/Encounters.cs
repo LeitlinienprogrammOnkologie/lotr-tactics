@@ -138,7 +138,7 @@ internal static class Encounters
             }
 
             var knownTo = scenario.InFactionOrder(
-                [.. Detection.FactionsOf(searcher, scenario, states), .. Detection.FactionsOf(spotted, scenario, states)]);
+                [.. states.FactionsOf(searcher), .. states.FactionsOf(spotted)]);
             var putOns = new List<PutOn>();
             var outcomes = new List<(string Character, CharacterState Outcome, string By)>();
             foreach (var (character, own, enemy) in atRisk)
@@ -148,7 +148,7 @@ internal static class Encounters
                 var worn = item is null ? null : Wearing.EffectOf(scenario.Item(item));
                 if (item is not null && items.Wear(item, context.Tick) is { } use)
                 {
-                    putOns.Add(new PutOn(use, own, scenario.InFactionOrder([.. Detection.FactionsOf(own, scenario, states), worn!.SignalTo])));
+                    putOns.Add(new PutOn(use, own, scenario.InFactionOrder([.. states.FactionsOf(own), worn!.SignalTo])));
                 }
 
                 outcomes.Add((character, Outcome(character, own, enemy, worn, context), enemy.Id));
@@ -181,7 +181,7 @@ internal static class Encounters
         var (scenario, random) = (context.Scenario, context.Random);
         if (worn is not null)
         {
-            var slip = new DrawKey(SlipStream, EntityKey.Of(character), (ulong)context.Tick, EntityKey.Of(enemy.Id));
+            var slip = new DrawKey(SlipStream, random.KeyOf(character), (ulong)context.Tick, random.KeyOf(enemy.Id));
             var (perception, hidden) = Wearing.SharpestEyes(enemy, worn, context);
             if (scenario.ContestCurve.Succeeds(random, slip, scenario.Character(character).Ratings.Stealth, perception, hidden))
             {
@@ -193,13 +193,13 @@ internal static class Encounters
         int enemyProwess = BestProwess(enemy, context);
         double bonus = Bonus(own, enemy, context);
 
-        var escape = new DrawKey(EscapeStream, EntityKey.Of(character), (ulong)context.Tick, EntityKey.Of(enemy.Id));
+        var escape = new DrawKey(EscapeStream, random.KeyOf(character), (ulong)context.Tick, random.KeyOf(enemy.Id));
         if (scenario.ContestCurve.Succeeds(random, escape, prowess, enemyProwess, bonus))
         {
             return CharacterState.Active;
         }
 
-        var capture = new DrawKey(CaptureStream, EntityKey.Of(character), (ulong)context.Tick, EntityKey.Of(enemy.Id));
+        var capture = new DrawKey(CaptureStream, random.KeyOf(character), (ulong)context.Tick, random.KeyOf(enemy.Id));
         return scenario.ContestCurve.Succeeds(random, capture, enemyProwess, prowess, -bonus) ? CharacterState.Subdued : CharacterState.Killed;
     }
 

@@ -84,7 +84,7 @@ internal static class Hunting
         var area = belief is null
             ? map.NearestTo(map.IndexOfPlace(place))
             : Around(map.IndexOfPlace(belief.Place), (belief.AgeOn(context.Tick) - staleAfter) * searchWidening, map);
-        var key = new DrawKey(Stream, EntityKey.Of(company), (ulong)context.Tick, EntityKey.Of(quarry));
+        var key = new DrawKey(Stream, context.Random.KeyOf(company), (ulong)context.Tick, context.Random.KeyOf(quarry));
         int pick = (int)(context.Random.Uniform(key) * area.Length);
         return map.Places[area.Length == map.Places.Count ? pick : InMapOrder(area)[pick]].Id;
     }

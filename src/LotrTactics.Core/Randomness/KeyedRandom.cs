@@ -42,11 +42,30 @@ public sealed class KeyedRandom
 {
     private const double TwoToMinus53 = 1.0 / 9007199254740992.0;
 
-    public KeyedRandom(ulong seed) => Seed = seed;
+    private readonly WorkCounter _work;
+
+    public KeyedRandom(ulong seed)
+        : this(seed, new WorkCounter())
+    {
+    }
+
+    /// <param name="work">Counts the ids turned into keys, for the run whose draws these are.</param>
+    internal KeyedRandom(ulong seed, WorkCounter work)
+    {
+        Seed = seed;
+        _work = work;
+    }
 
     public ulong Seed { get; }
 
     public static ulong SeedFromText(string text) => RandomStream.HashToUInt64(text);
+
+    /// <summary><paramref name="id"/> as a word of a <see cref="DrawKey"/> (<see cref="EntityKey"/>).</summary>
+    internal ulong KeyOf(string id)
+    {
+        _work.HashedId();
+        return EntityKey.Of(id);
+    }
 
     public Philox4x64Block Block(in DrawKey key) =>
         Philox4x64.Generate(

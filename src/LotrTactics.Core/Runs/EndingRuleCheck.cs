@@ -18,14 +18,18 @@ internal sealed class EndingRuleCheck
     private readonly Scenario _scenario;
     private readonly CharacterStates _states;
     private readonly LastStands _lastStands;
+    private readonly WorkCounter _work;
 
     /// <param name="sides">The scenario's sides as the run has them.</param>
-    public EndingRuleCheck(Scenario scenario, CharacterStates states, FactionDispositions sides)
+    /// <param name="work">Counts the characters looked at to see whether a side still has one in play.</param>
+    public EndingRuleCheck(Scenario scenario, CharacterStates states, FactionDispositions sides, WorkCounter work)
     {
+        _work = work;
         _rule = scenario.EndingRule;
         _scenario = scenario;
         _states = states;
-        _lastStands = new LastStands(sides.Declared, _rule.LastStandDays, HasCharacterInPlay);
+        // Which sides stand at the start is no work of simulating a day.
+        _lastStands = work.Uncounted(() => new LastStands(sides.Declared, _rule.LastStandDays, HasCharacterInPlay));
     }
 
     /// <summary>
@@ -53,5 +57,9 @@ internal sealed class EndingRuleCheck
 
     /// <summary>Whether a character is in play for <paramref name="side"/>: one who acts, and is on it now.</summary>
     private bool HasCharacterInPlay(Side side) =>
-        _scenario.Characters.Any(c => _states.Acts(c.Id) && _states.SideOf(c.Id) == side);
+        _scenario.Characters.Any(c =>
+        {
+            _work.CheckedCharacter();
+            return _states.Acts(c.Id) && _states.SideOf(c.Id) == side;
+        });
 }

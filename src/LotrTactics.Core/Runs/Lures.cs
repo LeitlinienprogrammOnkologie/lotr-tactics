@@ -75,12 +75,12 @@ internal static class Lures
                     continue;
                 }
 
-                var key = new DrawKey(Stream, EntityKey.Of(character), (ulong)tick, EntityKey.Of(item.Id));
+                var key = new DrawKey(Stream, context.Random.KeyOf(character), (ulong)tick, context.Random.KeyOf(item.Id));
                 var transfer = scenario.ContestCurve.Succeeds(context.Random, key, prowess, holdersProwess) ? items.Take(item.Id, character, tick) : null;
                 attempts.Add(new TakingAttempt(
                     new LureAttempt(tick, item.Id, character, holder, Took: transfer is not null),
                     transfer,
-                    Detection.FactionsOf(companies.CompanyOf(character)!, scenario, context.States)));
+                    context.States.FactionsOf(companies.CompanyOf(character)!)));
             }
         }
 

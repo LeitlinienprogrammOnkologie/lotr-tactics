@@ -153,7 +153,7 @@ internal sealed class AnchorEngine
 
     /// <summary>The anchor's draw, uniform on [0, 1), keyed by its id with no tick, so it is the same whenever it rolls.</summary>
     private static double Draw(Anchor anchor, KeyedRandom random) =>
-        random.Uniform(new DrawKey(Stream, EntityKey.Of(anchor.Id), Tick: 0, Index: 0));
+        random.Uniform(new DrawKey(Stream, random.KeyOf(anchor.Id), Tick: 0, Index: 0));
 
     /// <summary>
     /// Applies <paramref name="effect"/> of the anchor firing, or skips it if it can no longer apply, adding what came of it

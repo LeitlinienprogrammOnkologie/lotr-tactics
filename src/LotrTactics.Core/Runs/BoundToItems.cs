@@ -43,7 +43,7 @@ internal static class BoundToItems
         foreach (string character in dying)
         {
             var company = companies.CompanyOf(character);
-            List<string> knownTo = company is null ? [] : Detection.FactionsOf(company, scenario, states);
+            List<string> knownTo = company is null ? [] : states.FactionsOf(company);
             if (states.Change(character, CharacterState.Killed, tick, companies) is { } change)
             {
                 var companions = company!.Members.Except(dying, StringComparer.Ordinal).ToList();

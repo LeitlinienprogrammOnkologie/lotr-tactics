@@ -43,7 +43,7 @@ internal static class Detection
     public static DaysSightings OneTick(TickContext context, Lookout lookout)
     {
         List<Party> parties = [
-            .. context.Companies.Select(c => new Party(c.Id, c.Position, FactionsOf(c, context.Scenario, context.States), c, null)),
+            .. context.Companies.Select(c => new Party(c.Id, c.Position, context.States.FactionsOf(c), c, null)),
             .. context.Armies.Select(a => new Party(a.Id, a.PositionInTravelDays(), [a.Faction], null, a))];
         lookout.File(parties);
         var sightings = new DaysSightings([], [], []);
@@ -76,20 +76,13 @@ internal static class Detection
 
         var (scenario, spotted) = (context.Scenario, target.Company!);
         Func<string, bool> acts = context.States.Acts;
-        var key = new DrawKey(Stream, EntityKey.Of(searcher.Id), (ulong)context.Tick, EntityKey.Of(target.Id));
+        var key = new DrawKey(Stream, context.Random.KeyOf(searcher.Id), (ulong)context.Tick, context.Random.KeyOf(target.Id));
         if (scenario.ContestCurve.Succeeds(context.Random, key, BestPerception(searcher.Company!, scenario, acts), WeakestStealth(spotted, scenario, acts)))
         {
             sightings.Searches.AddRange(
                 learners.Select(f => new Sighting(f, searcher.Id, spotted.Id, spotted.Members, spotted.Position, context.Tick, context.Date)));
         }
     }
-
-    /// <summary>
-    /// The factions <paramref name="company"/>'s members who act are in now (<see cref="CharacterStates.FactionOf"/>), in
-    /// the scenario's faction order.
-    /// </summary>
-    public static List<string> FactionsOf(Company company, Scenario scenario, CharacterStates states) =>
-        scenario.InFactionOrder(company.Members.Where(states.Acts).Select(states.FactionOf).OfType<string>());
 
     /// <summary>
     /// Whether companies at these positions meet, so that they can fall upon each other: they are at the same place, or

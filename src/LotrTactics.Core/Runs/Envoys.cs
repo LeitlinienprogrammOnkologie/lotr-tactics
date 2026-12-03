@@ -38,6 +38,7 @@ internal static class Envoys
         var wins = new List<EnvoyWin>();
         foreach (var envoy in scenario.Characters)
         {
+            context.Work.CheckedCharacter();
             var goals = context.Goals.Of(envoy.Id);
             if (!goals.Any(g => g is SwayFactionGoal) || !states.Acts(envoy.Id) || companies.CompanyOf(envoy.Id) is not { Position: AtPlace here })
             {
@@ -60,7 +61,7 @@ internal static class Envoys
                 }
 
                 int opposing = BestRival(here.Place, side, context) ?? scenario.Faction(faction).Resistance;
-                var key = new DrawKey(Stream, EntityKey.Of(envoy.Id), (ulong)context.Tick, EntityKey.Of(faction));
+                var key = new DrawKey(Stream, context.Random.KeyOf(envoy.Id), (ulong)context.Tick, context.Random.KeyOf(faction));
                 if (scenario.ContestCurve.Succeeds(context.Random, key, envoy.Ratings.Persuasion, opposing))
                 {
                     wins.Add(new EnvoyWin(context.Tick, envoy.Id, faction, side));

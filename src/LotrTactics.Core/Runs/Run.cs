@@ -69,10 +69,10 @@ public sealed partial class Run
         _armies = new ArmyList(scenario.Armies, scenario.Map, _work);
         _fielded.AddRange(scenario.Armies);
         _beliefs = [.. scenario.Factions.Select(StartingBeliefs)];
-        _random = new KeyedRandom(seed);
+        _random = new KeyedRandom(seed, _work);
         Fate = new FateAccount(scenario, fate);
         _dispositions = new FactionDispositions(scenario);
-        _states = new CharacterStates(scenario, _dispositions);
+        _states = new CharacterStates(scenario, _dispositions, _work);
         _items = new ItemHolders(scenario);
         _owners = new PlaceOwners(scenario, _dispositions);
         _leaders = new FactionLeaders(scenario);
@@ -80,7 +80,7 @@ public sealed partial class Run
         _goals = new CharacterGoals(scenario);
         _anchors = new AnchorEngine(scenario, Fate);
         _incidents = new IncidentDraws(scenario);
-        _endingRule = new EndingRuleCheck(scenario, _states, _dispositions);
+        _endingRule = new EndingRuleCheck(scenario, _states, _dispositions, _work);
         _lookout = new Lookout(scenario.Map, scenario.DetectionReach);
         _routes = new RoutesWeighed(scenario.Map, _work);
         Write(scenario.Templates.Start, EveryFaction);
@@ -421,7 +421,7 @@ public sealed partial class Run
     /// </summary>
     private List<string> KnowersOf(Company company, List<Sighting> sightings) =>
         Scenario.InFactionOrder([
-            .. Detection.FactionsOf(company, Scenario, _states),
+            .. _states.FactionsOf(company),
             .. sightings.Where(s => string.Equals(s.Company, company.Id, StringComparison.Ordinal)).Select(s => s.Faction)]);
 
     /// <summary>

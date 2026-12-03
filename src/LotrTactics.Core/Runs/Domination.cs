@@ -39,6 +39,7 @@ internal static class Domination
         var freeings = new List<Freeing>();
         foreach (var character in context.Scenario.Characters)
         {
+            context.Work.CheckedCharacter();
             if (states.DominatorOf(character.Id) is not { } dominator
                 || (companies.CompanyOf(character.Id)?.Position is AtPlace at && Whereabouts.IsAt(dominator, at.Place, companies, states.Acts)))
             {

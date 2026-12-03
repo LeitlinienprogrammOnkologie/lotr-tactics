@@ -88,7 +88,7 @@ internal static class BattleRisk
                     }
 
                     var friends = present.Where(a => IsFriend(context.Dispositions.SideOf(a), side, enemies, context.Dispositions)).ToList();
-                    var slip = new DrawKey(SlipStream, EntityKey.Of(company.Id), (ulong)tick, EntityKey.Of(place));
+                    var slip = new DrawKey(SlipStream, context.Random.KeyOf(company.Id), (ulong)tick, context.Random.KeyOf(place));
                     if (friends.Count == 0
                         && scenario.ContestCurve.Succeeds(random, slip, Detection.WeakestStealth(company, scenario, states.Acts), Ratings.Unrated))
                     {
@@ -117,13 +117,13 @@ internal static class BattleRisk
     {
         var (scenario, random) = (context.Scenario, context.Random);
         int prowess = scenario.Character(character).Ratings.Prowess;
-        var risk = new DrawKey(RiskStream, EntityKey.Of(character), (ulong)context.Tick, EntityKey.Of(place));
+        var risk = new DrawKey(RiskStream, context.Random.KeyOf(character), (ulong)context.Tick, context.Random.KeyOf(place));
         if (scenario.ContestCurve.Succeeds(random, risk, prowess, 0, -danger))
         {
             return CharacterState.Active;
         }
 
-        var capture = new DrawKey(CaptureStream, EntityKey.Of(character), (ulong)context.Tick, EntityKey.Of(place));
+        var capture = new DrawKey(CaptureStream, context.Random.KeyOf(character), (ulong)context.Tick, context.Random.KeyOf(place));
         return scenario.ContestCurve.Succeeds(random, capture, 0, prowess, danger) ? CharacterState.Subdued : CharacterState.Killed;
     }
 

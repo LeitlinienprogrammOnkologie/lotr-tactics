@@ -16,15 +16,18 @@ internal sealed partial class CharacterStates
 {
     private readonly Scenario _scenario;
     private readonly FactionDispositions _sides;
+    private readonly WorkCounter _work;
     private readonly Dictionary<string, string?> _factions = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Standing> _standings = new(StringComparer.Ordinal);
     private readonly List<StateChange> _changes = [];
 
     /// <param name="sides">Each faction's side as it is now, which its members are on unless they have switched side.</param>
-    public CharacterStates(Scenario scenario, FactionDispositions sides)
+    /// <param name="work">Counts the work of finding out about characters.</param>
+    public CharacterStates(Scenario scenario, FactionDispositions sides, WorkCounter work)
     {
         _scenario = scenario;
         _sides = sides;
+        _work = work;
         foreach (var character in scenario.Characters)
         {
             _factions.Add(character.Id, scenario.FactionOf(character.Id));
@@ -75,6 +78,16 @@ internal sealed partial class CharacterStates
 
     /// <summary>Whether <paramref name="side"/> and <paramref name="other"/> are hostile to each other now (<see cref="FactionDispositions.AreHostile"/>).</summary>
     public bool AreHostile(Side side, Side other) => _sides.AreHostile(side, other);
+
+    /// <summary>
+    /// The factions <paramref name="company"/>'s members who act are in now (<see cref="FactionOf"/>), in the scenario's
+    /// faction order.
+    /// </summary>
+    public List<string> FactionsOf(Company company)
+    {
+        _work.WorkedOutFactions();
+        return _scenario.InFactionOrder(company.Members.Where(Acts).Select(FactionOf).OfType<string>());
+    }
 
     /// <summary>
     /// The faction <paramref name="character"/> is in now, which they search for, tell what they see and decide by: the

@@ -53,6 +53,7 @@ internal static class Captivity
         var escapes = new List<Escape>();
         foreach (var character in scenario.Characters.Where(c => states.DominatorOf(c.Id) is null))
         {
+            context.Work.CheckedCharacter();
             if (states.Of(character.Id) != CharacterState.Subdued || states.Since(character.Id) >= tick
                 || companies.CompanyOf(character.Id) is not { } holding)
             {
@@ -62,7 +63,7 @@ internal static class Captivity
             var side = states.SideOf(character.Id);
             if (HoldingArmy(character.Id, holding, context) is { } army)
             {
-                var armyKey = new DrawKey(Stream, EntityKey.Of(character.Id), (ulong)tick, EntityKey.Of(army.Id));
+                var armyKey = new DrawKey(Stream, context.Random.KeyOf(character.Id), (ulong)tick, context.Random.KeyOf(army.Id));
                 if (Guards(army, holding, context) && context.Dispositions.AreHostile(context.Dispositions.SideOf(army), side)
                     && !scenario.ContestCurve.Succeeds(context.Random, armyKey, character.Ratings.Stealth, Ratings.Unrated))
                 {
@@ -75,7 +76,7 @@ internal static class Captivity
             }
 
             bool IsCaptor(string member) => states.Acts(member) && states.AreHostile(states.SideOf(member), side);
-            var key = new DrawKey(Stream, EntityKey.Of(character.Id), (ulong)tick, EntityKey.Of(holding.Id));
+            var key = new DrawKey(Stream, context.Random.KeyOf(character.Id), (ulong)tick, context.Random.KeyOf(holding.Id));
             if (holding.Members.Any(IsCaptor)
                 && !scenario.ContestCurve.Succeeds(context.Random, key, character.Ratings.Stealth, ActingMembers.Best(holding, scenario, IsCaptor, r => r.Perception)))
             {
@@ -83,7 +84,7 @@ internal static class Captivity
             }
 
             var change = states.Change(character.Id, states.Freed(character.Id), tick, companies, holding.Id)!;
-            escapes.Add(new Escape(change, holding.Name, Detection.FactionsOf(holding, scenario, states)));
+            escapes.Add(new Escape(change, holding.Name, states.FactionsOf(holding)));
         }
 
         return escapes;

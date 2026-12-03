@@ -229,7 +229,7 @@ internal sealed class Battles
             foreach (var army in own)
             {
                 double share = strength > 0 ? (double)army.Strength / strength : 0;
-                double noise = Math.Max(0, 1 + (rules.Noise * random.Normal(new DrawKey(CasualtyStream, EntityKey.Of(army.Id), (ulong)tick, 0))));
+                double noise = Math.Max(0, 1 + (rules.Noise * random.Normal(new DrawKey(CasualtyStream, random.KeyOf(army.Id), (ulong)tick, 0))));
                 int casualties = (int)Math.Min(army.Strength, Math.Round(inflicted * share * noise, MidpointRounding.AwayFromZero));
                 losses[side] += casualties;
                 int index = armies.IndexWithId(army.Id);
