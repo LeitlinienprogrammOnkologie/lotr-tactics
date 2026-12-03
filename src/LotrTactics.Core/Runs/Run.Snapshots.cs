@@ -23,7 +23,7 @@ public sealed partial class Run
             [.. Scenario.Factions.Select(SnapshotOf)],
             [.. Scenario.Characters.Select(SnapshotOf)],
             [.. Scenario.Anchors.Select(SnapshotOf)],
-            new FateSnapshot(Fate.Budget, Fate.Free, Fate.Spent, Fate.Refunded, Fate.Locked),
+            new FateSnapshot(Fate.Budget, Fate.Free, Fate.Spent, Fate.Refunded, Fate.Locked) { Lost = Fate.Lost },
             new IncidentsSnapshot(
                 _incidents.Spent,
                 [.. _incidents.LastMet.Select(m => new CooldownSnapshot(m.Incident, m.Tick))],
@@ -52,7 +52,8 @@ public sealed partial class Run
             roll?.Tick,
             roll?.Fired ?? false,
             roll?.Probability ?? Fate.ProbabilityOf(anchor, Tick),
-            [.. Fate.PlacementsOn(anchor.Id).Select(p => new PlacementSnapshot(p.Placement.Shift, p.Placement.Tick, p.Cost, p.State, p.SettledOn))]);
+            [.. Fate.PlacementsOn(anchor.Id).Select(p =>
+                new PlacementSnapshot(p.Placement.Shift, p.Placement.Tick, p.Cost, p.State, p.SettledOn) { Lost = p.Lost })]);
     }
 
     /// <summary>The faction, with its dispositions toward every declared side, in declaration order, 0 included.</summary>

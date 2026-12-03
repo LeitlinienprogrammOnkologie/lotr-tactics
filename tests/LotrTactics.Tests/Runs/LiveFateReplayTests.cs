@@ -60,6 +60,7 @@ public class LiveFateReplayTests
         var refusals = new List<string>();
         int live = 0;
         int tooLate = 0;
+        decimal lost = 0;
         for (ulong seed = 1; seed <= Seeds; seed++)
         {
             var played = PlayLive(scenario, seed, shifts, given, refusals);
@@ -68,24 +69,28 @@ public class LiveFateReplayTests
             Assert.Equal(played.Chronicle.Entries, replayed.Chronicle.Entries);
             Assert.Equal(played.Fate.Placements, replayed.Fate.Placements);
             Assert.Equal(
-                (played.Fate.Spent, played.Fate.Refunded, played.Fate.Locked, played.Fate.Free),
-                (replayed.Fate.Spent, replayed.Fate.Refunded, replayed.Fate.Locked, replayed.Fate.Free));
+                (played.Fate.Spent, played.Fate.Refunded, played.Fate.Lost, played.Fate.Locked, played.Fate.Free),
+                (replayed.Fate.Spent, replayed.Fate.Refunded, replayed.Fate.Lost, replayed.Fate.Locked, replayed.Fate.Free));
             Assert.Equal(played.AnchorRolls, replayed.AnchorRolls);
             Assert.Equal((played.EndedBy, played.Tick), (replayed.EndedBy, replayed.Tick));
             live += played.FateInputs.Count(i => i.Tick > 0);
             tooLate += played.Fate.Placements.Count(p => p.State == PlacementState.TooLate && p.Placement.Tick > 0);
+            lost += played.Fate.Lost;
         }
 
-        // The runs did put the replay to the test: many inputs were made live, some of them too late.
+        // The runs did put the replay to the test: many inputs were made live, some of them too late, and with the odds price
+        // some withdrawals lost points.
         Assert.InRange(live, Seeds, int.MaxValue);
         Assert.InRange(tooLate, 1, int.MaxValue);
+        Assert.True(scenario.Fate.Price is OddsPrice ? lost > 0 : lost == 0, $"{lost} points were lost.");
         return refusals;
     }
 
     /// <summary>
     /// Plays <paramref name="scenario"/> at <paramref name="seed"/> with the two placements <paramref name="given"/> at the
     /// start, one of them for a later tick, and on about one tick in four a placement or withdrawal made live, picked by a
-    /// draw keyed on the seed and the tick. An input the run cannot take is rejected, and Fate goes on.
+    /// draw keyed on the seed and the tick. A withdrawal is from an anchor with a placement standing on it, if there is one.
+    /// An input the run cannot take is rejected, and Fate goes on.
     /// </summary>
     private static Run PlayLive(Scenario scenario, ulong seed, int[] shifts, Placement[] given, List<string> refusals)
     {
@@ -97,10 +102,13 @@ public class LiveFateReplayTests
             ulong tick = (ulong)run.Tick;
             for (ulong index = 0; Draw(random, tick, index, 4) == 0; index++)
             {
-                string anchor = anchors[Draw(random, tick, index + 100, anchors.Count)];
+                bool withdraws = Draw(random, tick, index + 200, 3) == 0;
+                var standing = run.Fate.Placements.Where(p => p.State == PlacementState.Standing).Select(p => p.Placement.Anchor).ToList();
+                var among = withdraws && standing.Count > 0 ? standing : anchors;
+                string anchor = among[Draw(random, tick, index + 100, among.Count)];
                 try
                 {
-                    _ = Draw(random, tick, index + 200, 3) == 0
+                    _ = withdraws
                         ? (FateInput)run.Withdraw(anchor)
                         : run.Place(anchor, shifts[Draw(random, tick, index + 300, shifts.Length)]);
                 }
