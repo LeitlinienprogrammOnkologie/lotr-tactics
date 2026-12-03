@@ -1,6 +1,7 @@
 using LotrTactics.Cli;
 using LotrTactics.Core.Runs;
 using LotrTactics.Tests.GoldenRuns;
+using LotrTactics.Tests.Scenarios;
 
 namespace LotrTactics.Tests.InventedWorld;
 
@@ -26,6 +27,31 @@ public class EmberWarGoldenRunTests
 
         Assert.Equal((Program.Success, ""), (exit, error.ToString()));
         Assert.Equal(Golden.Output, output.ToString());
+    }
+
+    /// <summary>
+    /// The world as a folder, its lists split over several files each (spec "Scenarios in folders"). The scenario file is
+    /// its source, so the world has no second copy to keep in step.
+    /// </summary>
+    [Fact]
+    public void TheWorldInAFolderPlaysTheGoldenRunToTheByte()
+    {
+        var directory = Directory.CreateTempSubdirectory("lotr-tactics-test-");
+        try
+        {
+            ScenarioFolder.Split(EmberWar.ScenarioPath).WriteTo(directory.FullName);
+            using var output = new StringWriter();
+            using var error = new StringWriter();
+
+            int exit = Program.Run(["run", Path.Combine(directory.FullName, "scenario.json"), .. Golden.CliArguments[2..]], output, error);
+
+            Assert.Equal((Program.Success, ""), (exit, error.ToString()));
+            Assert.Equal(Golden.Output, output.ToString());
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
     }
 
     [Fact]

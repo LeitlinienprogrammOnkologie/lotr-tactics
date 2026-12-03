@@ -66,15 +66,17 @@ public static partial class ScenarioFile
     /// anchors: an army an anchor adds has an id no army or company has, and an army an effect removes or adjusts is one
     /// the scenario or an anchor fields.
     /// </summary>
-    private static void CheckArmyEffects(List<Anchor> anchors, List<Army> armies, IEnumerable<string> companies)
+    private static void CheckArmyEffects(ScenarioList<Anchor> anchors, ScenarioList<Army> armies, ScenarioList<Company> companies)
     {
-        var seen = new HashSet<string>([.. companies, .. armies.Select(a => a.Id)], StringComparer.Ordinal);
+        var seen = new SeenIds();
+        seen.AddAll(companies, c => c.Id);
+        seen.AddAll(armies, a => a.Id);
         var effects = EffectsOf(anchors);
         foreach (var (effect, where) in effects)
         {
-            if (effect is AddArmy add && UniqueIds.Problem(add.Army.Id, $"{where}.army", seen.Add) is { } problem)
+            if (effect is AddArmy add)
             {
-                throw new FormatException(problem);
+                seen.Add(add.Army.Id, $"{where}.army");
             }
         }
 
@@ -89,7 +91,7 @@ public static partial class ScenarioFile
     }
 
     /// <summary>Reads the templates the anchors' effects on armies need.</summary>
-    private static ScenarioTemplates WithArmyEffectTemplates(ScenarioTemplates templates, TemplatesData data, List<Anchor> anchors)
+    private static ScenarioTemplates WithArmyEffectTemplates(ScenarioTemplates templates, TemplatesData data, ScenarioList<Anchor> anchors)
     {
         var effects = EffectsOf(anchors);
         return templates with

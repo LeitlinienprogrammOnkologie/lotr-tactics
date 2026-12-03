@@ -48,6 +48,10 @@ _Avoid_: Lore, the script, the story
 An event the scenario's author wrote, canonical where the scenario has a canon, that rolls only once, when its preconditions first arise in a run, then fires with a probability. Each records its source.
 _Avoid_: Scripted event, trigger, story beat
 
+**Arc**:
+A stretch of a scenario's story, such as the road to Rivendell, whose anchors are written and shown together. Each file of anchors names its arc.
+_Avoid_: Chapter, storyline, act
+
 **Hinge**:
 An anchor the story swings on, really in doubt, and the only kind Fate can place on in a scenario of a whole war. Other anchors follow from what came before.
 _Avoid_: Turning point (that's an event that decides the war's course), crux, key anchor, choice

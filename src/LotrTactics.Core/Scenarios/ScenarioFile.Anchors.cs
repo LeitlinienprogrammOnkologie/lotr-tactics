@@ -40,22 +40,15 @@ namespace LotrTactics.Core.Scenarios;
 /// </summary>
 public static partial class ScenarioFile
 {
-    private static List<Anchor> Anchors(
-        IReadOnlyList<AnchorData> data, Calendar calendar, List<Character> characters, Map map, List<Item> items, List<Faction> factions, Sides sides)
+    private static ScenarioList<Anchor> Anchors(
+        ScenarioList<AnchorData> data, Calendar calendar, List<Character> characters, Map map, List<Item> items, List<Faction> factions, Sides sides)
     {
-        var ids = new HashSet<string>(StringComparer.Ordinal);
-        for (int i = 0; i < data.Count; i++)
-        {
-            if (UniqueIds.Problem(data[i].Id, $"anchors[{i}]", ids.Add) is { } problem)
-            {
-                throw new FormatException(problem);
-            }
-        }
-
+        new SeenIds().AddAll(data, a => a.Id);
+        var ids = data.Select(a => a.Id).ToHashSet(StringComparer.Ordinal);
         var anchors = new List<Anchor>();
         for (int i = 0; i < data.Count; i++)
         {
-            string where = $"anchors[{i}]";
+            string where = data.WhereIs(i);
             var anchor = data[i];
             if (anchor.Probability is not (>= 0 and <= 1))
             {
@@ -74,10 +67,13 @@ public static partial class ScenarioFile
                 anchor.Probability,
                 preconditions,
                 effects,
-                At($"{where}.template", () => ChronicleTemplate.Parse(anchor.Template, ChronicleSlots.Date).As("anchor"))));
+                At($"{where}.template", () => ChronicleTemplate.Parse(anchor.Template, ChronicleSlots.Date).As("anchor")))
+            {
+                Arc = data.ArcOf(i),
+            });
         }
 
-        return anchors;
+        return data.As(anchors);
     }
 
     /// <param name="self">The id of the anchor the precondition belongs to.</param>

@@ -10,7 +10,7 @@ namespace LotrTactics.Core.Scenarios;
 /// </summary>
 public static partial class ScenarioFile
 {
-    private static void CheckArmyPreconditions(List<Anchor> anchors, List<Army> armies)
+    private static void CheckArmyPreconditions(ScenarioList<Anchor> anchors, List<Army> armies)
     {
         var fielded = new HashSet<string>(
             [.. armies.Select(a => a.Id), .. anchors.SelectMany(a => a.Effects).OfType<AddArmy>().Select(a => a.Army.Id)],
@@ -22,7 +22,7 @@ public static partial class ScenarioFile
                 if (anchors[i].Preconditions[n] is ArmyAt at && !fielded.Contains(at.Army))
                 {
                     throw new FormatException(
-                        $"anchors[{i}].preconditions[{n}].army names '{at.Army}', which is not one of the scenario's armies.");
+                        $"{anchors.WhereIs(i)}.preconditions[{n}].army names '{at.Army}', which is not one of the scenario's armies.");
                 }
             }
         }

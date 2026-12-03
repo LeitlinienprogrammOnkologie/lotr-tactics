@@ -33,12 +33,12 @@ public static partial class ScenarioFile
             };
     }
 
-    private static ScenarioTemplates WithWillTemplates(ScenarioTemplates templates, TemplatesData data, List<Character> characters, List<Item> items)
+    private static ScenarioTemplates WithWillTemplates(ScenarioTemplates templates, TemplatesData data, ScenarioList<Character> characters, ScenarioList<Item> items)
     {
-        var effects = items.SelectMany((item, i) => item.Effects.Select((effect, n) => (Effect: effect, Where: $"items[{i}].effects[{n}]"))).ToList();
+        var effects = items.SelectMany((item, i) => item.Effects.Select((effect, n) => (Effect: effect, Where: $"{items.WhereIs(i)}.effects[{n}]"))).ToList();
         string? willRunsOut =
             effects.Where(e => e.Effect is Drain or Claim or Worn { ExtraDrain: > 0 }).Select(e => $"{e.Where} drains or claims it").FirstOrDefault()
-            ?? characters.Select((c, i) => (c.Pools, i)).Where(c => c.Pools.IsSpent(Pool.Will)).Select(c => $"characters[{c.i}].pools.will starts at 0").FirstOrDefault();
+            ?? characters.Select((c, i) => (c.Pools, i)).Where(c => c.Pools.IsSpent(Pool.Will)).Select(c => $"{characters.WhereIs(c.i)}.pools.will starts at 0").FirstOrDefault();
         string? claims = effects.Where(e => e.Effect is Claim).Select(e => e.Where).FirstOrDefault();
 
         return templates with
@@ -58,7 +58,7 @@ public static partial class ScenarioFile
     /// Checks that every character whose will starts spent, and so is corrupted on the first day, holds an item that can
     /// corrupt, which names the side they switch to (spec "Corruption to a named side").
     /// </summary>
-    private static void CheckSpentWillsNameASide(List<Character> characters, List<Item> items)
+    private static void CheckSpentWillsNameASide(ScenarioList<Character> characters, List<Item> items)
     {
         for (int i = 0; i < characters.Count; i++)
         {
@@ -66,7 +66,7 @@ public static partial class ScenarioFile
             if (characters[i].Pools.IsSpent(Pool.Will) && !items.Exists(item => item.CanCorrupt && string.Equals(item.Holder, id, StringComparison.Ordinal)))
             {
                 throw new FormatException(
-                    $"characters[{i}].pools.will starts at 0, so '{id}' is corrupted at once, but holds no item that can corrupt to name the side they switch to.");
+                    $"{characters.WhereIs(i)}.pools.will starts at 0, so '{id}' is corrupted at once, but holds no item that can corrupt to name the side they switch to.");
             }
         }
     }

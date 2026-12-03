@@ -18,7 +18,14 @@ public sealed record Anchor(
     double Probability,
     IReadOnlyList<AnchorPrecondition> Preconditions,
     IReadOnlyList<AnchorEffect> Effects,
-    ChronicleTemplate Template);
+    ChronicleTemplate Template)
+{
+    /// <summary>
+    /// The arc it belongs to, as it is named to people: the one its file names, or null in the scenario file itself (spec
+    /// "Scenarios in folders"). Nothing in a run reads it.
+    /// </summary>
+    public string? Arc { get; init; }
+}
 
 /// <summary>An anchor having rolled on <paramref name="Tick"/>, with the probability it rolled at and whether it fired.</summary>
 public sealed record AnchorRoll(string Anchor, int Tick, double Probability, bool Fired);

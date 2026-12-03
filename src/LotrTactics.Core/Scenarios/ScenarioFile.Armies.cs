@@ -1,4 +1,5 @@
 using LotrTactics.Core.Armies;
+using LotrTactics.Core.Characters;
 using LotrTactics.Core.Chronicles;
 using LotrTactics.Core.Decisions;
 using LotrTactics.Core.Maps;
@@ -36,25 +37,23 @@ public static partial class ScenarioFile
 {
     /// <param name="factions">The ids of every faction in the scenario.</param>
     /// <param name="characters">The ids of every character in the scenario.</param>
-    /// <param name="companies">The ids of every company in the scenario, which no army may share.</param>
-    private static List<Army> Armies(
-        IReadOnlyList<ArmyData> data, IReadOnlyList<string> factions, List<string> characters, IEnumerable<string> companies, Map map)
+    /// <param name="companies">Every company in the scenario, whose ids no army may share.</param>
+    private static ScenarioList<Army> Armies(
+        ScenarioList<ArmyData> data, IReadOnlyList<string> factions, List<string> characters, ScenarioList<Company> companies, Map map)
     {
         var armies = new List<Army>();
-        var seen = new HashSet<string>(companies, StringComparer.Ordinal);
+        var seen = new SeenIds();
+        seen.AddAll(companies, c => c.Id);
         for (int i = 0; i < data.Count; i++)
         {
-            string where = $"armies[{i}]";
+            string where = data.WhereIs(i);
             var army = data[i];
-            if (UniqueIds.Problem(army.Id, where, seen.Add) is { } problem)
-            {
-                throw new FormatException(problem);
-            }
+            seen.Add(army.Id, where);
 
             armies.Add(ArmyOf(army, where, factions, characters, map));
         }
 
-        return armies;
+        return data.As(armies);
     }
 
     /// <summary>The army <paramref name="data"/> defines, at <paramref name="where"/>, with every field but its id checked.</summary>

@@ -12,6 +12,7 @@ import type {
 interface RunExports {
   Start(scenario: string, files: string, seed: string): number;
   Resolve(scenario: string, reference: string): string;
+  References(scenario: string, text: string): string;
   Step(run: number, ticks: number): string;
   Place(run: number, anchor: string, shift: number): string;
   Withdraw(run: number, anchor: string): string;
@@ -76,17 +77,17 @@ export class Core {
   }
 
   /**
-   * Reads the scenario file at `scenario`, a full path such as "/data/scenarios/helms-deep.json", and the calendar, map
-   * and incidents file it references, through `read`. The core resolves each reference (ScenarioFile.Resolve), so the files are keyed
-   * by the paths `start` will ask for.
+   * Reads the scenario file at `scenario`, a full path such as "/data/scenarios/helms-deep.json", and the files it
+   * references, through `read`: its calendar, map and incidents, and for a scenario in a folder, the files its
+   * scenario.json lists. The core says which they are (ScenarioFile.References), so the files are keyed by the paths
+   * `start` will ask for.
    */
   async readScenarioFiles(scenario: string, read: (path: string) => Promise<string>): Promise<ScenarioFiles> {
     const text = await read(scenario);
     const files: ScenarioFiles = { [scenario]: text };
-    for (const path of [this.calendarOf(scenario, text), this.mapOf(scenario, text), this.incidentsOf(scenario, text)]) {
-      if (path !== null) {
-        files[path] = await read(path);
-      }
+    const references = JSON.parse(this.exports.References(scenario, text)) as { files: string[] };
+    for (const path of references.files) {
+      files[path] = await read(path);
     }
 
     return files;
@@ -94,19 +95,8 @@ export class Core {
 
   /** The full path of the map the scenario file at `scenario`, with the text `text`, references, or null if it has none. */
   mapOf(scenario: string, text: string): string | null {
-    return this.reference(scenario, (JSON.parse(text) as { map?: unknown }).map);
-  }
-
-  private calendarOf(scenario: string, text: string): string | null {
-    return this.reference(scenario, (JSON.parse(text) as { calendar?: unknown }).calendar);
-  }
-
-  private incidentsOf(scenario: string, text: string): string | null {
-    return this.reference(scenario, (JSON.parse(text) as { incidents?: { file?: unknown } }).incidents?.file);
-  }
-
-  private reference(scenario: string, reference: unknown): string | null {
-    return typeof reference === 'string' ? this.exports.Resolve(scenario, reference) : null;
+    const { map } = JSON.parse(text) as { map?: unknown };
+    return typeof map === 'string' ? this.exports.Resolve(scenario, map) : null;
   }
 }
 
