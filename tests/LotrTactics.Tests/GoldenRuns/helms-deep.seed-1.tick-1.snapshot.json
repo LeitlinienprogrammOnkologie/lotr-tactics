@@ -448,7 +448,11 @@
           "state": "standing",
           "settledOn": null
         }
-      ]
+      ],
+      "withdrawal": {
+        "returns": 5,
+        "loses": 0
+      }
     },
     {
       "id": "dawn-at-the-hornburg",

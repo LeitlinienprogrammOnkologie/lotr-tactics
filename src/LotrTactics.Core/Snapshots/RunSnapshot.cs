@@ -128,8 +128,47 @@ public sealed record RatingsSnapshot(int Prowess, int Stealth, int Perception, i
 /// rolled, the probability it rolled at.
 /// </param>
 /// <param name="Placements">Fate's placements on it, in the order Fate makes them, whatever became of them.</param>
+/// <remarks>The JSON leaves out what isn't so or isn't there, such as the source of an anchor that gives none.</remarks>
 public sealed record AnchorSnapshot(
-    string Id, string Name, int? RolledOn, bool Fired, double Probability, IReadOnlyList<PlacementSnapshot> Placements);
+    string Id, string Name, int? RolledOn, bool Fired, double Probability, IReadOnlyList<PlacementSnapshot> Placements)
+{
+    /// <summary>
+    /// Whether the story swings on it (<see cref="Anchors.Anchor.Hinge"/>): with the odds price, the only kind Fate can place
+    /// points on.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Hinge { get; init; }
+
+    /// <summary>Where the event comes from, in the scenario's own words, or null if it doesn't say.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Source { get; init; }
+
+    /// <summary>The name of the arc it belongs to, or null for one in the scenario file itself.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Arc { get; init; }
+
+    /// <summary>The id of the anchor it follows from, which the panel shows it under, or null.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Follows { get; init; }
+
+    /// <summary>
+    /// With the odds price, the probability a hinge yet to roll would roll at once the early bonus counts for every point that
+    /// stands on it now, if Fate leaves them there (design §3). That's <see cref="Probability"/> itself if it counts for all of
+    /// them already, or if none stands there. Null for any other anchor, with percentage points, and once it has rolled.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? EarlyProbability { get; init; }
+
+    /// <summary>What withdrawing from it on the run's tick would do, with either price, or null if no placement stands on it.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public WithdrawalSnapshot? Withdrawal { get; init; }
+}
+
+/// <summary>
+/// What a withdrawal would return of the points standing on an anchor, and what it would lose, which is always 0 with
+/// percentage points (design §3).
+/// </summary>
+public sealed record WithdrawalSnapshot(decimal Returns, decimal Loses);
 
 /// <summary>
 /// One of Fate's placements on an anchor (<see cref="Placements.PlacementRecord"/>): the percentage points or, with the odds
@@ -152,7 +191,20 @@ public sealed record FateSnapshot(decimal Budget, decimal Free, decimal Spent, d
     /// <summary>The points withdrawals lost. The JSON leaves out a 0, as it always is with percentage points.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public decimal Lost { get; init; }
+
+    /// <summary>
+    /// The odds price, or null where a placement shifts any anchor by percentage points instead. The JSON leaves it out then, so
+    /// a viewer tells which price applies by whether it's there.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public OddsSnapshot? Odds { get; init; }
 }
+
+/// <summary>
+/// The scenario's <see cref="Placements.OddsPrice"/>: what a point multiplies or divides a hinge's odds by, the most points that
+/// can stand on one hinge, and the days after which a placement counts as early, and how many times it counts then.
+/// </summary>
+public sealed record OddsSnapshot(double PerPoint, int Limit, int EarlyDays, double EarlyFactor);
 
 /// <summary>
 /// The run's incident state (design §4.1): what decides which incidents can still happen.

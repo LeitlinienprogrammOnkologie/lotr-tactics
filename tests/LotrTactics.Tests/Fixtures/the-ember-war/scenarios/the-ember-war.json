@@ -197,6 +197,7 @@
     {
       "id": "word-of-the-bargain",
       "name": "Word of the bargain reaches Edda Marl",
+      "follows": "the-margraves-bargain",
       "source": "Tamsin Reed's letters to the Queen",
       "probability": 1,
       "preconditions": [
@@ -228,6 +229,7 @@
     {
       "id": "the-lamp-goes-out",
       "name": "The Cinder Lamp goes out",
+      "follows": "quillmere-rises",
       "source": "what the elders of Quillmere tell",
       "probability": 1,
       "preconditions": [ { "kind": "itemDestruction", "item": "cinder-lamp", "destroyed": true } ],
@@ -239,6 +241,7 @@
     {
       "id": "the-margrave-yields",
       "name": "The Margrave yields",
+      "follows": "the-margraves-bargain",
       "source": "the ballad of the stolen Margrave",
       "probability": 1,
       "preconditions": [

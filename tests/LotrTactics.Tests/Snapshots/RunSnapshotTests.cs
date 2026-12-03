@@ -299,7 +299,10 @@ public class RunSnapshotTests
                     RolledOn: null,
                     Fired: false,
                     Probability: 0.45,
-                    [new PlacementSnapshot(Shift: -50, Tick: 1, Cost: 5, PlacementState.Standing, SettledOn: null)]),
+                    [new PlacementSnapshot(Shift: -50, Tick: 1, Cost: 5, PlacementState.Standing, SettledOn: null)])
+                {
+                    Withdrawal = new WithdrawalSnapshot(Returns: 5, Loses: 0),
+                },
                 // Fate's 10 points come on the fourth day, so they do not count yet.
                 new(
                     "dawn-at-the-hornburg",
