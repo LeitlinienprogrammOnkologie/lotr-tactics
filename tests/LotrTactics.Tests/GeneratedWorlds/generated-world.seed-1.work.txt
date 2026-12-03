@@ -4,12 +4,12 @@ PlacesReached: 3330
 PairsChecked: 3301
 AnchorsConsidered: 56
 LuresWeighed: 101
-LookedThrough: 13652
+LookedThrough: 13521
 FactionsWorkedOut: 178
 CharactersChecked: 431
 IdsHashed: 162
 RatingsWorkedOut: 94
-SidesCompared: 1785
+SidesCompared: 1650
 DispositionsWorkedOut: 286
 ChancesWorkedOut: 31
 BeliefsRevised: 407

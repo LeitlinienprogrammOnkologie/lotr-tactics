@@ -616,6 +616,30 @@ public class WorkCountTests
     }
 
     /// <summary>
+    /// The riders and the raiders fight at Ashford, where the king is at risk. On the second day, none of them breaks and he comes
+    /// through. Looked through are, for whom the armies put at risk, the king's company and the two armies, and for the round, the
+    /// two armies, the king's company, and each army again as the round changes it. The West and the East are compared by the
+    /// two armies and the king as they search, the raiders doing so for each of the other two, twice for the king's risk, to
+    /// find that there is one and who brings it, and four times for the battle: whether there is one, who strikes whom, whether
+    /// there still is one after the round, and whether there is one at the end of the day.
+    /// </summary>
+    [Fact]
+    public void ThoseAtABattleAreLookedThroughAndComparedOnceForTheRound()
+    {
+        string json = LeaderScenario.JsonWithPeople(
+            [ArmyScenario.Army("riders", "west", "ashford", strength: 1000, morale: 100), ArmyScenario.Army("raiders", "east", "ashford", strength: 1000, morale: 100)],
+            [new LeaderScenario.Person("king", "west", "ashford", Prowess: 10)]);
+        var run = Run.Start(LeaderScenario.Load(json), seed: 1);
+        run.SimulateTick();
+        var first = run.Work;
+
+        run.SimulateTick();
+
+        Assert.Equal((1 + 2 + 2 + 1 + 2, 4 + 2 + 4), (run.Work.LookedThrough - first.LookedThrough, run.Work.SidesCompared - first.SidesCompared));
+        Assert.Equal((2, 1), (run.Armies.Count, run.Companies.Count));
+    }
+
+    /// <summary>
     /// The king leads the riders, who stay at Ashford. Whether he still does follows from who travels with whom, the armies and
     /// their leaders, and the characters' states and sides, so on the second day, with none of them changed, his company is only
     /// looked at to see that it stands where the riders do, after the marches and after the battles, and whether it is at risk

@@ -25,15 +25,36 @@ public sealed partial class Run
     /// <returns>The characters who made a risk contest today, whatever came of it.</returns>
     private HashSet<string> FightBattles()
     {
-        var perils = BattleRisk.OneTick(Now, _parties);
-        var knowers = perils.Select(p => p.Place).Distinct(StringComparer.Ordinal)
-            .ToDictionary(place => place, place => Scenario.InFactionOrder([.. ArmyFactionsAt(place), .. CharacterFactionsAt(place)]), StringComparer.Ordinal);
-        var events = _battles.OneTick(_armies, _owners, _dispositions, Scenario, _random, Tick, BestLeadership, CharacterFactionsAt);
-        if (events.Count == 0 && perils.Count == 0)
+        var atRisk = new HashSet<string>(StringComparer.Ordinal);
+        var perils = BattleRisk.OneTick(Now, _parties, atRisk);
+        var knowers = perils.Count == 0 ? [] : KnowersWhere(perils);
+        var events = _battles.OneTick(Now);
+        if (events.Count > 0 || perils.Count > 0)
         {
-            return [];
+            Settle(events, perils, knowers);
         }
 
+        return atRisk;
+    }
+
+    /// <summary>
+    /// The factions that know of those who fell among <paramref name="perils"/>, by the place: those of the armies and of the
+    /// characters who act there.
+    /// </summary>
+    private Dictionary<string, List<string>> KnowersWhere(List<Peril> perils) =>
+        perils.Select(p => p.Place).Distinct(StringComparer.Ordinal).ToDictionary(
+            place => place,
+            place => Scenario.InFactionOrder(
+                [.. _armies.At(place).Select(a => a.Faction), .. _companies.At(place).SelectMany(c => c.Members).Where(_states.Acts).Select(_states.FactionOf).OfType<string>()]),
+            StringComparer.Ordinal);
+
+    /// <summary>
+    /// Brings about what <paramref name="perils"/> settled, and writes it with <paramref name="events"/>, what the day's rounds
+    /// brought, place by place in map order.
+    /// </summary>
+    /// <param name="knowers">The factions that know of those who fell at each place.</param>
+    private void Settle(List<BattleEvent> events, List<Peril> perils, Dictionary<string, List<string>> knowers)
+    {
         foreach (string place in Scenario.Map.InOrder(events.Select(e => e.Battle.Place).Concat(knowers.Keys)))
         {
             bool AtPlace(BattleEvent e) => string.Equals(e.Battle.Place, place, StringComparison.Ordinal);
@@ -61,8 +82,6 @@ public sealed partial class Run
                 Write(happened);
             }
         }
-
-        return [.. perils.Select(p => p.Character)];
     }
 
     /// <summary>
@@ -72,11 +91,6 @@ public sealed partial class Run
     /// </summary>
     private void Apply(Peril peril, List<string> knownTo)
     {
-        if (peril.Outcome == CharacterState.Active)
-        {
-            return;
-        }
-
         string by = _companies.WithId(peril.Captor) is not null ? peril.Captor : peril.Enemy.Id;
         if (_states.Change(peril.Character, peril.Outcome, Tick, _companies, by) is not { } change)
         {
@@ -94,26 +108,6 @@ public sealed partial class Run
             Write(transfer, knownTo);
         }
     }
-
-    /// <summary>The factions of the armies at <paramref name="place"/>.</summary>
-    private IEnumerable<string> ArmyFactionsAt(string place) =>
-        _armies.At(place).Select(a => a.Faction);
-
-    /// <summary>The factions of the characters who act at <paramref name="place"/>.</summary>
-    private IEnumerable<string> CharacterFactionsAt(string place) =>
-        _companies.At(place).SelectMany(c => c.Members).Where(_states.Acts).Select(_states.FactionOf).OfType<string>();
-
-    /// <summary>
-    /// The best leadership among the characters who act for <paramref name="side"/> at <paramref name="place"/>, army
-    /// leaders among them, since their companies stand where their armies do; 0 if there are none.
-    /// </summary>
-    private int BestLeadership(string place, Side side) =>
-        _companies.At(place)
-            .SelectMany(c => c.Members)
-            .Where(m => _states.Acts(m) && _states.SideOf(m) == side)
-            .Select(m => Scenario.Character(m).Ratings.Leadership)
-            .DefaultIfEmpty(0)
-            .Max();
 
     private void Write(BattleEvent happened)
     {
