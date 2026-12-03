@@ -1,7 +1,7 @@
 Decisions: 3842
 PathsSearched: 824
 PlacesReached: 123600
-PairsChecked: 637078
+PairsChecked: 6552
 AnchorsConsidered: 269672
 LuresWeighed: 11596
 Chronicle entries: 2166

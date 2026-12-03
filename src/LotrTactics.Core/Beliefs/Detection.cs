@@ -34,50 +34,54 @@ internal static class Detection
     private static readonly RandomStream Stream = RandomStream.Named("detection");
 
     /// <summary>
-    /// The sightings of one tick, with the companies where they stand at its end. Searchers go in the order of
-    /// <paramref name="companies"/>, and so do the companies each one searches. Each sighting is for one faction, and
-    /// the sightings of one detection follow each other in the scenario's faction order.
+    /// The sightings of one tick, with the companies and armies where they stand at its end. Searchers go in the order of
+    /// the companies, then of the armies, and so do those each one searches, which are only those in sight
+    /// (<see cref="Lookout"/>). Each sighting is for one faction, and the sightings of one detection follow each other in the
+    /// scenario's faction order.
     /// </summary>
-    /// <param name="states">Who acts, and the faction each character is in now.</param>
-    /// <param name="work">Counts the pairs checked.</param>
-    public static List<Sighting> OneTick(
-        IReadOnlyList<Company> companies,
-        Scenario scenario,
-        KeyedRandom random,
-        int tick,
-        CalendarDate date,
-        CharacterStates states,
-        WorkCounter work)
+    /// <param name="lookout">Files everyone where they stand, to find who is in sight.</param>
+    public static DaysSightings OneTick(TickContext context, Lookout lookout)
     {
-        var acts = states.Acts;
-        var sightings = new List<Sighting>();
-        foreach (var searcher in companies)
+        List<Party> parties = [
+            .. context.Companies.Select(c => new Party(c.Id, c.Position, FactionsOf(c, context.Scenario, context.States), c, null)),
+            .. context.Armies.Select(a => new Party(a.Id, a.PositionInTravelDays(), [a.Faction], null, a))];
+        lookout.File(parties);
+        var sightings = new DaysSightings([], [], []);
+        for (int i = 0; i < parties.Count; i++)
         {
-            var searcherFactions = FactionsOf(searcher, scenario, states);
-            foreach (var target in companies)
+            foreach (int target in lookout.InSightOf(i, context.Work))
             {
-                if (string.Equals(searcher.Id, target.Id, StringComparison.Ordinal)
-                    || !InSight(searcher.Position, target.Position, scenario.Map, scenario.DetectionReach, work))
+                if (parties[i].Army is null && parties[target].Army is null)
                 {
-                    continue;
+                    Search(parties[i], parties[target], context, sightings);
                 }
-
-                var targetFactions = FactionsOf(target, scenario, states);
-                var learners = searcherFactions.Where(f => !targetFactions.Contains(f, StringComparer.Ordinal)).ToList();
-                if (learners.Count == 0)
+                else
                 {
-                    continue;
-                }
-
-                var key = new DrawKey(Stream, EntityKey.Of(searcher.Id), (ulong)tick, EntityKey.Of(target.Id));
-                if (scenario.ContestCurve.Succeeds(random, key, BestPerception(searcher, scenario, acts), WeakestStealth(target, scenario, acts)))
-                {
-                    sightings.AddRange(learners.Select(f => new Sighting(f, searcher.Id, target.Id, target.Members, target.Position, tick, date)));
+                    ArmyDetection.Search(parties[i], parties[target], context, sightings);
                 }
             }
         }
 
         return sightings;
+    }
+
+    /// <summary>The company <paramref name="searcher"/> searches the company <paramref name="target"/>, which is in its sight.</summary>
+    private static void Search(Party searcher, Party target, TickContext context, DaysSightings sightings)
+    {
+        var learners = searcher.Factions.Where(f => !target.Factions.Contains(f, StringComparer.Ordinal)).ToList();
+        if (learners.Count == 0)
+        {
+            return;
+        }
+
+        var (scenario, spotted) = (context.Scenario, target.Company!);
+        Func<string, bool> acts = context.States.Acts;
+        var key = new DrawKey(Stream, EntityKey.Of(searcher.Id), (ulong)context.Tick, EntityKey.Of(target.Id));
+        if (scenario.ContestCurve.Succeeds(context.Random, key, BestPerception(searcher.Company!, scenario, acts), WeakestStealth(spotted, scenario, acts)))
+        {
+            sightings.Searches.AddRange(
+                learners.Select(f => new Sighting(f, searcher.Id, spotted.Id, spotted.Members, spotted.Position, context.Tick, context.Date)));
+        }
     }
 
     /// <summary>
@@ -98,29 +102,6 @@ internal static class Detection
             (OnRoute x, OnRoute y) => string.Equals(x.Route, y.Route, StringComparison.Ordinal),
             _ => false,
         };
-
-    /// <summary>
-    /// Whether companies at these positions can detect each other: they meet, or one stands at a place and the other is
-    /// on a route from it, no more than <paramref name="reach"/> travel days out.
-    /// </summary>
-    /// <param name="work">Counts the pair checked.</param>
-    internal static bool InSight(Position a, Position b, Map map, decimal reach, WorkCounter work)
-    {
-        work.CheckedPair();
-        return Meet(a, b)
-            || (a, b) switch
-            {
-                (AtPlace x, OnRoute y) => DaysFrom(x.Place, y, map) <= reach,
-                (OnRoute x, AtPlace y) => DaysFrom(y.Place, x, map) <= reach,
-                _ => false,
-            };
-    }
-
-    /// <summary>How many travel days along its route <paramref name="on"/> is from <paramref name="place"/>, or null if the route does not lead there.</summary>
-    private static decimal? DaysFrom(string place, OnRoute on, Map map) =>
-        string.Equals(on.From, place, StringComparison.Ordinal) ? on.DaysTravelled
-        : string.Equals(on.To, place, StringComparison.Ordinal) ? map.Route(on.Route).TravelDays - on.DaysTravelled
-        : null;
 
     internal static int BestPerception(Company company, Scenario scenario, Func<string, bool> acts) =>
         ActingMembers.Best(company, scenario, acts, r => r.Perception);

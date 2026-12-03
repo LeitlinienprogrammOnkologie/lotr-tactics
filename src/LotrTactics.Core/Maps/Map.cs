@@ -50,6 +50,9 @@ public sealed class Map
     /// <summary>The index of each place in the order the map lists them.</summary>
     private readonly Dictionary<string, int> _placeIndexes = new(StringComparer.Ordinal);
 
+    /// <summary>The index of each route in the order the map lists them.</summary>
+    private readonly Dictionary<string, int> _routeIndexes = new(StringComparer.Ordinal);
+
     /// <summary>For each place, by index, the routes from it in the map's order, each with the place it leads to, by index.</summary>
     private readonly (int Route, int Place)[][] _waysFrom;
 
@@ -145,6 +148,7 @@ public sealed class Map
 
             _routesFrom[route.PlaceA].Add(route);
             _routesFrom[route.PlaceB].Add(route);
+            _routeIndexes.Add(route.Id, i);
             var (a, b) = (_placeIndexes[route.PlaceA], _placeIndexes[route.PlaceB]);
             waysFrom[a].Add((i, b));
             waysFrom[b].Add((i, a));
@@ -210,7 +214,7 @@ public sealed class Map
     /// <exception cref="KeyNotFoundException">The map has no place with this id.</exception>
     internal CostsToPlace DaysTo(string place, decimal pace = 1)
     {
-        int to = IndexOf(place);
+        int to = IndexOfPlace(place);
         if (Volatile.Read(ref _daysTo[to]) is not { } days)
         {
             (days, _) = Search(to, _travelDays);
@@ -232,7 +236,7 @@ public sealed class Map
     /// <exception cref="KeyNotFoundException">The map has no place with this id.</exception>
     internal CostsToPlace CostsTo(string place, Func<Route, decimal> routeCost, WorkCounter work)
     {
-        var (costs, reached) = Search(IndexOf(place), [.. Routes.Select(routeCost)]);
+        var (costs, reached) = Search(IndexOfPlace(place), [.. Routes.Select(routeCost)]);
         work.SearchedPaths(reached);
         return new CostsToPlace(_placeIndexes, costs);
     }
@@ -279,6 +283,16 @@ public sealed class Map
         return (costs, reached);
     }
 
-    private int IndexOf(string place) =>
+    /// <summary>The index of <paramref name="place"/> in the order the map lists its places.</summary>
+    /// <exception cref="KeyNotFoundException">The map has no place with this id.</exception>
+    internal int IndexOfPlace(string place) =>
         _placeIndexes.TryGetValue(place, out int index) ? index : throw new KeyNotFoundException($"The map has no place '{place}'.");
+
+    /// <summary>The index of <paramref name="route"/> in the order the map lists its routes.</summary>
+    /// <exception cref="KeyNotFoundException">The map has no route with this id.</exception>
+    internal int IndexOfRoute(string route) =>
+        _routeIndexes.TryGetValue(route, out int index) ? index : throw new KeyNotFoundException($"The map has no route '{route}'.");
+
+    /// <summary>The routes from the place at index <paramref name="place"/>, in the map's order, each with the place it leads to, all by index.</summary>
+    internal ReadOnlySpan<(int Route, int Place)> WaysFrom(int place) => _waysFrom[place];
 }

@@ -54,9 +54,23 @@ public class WorkCountTests
 
     /// <summary>The walkers and the loner are two companies that stay at the far ends of the map.</summary>
     [Fact]
-    public void EveryCompanyIsCheckedAgainstEveryOtherHoweverFarAwayItStands()
+    public void CompaniesThatStandFarApartAreNotCheckedAgainstEachOther()
     {
         var run = Run.Start(TestScenario.Load(TestScenario.TravelJson(walkerGoes: null, withLoner: true), TestScenario.TravelMap), seed: 1);
+
+        run.SimulateTick();
+
+        Assert.Equal(0, run.Work.PairsChecked);
+    }
+
+    /// <summary>A company and an army stand at Ashford, and look for each other. The other army stands alone at Dunmere.</summary>
+    [Fact]
+    public void ThoseWhoStandAtTheSamePlaceAreCheckedAgainstEachOtherWhetherCompaniesOrArmies()
+    {
+        string json = ArmyScenario.Json(
+            armies: [ArmyScenario.Army("riders", "west", "ashford"), ArmyScenario.Army("raiders", "east", "dunmere")],
+            scouts: new ArmyScenario.Scouts("west", "ashford"));
+        var run = Run.Start(ArmyScenario.Load(json), seed: 1);
 
         run.SimulateTick();
         run.SimulateTick();
@@ -64,18 +78,22 @@ public class WorkCountTests
         Assert.Equal(2 * 2, run.Work.PairsChecked);
     }
 
-    /// <summary>One company and two armies: each looks for both of the others.</summary>
+    /// <summary>
+    /// The riders march from Ashford for Dunmere, three days off. They and the scouts at Ashford are checked against each
+    /// other, and so are they and the raiders at Dunmere, though no one is seen: the reach is 0.
+    /// </summary>
     [Fact]
-    public void ArmiesAreCheckedAgainstEachOtherAndAgainstTheCompanies()
+    public void ThoseOnARouteAreCheckedAgainstThoseAtTheEndsOfIt()
     {
         string json = ArmyScenario.Json(
-            armies: [ArmyScenario.Army("riders", "west", "ashford"), ArmyScenario.Army("raiders", "east", "dunmere")],
-            scouts: new ArmyScenario.Scouts("west", "coldwell"));
+            armies: [ArmyScenario.Army("riders", "west", "ashford", goes: "dunmere"), ArmyScenario.Army("raiders", "east", "dunmere")],
+            scouts: new ArmyScenario.Scouts("west", "ashford"));
         var run = Run.Start(ArmyScenario.Load(json), seed: 1);
 
         run.SimulateTick();
 
-        Assert.Equal(6, run.Work.PairsChecked);
+        Assert.Equal(4, run.Work.PairsChecked);
+        Assert.DoesNotContain(run.Chronicle.Entries, e => e.Text.Contains("sight", StringComparison.Ordinal));
     }
 
     /// <summary>

@@ -16,8 +16,9 @@ namespace LotrTactics.Core;
 /// </param>
 /// <param name="PlacesReached">The places all those searches reached.</param>
 /// <param name="PairsChecked">
-/// The times detection checked whether one company or army stands where another can see it. Each looks for the other, so
-/// two of them are two pairs.
+/// The times detection checked whether one company or army stands where another can see it: for two at the same place or on
+/// the same route, or one at a place and the other on a route from it. Each looks for the other, so two of them are two
+/// pairs.
 /// </param>
 /// <param name="AnchorsConsidered">
 /// The times an anchor that had yet to roll was looked at, to see whether it was due: for each company that stands at a

@@ -53,6 +53,7 @@ public sealed partial class Run
     private readonly ItemHolders _items;
     private readonly PlaceOwners _owners;
     private readonly FactionLeaders _leaders;
+    private readonly Lookout _lookout;
     private readonly WorkCounter _work = new();
 
     private Run(Scenario scenario, ulong seed, IReadOnlyList<FateInput> fate)
@@ -76,6 +77,7 @@ public sealed partial class Run
         _anchors = new AnchorEngine(scenario, Fate);
         _incidents = new IncidentDraws(scenario);
         _endingRule = new EndingRuleCheck(scenario, _states, _dispositions);
+        _lookout = new Lookout(scenario.Map, scenario.DetectionReach);
         Write(scenario.Templates.Start, EveryFaction);
         Fate.MakeDue(Tick);
     }
@@ -278,8 +280,7 @@ public sealed partial class Run
         var marches = MarchArmies(decisions);
         _delays.Clear();
         ArmyLeaders.Follow(_companies, _armies, _states);
-        var searches = Detection.OneTick(_companies, Scenario, _random, Tick, Date, _states, _work);
-        var (armiesSaw, armySightings) = ArmyDetection.OneTick(_companies, _armies, Scenario, _random, Tick, Date, _states, _dispositions, _work);
+        var (searches, armiesSaw, armySightings) = Detection.OneTick(Now, _lookout);
         List<Sighting> sightings = [.. searches, .. armiesSaw];
         var news = sightings.Where(s => BeliefsOf(s.Faction).IsNews(s)).DistinctBy(s => (s.Faction, s.Company)).ToList();
         var armyNews = armySightings.Where(s => BeliefsOf(s.Faction).IsNews(s)).DistinctBy(s => (s.Faction, s.Army)).ToList();
