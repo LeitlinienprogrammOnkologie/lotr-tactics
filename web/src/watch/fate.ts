@@ -36,10 +36,16 @@ export function whyNotPlace(anchor: AnchorSnapshot, fate: FateSnapshot, point: 1
   return fate.free < 1 ? 'No fate point is free' : null;
 }
 
-/** A hinge's chance now and once the early bonus counts for every point on it, or null while none stands there. */
+/** Whether early points count for more than others. A scenario may give them no bonus, with a factor of 1. */
+const hasBonus = ({ earlyFactor }: OddsSnapshot) => earlyFactor > 1;
+
+/**
+ * A hinge's chance now and once the early bonus counts for every point on it, or null while none stands there, where the scenario
+ * gives no bonus, or if the hinge can no longer roll.
+ */
 export function chancesText(anchor: AnchorSnapshot, odds: OddsSnapshot): string | null {
   const standing = standingOn(anchor);
-  if (anchor.earlyProbability === undefined || standing.length === 0) {
+  if (anchor.earlyProbability === undefined || standing.length === 0 || anchor.passed || !hasBonus(odds)) {
     return null;
   }
 
@@ -114,7 +120,9 @@ export function toComeText(group: AnchorGroup): string {
     : `${toCome.length} to come, ${hinges === 0 ? 'no hinge' : hinges === 1 ? '1 of them a hinge' : `${hinges} of them hinges`}`;
 }
 
-/** What a point does where the odds price them, and what it costs to take one back. */
-export const priceText = ({ perPoint, limit, earlyDays, earlyFactor }: OddsSnapshot) =>
-  `A point ${perPoint === 2 ? "doubles or halves a hinge's odds" : `multiplies or divides a hinge's odds by ${perPoint}`}, and at most ${limit} stand on one. ` +
-  `Points that have stood for ${earlyDays} days when it rolls count ${earlyFactor} times. Taken back after the day they were placed, half of them are lost.`;
+/** What a point does where the odds price them, and what it costs to take one back: a single point is lost whole. */
+export const priceText = (odds: OddsSnapshot) =>
+  `A point ${odds.perPoint === 2 ? "doubles or halves a hinge's odds" : `multiplies or divides a hinge's odds by ${odds.perPoint}`}, ` +
+  `and at most ${odds.limit} stand on one. ` +
+  (hasBonus(odds) ? `Points that have stood for ${odds.earlyDays} days when it rolls count ${odds.earlyFactor} times. ` : '') +
+  'Taken back after the day they were placed, half of them are lost, rounded up.';

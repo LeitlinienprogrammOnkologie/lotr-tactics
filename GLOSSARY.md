@@ -84,6 +84,18 @@ _Avoid_: Player intervention, influence, cheat
 Fate points put on one anchor to make it more or less likely. It counts for more if it has stood long enough when the anchor rolls, and can be withdrawn until then, at a cost after the day it was made. On the slices it has no bonus and no cost.
 _Avoid_: Bet, wager, boost
 
+**Fate point**:
+What Fate spends. One is free until it's placed, and then stands until its anchor rolls, which spends it. A withdrawal returns it or loses it, and it's locked if the run ends first.
+_Avoid_: Token, charge
+
+**Fate price**:
+What a fate point does to an anchor, as the scenario chooses. With the odds price, a whole war's, it multiplies or divides a hinge's odds. With the percentage price, the slices', it shifts any anchor by percentage points.
+_Avoid_: Exchange rate, cost
+
+**Early bonus**:
+How many times a placement counts on a hinge, with the odds price, once it has stood for enough days when the hinge rolls.
+_Avoid_: Interest, foresight bonus
+
 **Weight of fate**:
 How much more a placement counts on a hinge that involves a character around whom fate gathers. Such a character doesn't bend anything by themselves.
 _Avoid_: Luck, destiny, plot armour
