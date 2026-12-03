@@ -9,6 +9,7 @@ using LotrTactics.Core.Incidents;
 using LotrTactics.Core.Items;
 using LotrTactics.Core.Maps;
 using LotrTactics.Core.Placements;
+using LotrTactics.Core.Verdicts;
 
 namespace LotrTactics.Core.Scenarios;
 
@@ -44,6 +45,9 @@ public sealed record Scenario(
 
     /// <summary>The items characters hold (design §5), and who holds each when a run starts.</summary>
     public IReadOnlyList<Item> Items { get; init; } = [];
+
+    /// <summary>What decides the war for a side (design §10), in the order each day checks them. None by default.</summary>
+    public IReadOnlyList<VerdictCondition> Verdicts { get; init; } = [];
 
     /// <summary>The ending rule's lengths and closing entries (design §10). The end conditions add to it.</summary>
     public EndingRule EndingRule { get; init; } = EndingRule.Default;

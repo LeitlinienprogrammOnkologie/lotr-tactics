@@ -100,6 +100,14 @@ public class ScenarioFolderTests
         Assert.Null(Assert.Single(scenario.Anchors).Arc);
     }
 
+    [Fact]
+    public void AnAnchorMayFollowOneOfAnotherArc()
+    {
+        var folder = Folder.Replace("arcs/muster.json", "\"id\": \"muster\",", "\"id\": \"muster\", \"follows\": \"meeting\",");
+
+        Assert.Equal("meeting", folder.Load().Anchors[0].Follows);
+    }
+
     [Theory]
     [InlineData("\"arc\": \"The road\",", "")]
     [InlineData("\"arc\": \"The road\"", "\"arc\": \" \"")]
@@ -113,6 +121,7 @@ public class ScenarioFolderTests
     [Theory]
     [InlineData("people/west.json", "\"members\": []", "\"members\": [\"nobody\"]", "people/west.json: factions[1].members names 'nobody'")]
     [InlineData("people/west.json", "\"name\": \"The friend\"", "\"name\": \"The friend\", \"disposition\": 5", "people/west.json: characters[1].disposition is only for")]
+    [InlineData("people/west.json", "\"name\": \"The friend\"", "\"name\": \"The friend\", \"faction\": \"west\"", "people/west.json: characters[1].faction is given, and so is people/east.json: factions[0].members")]
     [InlineData("people/west.json", "[\"friend\"], \"at\": \"ashford\"", "[\"friend\"], \"at\": \"nowhere\"", "people/west.json: companies[1].at names 'nowhere'")]
     [InlineData("people/west.json", "\"members\": [\"friend\"]", "\"members\": [\"warden\"]", "people/west.json: companies[1].members names 'warden'")]
     [InlineData("people/west.json", "\"holder\": \"friend\"", "\"holder\": \"nobody\"", "people/west.json: items[1].holder names 'nobody'")]
@@ -122,6 +131,9 @@ public class ScenarioFolderTests
     [InlineData("people/east.json", "\"kind\": \"reachPlace\"", "\"kind\": \"capturePlace\"", "people/east.json: armies[0].goals[0].place names 'coldwell'")]
     [InlineData("arcs/road.json", "\"place\": \"ashford\"", "\"place\": \"nowhere\"", "arcs/road.json: anchors[1].effects[0].place names 'nowhere'")]
     [InlineData("arcs/muster.json", "\"preconditions\": [", "\"preconditions\": [ { \"kind\": \"itemDestruction\", \"item\": \"crown\", \"destroyed\": true },", "arcs/muster.json: anchors[0].preconditions[0].item names 'crown'")]
+    [InlineData("arcs/road.json", "\"id\": \"meeting\",", "\"id\": \"meeting\", \"follows\": \"farewell\",", "arcs/road.json: anchors[1].follows names 'farewell'")]
+    [InlineData("arcs/road.json", "\"id\": \"meeting\",", "\"id\": \"meeting\", \"follows\": \"meeting\",", "arcs/road.json: anchors[1].follows goes round in a circle")]
+    [InlineData("scenario.json", "\"endConditions\":", "\"fate\": { \"budget\": 1, \"odds\": { \"perPoint\": 2, \"limit\": 4, \"early\": { \"days\": 30, \"factor\": 1.5 } } }, \"endConditions\":", "arcs/muster.json: anchors[0].source is needed")]
     [InlineData("scenario.json", "\"armyAppears\"", "\"armyRemoved\"", "templates.armyAppears is needed, because of arcs/muster.json: anchors[0].effects[0].")]
     public void AnErrorNamesTheListedFileAndTheListsPlaceInIt(string file, string what, string with, string expected)
     {

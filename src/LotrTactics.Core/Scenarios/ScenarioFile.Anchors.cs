@@ -16,6 +16,7 @@ namespace LotrTactics.Core.Scenarios;
 ///   "id": "...",
 ///   "name": "...",
 ///   "probability": 0.8,                              // the base probability, from 0 to 1
+///   "hinge": true, "source": "...", "follows": "anchor-id",   // optional, see ScenarioFile.Hinges.cs
 ///   "preconditions": [                               // optional: all must hold for the anchor to roll
 ///     { "kind": "atPlace", "characters": [ "character-id", ... ], "place": "place-id" },
 ///     { "kind": "dateWindow", "from": "28 September 3018", "to": "5 October 3018" },   // inclusive; either may be left out
@@ -71,18 +72,23 @@ public static partial class ScenarioFile
                 At($"{where}.template", () => ChronicleTemplate.Parse(anchor.Template, ChronicleSlots.Date).As("anchor")))
             {
                 Arc = data.ArcOf(i),
+                Hinge = anchor.Hinge,
+                Source = anchor.Source,
+                Follows = anchor.Follows,
             });
         }
 
-        return data.As(anchors);
+        var made = data.As(anchors);
+        CheckFollows(made);
+        return made;
     }
 
-    /// <param name="self">The id of the anchor the precondition belongs to.</param>
+    /// <param name="self">The id of the anchor the precondition belongs to, or null for a verdict's condition.</param>
     /// <param name="anchors">The ids of all the scenario's anchors.</param>
     private static AnchorPrecondition Precondition(
         PreconditionData data,
         string where,
-        string self,
+        string? self,
         HashSet<string> anchors,
         Calendar calendar,
         List<Character> characters,
@@ -132,7 +138,7 @@ public static partial class ScenarioFile
         return new DateWindow(from, to);
     }
 
-    private static string OtherAnchor(HashSet<string> anchors, string self, string anchor, string where)
+    private static string OtherAnchor(HashSet<string> anchors, string? self, string anchor, string where)
     {
         if (string.Equals(anchor, self, StringComparison.Ordinal))
         {
@@ -178,7 +184,10 @@ public static partial class ScenarioFile
         double Probability,
         string Template,
         IReadOnlyList<PreconditionData>? Preconditions = null,
-        IReadOnlyList<EffectData>? Effects = null);
+        IReadOnlyList<EffectData>? Effects = null,
+        bool Hinge = false,
+        string? Source = null,
+        string? Follows = null);
 
     [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
     [JsonDerivedType(typeof(AtPlaceData), "atPlace")]

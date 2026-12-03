@@ -57,10 +57,13 @@ public sealed record EndingRule(int LastStandDays, int StallDays)
         {
             Draw => Templates.Draw,
             Undecided => Templates.Undecided,
-            _ => Sides.FirstOrDefault(s => string.Equals(Wins(s), ending, StringComparison.Ordinal)) is { } side
+            _ => WinnerOf(ending) is { } side
                 ? Templates.Wins.GetValueOrDefault(side.Id)
                 : throw new ArgumentOutOfRangeException(nameof(ending), ending, "The ending rule has no such ending."),
         };
+
+    /// <summary>The side whose win (<see cref="Wins"/>) the ending with the id <paramref name="ending"/> is, or null if it is no side's.</summary>
+    public Side? WinnerOf(string ending) => Sides.FirstOrDefault(s => string.Equals(Wins(s), ending, StringComparison.Ordinal));
 }
 
 /// <summary>

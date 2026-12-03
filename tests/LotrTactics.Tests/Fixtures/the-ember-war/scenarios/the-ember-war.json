@@ -54,47 +54,43 @@
   },
   "factions": [
     { "id": "vellmark", "name": "Vellmark", "dispositions": { "crown": 100 },
-      "members": ["isaveth", "dorrin", "tamsin"],
       "leader": "isaveth", "succession": ["dorrin"], "resistance": 7,
       "cares": ["vellhaven", "brannock-ford"] },
     { "id": "sorrin", "name": "the Sorrin Marches", "dispositions": { "marches": 100 },
-      "members": ["aldric", "edda"],
       "leader": "aldric", "resistance": 7,
       "cares": ["sorrin-keep"] },
     { "id": "cinderhorde", "name": "the Cinderhorde", "dispositions": { "ashen": 100 }, "fixed": true,
-      "members": ["vosk"],
       "leader": "vosk" },
     { "id": "quillmere", "name": "Quillmere", "dispositions": { "crown": 20, "marches": 10 },
-      "members": ["wenna"],
       "leader": "wenna", "resistance": 5,
       "cares": ["quillmere", "reedmarsh"] }
   ],
   "characters": [
-    { "id": "isaveth", "name": "Queen Isaveth",
+    { "id": "isaveth", "name": "Queen Isaveth", "faction": "vellmark",
       "ratings": { "prowess": 5, "stealth": 3, "perception": 6, "leadership": 9, "persuasion": 8 },
       "pools": { "will": 90, "hope": 85 },
       "goals": [ { "kind": "holdPlace", "place": "vellhaven", "weight": 1 } ] },
-    { "id": "dorrin", "name": "Captain Dorrin",
+    { "id": "dorrin", "name": "Captain Dorrin", "faction": "vellmark",
       "ratings": { "prowess": 8, "stealth": 4, "perception": 7, "leadership": 8, "persuasion": 4 },
       "pools": { "will": 85, "hope": 80 },
       "goals": [ { "kind": "holdPlace", "place": "brannock-ford", "weight": 1 } ] },
-    { "id": "tamsin", "name": "Tamsin Reed",
+    { "id": "tamsin", "name": "Tamsin Reed", "faction": "vellmark",
       "ratings": { "prowess": 3, "stealth": 6, "perception": 6, "leadership": 4, "persuasion": 8 },
       "pools": { "will": 80, "hope": 85 },
       "goals": [ { "kind": "swayFaction", "faction": "quillmere", "weight": 1 } ] },
-    { "id": "aldric", "name": "Margrave Aldric",
+    { "id": "aldric", "name": "Margrave Aldric", "faction": "sorrin",
       "ratings": { "prowess": 6, "stealth": 1, "perception": 5, "leadership": 7, "persuasion": 6 },
       "pools": { "will": 60, "hope": 70 },
       "goals": [ { "kind": "holdPlace", "place": "sorrin-keep", "weight": 1 } ] },
-    { "id": "edda", "name": "Edda Marl",
+    { "id": "edda", "name": "Edda Marl", "faction": "sorrin",
       "ratings": { "prowess": 4, "stealth": 2, "perception": 5, "leadership": 3, "persuasion": 3 },
       "pools": { "will": 70, "hope": 75 },
       "goals": [ { "kind": "holdPlace", "place": "quillmere", "weight": 1 } ] },
-    { "id": "vosk", "name": "Vosk the Kindler",
+    { "id": "vosk", "name": "Vosk the Kindler", "faction": "cinderhorde",
       "ratings": { "prowess": 8, "stealth": 4, "perception": 7, "leadership": 8, "persuasion": 5 },
       "pools": { "will": 95, "hope": 90 },
       "goals": [ { "kind": "holdPlace", "place": "scorchgate", "weight": 1 } ] },
-    { "id": "wenna", "name": "Elder Wenna",
+    { "id": "wenna", "name": "Elder Wenna", "faction": "quillmere",
       "ratings": { "prowess": 3, "stealth": 5, "perception": 9, "leadership": 6, "persuasion": 5 },
       "pools": { "will": 80, "hope": 70 },
       "goals": [ { "kind": "holdPlace", "place": "quillmere", "weight": 1 } ] },
@@ -240,6 +236,23 @@
         { "kind": "changeState", "character": "vosk", "state": "killed", "byCompanyOf": "dorrin" }
       ],
       "template": "{date}: Among the smoking vents Captain Dorrin meets the Kindler blade to blade, and the Kindler falls."
+    }
+  ],
+  "verdicts": [
+    {
+      "id": "horde-broken",
+      "side": "crown",
+      "conditions": [
+        { "kind": "itemDestruction", "item": "cinder-lamp", "destroyed": true },
+        { "kind": "placeOwned", "place": "cinderwaste", "side": "crown" }
+      ],
+      "template": "{date}: With the Cinder Lamp under the lake and the Cinderwaste in the Queen's hands, the horde has lost its fire and its hearth, and from the coast to the pass they say that the war is won."
+    },
+    {
+      "id": "lighthouse-dark",
+      "side": "ashen",
+      "conditions": [ { "kind": "placeOwned", "place": "vellhaven", "side": "ashen" } ],
+      "template": "{date}: The Queen's lighthouse at Vellhaven is put out, and all along the dark coast they say that the horde has won the war."
     }
   ],
   "detection": { "reach": 1 },

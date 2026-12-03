@@ -2,6 +2,7 @@ using LotrTactics.Core.Characters;
 using LotrTactics.Core.Factions;
 using LotrTactics.Core.Items;
 using LotrTactics.Core.Runs;
+using LotrTactics.Core.Verdicts;
 using LotrTactics.Tests.Items;
 using LotrTactics.Tests.Scenarios;
 using static LotrTactics.Tests.InventedWorld.EmberWar;
@@ -196,12 +197,7 @@ public class EmberWarTests
     {
         // The control: the same war with a lamp only the Cinderwaste's fires can destroy. The elders seize Pell and take the
         // lamp as before, but they can't destroy it at Quillmere, and the anchor on its destruction never rolls.
-        var run = Run.Complete(
-            With(json => json.Replace(
-                """{ "kind": "restrictedDestruction", "place": "quillmere" }""",
-                """{ "kind": "restrictedDestruction", "place": "cinderwaste" }""",
-                StringComparison.Ordinal)),
-            seed: 1);
+        var run = Run.Complete(WithALampOnlyTheCinderwasteCanDestroy(), seed: 1);
 
         Assert.Equal((13, "quillmere-rises", "cinder-lamp"), run.SkippedEffects.Select(s => (s.Tick, s.Anchor, s.Subject)).Single());
         Assert.Contains(
@@ -222,6 +218,64 @@ public class EmberWarTests
         Assert.Equal((Side.Neutral, "pell"), (run.SideOf("pell"), run.HolderOf("cinder-lamp")));
         Assert.DoesNotContain("quillmere-rises", run.AnchorRolls.Select(r => r.Anchor));
         Assert.Contains("quillmere-rises", PlayDays(14).AnchorRolls.Select(r => r.Anchor));
+    }
+
+    [Fact]
+    public void TheWarIsDecidedForTheCrownTheDayItsArmyTakesTheCinderwasteWithTheLampSunkAndTheAftermathPlaysOut()
+    {
+        // The lamp was sunk the day before. The Vell guard take the Cinderwaste after that day's anchors have rolled, and the
+        // verdict sees it that evening. The Ashen Host come back, are broken, and the Kindler falls, all in the aftermath.
+        var run = PlayUntil(r => r.Verdict is not null);
+
+        Assert.Equal(new Verdict("horde-broken", Crown, Tick: 14), run.Verdict);
+        Assert.Equal((13, 14), (run.ItemDestructions.Single().Tick, run.Captures.Single(c => c.Place == "cinderwaste").Tick));
+        var entry = run.Chronicle.Entries.Single(e => e.Kind == "verdict");
+        Assert.StartsWith("15 Sowing 412: ", entry.Text, StringComparison.Ordinal);
+        Assert.Equal([Vellmark, Sorrin, Cinderhorde, Quillmere], entry.KnownTo);
+        Assert.Equal((CharacterState.Active, false), (run.StateOf("vosk"), run.IsOver));
+
+        while (!run.IsOver)
+        {
+            run.SimulateTick();
+        }
+
+        Assert.Equal(("crown-wins", 18), (run.EndedBy, run.Tick));
+        Assert.Equal(CharacterState.Killed, run.StateOf("vosk"));
+        Assert.Equal(new Verdict("horde-broken", Crown, Tick: 14), run.Verdict);
+    }
+
+    [Fact]
+    public void RaidersTakingVellhavenDecideTheWarForTheHordeAndWhatTheCrownWinsAfterwardsDoesNotChangeIt()
+    {
+        // The same war, where the cinder raiders come over the sea and take the Queen's own town on the fourth day. All that
+        // decides the war for the Crown in the golden run comes about later, as it does there.
+        var run = Run.Complete(WithRaidersAtTheIsles("""{ "kind": "capturePlace", "place": "vellhaven", "weight": 1 }"""), seed: 1);
+
+        Assert.Equal(new Verdict("lighthouse-dark", Ashen, Tick: 3), run.Verdict);
+        Assert.Equal((true, Vellmark, "crown-wins"), (run.IsDestroyed("cinder-lamp"), run.OwnerOf("cinderwaste"), run.EndedBy));
+        Assert.Single(run.Chronicle.Entries, e => e.Kind == "verdict");
+    }
+
+    [Fact]
+    public void WhereNoVerdictConditionHoldsTheWarIsDecidedForTheLastSideStandingOnTheDayItEnds()
+    {
+        // The same war with a lamp only the Cinderwaste's fires can destroy: the Crown never has both the lamp sunk and the
+        // Cinderwaste, so it wins only as the last side standing, and the ending's entry is all there is to tell of it.
+        var run = Run.Complete(WithALampOnlyTheCinderwasteCanDestroy(), seed: 1);
+
+        Assert.Equal(("crown-wins", new Verdict("crown-wins", Crown, run.Tick)), (run.EndedBy, run.Verdict));
+        Assert.DoesNotContain(run.Chronicle.Entries, e => e.Kind == "verdict");
+    }
+
+    [Fact]
+    public void EachCharacterNamesTheirMainFactionAndPellTheLampwrightNone()
+    {
+        // Their factions list no members. Tamsin Reed and Edda Marl travel in one company and name one faction each.
+        Assert.Equal(
+            [(Vellmark, "isaveth dorrin tamsin"), (Sorrin, "aldric edda"), (Cinderhorde, "vosk"), (Quillmere, "wenna")],
+            Scenario.Factions.Select(f => (f.Id, string.Join(' ', f.Members))));
+        Assert.Equal([Vellmark, Sorrin], Scenario.Companies.Single(c => c.Id == "embassy").Members.Select(Scenario.FactionOf));
+        Assert.Null(Scenario.FactionOf("pell"));
     }
 
     [Fact]
@@ -263,6 +317,13 @@ public class EmberWarTests
         Assert.Equal([new Capture("vellhaven", Vellmark, Cinderhorde, "cinder-raiders", 3)], run.Captures);
         Assert.Equal([("cinder-raiders", Ashen, 300)], ArmiesAt(run, "vellhaven"));
     }
+
+    /// <summary>The same war, where the Cinder Lamp can be destroyed only at the Cinderwaste.</summary>
+    private static Core.Scenarios.Scenario WithALampOnlyTheCinderwasteCanDestroy() =>
+        With(json => json.Replace(
+            """{ "kind": "restrictedDestruction", "place": "quillmere" }""",
+            """{ "kind": "restrictedDestruction", "place": "cinderwaste" }""",
+            StringComparison.Ordinal));
 
     /// <summary>The same war, where the cinder raiders start at the Saltern Isles and strive for <paramref name="goal"/>.</summary>
     private static Core.Scenarios.Scenario WithRaidersAtTheIsles(string goal) =>

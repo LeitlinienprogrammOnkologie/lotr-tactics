@@ -6,7 +6,7 @@ namespace LotrTactics.Core.Scenarios;
 /// <summary>
 /// The anchors' preconditions on armies (spec "Anchors"), checked once the armies are read, since the anchors are read
 /// before them: <c>{ "kind": "armyAt", "army": "army-id", "place": "place-id" }</c> must name one of the scenario's
-/// armies, or one an anchor adds.
+/// armies, or one an anchor adds. So must a verdict's condition (ScenarioFile.Verdicts.cs).
 /// </summary>
 public static partial class ScenarioFile
 {
@@ -19,12 +19,17 @@ public static partial class ScenarioFile
         {
             for (int n = 0; n < anchors[i].Preconditions.Count; n++)
             {
-                if (anchors[i].Preconditions[n] is ArmyAt at && !fielded.Contains(at.Army))
-                {
-                    throw new FormatException(
-                        $"{anchors.WhereIs(i)}.preconditions[{n}].army names '{at.Army}', which is not one of the scenario's armies.");
-                }
+                CheckArmyNamed(anchors[i].Preconditions[n], fielded, $"{anchors.WhereIs(i)}.preconditions[{n}]");
             }
+        }
+    }
+
+    /// <param name="fielded">The ids of every army the scenario can field in a run.</param>
+    private static void CheckArmyNamed(AnchorPrecondition precondition, HashSet<string> fielded, string where)
+    {
+        if (precondition is ArmyAt at && !fielded.Contains(at.Army))
+        {
+            throw new FormatException($"{where}.army names '{at.Army}', which is not one of the scenario's armies.");
         }
     }
 }
