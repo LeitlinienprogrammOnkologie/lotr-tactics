@@ -12,6 +12,7 @@ internal sealed class Spots
 
     private readonly Map _map;
     private readonly int[] _first;
+    private readonly int[] _changes;
     private int[] _next = [];
     private int[] _spots = [];
 
@@ -20,6 +21,7 @@ internal sealed class Spots
         _map = map;
         _first = new int[map.Places.Count + map.Routes.Count];
         Array.Fill(_first, NoOne);
+        _changes = new int[_first.Length];
     }
 
     /// <summary>Whether <paramref name="one"/> and <paramref name="other"/> are at the same place or on the same route.</summary>
@@ -36,6 +38,11 @@ internal sealed class Spots
     public void Clear(int count)
     {
         Array.Fill(_first, NoOne);
+        for (int spot = 0; spot < _changes.Length; spot++)
+        {
+            _changes[spot]++;
+        }
+
         if (_next.Length < count)
         {
             _next = new int[count * 2];
@@ -47,6 +54,7 @@ internal sealed class Spots
     public void AddFirst(int index, Position position)
     {
         int spot = _map.SpotOf(position);
+        _changes[spot]++;
         _spots[index] = spot;
         _next[index] = _first[spot];
         _first[spot] = index;
@@ -69,6 +77,7 @@ internal sealed class Spots
     /// <param name="work">Counts those looked at on the way to their place in the order.</param>
     public void Move(int index, Position position, WorkCounter work)
     {
+        _changes[_spots[index]]++;
         ref int from = ref _first[_spots[index]];
         while (from != index)
         {
@@ -79,6 +88,9 @@ internal sealed class Spots
         from = _next[index];
         File(index, _map.SpotOf(position), work);
     }
+
+    /// <summary>How often who is at <paramref name="spot"/> has changed so far. While it stays the same, so do they.</summary>
+    public int ChangesAt(int spot) => _changes[spot];
 
     /// <summary>The spot of the one with <paramref name="index"/>.</summary>
     public int Of(int index) => _spots[index];
@@ -92,6 +104,7 @@ internal sealed class Spots
     private void File(int index, int spot, WorkCounter work)
     {
         _spots[index] = spot;
+        _changes[spot]++;
         ref int to = ref _first[spot];
         while (to != NoOne && to < index)
         {

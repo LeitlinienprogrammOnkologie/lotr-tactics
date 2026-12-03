@@ -21,8 +21,8 @@ namespace LotrTactics.Core;
 /// <param name="PlacesReached">The places from which those searches found the cheapest way. They go no further than they have to.</param>
 /// <param name="PairsChecked">
 /// The times detection checked whether one company or army stands where another can see it: for two at the same place or on
-/// the same route, or one at a place and the other on a route from it. Each looks for the other, so two of them are two
-/// pairs.
+/// the same route, or one at a place and the other on a route from it. Whom one at a place can see is checked once for all
+/// those there, and not again until someone comes, goes or is on a route from it. Those on routes each look for the others.
 /// </param>
 /// <param name="AnchorsConsidered">
 /// The times an anchor that had yet to roll was looked at, to see whether it was due, on each day from its first date to its

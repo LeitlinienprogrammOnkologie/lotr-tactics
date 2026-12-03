@@ -46,11 +46,12 @@ internal static class Detection
         var learners = new List<string>();
         var sightings = new DaysSightings([], [], [], []);
         int count = context.Companies.Count + context.Armies.Count;
+        lookout.BeginDay();
         for (int i = 0; i < count; i++)
         {
-            // Most have no one in sight, and need no looking into.
+            // Many have no one in sight but themselves, and need no looking into.
             var inSight = lookout.InSightOf(i);
-            if (inSight.Count == 0)
+            if (inSight.Count == 1)
             {
                 continue;
             }
@@ -58,6 +59,11 @@ internal static class Detection
             var searcher = parties.At(i);
             foreach (int other in inSight)
             {
+                if (other == i)
+                {
+                    continue;
+                }
+
                 var target = parties.At(other);
                 learners.Clear();
                 if (searcher.IsArmy || target.IsArmy)

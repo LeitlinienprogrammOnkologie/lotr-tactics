@@ -173,9 +173,12 @@ public class WorkCountTests
         Assert.Equal(0, run.Work.PairsChecked);
     }
 
-    /// <summary>A company and an army stand at Ashford, and look for each other. The other army stands alone at Dunmere.</summary>
+    /// <summary>
+    /// A company and an army stand at Ashford. They look for each other every day, but who is there is found once for both, and
+    /// is the same on the second day. The other army stands alone at Dunmere.
+    /// </summary>
     [Fact]
-    public void ThoseWhoStandAtTheSamePlaceAreCheckedAgainstEachOtherWhetherCompaniesOrArmies()
+    public void WhoStandsAtAPlaceIsCheckedOnceForAllThereWhetherCompaniesOrArmiesWhileNoOneComesOrGoes()
     {
         string json = ArmyScenario.Json(
             armies: [ArmyScenario.Army("riders", "west", "ashford"), ArmyScenario.Army("raiders", "east", "dunmere")],
@@ -185,7 +188,7 @@ public class WorkCountTests
         run.SimulateTick();
         run.SimulateTick();
 
-        Assert.Equal(2 * 2, run.Work.PairsChecked);
+        Assert.Equal(1, run.Work.PairsChecked);
     }
 
     /// <summary>
