@@ -48,6 +48,28 @@ public static partial class RunExports
     public static string Resolve(string scenario, string reference) => ScenarioFile.Resolve(scenario, reference);
 
     /// <summary>
+    /// The full paths of the files the scenario file <paramref name="scenario"/>, whose text is <paramref name="text"/>,
+    /// references (<see cref="ScenarioFile.References"/>): <c>{"files": ["/data/maps/westfold.json", ...]}</c>. With the
+    /// scenario file itself, they are all <see cref="Start"/> needs in its files, so the page reads a scenario in a folder
+    /// without listing the folder.
+    /// </summary>
+    [JSExport]
+    public static string References(string scenario, string text)
+    {
+        var references = ScenarioFile.References(scenario, text);
+        return Json(w =>
+        {
+            w.WriteStartArray("files");
+            foreach (string path in references)
+            {
+                w.WriteStringValue(path);
+            }
+
+            w.WriteEndArray();
+        });
+    }
+
+    /// <summary>
     /// Simulates up to <paramref name="ticks"/> ticks of the run, fewer if it ends first, and says where it stands:
     /// <c>{"tick": 3, "endedBy": null}</c>, with the id of its ending once it has one.
     /// </summary>

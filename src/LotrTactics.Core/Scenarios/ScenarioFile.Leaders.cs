@@ -28,7 +28,7 @@ public static partial class ScenarioFile
     /// disposition, or null.
     /// </summary>
     private static void CheckArmyLeaders(
-        List<Anchor> anchors, List<Army> armies, List<Character> characters, List<Company> companies, List<Faction> factions, Sides sides, string? movedBy)
+        ScenarioList<Anchor> anchors, ScenarioList<Army> armies, List<Character> characters, List<Company> companies, List<Faction> factions, Sides sides, string? movedBy)
     {
         var led = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var (army, where) in LedArmies(anchors, armies))
@@ -58,7 +58,7 @@ public static partial class ScenarioFile
                 continue;
             }
 
-            string where = $"armies[{i}]";
+            string where = armies.WhereIs(i);
             var company = companies.Find(c => c.Has(leader))!;
             if (company.Position != armies[i].Position)
             {
@@ -78,7 +78,7 @@ public static partial class ScenarioFile
     }
 
     /// <summary>Reads the template for an army losing its leader, needed once an army can have one.</summary>
-    private static ScenarioTemplates WithLeaderTemplate(ScenarioTemplates templates, TemplatesData data, List<Anchor> anchors, List<Army> armies)
+    private static ScenarioTemplates WithLeaderTemplate(ScenarioTemplates templates, TemplatesData data, ScenarioList<Anchor> anchors, ScenarioList<Army> armies)
     {
         string? neededBy = LedArmies(anchors, armies).Select(a => a.Where).FirstOrDefault();
         return templates with
@@ -91,8 +91,8 @@ public static partial class ScenarioFile
     }
 
     /// <summary>Every army with a leader, the scenario's first and then those the anchors add, with where it is written.</summary>
-    private static IEnumerable<(Army Army, string Where)> LedArmies(List<Anchor> anchors, List<Army> armies) =>
-        armies.Select((army, i) => (Army: army, Where: $"armies[{i}]"))
+    private static IEnumerable<(Army Army, string Where)> LedArmies(ScenarioList<Anchor> anchors, ScenarioList<Army> armies) =>
+        armies.Select((army, i) => (Army: army, Where: armies.WhereIs(i)))
             .Concat(EffectsOf(anchors).Where(e => e.Effect is AddArmy).Select(e => (((AddArmy)e.Effect).Army, $"{e.Where}.army")))
             .Where(a => a.Army.Leader is not null);
 }

@@ -4,6 +4,9 @@
 // (tests/LotrTactics.Tests/GoldenRuns), where golden-runs.json defines the runs and their inputs for the .NET tests
 // and this check alike. Run `npm run golden`, which publishes the core first.
 //
+// The invented world's run is also played from a folder (spec "Scenarios in folders"): its scenario file split here into a
+// scenario.json and the files it lists, which the core names and nothing lists a directory for.
+//
 // A golden file is what the CLI prints: the chronicle, then, after a blank line, the CLI's own army and Fate reports,
 // which are not part of the chronicle. The check compares everything before that blank line. git may check the golden
 // files out with CRLF line endings; the CLI writes "\n", so they are compared with "\n", as the .NET tests compare them.
@@ -33,11 +36,39 @@ const core = await loadCore(dotnetJs);
 // The files as the page serves them: `npm run core` copies the slices' fixtures into public/data/ before this check.
 const readData = async (path: string) => readFileSync(join(web, 'public', ...path.split('/').filter(Boolean)), 'utf8');
 
-let failed = 0;
+/**
+ * The texts of the single-file scenario `text` as a folder at `folder`, one level below the file's own, by full path: a file
+ * for each of its lists, and scenario.json, which lists them and holds the rest.
+ */
+function asFolder(text: string, folder: string): Record<string, string> {
+  const scenario = JSON.parse(text.replaceAll('"../', '"../../')) as Record<string, unknown>;
+  const files: Record<string, string> = {};
+  const lists = ['factions', 'characters', 'companies', 'items', 'places', 'armies', 'anchors'].filter((list) => list in scenario);
+  for (const list of lists) {
+    files[`${folder}/lists/${list}.json`] = JSON.stringify({ [list]: scenario[list], ...(list === 'anchors' ? { arc: 'The war' } : {}) });
+    delete scenario[list];
+  }
+
+  files[`${folder}/scenario.json`] = JSON.stringify({ ...scenario, files: lists.map((list) => `lists/${list}.json`) });
+  return files;
+}
+
+const runs = [];
 for (const golden of goldenRuns) {
+  const path = `/data/scenarios/${golden.scenario}.json`;
+  runs.push({ golden, name: golden.file, scenario: path, read: readData });
+  if (golden.scenario === 'the-ember-war') {
+    const folder = `/data/scenarios/${golden.scenario}`;
+    const texts = asFolder(await readData(path), folder);
+    const read = async (file: string) => texts[file] ?? (await readData(file));
+    runs.push({ golden, name: `${golden.file} from a folder`, scenario: `${folder}/scenario.json`, read });
+  }
+}
+
+let failed = 0;
+for (const { golden, name, scenario, read: readFile } of runs) {
   const started = performance.now();
-  const scenario = `/data/scenarios/${golden.scenario}.json`;
-  const run = core.start(scenario, await core.readScenarioFiles(scenario, readData), golden.seed);
+  const run = core.start(scenario, await core.readScenarioFiles(scenario, readFile), golden.seed);
   let chronicle = '';
   let seen = 0;
   let tick = 0;
@@ -71,12 +102,12 @@ for (const golden of goldenRuns) {
   const actual = Buffer.from(chronicle, 'utf8');
   const ms = Math.round(performance.now() - started);
   if (actual.equals(expected) && unplayed.length === 0) {
-    console.log(`ok    ${golden.file}: ${actual.length} bytes, ${tick} ticks, ended by ${endedBy}, ${ms} ms`);
+    console.log(`ok    ${name}: ${actual.length} bytes, ${tick} ticks, ended by ${endedBy}, ${ms} ms`);
     continue;
   }
 
   failed++;
-  console.log(`FAIL  ${golden.file}`);
+  console.log(`FAIL  ${name}`);
   if (unplayed.length > 0) {
     console.log(`      the run ended on tick ${tick}, before Fate's inputs for ticks ${unplayed.map((i) => i.tick).join(', ')}`);
   }
@@ -90,5 +121,5 @@ for (const golden of goldenRuns) {
   console.log(`      core:   ${JSON.stringify(actualLines[line] ?? null)}`);
 }
 
-console.log(failed === 0 ? `All ${goldenRuns.length} golden runs match.` : `${failed} of ${goldenRuns.length} golden runs differ.`);
+console.log(failed === 0 ? `All ${runs.length} golden runs match.` : `${failed} of ${runs.length} golden runs differ.`);
 process.exit(failed === 0 ? 0 : 1);

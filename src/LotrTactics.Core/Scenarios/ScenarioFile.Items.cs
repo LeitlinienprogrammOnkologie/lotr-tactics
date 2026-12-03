@@ -5,6 +5,7 @@ using LotrTactics.Core.Chronicles;
 using LotrTactics.Core.Decisions;
 using LotrTactics.Core.Factions;
 using LotrTactics.Core.Items;
+using LotrTactics.Core.Maps;
 
 namespace LotrTactics.Core.Scenarios;
 
@@ -23,7 +24,9 @@ namespace LotrTactics.Core.Scenarios;
 ///     { "kind": "drain", "perDay": 0.5 },     // the holder's will falls by this much each day; more than 0
 ///     { "kind": "claim", "willAtMost": 0 },   // a holder whose will falls to this or below claims it; 0 to 100
 ///     { "kind": "worn", ... },               // the holder can wear it: see ScenarioFile.Worn.cs
-///     { "kind": "lure", ... }                 // those near it want to take it; see ScenarioFile.Lures.cs
+///     { "kind": "lure", ... },                // those near it want to take it; see ScenarioFile.Lures.cs
+///     { "kind": "restrictedDestruction",      // it can be destroyed only at this place, while its holder is there; at
+///       "place": "place-id" }                 // most one for an item
 ///   ]
 /// } ]
 /// </code>
@@ -44,20 +47,18 @@ namespace LotrTactics.Core.Scenarios;
 /// </summary>
 public static partial class ScenarioFile
 {
-    private static List<Item> Items(IReadOnlyList<ItemData> data, List<Character> characters, Sides sides)
+    private static ScenarioList<Item> Items(ScenarioList<ItemData> data, List<Character> characters, Map map, Sides sides)
     {
         var items = new List<Item>();
-        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var seen = new SeenIds();
         for (int i = 0; i < data.Count; i++)
         {
-            string where = $"items[{i}]";
+            string where = data.WhereIs(i);
             var item = data[i];
-            if (UniqueIds.Problem(item.Id, where, seen.Add) is { } problem)
-            {
-                throw new FormatException(problem);
-            }
+            seen.Add(item.Id, where);
 
-            var effects = (item.Effects ?? []).Select((e, n) => ItemEffect(e, $"{where}.effects[{n}]")).ToList();
+            var effects = (item.Effects ?? []).Select((e, n) => ItemEffect(e, $"{where}.effects[{n}]", map)).ToList();
+            CheckOnePlaceOfDestruction(effects, where);
             var read = new Item(item.Id, item.Name, CharacterIn(characters, item.Holder, $"{where}.holder"), effects);
             items.Add(read with
             {
@@ -76,15 +77,26 @@ public static partial class ScenarioFile
             });
         }
 
-        return items;
+        return data.As(items);
+    }
+
+    /// <summary>Checks that <paramref name="effects"/>, of the item at <paramref name="where"/>, restrict its destruction to one place at most.</summary>
+    private static void CheckOnePlaceOfDestruction(List<ItemEffect> effects, string where)
+    {
+        int first = effects.FindIndex(e => e is RestrictedDestruction);
+        int second = effects.FindIndex(first + 1, e => e is RestrictedDestruction);
+        if (second >= 0)
+        {
+            throw new FormatException($"{where}.effects[{second}] is a second restrictedDestruction, but an item can be destroyed at only one place.");
+        }
     }
 
     /// <summary>Gives each faction the holders its data says it believes in when a run starts.</summary>
-    private static List<Faction> WithBelievedHolders(List<Faction> factions, IReadOnlyList<FactionData> data, List<Item> items, List<Character> characters)
+    private static ScenarioList<Faction> WithBelievedHolders(ScenarioList<Faction> factions, IReadOnlyList<FactionData> data, List<Item> items, List<Character> characters)
     {
         for (int i = 0; i < data.Count; i++)
         {
-            string where = $"factions[{i}].beliefs.holders";
+            string where = $"{factions.WhereIs(i)}.beliefs.holders";
             var holders = new List<ItemHolding>();
             var beliefs = data[i].Beliefs?.Holders ?? [];
             for (int n = 0; n < beliefs.Count; n++)
@@ -129,7 +141,7 @@ public static partial class ScenarioFile
         };
 
     /// <summary>Checks that every item a character's hunt goal names is one of the scenario's items.</summary>
-    private static void CheckHuntedItems(List<Character> characters, List<Item> items)
+    private static void CheckHuntedItems(ScenarioList<Character> characters, List<Item> items)
     {
         for (int i = 0; i < characters.Count; i++)
         {
@@ -137,13 +149,13 @@ public static partial class ScenarioFile
             {
                 if (characters[i].Goals[g] is HuntItemGoal hunt && !items.Exists(item => string.Equals(item.Id, hunt.Item, StringComparison.Ordinal)))
                 {
-                    throw new FormatException($"characters[{i}].goals[{g}].item names '{hunt.Item}', which is not one of the scenario's items.");
+                    throw new FormatException($"{characters.WhereIs(i)}.goals[{g}].item names '{hunt.Item}', which is not one of the scenario's items.");
                 }
             }
         }
     }
 
-    private static ItemEffect ItemEffect(ItemEffectData data, string where) =>
+    private static ItemEffect ItemEffect(ItemEffectData data, string where, Map map) =>
         data switch
         {
             DrainData drain => drain.PerDay > 0
@@ -154,6 +166,7 @@ public static partial class ScenarioFile
                 : throw new FormatException($"{where}.willAtMost must be from {Pools.Lowest} to {Pools.Highest}, but is {claim.WillAtMost}."),
             WornData worn => ToWorn(worn, where),
             LureData lure => ToLure(lure, where),
+            RestrictedDestructionData restricted => new RestrictedDestruction(PlaceOn(map, restricted.Place, $"{where}.place")),
             _ => throw new FormatException($"{where} has a kind this version cannot read."),
         };
 
@@ -171,9 +184,12 @@ public static partial class ScenarioFile
     [JsonDerivedType(typeof(ClaimData), "claim")]
     [JsonDerivedType(typeof(WornData), "worn")]
     [JsonDerivedType(typeof(LureData), "lure")]
+    [JsonDerivedType(typeof(RestrictedDestructionData), "restrictedDestruction")]
     private abstract record ItemEffectData;
 
     private sealed record DrainData(double PerDay) : ItemEffectData;
 
     private sealed record ClaimData(double WillAtMost) : ItemEffectData;
+
+    private sealed record RestrictedDestructionData(string Place) : ItemEffectData;
 }

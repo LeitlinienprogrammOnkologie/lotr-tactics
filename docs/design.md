@@ -19,7 +19,7 @@ A strategy simulation of the War of the Ring that mostly plays itself. Each **ru
 - **The same rules run everywhere, every day.** Every faction, character and army exists from the first day and acts on its own goals and beliefs, whether or not anything is happening near it. There's no coarser mode for quiet regions.
 - **Nothing appears from nowhere.** A force that exists on the start date is in the world from the first day. An unroused force, such as the Ents, the Huorns, the éoreds or the Rangers, is an ordinary army holding its home place, and anchors, and from milestone 6 incidents, rouse it by rewriting its goals. An anchor adds an army only for a force truly raised during the war, such as the muster of Dunharrow, until there's a mechanic for mustering.
 - **Each being has one id** in a scenario, with its values as they stand on the start date.
-- **Data layout**: a scenario is a folder, such as `data/scenarios/war-of-the-ring/`, split by kind: the scenario file (calendar, map and settings), factions, characters (one file per people or faction), armies, items, and anchors (one file per arc, so each milestone adds files rather than editing one). The engine reads the folder as one scenario, and an id defined twice is a load error.
+- **Data layout**: a scenario is a folder, such as `data/scenarios/war-of-the-ring/`, split by kind: the scenario file (calendar, map and settings), factions, characters (one file per people or faction), armies, items, and anchors (one file per arc, so each milestone adds files rather than editing one). `scenario.json` lists the other files in order, since a browser can't list a folder and a fixed order keeps runs deterministic. A listed file may hold any of those lists, and the companies and the places' owners and fortifications too, so a people's companies can stand beside its characters. One with anchors names their arc. The engine reads the files as one scenario, in the listed order. An id defined twice is a load error naming both files, and every load error names the file it's in. A scenario may also be a single file, as the fixtures are.
 - **Scenarios share only what they reference**: calendars, and a library of common incidents in `data/incidents/`. Each scenario has its own map, cast, factions and anchors, so a being who lives through several ages, as Galadriel, Elrond or Sauron, is defined anew in each with the values of that age.
 - One **tick** is one day. The calendar belongs to the scenario. The War of the Ring uses Shire Reckoning, twelve 30-day months plus the extra days.
 - **The slices are test fixtures.** The road to Rivendell, Helm's Deep, and Rohan and the Ents were milestones 1 to 3's scenarios. They live in the tests, frozen with their golden runs and tuned shares, as benches for one mechanic each, and aren't kept in step with the War of the Ring. They keep the date end conditions a slice needs (§10).
@@ -30,7 +30,7 @@ A strategy simulation of the War of the Ring that mostly plays itself. Each **ru
 - Fate takes no side and has no objective. A run ends on its own terms and leaves a **chronicle**.
 - Fate acts **only on anchors**, and in a scenario of a whole war only on its **hinges** ([ADR-0010](adr/0010-fate-works-on-the-odds-of-hinges.md), from milestone 5): the few anchors in each arc where the story is really in doubt, at about 50–85%, and the long shots. Anchors that follow from an earlier one are shown, but Fate can't place on them.
 - One whole **fate point** doubles or halves a hinge's odds, so no hinge ever becomes certain. At most 4 points stand on one hinge, for or against, counted before the early bonus.
-- The slices keep the price they were tuned with: 1 point shifts any anchor by 10 percentage points, with none of the rules below on early points, limits and the cost of withdrawing.
+- The slices keep the price they were tuned with: 1 point shifts any anchor by 10 percentage points, with none of the rules below on early points, limits and the cost of withdrawing. Which of the two prices a scenario has is in its data, and so is every number of either.
 - Fate does not act on **incidents** (§4.1). They are colour drawn at random, outside Fate, so the fate budget keeps its meaning ([ADR-0007](adr/0007-incidents-are-outside-fate-and-change-no-state.md)).
 - A **placement** can be made at any time, even before the anchor's preconditions arise. It applies if and when the anchor rolls.
 - **Committing early pays, and is a gamble.** Points that have stood for 30 days when their hinge rolls count one and a half times, each placement by its own age, for or against. If the hinge never becomes possible, the points stay locked.
@@ -45,13 +45,14 @@ A strategy simulation of the War of the Ring that mostly plays itself. Each **ru
 
 A pure re-enactment would be a cutscene. A pure simulation would lose most runs to Sauron, because the canonical victory is a long shot by design. Anchors sit in between ([ADR-0001](adr/0001-canon-as-conditional-anchors.md)).
 
-- An **anchor** is a canonical event, or in an invented world one its author wrote, with **preconditions** on the run's state (who is where, a date window, which anchors have already fired, a battle being fought at a place, who owns a place, where an army stands, which side a faction is on, whether two sides are hostile) and a **base probability**.
+- An **anchor** is a canonical event, or in an invented world one its author wrote, with **preconditions** on the run's state (who is where, a date window, which anchors have already fired, a battle being fought at a place, who owns a place, where an army stands, which side a faction is on, whether two sides are hostile, whether an item has been destroyed, who holds an item) and a **base probability**.
 - It rolls only when its preconditions hold. If the Fellowship took the Gap of Rohan, "Gandalf falls in Khazad-dûm" never rolls.
 - It rolls once, on the first day its preconditions hold. Whether it fires or not, it never rolls again.
 - Preconditions on the war are checked at the end of the day, after the day's battles and before its captures. An anchor on a battle rolls on a day a round is fought there, even one that ends the battle. An anchor on a place's owner sees a capture the day after it. An army that has routed or been destroyed is at no place. An anchor on a faction's side, or on whether two sides are hostile, sees them as they stand when the anchor is considered, including a change of side or of hostility an earlier anchor in the list brought about that day.
 - Anchors chain: preconditions can name other anchors that have fired. Most anchors in a chain follow, and a hinge is where the chain can go another way.
-- A hinge's base probability is above 0% and below 100%, since odds can't move either (milestone 5).
-- Each anchor records its **source** in the scenario's own words, such as "Appendix B" or "a legend of the Crown", so nothing assumes there is a book (milestone 5).
+- A hinge's base probability is above 0% and below 100%, since odds can't move either. A scenario with the odds price doesn't load otherwise.
+- Each anchor records its **source** in the scenario's own words, such as "Appendix B" or "a legend of the Crown", so nothing assumes there is a book. With the odds price every anchor needs one, and the slices' anchors have none.
+- An anchor may name the one it **follows**, in its own arc or another, and never round in a circle. That is for the viewer, which folds followers away (milestone 5). Nothing in a run reads it, so the preconditions still say what must have happened.
 - An anchor can also be written for a **role**, such as "a ruler who dies with no heir", and fits whoever fills it in that run ([ADR-0001](adr/0001-canon-as-conditional-anchors.md), amended). How is decided with the rule primitive (milestone 6).
 - When an anchor fires, it applies effects from a fixed set:
   - change a character's **state**, which frees a dominated character made active
@@ -63,8 +64,8 @@ A pure re-enactment would be a cutscene. A pure simulation would lose most runs 
   - add or remove an **army**, adjust its strength or morale, or rewrite its goals, as an order sends it out or rouses a force holding its home
   - adjust a **pool**
   - **plant a belief**, true or false
-- Preconditions will also cover items: an item having been destroyed, and who holds an item (milestone 5).
-- An effect that can no longer apply when its anchor fires, such as harming a character who's already dead or a hand-over the holder refuses, is skipped, and the chronicle notes it. The anchor's other effects still apply.
+- Preconditions on items ask whether an item has been destroyed, or whether a character, or someone on a side, holds it, each or its opposite. They see items as they stand when the anchor is considered, and the side the holder is on then. No one holds a destroyed item.
+- An effect that can no longer apply when its anchor fires, such as harming a character who's already dead, a hand-over the holder refuses or destroying an item away from the one place it can be destroyed, is skipped, and the chronicle notes it. The anchor's other effects still apply.
 - Examples: the Council of Elrond rewrites the company's goal to "destroy the Ring at Sammath Naur". Pippin's look into the palantír plants a false belief in Sauron that a hobbit carries the Ring towards Isengard.
 - Canon is also nudged softly: the goal weights and route preferences in the scenario data lean towards what happened in the books, so the conditions for anchors arise often without being forced.
 
@@ -127,6 +128,7 @@ A graph of named **places** joined by **routes** that carry travel time, terrain
 ### Factions and sides
 
 - A **faction** is a people or power. In the War of the Ring they're the real peoples: the Shire, Bree, the Dúnedain of the North, Rivendell, Lórien, the Woodland Realm, Erebor, Dale, Gondor, Rohan, Fangorn, Dunland, Isengard and Mordor. There is no catch-all faction for the Free Peoples: the Fellowship belong to their own peoples. Gandalf and the other Istari belong to no faction.
+- A character names their **main faction**, which decides their side and what they believe, so other memberships can be added later ([ADR-0008](adr/0008-whole-world-scenarios-for-any-setting.md), amended). A faction's members are the characters who name it, in the scenario's order of characters. The slices were written before this, and their factions list their members instead. A scenario does one or the other throughout, and a run reads both the same.
 - A scenario declares its **sides**, any number of them, and which sides are **hostile** to which ([ADR-0009](adr/0009-sides-are-scenario-data.md)). A side is what swaying moves a faction toward and what the ending rule counts. Hostility is what armies, encounters, captives, companions and envoys read. **Neutral** is on no side.
   - Hostility is symmetric. An anchor, and later an incident, can make two sides hostile or end their hostility during a run, as Isengard and Mordor might fall out when Saruman reaches for the Ring.
   - A change of hostility is a chronicle entry known to every faction, since hostility is open to see as sides are ([ADR-0002](adr/0002-utility-ai-on-faction-beliefs.md)'s amendment). It applies the moment its anchor fires, as a disposition shift does.
@@ -228,7 +230,7 @@ An active character whose hope reaches 0 **gives up**, with a chronicle entry kn
 | Drain | The holder's will drains daily, faster while worn |
 | Worn | A large stealth bonus, but each use sends a **signal** to a named faction (Mordor) that becomes a **sighting** |
 | Lure | Characters nearby want to take it, scaled by the item's power against their will. This is how Boromir's breaking and Gollum's pursuit emerge |
-| Restricted destruction | It can only be destroyed at one place (Sammath Naur) |
+| Restricted destruction | It can only be destroyed at one place (Sammath Naur), even by force. It's where its holder is, and on a route that's at no place. A killed holder is nowhere |
 | Claim | A holder whose will runs out claims it and won't give it up or destroy it, and is corrupted to the side the item names, unless they hold one of greater corruption power. Captors can still take it by force |
 | Bound | When it's destroyed, bound characters are killed (Sauron, the Nazgûl) and bound factions' armies suffer a morale collapse |
 | Returned to maker | If the maker holds it again, their faction's armies gain strength and morale, and the hope of every character on a side hostile to the maker's drains daily |
@@ -284,7 +286,7 @@ Neutrals are in play, and any side can win them over. That's a major source of d
 
 ### The sway phase
 
-Everything that moves dispositions day by day does it in one phase at the end of the day: after the day's battles, the anchor roll, the incidents (§4.1), the captures and the successions, and before the end conditions and the ending rule. Its steps come in a fixed order:
+Everything that moves dispositions day by day does it in one phase at the end of the day: after the day's battles, the anchor roll, the incidents (§4.1), the captures and the successions, and before the verdicts, the end conditions and the ending rule (§10). Its steps come in a fixed order:
 
 1. Harm to the places factions care about.
 2. Envoys' persuasion contests.
@@ -316,7 +318,10 @@ Everything that moves dispositions day by day does it in one phase at the end of
 The war is decided by a **verdict**, and the run plays on past it until one side has fallen ([ADR-0003](adr/0003-run-until-one-side-falls.md), amended).
 
 - **Verdicts**: a scenario lists verdict conditions in data, each a condition from the anchors' preconditions and the side it decides for. The War of the Ring has two: the Ring destroyed (the Free Peoples' side wins) and the Ring held by its maker again (Sauron's side wins). The ending rule gives a verdict too when one side is left standing before any verdict condition held.
-  - A run records one verdict, the first, as a chronicle entry known to every faction, and never changes it.
+  - Each verdict condition has an id, the side it decides for, at least one condition, all of which must hold, and the template of its entry. Its id can't be an end condition's or one of the ending rule's own endings.
+  - They're checked once a day, after the sway phase (§8) and before the end conditions and the ending rule, in scenario order. So a verdict sees the day's captures and changes of side, which anchors see only in the next day's roll, and its entry comes before the ending's if both fall on one day.
+  - A run records one verdict, the first, as a chronicle entry known to every faction, and never changes it. Its snapshot carries the verdict from then on.
+  - The ending rule's verdict has the ending's id, such as `west-wins`, and no entry of its own, since the ending's entry tells it. A draw, an undecided run and an end condition give none, and neither does anything in a scenario without verdict conditions, as the slices are.
   - The verdict is a **turning point**, not an ending. After the Ring's destruction comes the mop-up of Saruman, Wormtongue and the rest; in the books Saruman lasts until the Scouring of the Shire. The aftermath plays out under the same rules, and the Ring's bound and returned-to-maker effects (§5) give it its consequences.
   - The viewer plays on past the verdict for as long as the person wants to watch. Batch runs stop at the verdict, since playing on can't change it, unless asked to play the aftermath out.
 - **Ending rule**: checked at the end of every tick. When a side has no active characters, a **last stand** of 90 days opens for it.
@@ -327,7 +332,7 @@ The war is decided by a **verdict**, and the run plays on past it until one side
   - With two sides, this is the rule as the slices have always played it.
 - **Who counts**: named characters on a side who are in play: active ones, and corrupted ones for the side they switched to (§5). Neutrals count for no side, and a neutral who stays neutral never holds a last stand open.
 - **Stall rule**: if no character changes state for 365 days, counted from the last change or the start, the run ends as **undecided**, with a summary of where things stand.
-- Each tick checks the scenario's end conditions first, then the last stands, then the stall rule. The lengths of the last stand and the stall rule are scenario data.
+- Each tick checks the verdict conditions, unless the run has its verdict, then the scenario's end conditions, then the last stands, then the stall rule. The lengths of the last stand and the stall rule are scenario data.
 - **End conditions** in a scenario add to the ending rule and never replace it. Only the slices, now test fixtures, use them: a scenario of a whole war ends by the ending rule alone. Besides a date, a character reaching a place and an item held by a side, a slice can end when a place is owned by a faction or a side, or when all the armies a faction has fielded are gone (routed, destroyed or removed). Armies never count towards the ending rule itself.
 
 ## 11. Chronicle and viewer
@@ -350,8 +355,8 @@ The war is decided by a **verdict**, and the run plays on past it until one side
 
 The project follows the layout of the sibling `new-tellus` repo ([ADR-0004](adr/0004-deterministic-headless-core.md)):
 
-- **Core**: a .NET 10 class library with no user interface. All state in a run is a pure function of (scenario, seed, fate placements, engine version). The core counts its own work deterministically (paths searched, pairs checked, rules evaluated), so cost can be compared across machines and changes.
-- **CLI**: single runs that print the chronicle, plus **batch** runs across many seeds that report how often each anchor fired, how runs ended and, with armies, how often each place changed owner and each army was broken (retreated, routed or was destroyed in a battle, or was removed by an anchor, which is also counted apart). Where a faction has a leader or a disposition moves, a batch also reports, for each faction, how often it ended on each side, changed side and had its leader succeeded, and, with incidents, how many runs saw each incident. A single run ends with how every army it fielded stood, or how, where and when it left the run, and then where each faction with a leader, or whose disposition moved, stood: its disposition, side and leader. The disposition is one number with two sides hostile to each other, and otherwise one toward each side. Both take the same fate placements. Batch runs stop at a run's verdict unless asked to play the aftermath out, and tally verdicts. Batch runs are how anchor probabilities, goal weights and the fate budget get tuned.
+- **Core**: a .NET 10 class library with no user interface. All state in a run is a pure function of (scenario, seed, fate placements, engine version). The core counts its own work deterministically (`Run.Work`: decisions made, paths searched and the places they reach, pairs checked for sight, anchors considered, lures weighed), so cost can be compared across machines and changes. Reading a run adds nothing to it, and the counts never depend on the machine, the clock or other runs.
+- **CLI**: single runs that print the chronicle, plus **batch** runs across many seeds that report how often each anchor fired, how runs ended and, with armies, how often each place changed owner and each army was broken (retreated, routed or was destroyed in a battle, or was removed by an anchor, which is also counted apart). Where a faction has a leader or a disposition moves, a batch also reports, for each faction, how often it ended on each side, changed side and had its leader succeeded, and, with incidents, how many runs saw each incident. With verdict conditions, a single run prints its verdict after the chronicle: the side, what decided the war and when, or none. It ends with how every army it fielded stood, or how, where and when it left the run, and then where each faction with a leader, or whose disposition moved, stood: its disposition, side and leader. The disposition is one number with two sides hostile to each other, and otherwise one toward each side. Both take the same fate placements. `batch --processes <n>` shares the seeds out over several processes of the CLI, one by default, and the report is the same to the byte with any number (ADR-0004, amended December 2026). Batch runs stop at a run's verdict unless asked to play the aftermath out, and tally verdicts. Batch runs are how anchor probabilities, goal weights and the fate budget get tuned.
 - **Tests**: xUnit.
 - **Viewer**: a React app built with Vite, running locally, with the core compiled to WebAssembly in a Web Worker (ADR-0004, amended December 2026). It reads the core's state and event stream and makes Fate's inputs, and the core never references it.
 - **Data**: maps, scenarios and the shared event library are JSON files. A scenario is a folder of them (§2).
@@ -455,7 +460,7 @@ As in `new-tellus`:
 - A **golden-run test** pins the chronicle for a fixed scenario and seed, so any change in behaviour shows up.
 - A **batch-speed check** proves tuning is practical. The slices' check is absolute: 1,000 runs of each in under a minute. The whole world's is a multiple of a reference batch (the road to Rivendell fixture's 1,000 runs) timed just before it, so it passes or fails the same way on a slow and a fast machine.
 - **Fate's reach** (§3) is checked by batch tests on both seed ranges, as the slices' targets are. For each arc: 3 points spent well move its main outcome by 10 to 20 percentage points, for and against. Once every arc is written: a fixed plan that spends the whole budget well, early where that makes sense, brings the Ring's destruction to about 40%.
-- The core's **work counts** for a generated world are pinned like a golden run, and a generated world at 1×, 2× and 4× size, and at 1× and 4× length, reports the growth of cost as an exponent, which doesn't depend on the machine.
+- The core's **work counts** for a generated world are pinned like a golden run, and a generated world at 1×, 2× and 4× size, and at 1× and 4× length, reports the growth of cost as an exponent, which doesn't depend on the machine. The report is asked for, with an environment variable (`CostReport` in the tests says how), since it takes minutes.
 - The whole world has a golden run of its own, pinned again deliberately when a milestone closes.
 - The **invented test world** passes, so no setting's assumptions are in the engine.
 

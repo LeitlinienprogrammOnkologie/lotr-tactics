@@ -100,9 +100,14 @@ internal sealed class AnchorEngine
         var fired = new List<AnchorFiring>();
         foreach (var anchor in _scenario.Anchors)
         {
-            if (_rolled.ContainsKey(anchor.Id)
-                || (standing is not null && !NeedsThere(anchor, standing))
-                || !anchor.Preconditions.All(p => Holds(p, context)))
+            if (_rolled.ContainsKey(anchor.Id))
+            {
+                continue;
+            }
+
+            context.Work.ConsideredAnchor();
+            if ((standing is not null && !NeedsThere(anchor, standing))
+                || !Hold(anchor.Preconditions, context))
             {
                 continue;
             }
@@ -128,6 +133,12 @@ internal sealed class AnchorEngine
 
         return fired;
     }
+
+    /// <summary>
+    /// Whether all of <paramref name="preconditions"/> hold now, with the run as <paramref name="context"/> has it: what an
+    /// anchor needs to roll, and a verdict condition to decide the war (design §10).
+    /// </summary>
+    public bool Hold(IReadOnlyList<AnchorPrecondition> preconditions, TickContext context) => preconditions.All(p => Holds(p, context));
 
     private bool HasFired(string anchor) => _rolled.TryGetValue(anchor, out var roll) && roll.Fired;
 
@@ -200,7 +211,8 @@ internal sealed class AnchorEngine
                 firing.Beliefs.Teach(plant.Faction, beliefs => beliefs.LearnHolder(plant.Item, new HolderBelief(holder, firing.Tick, firing.Date)));
                 break;
             case DestroyItem destroy:
-                if (IsHeldAsNamed(destroy.Item, destroy.Holder, firing.Items) && firing.Items.Destroy(destroy.Item, firing.Tick, destroy.ByForce) is not null)
+                if (IsHeldAsNamed(destroy.Item, destroy.Holder, firing.Items)
+                    && firing.Items.Destroy(destroy.Item, firing.Tick, destroy.ByForce, companies) is not null)
                 {
                     TellTheHunters(destroy.Item, firing);
                     break;
@@ -346,7 +358,7 @@ internal sealed class AnchorEngine
 
     /// <summary>Whether <paramref name="item"/> still exists and, if <paramref name="holder"/> is given, they hold it.</summary>
     private static bool IsHeldAsNamed(string item, string? holder, ItemHolders items) =>
-        !items.IsDestroyed(item) && (holder is null || string.Equals(items.HolderOf(item), holder, StringComparison.Ordinal));
+        holder is null ? !items.IsDestroyed(item) : items.IsHeldBy(item, holder);
 
     private void SkipForCharacter(AnchorEffect effect, string character, Firing firing) =>
         Skip(effect, character, _scenario.Character(character).Name, firing);
@@ -383,6 +395,9 @@ internal sealed class AnchorEngine
             ArmyAt army => context.Armies.At(army.Place).Any(a => string.Equals(a.Id, army.Army, StringComparison.Ordinal)),
             FactionOnSide onSide => context.Dispositions.SideOf(onSide.Faction) == onSide.Side,
             SidesHostile hostile => context.Dispositions.AreHostile(hostile.First, hostile.Second) == hostile.Hostile,
+            ItemDestroyed destroyed => context.Items.IsDestroyed(destroyed.Item) == destroyed.Destroyed,
+            ItemHeldBy held => context.Items.IsHeldBy(held.Item, held.Character) == held.Held,
+            ItemHeldOnSide held => context.Items.IsHeldOn(held.Item, held.Side, context.States) == held.Held,
             _ => throw new NotSupportedException($"A {precondition.GetType().Name} cannot be checked yet."),
         };
 

@@ -37,6 +37,19 @@ public class ScenarioTextTests
         Assert.Equal(Run.Complete(loaded, seed: 1).Chronicle.ToText(), Run.Complete(read, seed: 1).Chronicle.ToText());
     }
 
+    /// <summary>The order of the lists is the same, and so is everything else but the arcs, which only a listed file can name.</summary>
+    [Theory]
+    [MemberData(nameof(Slices))]
+    public void ASliceScenarioSplitIntoAFolderIsTheSameScenario(string slice)
+    {
+        string path = RepoPaths.Fixture(slice, "scenarios", slice + ".json");
+
+        var split = ScenarioFolder.Split(path).Load();
+
+        Assert.DoesNotContain(split.Anchors, a => a.Arc is null);
+        Assert.Equivalent(ScenarioFile.Load(path), split with { Anchors = [.. split.Anchors.Select(a => a with { Arc = null })] }, strict: true);
+    }
+
     [Theory]
     [InlineData("calendars/shire-reckoning.json", "calendar")]
     [InlineData("maps/westfold.json", "map")]
@@ -68,6 +81,7 @@ public class ScenarioTextTests
                 ScenarioFile.Resolve(name, "../incidents/westfold.json"),
             ],
             asked);
+        Assert.Equal(asked[1..], ScenarioFile.References(name, Text("helms-deep", name)!));
         Assert.Equal(Path.GetFullPath("maps/westfold.json"), ScenarioFile.Resolve(name, "../maps/westfold.json"));
     }
 

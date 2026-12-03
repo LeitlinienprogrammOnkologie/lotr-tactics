@@ -13,6 +13,9 @@ public static partial class Program
     public const int UsageError = 2;
     public const int PlacementError = 3;
 
+    /// <summary>A process with a block of a batch's seeds met an error in the engine (<see cref="BatchProcesses"/>).</summary>
+    public const int BlockError = 4;
+
     public const ulong DefaultSeed = 1;
 
     private const string Usage =
@@ -36,8 +39,11 @@ public static partial class Program
                   left (only the faction's own armies in its view). Then each faction with a leader, or
                   whose disposition moved, has its disposition, side and leader (only the faction's own
                   line in its view), and a run with placements ends with an account of Fate's points.
+                  With verdict conditions, the line after the chronicle is the run's verdict: the side
+                  the war was decided for, what decided it and when, or none.
           batch <scenario.json> [--runs <n>] [--first-seed <n>]
               [--place <anchor>:<shift>[@<tick>]]... [--withdraw <anchor>@<tick>]...
+              [--processes <n>]
                   Run the scenario once for each of n seeds in a row, 1000 by default, starting from the
                   first seed, 1 by default. Print how often each anchor rolled and fired, and how many
                   runs ended each way: on each end condition, or by the ending rule, with a side
@@ -47,8 +53,9 @@ public static partial class Program
                   removed by an anchor, which is also counted apart. With faction leaders, or
                   dispositions that move, also print how many runs ended with each faction on each
                   side, saw it change side and saw its leader succeeded. With incidents, also print how many
-                  runs saw each incident happen. The same seeds and placements always give the same
-                  report.
+                  runs saw each incident happen. --processes shares the seeds out over that many
+                  processes, 1 by default, which is quicker on a machine with as many cores free. The same
+                  seeds and placements always give the same report, with any number of processes.
           help    Print this usage. Also -h and --help, or no command at all.
 
         """;
@@ -137,6 +144,7 @@ public static partial class Program
         }
 
         output.Write(faction is null ? run.Chronicle.ToText() : run.Chronicle.ToText(faction));
+        VerdictReport.Write(run, output);
         ArmyReport.Write(run, faction, output);
         FactionReport.Write(run, faction, output);
         if (fate.Count > 0)

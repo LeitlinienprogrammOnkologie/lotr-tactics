@@ -55,6 +55,7 @@
 14 Sowing 412: Leaving Scorchgate, Margrave Aldric take the way to Sorrin Keep.
 14 Sowing 412: Sorrin Keep is reached by Margrave Aldric.
 14 Sowing 412: the Sorrin spears come to Sorrin Keep.
+14 Sowing 412: The red glow under the lake at Quillmere fades and goes out, and for the first time that spring the elders sleep with their shutters open.
 14 Sowing 412: With Scorchgate lost to the Queen, the Margrave's bargain is worth nothing. He gives up his title and rides away into exile, leaving Edda Marl at Quillmere with no lord to speak for, and the Vell guard go on into the Cinderwaste.
 14 Sowing 412: Margrave Aldric gives up the struggle.
 14 Sowing 412: Edda Marl gives up the struggle.
@@ -72,6 +73,7 @@
 15 Sowing 412: The fighting at the Cinderwaste is over after 1 day(s). The Crown has lost 42, the Marches 0 and the horde 97.
 15 Sowing 412: the Sorrin spears take Scorchgate, and it now belongs to the Sorrin Marches.
 15 Sowing 412: the Vell guard take the Cinderwaste, and it now belongs to Vellmark.
+15 Sowing 412: With the Cinder Lamp under the lake and the Cinderwaste in the Queen's hands, the horde has lost its fire and its hearth, and from the coast to the pass they say that the war is won.
 16 Sowing 412: the Ashen Host come to Scorchgate.
 16 Sowing 412: Word reaches the elders of Quillmere of the embassy to Quillmere at Quillmere.
 17 Sowing 412: the Ashen Host march out of Scorchgate towards the Cinderwaste.
@@ -87,6 +89,8 @@
 17 Sowing 412: Among the smoking vents Captain Dorrin meets the Kindler blade to blade, and the Kindler falls.
 17 Sowing 412: Vosk the Kindler is slain by Captain Dorrin.
 19 Sowing 412: No one is left to stand against the Crown, and the Queen's lighthouse burns over a quiet country.
+
+Verdict: the Crown side, by horde-broken on 15 Sowing 412.
 
 the Sorrin spears (the Sorrin Marches): strength 878, morale 28.3, at Scorchgate.
 the Vell guard (Vellmark): strength 1698, morale 47.2, at the Cinderwaste.

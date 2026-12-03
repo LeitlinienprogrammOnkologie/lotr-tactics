@@ -16,13 +16,13 @@ namespace LotrTactics.Core.Scenarios;
 public static partial class ScenarioFile
 {
     /// <param name="factions">The ids of every faction in the scenario.</param>
-    private static List<ScenarioPlace> Places(IReadOnlyList<PlaceData> data, IReadOnlyList<string> factions, Map map)
+    private static List<ScenarioPlace> Places(ScenarioList<PlaceData> data, IReadOnlyList<string> factions, Map map)
     {
         var places = new List<ScenarioPlace>();
         var listedAt = new Dictionary<string, string>(StringComparer.Ordinal);
         for (int i = 0; i < data.Count; i++)
         {
-            string where = $"places[{i}]";
+            string where = data.WhereIs(i);
             var place = data[i];
             string id = PlaceOn(map, place.Place, $"{where}.place");
             if (!listedAt.TryAdd(id, where))
