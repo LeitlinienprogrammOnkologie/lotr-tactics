@@ -91,7 +91,8 @@ public sealed record TransferItem(string Item, string To, string? From = null, b
 }
 
 /// <summary>
-/// <paramref name="Item"/> is destroyed: from then on no one holds it and its effects stop. Its holder refuses if they
+/// <paramref name="Item"/> is destroyed: from then on no one holds it and its effects stop, and the characters and
+/// factions bound to it (<see cref="Items.Bound"/>) are brought down with it. Its holder refuses if they
 /// have claimed it (design §5), unless it is destroyed <paramref name="ByForce"/>. Skipped if the holder refuses, the item
 /// has been destroyed already, its destruction is restricted to another place than where it is
 /// (<see cref="Items.RestrictedDestruction"/>), or <paramref name="Holder"/> is given and no longer holds it.

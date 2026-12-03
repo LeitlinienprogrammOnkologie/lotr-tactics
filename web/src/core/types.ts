@@ -16,6 +16,16 @@ export interface RunSnapshot {
   anchors: AnchorSnapshot[];
   fate: FateSnapshot;
   incidents: IncidentsSnapshot;
+  /** What decided the war, for which side and when. Left out until something has, and always in a scenario without verdicts. */
+  verdict?: VerdictSnapshot;
+}
+
+export interface VerdictSnapshot {
+  /** The id of the verdict condition that decided it, or of the ending, such as `crown-wins`. */
+  id: string;
+  /** The id of the side it was decided for, never `neutral`. */
+  side: Side;
+  tick: number;
 }
 
 export interface CompanySnapshot {

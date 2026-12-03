@@ -9,6 +9,7 @@ using LotrTactics.Core.Incidents;
 using LotrTactics.Core.Items;
 using LotrTactics.Core.Maps;
 using LotrTactics.Core.Placements;
+using LotrTactics.Core.Verdicts;
 
 namespace LotrTactics.Core.Scenarios;
 
@@ -44,6 +45,9 @@ public sealed record Scenario(
 
     /// <summary>The items characters hold (design §5), and who holds each when a run starts.</summary>
     public IReadOnlyList<Item> Items { get; init; } = [];
+
+    /// <summary>What decides the war for a side (design §10), in the order each day checks them. None by default.</summary>
+    public IReadOnlyList<VerdictCondition> Verdicts { get; init; } = [];
 
     /// <summary>The ending rule's lengths and closing entries (design §10). The end conditions add to it.</summary>
     public EndingRule EndingRule { get; init; } = EndingRule.Default;
@@ -407,6 +411,25 @@ public sealed record ScenarioTemplates(
     /// <c>{otherSide}</c>, as for <see cref="BecomeHostile"/>. Required when an anchor can end two sides' hostility.
     /// </summary>
     public ChronicleTemplate? MakePeace { get; init; }
+
+    /// <summary>
+    /// A character killed because an item they were bound to was destroyed (design §5). Slots: <c>{date}</c>,
+    /// <c>{character}</c> and <c>{item}</c>. Required when a character is bound to an item.
+    /// </summary>
+    public ChronicleTemplate? BoundKilled { get; init; }
+
+    /// <summary>
+    /// An army losing morale because an item its faction was bound to was destroyed (design §5). Slots: <c>{date}</c>,
+    /// <c>{army}</c> and <c>{item}</c>. Required when a faction is bound to an item.
+    /// </summary>
+    public ChronicleTemplate? BoundMoraleLost { get; init; }
+
+    /// <summary>
+    /// An item's maker holding it again for the first time, so that their faction's armies gain strength and morale (design
+    /// §5). Slots: <c>{date}</c>, <c>{holder}</c> for the maker and <c>{item}</c>. Required when an item has a returned to
+    /// maker effect.
+    /// </summary>
+    public ChronicleTemplate? ReturnedToMaker { get; init; }
 }
 
 /// <summary>

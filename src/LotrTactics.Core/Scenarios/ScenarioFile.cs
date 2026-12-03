@@ -73,6 +73,7 @@ namespace LotrTactics.Core.Scenarios;
 ///   "battles": { ... },                                 // optional, see ScenarioFile.Battles.cs
 ///   "sway": { ... },                                    // optional, see ScenarioFile.Sway.cs
 ///   "incidents": { "file": "../incidents/....json", "dailyChance": 0.15, "cooldown": 5 },  // optional, see ScenarioFile.Incidents.cs
+///   "verdicts": [ ... ],                                // optional: what decides the war for a side, see ScenarioFile.Verdicts.cs
 ///   "endingRule": { ... }                               // optional unless its runs can reach it, see ScenarioFile.EndingRule.cs
 /// }
 /// </code>
@@ -154,6 +155,7 @@ public static partial class ScenarioFile
             CheckSpentWillsNameASide(characters, items);
             templates = WithWornTemplate(templates, data.Templates, items);
             CheckSignalledFactions(items, factions);
+            CheckBound(items, factions);
             templates = WithLureTemplates(templates, data.Templates, items);
             factions = WithBelievedHolders(factions, data.Factions ?? [], items, characters);
             factions = WithLeaders(factions, data.Factions ?? [], characters);
@@ -163,7 +165,7 @@ public static partial class ScenarioFile
             var anchors = Anchors(data.Anchors ?? [], calendar, characters, map, items, factions, sides);
             CheckSwayGoals(characters, anchors, factions);
             templates = WithAnchorTemplates(templates, data.Templates, anchors);
-            CheckGaveUpTemplate(templates, characters, anchors);
+            CheckGaveUpTemplate(templates, characters, items, anchors);
             templates = WithHostilityTemplates(templates, data.Templates, anchors);
             string? movedBy = WhatMovesADisposition(characters, anchors, factions);
             templates = WithJoinTemplates(templates, data.Templates, data.Sides!, sides, movedBy);
@@ -184,6 +186,8 @@ public static partial class ScenarioFile
             templates = WithArmyEffectTemplates(templates, data.Templates, anchors);
             templates = WithLeaderTemplate(templates, data.Templates, anchors, armies);
             templates = WithCaptureTemplate(templates, data.Templates, armies.Count > 0 || AddsArmies(anchors));
+            templates = WithBoundTemplates(templates, data.Templates, items);
+            templates = WithReturnedTemplate(templates, data.Templates, items);
             // Where each element is written is the loader's alone, so the scenario gets plain lists.
             var scenario = new Scenario(
                 data.Name,
@@ -208,7 +212,8 @@ public static partial class ScenarioFile
                 Armies = armies.ToList(),
                 Incidents = IncidentRulesOf(data.Incidents, incidents),
             };
-            return scenario with { EndingRule = EndingRule(data.EndingRule, data.Sides!, scenario, onSidesBy) };
+            scenario = scenario with { EndingRule = EndingRule(data.EndingRule, data.Sides!, scenario, onSidesBy) };
+            return scenario with { Verdicts = Verdicts(data.Verdicts ?? [], scenario) };
         }
         catch (FormatException e)
         {
@@ -496,7 +501,8 @@ public static partial class ScenarioFile
         BattlesData? Battles = null,
         SwayData? Sway = null,
         IncidentsSectionData? Incidents = null,
-        IReadOnlyList<string>? Files = null);
+        IReadOnlyList<string>? Files = null,
+        IReadOnlyList<VerdictData>? Verdicts = null);
 
     private sealed record TemplatesData(
         string Start,
@@ -537,7 +543,10 @@ public static partial class ScenarioFile
         string? PlaceCaptured = null,
         string? FallsBackToNeutral = null,
         string? BecomeHostile = null,
-        string? MakePeace = null);
+        string? MakePeace = null,
+        string? BoundKilled = null,
+        string? BoundMoraleLost = null,
+        string? ReturnedToMaker = null);
 
     private sealed record FactionData(
         string Id, string Name, IReadOnlyList<string>? Members = null, int? Disposition = null, FactionBeliefsData? Beliefs = null,

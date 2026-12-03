@@ -2,7 +2,7 @@
 
 The factions and characters of the War of the Ring on its first day, 23 September 3018 (spec, "The starting world, 23 September 3018"; ticket 21). You review this list before its data is written (P11). The places, armies and anchors have lists of their own (tickets 20, 22 and 23).
 
-**How to review it:** answer the ten questions, then skim the tables. There are 21 factions and 76 characters. Of the characters, 26 come from the slices, where you have seen them before, and 50 are new. Every rating and pool of a new character is my estimate, set beside the slices' values, because the books give no numbers. Each source says why the character is in the cast and where they are.
+**How to review it:** answer the eleven questions, then skim the tables. There are 21 factions and 76 characters. Of the characters, 26 come from the slices, where you have seen them before, and 50 are new. Every rating and pool of a new character is my estimate, set beside the slices' values, because the books give no numbers. Each source says why the character is in the cast and where they are.
 
 Ticket 25 will check that the data and this document name the same factions and characters, so change both together.
 
@@ -20,6 +20,7 @@ Ticket 25 will check that the data and this document name the same factions and 
 | 8 | **Gandalf the Grey or the White?** | One set of ratings, the slices' 10/7/10/10/10, because an anchor can't change ratings. His return can bring back his state and his pools | Lower ratings now, kept when he returns |
 | 9 | **Is Merry with Frodo?** | Yes, all four hobbits together, as in the slice. In the books Merry went ahead to Crickhollow that day. Parting them needs one more anchor, with nothing in doubt, to bring them together again | Merry at Crickhollow, and that anchor |
 | 10 | **Characters with a title but no name?** | The King of the Dead is in, since his title serves as his name, like the Witch-king's. The chieftain of the Haradrim and the chiefs of Dunland, the Easterlings and the Corsairs are out, so those factions have no leader, and nor does Bree. Envoys can't reach a faction without a leader. Only anchors and harm move it | A titled leader for each |
+| 11 | **Where do Duinhir and Dervorin start?** The place list has no place of its own for the Blackroot Vale or the Ringló Vale | Duinhir at `tarlangs-neck`, the pass below his vale. The place list has the vale in `erech`, but from there his bowmen's quickest way to the City is the Paths of the Dead, 7.2 days against 7.6 by Calembel. Dervorin at `ethring`, the ford on the Ringló, which the place list names as one of the fiefs' seats | Duinhir at `erech`, beside the Dead, who are neutral and don't fight him. Or a place for each vale, with routes to it |
 
 ## How to read the tables
 
@@ -48,7 +49,7 @@ Ticket 25 will check that the data and this document name the same factions and 
 | `erebor` | Erebor | 80 | `dain` | `thorin-stonehelm` | 8 | `erebor`, `dale` | The design's list. Dáin put off Sauron's messenger (FR II.2). Besieged in March 3019 (App. B) |
 | `dale` | Dale | 65 | `brand` | `bard` | 5 | `dale`, `esgaroth` | The design's list. Glóin feared that Brand might yield (FR II.2), so it's only just on its side |
 | `fangorn` | Fangorn | 42, neutral | `treebeard` | `quickbeam` | 9 | `edge-of-fangorn`, `derndingle`, `western-eaves` | The design's list, with the values of Rohan and the Ents. Saruman's felling before the war is in the 42 |
-| `rohan` | Rohan | 80 | `theoden` | `theodred`, `eomer`, `eowyn` | 5 | `edoras`, `westfold`, `helms-dike`, `hornburg`, `helms-deep`, `fords-of-isen`, `aldburg`, `harrowdale` | The design's list. Théodred is the heir until 25 February (App. B), then Éomer. Éowyn ruled in the king's absence (TT III.6) |
+| `rohan` | Rohan | 80 | `theoden` | `theodred`, `eomer`, `eowyn` | 5 | `edoras`, `westfold`, `helms-dike`, `hornburg`, `helms-deep`, `fords-of-isen`, `aldburg`, `dunharrow` | The design's list. Théodred is the heir until 25 February (App. B), then Éomer. Éowyn ruled in the king's absence (TT III.6) |
 | `druedain` | The Drúedain | 35, neutral | `ghan-buri-ghan` | none | 7 | `druadan-forest` | New. The Wild Men led the Rohirrim (App. B, 14 March) and hate orcs (RK V.5) |
 | `gondor` | Gondor | 100 | `denethor` | `boromir`, `faramir`, `imrahil` | 8 | `minas-tirith`, `osgiliath`, `henneth-annun`, `pelargir`, `lossarnach`, `dol-amroth` | The design's list. Imrahil held the City while Faramir lay sick (RK V.8) |
 | `the-dead` | The Dead of Dunharrow | 0, neutral | `king-of-the-dead` | none | 10 | | New. Bound by their broken oath to Isildur's heir (RK V.2). They exist from the first day and wait for their arc |
@@ -149,9 +150,9 @@ Ticket 25 will check that the data and this document name the same factions and 
 | `erkenbrand` | Erkenbrand | 7/5/6/8/6 | 85/70 | hold `westfold` | `westfold` | In a slice. App. B, 2 March. Lord of the Westfold (TT III.7) |
 | `gamling` | Gamling | 5/4/6/6/4 | 80/70 | hold `hornburg` | `hornburg` | In a slice. Leads the Hornburg's garrison there |
 | `hama` | Háma | 6/4/6/5/4 | 85/80 | hold `edoras` | `edoras` | In a slice. Doorward of the king's hall (TT III.6) |
-| `elfhelm` | Elfhelm | 7/5/6/7/5 | 85/75 | hold `harrowdale` | `harrowdale` | Leads riders at the Fords (UT, the same) and on the Pelennor (RK V.5). His base was Edoras, but no army of Rohan can stand there yet ([below](#what-later-tickets-must-know)) |
+| `elfhelm` | Elfhelm | 7/5/6/7/5 | 85/75 | hold `dunharrow` | `dunharrow` | Leads riders at the Fords (UT, the same) and on the Pelennor (RK V.5). His base was Edoras, but no army of Rohan can stand there yet ([below](#what-later-tickets-must-know)) |
 | `grimbold` | Grimbold | 7/4/6/7/4 | 85/75 | hold `fords-of-isen` | `fords-of-isen` | Leads Théodred's men at the Fords (UT, the same) and a wing on the Pelennor (RK V.5) |
-| `dunhere` | Dúnhere | 7/4/6/6/4 | 85/75 | hold `harrowdale` | `harrowdale` | Lord of Harrowdale, leads its men (RK V.3) |
+| `dunhere` | Dúnhere | 7/4/6/6/4 | 85/75 | hold `dunharrow` | `dunharrow` | Lord of Harrowdale, leads its men (RK V.3). The place list has the valley in `dunharrow` |
 
 ### The Drúedain (`druedain`)
 
@@ -168,8 +169,8 @@ Ticket 25 will check that the data and this document name the same factions and 
 | `faramir` | Faramir | 7/7/8/8/8 | 95/70 | hold `henneth-annun` | `henneth-annun` | App. B, March 3019. Captain of the Rangers of Ithilien (TT IV.5). His place is an estimate |
 | `imrahil` | Imrahil | 8/4/8/8/7 | 90/80 | hold `dol-amroth` | `dol-amroth` | Prince of Dol Amroth, leads its men (RK V.1) |
 | `forlong` | Forlong | 6/2/5/6/5 | 85/75 | hold `lossarnach` | `lossarnach` | Leads the men of Lossarnach (RK V.1) |
-| `dervorin` | Dervorin | 6/4/5/5/5 | 85/75 | hold `ringlo-vale` | `ringlo-vale` | Leads the men of the Ringló Vale (RK V.1) |
-| `duinhir` | Duinhir | 6/6/7/6/4 | 85/75 | hold `blackroot-vale` | `blackroot-vale` | Leads the bowmen of Morthond (RK V.1) |
+| `dervorin` | Dervorin | 6/4/5/5/5 | 85/75 | hold `ethring` | `ethring` | Leads the men of the Ringló Vale (RK V.1). Question 11 |
+| `duinhir` | Duinhir | 6/6/7/6/4 | 85/75 | hold `tarlangs-neck` | `tarlangs-neck` | Leads the bowmen of Morthond, from the Blackroot Vale (RK V.1). Question 11 |
 | `golasgil` | Golasgil | 5/4/5/5/4 | 85/70 | hold `anfalas` | `anfalas` | Leads the men of Anfalas (RK V.1) |
 | `hirluin` | Hirluin | 6/4/5/6/5 | 85/75 | hold `pinnath-gelin` | `pinnath-gelin` | Leads the men of Pinnath Gelin (RK V.1) |
 | `angbor` | Angbor | 7/4/6/7/6 | 90/75 | hold `calembel` | `calembel` | Lord of Lamedon, leads its men (RK V.9). His place is an estimate |
@@ -216,11 +217,11 @@ They carry their own disposition. They have no one to share beliefs with, so the
 | `gandalf` | Gandalf | 100 | 10/7/10/10/10 | 100/100 | reach `rivendell` | `westfold` | In a slice. App. B: tames Shadowfax and rides from Rohan today, and crosses the Isen tomorrow. Questions 6 and 8 |
 | `radagast` | Radagast | 80 | 4/8/8/3/6 | 95/75 | hold `rhosgobel` | `rhosgobel` | Not in App. B. The design names him. Where he is after the summer isn't told, and Elrond's scouts found his house empty (FR II.3) |
 | `tom-bombadil` | Tom Bombadil | 0, neutral | 10/6/10/3/7 | 100/100 | hold `old-forest` | `old-forest` | App. B, 26 September. The Ring has no hold on him, and with a full will he feels no lure |
-| `gwaihir` | Gwaihir | 80 | 8/3/10/7/6 | 95/85 | hold `eyrie` | `eyrie` | App. B, 17 February 3019. His place is an estimate, from *The Hobbit* |
+| `gwaihir` | Gwaihir | 80 | 8/3/10/7/6 | 95/85 | hold `eagles-eyrie` | `eagles-eyrie` | App. B, 17 February 3019. His place is an estimate, from *The Hobbit* |
 | `gollum` | Gollum | −30, neutral | 4/9/8/1/3 | 20/30 | hold `moria` | `moria` | App. B: in Moria since about August, and can't get out by the West-gate. Question 4 |
 | `durins-bane` | Durin's Bane | −50, neutral | 10/2/7/4/1 | 100/100 | hold `moria` | `moria` | The Balrog. App. B, 15 January 3019 |
 | `shelob` | Shelob | −50, neutral | 9/7/8/1/1 | 100/100 | hold `shelobs-lair` | `shelobs-lair` | App. B, 11 March. Serves no one but herself (TT IV.9) |
-| `watcher-in-the-water` | The Watcher in the Water | −50, neutral | 9/6/6/1/1 | 100/100 | hold `west-gate-of-moria` | `west-gate-of-moria` | A named monster (FR II.4, II.5) |
+| `watcher-in-the-water` | The Watcher in the Water | −50, neutral | 9/6/6/1/1 | 100/100 | hold `moria-west-gate` | `moria-west-gate` | A named monster (FR II.4, II.5) |
 | `old-man-willow` | Old Man Willow | −50, neutral | 7/8/6/2/2 | 100/100 | hold `old-forest` | `old-forest` | A named monster (FR I.6) |
 | `barrow-wight` | The Barrow-wight | −50, neutral | 7/6/6/2/3 | 100/100 | hold `barrow-downs` | `barrow-downs` | App. B, 28 September. One of several, and the only one to act |
 
@@ -302,7 +303,7 @@ Eight characters are the same in each slice they're in, but start elsewhere or w
 | `rohan` | leader | | none | `theoden` | `theoden` |
 | `rohan` | succession | | none | `eomer` | `theodred`, `eomer`, `eowyn` |
 | `rohan` | resistance | | 5 (left out) | 5 | 5 |
-| `rohan` | cares | | none | `edoras`, `westfold`, `helms-dike`, `hornburg`, `helms-deep`, `fords-of-isen` | those and `aldburg`, `harrowdale` |
+| `rohan` | cares | | none | `edoras`, `westfold`, `helms-dike`, `hornburg`, `helms-deep`, `fords-of-isen` | those and `aldburg`, `dunharrow` |
 | `isengard` | fixed | | no | yes | yes |
 | `isengard` | members | | `saruman` | `saruman`, `grima` | those and `ugluk` |
 | `isengard` | leader | | none | `saruman` | `saruman` |
@@ -316,7 +317,7 @@ Mordor's fixed flag is new too: the Road, its only slice, leaves it out. The arm
 
 ## Places this list uses that no slice has
 
-Each id is what the place's plain name gives in the slices' style. The place list (ticket 20) was drafted at the same time, so any id it gives differently wins.
+Each is in the place list (ticket 20) under this id. The two lists were drafted at the same time, and ticket 22 settled the five ids that differed: the place list won.
 
 | Id | Place | Needed for |
 | --- | --- | --- |
@@ -328,17 +329,17 @@ Each id is what the place's plain name gives in the slices' style. The place lis
 | `grey-havens` | The Grey Havens | Lindon |
 | `beorns-house` | Beorn's house | The Beornings |
 | `old-ford` | The Old Ford | What the Beornings care about |
-| `eyrie` | The Eyrie | Gwaihir |
+| `eagles-eyrie` | The Eagles' eyrie | Gwaihir |
 | `rhosgobel` | Rhosgobel | Radagast |
 | `elvenkings-halls` | The Elvenking's Halls | Thranduil, Legolas |
 | `erebor` | Erebor | Erebor |
 | `dale` | Dale | Dale |
 | `esgaroth` | Esgaroth | What Dale cares about |
 | `moria` | Moria | Gollum, Durin's Bane |
-| `west-gate-of-moria` | The West-gate of Moria | The Watcher |
+| `moria-west-gate` | West-gate of Moria | The Watcher |
 | `caras-galadhon` | Caras Galadhon | Lórien |
 | `aldburg` | Aldburg | Éomer |
-| `harrowdale` | Harrowdale | Elfhelm, Dúnhere |
+| `dunharrow` | Dunharrow, with Harrowdale below it | Elfhelm, Dúnhere |
 | `druadan-forest` | The Drúadan Forest | The Drúedain |
 | `minas-tirith` | Minas Tirith | Denethor |
 | `osgiliath` | Osgiliath | What Gondor cares about |
@@ -346,11 +347,11 @@ Each id is what the place's plain name gives in the slices' style. The place lis
 | `pelargir` | Pelargir | What Gondor cares about |
 | `lossarnach` | Lossarnach | Forlong |
 | `dol-amroth` | Dol Amroth | Imrahil |
-| `ringlo-vale` | The Ringló Vale | Dervorin |
-| `blackroot-vale` | The Blackroot Vale | Duinhir |
+| `ethring` | Ethring, for the Ringló Vale | Dervorin |
 | `anfalas` | Anfalas | Golasgil |
 | `pinnath-gelin` | Pinnath Gelin | Hirluin |
 | `calembel` | Calembel | Angbor |
+| `tarlangs-neck` | Tarlang's Neck, for the Blackroot Vale | Duinhir |
 | `erech` | Erech | The King of the Dead |
 | `dunland` | Dunland | Dunland |
 | `barad-dur` | Barad-dûr | Sauron, the Mouth, Grishnákh |
@@ -388,7 +389,7 @@ The cast is whoever acts in Appendix B in 3018 and 3019, leads a faction or stan
 
 I turned these tables into a throwaway scenario on an invented map, with no anchors, and the engine loaded it and played it to 2 March 3019. The dates below and in question 3 come from it.
 
-- **22, Edoras:** no army of Rohan can stand at `edoras` on the first day. Gríma is there on the hostile side, and an army there would fall on him every day. In a test it killed him on 24 September. The riders' homes are `aldburg`, `harrowdale` and the Westfold.
+- **22, Edoras:** no army of Rohan can stand at `edoras` on the first day. Gríma is there on the hostile side, and an army there would fall on him every day. In a test it killed him on 24 September. The riders' homes are `aldburg`, `dunharrow` and the Westfold.
 - **22, Sarn Ford and the Road:** no army of Rangers at `sarn-ford`, `bree` or along the Road, or it overruns the Nine there. They were driven from Sarn Ford on 22 September anyway.
 - **22, the tree-fellers:** they can't stand at `western-eaves` on the first day. At the slice's harm of 2 a day, Fangorn joins the Free Peoples' side on 1 October. They hold `isengard` until an anchor sends them out.
 - **22, leaders:** an army's leader starts where the army does. These can lead one: Théodred, Éomer, Erkenbrand, Gamling, Elfhelm, Grimbold, Dúnhere, Imrahil, Forlong, Dervorin, Duinhir, Golasgil, Hirluin, Angbor, Faramir, Halbarad, Treebeard, Grimbeorn, Ghân-buri-Ghân, the King of the Dead, Celeborn, Thranduil, Dáin, Brand, Gothmog, Shagrat and Uglúk. Khamûl is away from Dol Guldur, so its garrison has no leader.
