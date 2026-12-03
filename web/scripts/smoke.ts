@@ -30,6 +30,11 @@
 // that the run went on past it to its ending, whose summary names it. Then it takes the offer to play on, and checks that
 // the days go on after the ending, which stands, with the page as responsive as before. That Fate is closed then is the
 // core's tests' to check: on this seed every anchor has rolled by the ending, so the page has no button left to look at.
+// The Ember War prices Fate's points by the odds, so on day 0 the check also reads Fate's panel: every anchor is there, as
+// one group since none has an arc, those that follow from another are folded under it without buttons, and the smoke at
+// Scorchgate, the only hinge, alone has any. It places a point against the smoke there, reads both its chances and what a
+// withdrawal would return, takes the point back and places it again. While the run plays, the card for Fate's moment may
+// offer no other anchor. The smoke doesn't come to pass on this seed with or without the point, so the war goes as ever.
 import { chromium, type Browser, type Locator } from 'playwright-core';
 import { preview } from 'vite';
 
@@ -345,20 +350,52 @@ try {
     }),
   );
   const oneBar = await page.locator('.disposition-bar.between').count();
+
+  // Fate's panel there: what it lists and where it has buttons, and then a point on its only hinge.
+  const war = page.locator('.fate-section .war');
+  const listed = await war.locator('[data-anchor]').evaluateAll((anchors) =>
+    anchors.map((a) => ({
+      id: (a as HTMLElement).dataset.anchor,
+      under: a.parentElement?.closest<HTMLElement>('[data-anchor]')?.dataset.anchor ?? null,
+      folded: a.closest('details:not([open])') !== null,
+      buttons: [...a.querySelectorAll('button')].map((b) => b.textContent).join(', '),
+    })),
+  );
+  const arcs = await war.locator('.arc').count();
+  const smoke = war.locator('[data-anchor="the-smoke-at-scorchgate"]');
+  const smokeSays = (await smoke.textContent()) ?? '';
+  const against = smoke.getByRole('button', { name: '−1 less likely' });
+  const withdraw = smoke.getByRole('button', { name: /^Withdraw/ });
+  const points = page.locator('.fate-section').getByTestId('fate');
+  await against.click();
+  await smoke.getByTestId('chances').waitFor();
+  const chances = (await smoke.getByTestId('chances').textContent()) ?? '';
+  const otherWay = await smoke.getByRole('button', { name: '+1 more likely' }).isDisabled();
+  const offersBack = (await withdraw.textContent()) ?? '';
+  const pointsPlaced = (await points.textContent()) ?? '';
+  await withdraw.click();
+  await points.filter({ hasText: '12 of 12 fate points free' }).waitFor();
+  await against.click();
+  await points.filter({ hasText: '11 of 12 fate points free' }).waitFor();
+
   await page.evaluate(() => {
     (window as unknown as Watched).look = (before) => {
-      // A card can go before its day does, so what the day's cards have said is kept.
-      const said = (before as { cards: string } | undefined)?.cards ?? '';
+      // A card can go before its day does, so what the day's cards have said, and the anchors Fate's moment offered, are kept.
+      const { cards: said, offered } = (before as { cards: string; offered: string[] } | undefined) ?? { cards: '', offered: [] };
+      const moment = [...document.querySelectorAll('[aria-label="Fate\'s moment"] .roll-name')].map((n) => n.textContent ?? '');
       const now = [...document.querySelectorAll('[data-testid="card"], [data-testid="verdict-card"]')].map((c) => c.textContent ?? '').join(' ');
       const quillmere = document.querySelector('[data-faction="quillmere"]');
       return {
         quillmere: `${[...(quillmere?.querySelectorAll('.disposition') ?? [])].map((d) => d.textContent).join(' ')} ${quillmere?.querySelector('.faction-side')?.textContent}`,
         battle: document.querySelector('[data-place="scorchgate"] .battle') !== null,
         cards: said.includes(now) ? said : `${said} ${now}`,
+        offered: [...new Set([...offered, ...moment])],
       };
     };
   });
-  const ember = await playToEnd<{ quillmere: string; battle: boolean; cards: string }>();
+  const ember = await playToEnd<{ quillmere: string; battle: boolean; cards: string; offered: string[] }>();
+  const smokePlacements = (await smoke.getByTestId('placements').textContent()) ?? '';
+  const momentsOffered = ember.days.flatMap((d) => d.offered.map((name) => `${name} on day ${d.day}`));
   const joinedCrown = ember.days.findIndex((d) => d.quillmere.endsWith('the Crown side'));
   const fellOut = ember.days.findIndex((d) => /the Crown and the Marches are friends no longer/.test(d.cards));
   const besieged = ember.days.findIndex((d) => d.battle);
@@ -386,6 +423,39 @@ try {
   check(
     besieged > 0 && allied > besieged && fought === fellOut && fought === allied + 1,
     `the map marked no battle where the allies stood together at Scorchgate (day ${ember.days[allied]?.day}), and one once they had fallen out (day ${ember.days[fought]?.day})`,
+  );
+  check(
+    arcs === 0 &&
+      listed.length === 9 &&
+      listed
+        .filter((a) => a.under !== null)
+        .map((a) => `${a.id} under ${a.under}`)
+        .sort()
+        .join() === 'the-lamp-goes-out under quillmere-rises,the-margrave-yields under the-margraves-bargain,word-of-the-bargain under the-margraves-bargain' &&
+      listed.every((a) => a.folded === (a.under !== null)),
+    `Fate's panel lists every anchor of the Ember War on day 0 in one group, with those that follow from another folded under it (${listed.length})`,
+  );
+  check(
+    listed
+      .filter((a) => a.buttons !== '')
+      .map((a) => `${a.id}: ${a.buttons}`)
+      .join() === 'the-smoke-at-scorchgate: −1 less likely, +1 more likely, Withdraw' && /50%Not before day 7 · a fire song of the horde/.test(smokeSays),
+    `only its hinge has buttons, for a point against it and one for it, and it says its source (${smokeSays})`,
+  );
+  check(
+    chances === '33.3% now, 26.1% once every point on it counts as early, from day 5' &&
+      otherWay &&
+      offersBack === 'Withdraw: returns 1' &&
+      pointsPlaced.trim() === '11 of 12 fate points free',
+    `with a point against it, it says both chances and what a withdrawal would return, and takes none for it (${chances}; ${offersBack}; ${pointsPlaced.trim()})`,
+  );
+  check(
+    smokePlacements === '-1 on day 0 · refunded, -1 on day 0 · spent',
+    `the point was taken back in full on its day, placed again, and spent when the smoke rolled (${smokePlacements})`,
+  );
+  check(
+    momentsOffered.length === 1 && momentsOffered[0].startsWith('The smoke at Scorchgate on day '),
+    `the card for Fate's moment offered the hinge and no other anchor (${momentsOffered.join(', ') || 'none'})`,
   );
   check(ember.status.includes('Ended by crown-wins.'), 'the Ember War played to its end');
   checkResponsive(ember);

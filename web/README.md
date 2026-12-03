@@ -15,8 +15,9 @@ point (an anchor rolling, an encounter, a death, a battle, a faction changing si
 peace, a dominated character going free, a faction's leader succeeded, the war's verdict) longer still. Days with a foe close by, or a
 turning point coming, slow down too. Each day worth noticing is laid over the map as a card; an anchor's card shows its chance and
 whether it came to pass. With **Stop at turning points** on, the clock stops the day before an anchor rolls, so Fate
-can shift it from the card, and at turning points it gave no warning of. **Space** plays, pauses or continues, **→**
-steps a day, and **1** to **5** pick the speed.
+can shift it from the card, and at turning points it gave no warning of. Where Fate can place only on hinges (below), the
+card for her moment offers only those, and the clock stops for any other anchor once it has rolled. **Space** plays, pauses
+or continues, **→** steps a day, and **1** to **5** pick the speed.
 
 The chronicle shows each day once. **Key events** folds away departures; **Everything** shows them. The end of a run is
 summed up, with the next seed a click away.
@@ -43,6 +44,27 @@ are declared, from −100 to +100 toward that side, marked at +60 and +30. The s
 is filled in the side's colour. On the Ember War, Quillmere leans toward the Crown, the Marches and away from the horde
 until it joins the Crown, and then away from the Marches too once the two have fallen out. Why it is paced this way, and what other games do:
 [research](../.scratch/viewer-map/research-watching-a-run.md).
+
+**Fate's panel** has her points, as pips, and the anchors. In the slices a point buys 10 percentage points on any anchor
+(design §3), and the panel lists them all in the scenario's order, each with its chance, what came of it, and buttons to
+shift it by 10 or 20 either way or withdraw.
+
+Where the odds price her points, as on the Ember War, the panel is for a whole war's anchors (design §11):
+
+- Every anchor is there from the first day, grouped by arc, each arc with how many of its anchors and hinges are still to
+  come. An arc folds away with a click. Anchors without an arc are one group, with no heading when there's no other.
+- **Near ones come first**: those about to roll (from the worker's lookahead), then those that could roll any day, then those
+  whose dates, or the dates of the anchors they need, let them roll only later ("Not before day 148"), the nearest first. Those
+  that rolled or can no longer come to pass are last. The arcs are in the order of their nearest anchors.
+- An anchor that follows from another of its arc is folded under it, with no buttons, and the fold says when one in it is
+  about to roll. A **hinge** never folds: one that follows from another anchor stands by itself and says which. So does an
+  anchor that follows from one in another arc.
+- A hinge has its source, its chance, and **−1 less likely** and **+1 more likely**. A button the core would refuse is off
+  and says why when you hover over it. With points on it, the hinge also says its chance once the early bonus counts for all of
+  them, and from which day, and the button to withdraw says how many points would come back and how many would be lost. Points
+  lost have dashed pips.
+
+It never says how much a hinge would move the war: that is Fate's to judge.
 
 ## The map
 
@@ -134,12 +156,16 @@ npm run dev        # publishes the core, copies it and the data into public/, an
   Quillmere moving until it joins the Crown, the card for the allies falling out and the peace with the horde, and no
   battle marked where the allies stand together at Scorchgate until they have fallen out. It also checks the verdict's
   card some days before the ending, the summary naming the verdict, and, once it has taken the offer, that the days go on
-  after the ending, which stands. All with the same limits.
+  after the ending, which stands. All with the same limits. On the Ember War's day 0 it reads Fate's panel: every anchor, with
+  those that follow folded under theirs without buttons, and buttons on its hinge alone. It places a point against the hinge,
+  reads both its chances and what a withdrawal would return, takes the point back and places it again, and then checks that the
+  card for Fate's moment offered nothing but the hinge while the run played.
 - `npm test`: the map's geometry, its regions and edge places as read from the map file, travel along the routes
   (including the places passed in a day) and the hunt's travel days, sides and colours as they change, the sides'
   palette, the battle marker, the pacing (the politics' turning points too), the verdict's card, the offer to play on and what the page asks for then, the disposition bars (where a disposition sits on one, which threshold zone it's in, and when a faction has
-  one bar or one for each side), the leader's and the dominated's words, and the
-  placeholders' initials, with Node's own test runner.
+  one bar or one for each side), the leader's and the dominated's words, the
+  placeholders' initials, how Fate's panel groups, folds and orders a whole war's anchors, where she can place a point and why
+  not, and the panel's words for a hinge, with Node's own test runner.
 - `npm run typecheck`.
 
 `dotnet test` doesn't run these, so the .NET suite needs no Node.
@@ -164,7 +190,9 @@ npm run dev        # publishes the core, copies it and the data into public/, an
 - `src/watch/` is the watching: `pacing.ts` how long each day holds and when the clock stops, `ending.ts` the
   verdict's card and playing on after the ending, `factions.ts` the
   disposition bar and the leader's words for the faction panel (`FactionPanel.tsx`), `states.ts` a character's state in
-  words ("dominated by" their dominator), and the chronicle, Fate's panel, the cards and the status panel.
+  words ("dominated by" their dominator), `anchors.ts` a whole war's anchors by arc, with what folds under what and near ones
+  first, `fate.ts` what Fate can do and the panel's words for it, and the chronicle, Fate's panel (`FatePanel.tsx`, and
+  `WarAnchors.tsx` for the anchors where the odds price her points), the cards and the status panel.
 - The page keeps the clock: while a run plays it asks the worker for one tick, shows it, holds, and asks for the next,
   so a placement it sends takes effect on the next tick. The worker posts the snapshot, the new chronicle entries (each
   with its kind, from the template it was written from) and what the coming days hold.
