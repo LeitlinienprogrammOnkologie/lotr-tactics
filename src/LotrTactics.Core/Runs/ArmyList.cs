@@ -21,11 +21,11 @@ internal sealed class ArmyList(IEnumerable<Army> armies, Map map, FactionDisposi
     private readonly Spots _spots = new(map);
     private bool _filed;
     private bool _spotsFiled;
-    private List<string>? _places;
+    private List<int>? _places;
 
     /// <summary>The sides of the armies that stand at each place, by its index, as worked out since one came or went.</summary>
     private readonly IReadOnlyList<Side>?[] _sidesAt = new IReadOnlyList<Side>?[map.Places.Count];
-    private List<string>? _contested;
+    private List<int>? _contested;
     private int _sidesAsOf;
 
     public int Count => _armies.Count;
@@ -41,9 +41,9 @@ internal sealed class ArmyList(IEnumerable<Army> armies, Map map, FactionDisposi
     }
 
     /// <summary>
-    /// The ids of the places where an army stands, in the map's order. The list stays as it is while the armies change.
+    /// The places where an army stands, by their indexes in the map's order. The list stays as it is while the armies change.
     /// </summary>
-    public IReadOnlyList<string> Places
+    public List<int> Places
     {
         get
         {
@@ -55,7 +55,7 @@ internal sealed class ArmyList(IEnumerable<Army> armies, Map map, FactionDisposi
                 {
                     if (_spots.First(place) != Spots.NoOne)
                     {
-                        _places.Add(map.Places[place].Id);
+                        _places.Add(place);
                     }
                 }
             }
@@ -65,16 +65,16 @@ internal sealed class ArmyList(IEnumerable<Army> armies, Map map, FactionDisposi
     }
 
     /// <summary>
-    /// The ids of the places where armies of more than one side stand, neutral being one, in the map's order. Nowhere else can
-    /// there be a battle. The list stays as it is while the armies change.
+    /// The places where armies of more than one side stand, neutral being one, by their indexes in the map's order. Nowhere else
+    /// can there be a battle. The list stays as it is while the armies change.
     /// </summary>
-    public IReadOnlyList<string> Contested
+    public List<int> Contested
     {
         get
         {
             FileSpots();
             ForgetSidesChanged();
-            return _contested ??= [.. Places.Where(p => SidesAt(p).Count > 1)];
+            return _contested ??= Places.FindAll(p => SidesAt(p).Count > 1);
         }
     }
 
@@ -133,11 +133,17 @@ internal sealed class ArmyList(IEnumerable<Army> armies, Map map, FactionDisposi
     public AtSpot<Army> At(string place) => new(_armies, Spots, map.IndexOfPlace(place), work);
 
     /// <summary>The sides of the armies that stand at <paramref name="place"/> now, each once, in the order of their armies.</summary>
-    public IReadOnlyList<Side> SidesAt(string place)
+    public IReadOnlyList<Side> SidesAt(string place) => SidesAt(map.IndexOfPlace(place));
+
+    /// <summary>
+    /// The sides of the armies that stand at the place with the index <paramref name="place"/> now, each once, in the order of
+    /// their armies. It is the same list for as long as no army has come or gone there and no faction has changed side.
+    /// </summary>
+    public IReadOnlyList<Side> SidesAt(int place)
     {
         FileSpots();
         ForgetSidesChanged();
-        return _sidesAt[map.IndexOfPlace(place)] ??= [.. At(place).Select(sides.SideOf).Distinct()];
+        return _sidesAt[place] ?? WorkOutSidesAt(place);
     }
 
     /// <summary>The last of the armies with a leader in <paramref name="company"/> who can lead it, or null if there is none.</summary>
@@ -189,6 +195,9 @@ internal sealed class ArmyList(IEnumerable<Army> armies, Map map, FactionDisposi
 
         _filed = true;
     }
+
+    private IReadOnlyList<Side> WorkOutSidesAt(int place) =>
+        _sidesAt[place] = [.. new AtSpot<Army>(_armies, _spots, place, work).Select(sides.SideOf).Distinct()];
 
     private void ForgetSidesAt(int spot)
     {

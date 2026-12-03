@@ -468,6 +468,22 @@ public class WorkCountTests
         Assert.Equal(2, run.Work.BeliefsRevised);
     }
 
+    /// <summary>
+    /// The horde hold Brookend, which no one owns, and take it on the first day. Each day the place is looked at once, for
+    /// whom they put at risk there, and on the first again, for whether they take it. No army comes or goes after that.
+    /// </summary>
+    [Fact]
+    public void APlaceWhereNoArmyHasComeOrGoneIsNotLookedAtAgainForWhoTakesIt()
+    {
+        var run = Run.Start(SwayScenario.Load(SwayScenario.Json(armies: [ArmyScenario.Army("horde", SwayScenario.East, "brookend")])), seed: 1);
+
+        run.SimulateTick();
+        run.SimulateTick();
+        run.SimulateTick();
+
+        Assert.Equal((SwayScenario.East, 3 + 1), (run.OwnerOf("brookend"), run.Work.PlacesChecked));
+    }
+
     [Fact]
     public void ReadingARunAddsNoWork()
     {

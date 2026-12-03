@@ -127,8 +127,10 @@ internal sealed class Battles
         Func<string, IEnumerable<string>> witnesses)
     {
         var events = new List<BattleEvent>();
-        var places = _ongoing.Count == 0 ? armies.Contested : scenario.Map.InOrder(armies.Contested.Concat(_ongoing.Select(b => b.Place)));
-        foreach (string place in places)
+        IReadOnlyList<int> places = _ongoing.Count == 0
+            ? armies.Contested
+            : [.. armies.Contested.Concat(_ongoing.Select(b => scenario.Map.IndexOfPlace(b.Place))).Distinct().Order()];
+        foreach (string place in places.Select(p => scenario.Map.Places[p].Id))
         {
             var battle = At(place);
             if (!AreAtBattle(place, armies, sides))

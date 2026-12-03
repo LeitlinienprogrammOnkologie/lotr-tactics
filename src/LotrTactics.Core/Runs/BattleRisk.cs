@@ -69,53 +69,70 @@ internal static class BattleRisk
     /// Settles the day's risk contests, without applying them: what becomes of every character at risk at a battle or
     /// in an overrun, place by place in map order. Those whose company slipped away are not among them.
     /// </summary>
-    public static List<Peril> OneTick(TickContext context)
+    /// <param name="parties">What the members of each company who act are together.</param>
+    public static List<Peril> OneTick(TickContext context, Parties parties)
     {
-        var (scenario, states, companies, random, tick) = (context.Scenario, context.States, context.Companies, context.Random, context.Tick);
-        var perils = new List<Peril>();
-        foreach (string place in context.Armies.Places)
+        List<Peril> perils = [];
+        var (armies, companies) = (context.Armies, context.Companies);
+        foreach (int place in armies.Places)
         {
+            context.Work.CheckedPlace();
             List<Army>? present = null;
-            foreach (var company in companies.At(place))
+            for (int i = companies.Spots.First(place); i != Spots.NoOne; i = companies.Spots.After(i))
             {
-                if (!context.Dispositions.AreAnyHostile(context.Armies.SidesAt(place), states.ActingIn(company).Sides))
+                context.Work.LookedAtOne();
+                if (context.Dispositions.AreAnyHostile(armies.SidesAt(place), parties.At(i).Acting!.Sides))
                 {
-                    continue;
-                }
-
-                present ??= [.. context.Armies.At(place)];
-                foreach (var side in context.Dispositions.Declared)
-                {
-                    var atRisk = company.Members.Where(m => states.Acts(m) && states.SideOf(m) == side).ToList();
-                    var enemies = present.Where(a => context.Dispositions.AreHostile(context.Dispositions.SideOf(a), side)).ToList();
-                    if (atRisk.Count == 0 || enemies.Count == 0)
-                    {
-                        continue;
-                    }
-
-                    var friends = present.Where(a => IsFriend(context.Dispositions.SideOf(a), side, enemies, context.Dispositions)).ToList();
-                    var slip = new DrawKey(SlipStream, context.Random.KeyOf(company.Id), (ulong)tick, context.Random.KeyOf(place));
-                    if (friends.Count == 0
-                        && scenario.ContestCurve.Succeeds(random, slip, states.ActingIn(company).Ratings.Stealth, Ratings.Unrated))
-                    {
-                        continue;
-                    }
-
-                    double danger = scenario.Battles.BattleDanger * 2 * EnemyShare(Battles.EffectiveStrength(enemies), Battles.EffectiveStrength(friends))
-                        / (friends.Count > 0 ? Battles.ProtectionOf(place, side, context.Owners, scenario) : 1);
-                    bool IsLed(Army army) => ArmyLeaders.IsLed(army, context.Armies, companies, states);
-                    var taker = enemies.FirstOrDefault(IsLed) ?? enemies[0];
-                    string captor = IsLed(taker) ? companies.CompanyOf(taker.Leader!)!.Id : taker.Id;
-                    foreach (string character in atRisk)
-                    {
-                        var outcome = Outcome(character, place, danger, context);
-                        perils.Add(new Peril(place, character, outcome, outcome == CharacterState.Subdued ? taker : enemies[0], captor, company.Members));
-                    }
+                    string id = context.Scenario.Map.Places[place].Id;
+                    Settle(companies[i], id, present ??= [.. armies.At(id)], context, perils);
                 }
             }
         }
 
         return perils;
+    }
+
+    /// <summary>
+    /// Settles the risk contests of <paramref name="company"/>, some of whose members are on sides hostile to some of
+    /// <paramref name="present"/>, the armies at <paramref name="place"/>.
+    /// </summary>
+    private static void Settle(Company company, string place, List<Army> present, TickContext context, List<Peril> perils)
+    {
+        var (scenario, states, companies, random, tick) = (context.Scenario, context.States, context.Companies, context.Random, context.Tick);
+
+        foreach (var side in context.Dispositions.Declared)
+        {
+            var atRisk = company.Members.Where(m => states.Acts(m) && states.SideOf(m) == side).ToList();
+            if (atRisk.Count == 0)
+            {
+                continue;
+            }
+
+            var enemies = present.Where(a => context.Dispositions.AreHostile(context.Dispositions.SideOf(a), side)).ToList();
+            if (enemies.Count == 0)
+            {
+                continue;
+            }
+
+            var friends = present.Where(a => IsFriend(context.Dispositions.SideOf(a), side, enemies, context.Dispositions)).ToList();
+            var slip = new DrawKey(SlipStream, context.Random.KeyOf(company.Id), (ulong)tick, context.Random.KeyOf(place));
+            if (friends.Count == 0
+                && scenario.ContestCurve.Succeeds(random, slip, states.ActingIn(company).Ratings.Stealth, Ratings.Unrated))
+            {
+                continue;
+            }
+
+            double danger = scenario.Battles.BattleDanger * 2 * EnemyShare(Battles.EffectiveStrength(enemies), Battles.EffectiveStrength(friends))
+                / (friends.Count > 0 ? Battles.ProtectionOf(place, side, context.Owners, scenario) : 1);
+            bool IsLed(Army army) => ArmyLeaders.IsLed(army, context.Armies, companies, states);
+            var taker = enemies.FirstOrDefault(IsLed) ?? enemies[0];
+            string captor = IsLed(taker) ? companies.CompanyOf(taker.Leader!)!.Id : taker.Id;
+            foreach (string character in atRisk)
+            {
+                var outcome = Outcome(character, place, danger, context);
+                perils.Add(new Peril(place, character, outcome, outcome == CharacterState.Subdued ? taker : enemies[0], captor, company.Members));
+            }
+        }
     }
 
     /// <summary>What becomes of <paramref name="character"/> at <paramref name="place"/>, facing <paramref name="danger"/>.</summary>

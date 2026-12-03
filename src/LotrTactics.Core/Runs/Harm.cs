@@ -34,6 +34,7 @@ internal static class Harm
             var by = Dispositions.None;
             for (int i = 0; i < faction.Cares.Count; i++)
             {
+                now.Work.CheckedPlace();
                 var harmed = SidesThatHarmed(faction.Cares[i], now, captures);
                 for (int j = 0; j < harmed.Count; j++)
                 {
@@ -62,11 +63,12 @@ internal static class Harm
     {
         var standing = now.Armies.SidesAt(place);
         var fought = now.Battles.SidesThatFought(place, now.Tick);
-        return captures.Count == 0 && fought.Count == 0
-            ? standing
-            : [.. standing
-                .Concat(fought)
-                .Concat(captures.Where(c => string.Equals(c.Place, place, StringComparison.Ordinal)).Select(c => now.Dispositions.SideOf(c.To)))
-                .Distinct()];
+        return captures.Count == 0 && fought.Count == 0 ? standing : AllOf(standing, fought, place, now, captures);
     }
+
+    private static List<Side> AllOf(IReadOnlyList<Side> standing, IReadOnlyList<Side> fought, string place, TickContext now, IReadOnlyList<Capture> captures) =>
+        [.. standing
+            .Concat(fought)
+            .Concat(captures.Where(c => string.Equals(c.Place, place, StringComparison.Ordinal)).Select(c => now.Dispositions.SideOf(c.To)))
+            .Distinct()];
 }

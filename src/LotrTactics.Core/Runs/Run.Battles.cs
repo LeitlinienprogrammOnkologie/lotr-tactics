@@ -25,7 +25,7 @@ public sealed partial class Run
     /// <returns>The characters who made a risk contest today, whatever came of it.</returns>
     private HashSet<string> FightBattles()
     {
-        var perils = BattleRisk.OneTick(Now);
+        var perils = BattleRisk.OneTick(Now, _parties);
         var knowers = perils.Select(p => p.Place).Distinct(StringComparer.Ordinal)
             .ToDictionary(place => place, place => Scenario.InFactionOrder([.. ArmyFactionsAt(place), .. CharacterFactionsAt(place)]), StringComparer.Ordinal);
         var events = _battles.OneTick(_armies, _owners, _dispositions, Scenario, _random, Tick, BestLeadership, CharacterFactionsAt);

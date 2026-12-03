@@ -9,9 +9,10 @@ FactionsWorkedOut: 178
 CharactersChecked: 326
 IdsHashed: 162
 RatingsWorkedOut: 149
-SidesCompared: 1899
+SidesCompared: 1848
 DispositionsWorkedOut: 286
 ChancesWorkedOut: 31
 BeliefsRevised: 407
+PlacesChecked: 2136
 Chronicle entries: 2166
 Chronicle SHA-256: e0924d8b2814dfcc43deb387efa3b533723d52d62ad267f936749971eeeb7907
