@@ -148,9 +148,9 @@ public sealed partial class Run
     /// chronicle holds the start entry.
     /// </summary>
     /// <exception cref="FateException">
-    /// An input cannot be made in the scenario: a placement is on none of its anchors, shifts by 0 or by more than 100
-    /// percentage points, is on a tick before 0, or goes over the fate budget even if every withdrawal is refunded; or a
-    /// withdrawal finds no placement standing.
+    /// An input cannot be made in the scenario: a placement is on none of its anchors, is one the scenario's price never
+    /// allows or doesn't allow beside those standing (<see cref="FatePrice"/>), is on a tick before 0, or goes over the fate
+    /// budget even if every withdrawal is refunded; or a withdrawal finds no placement standing.
     /// </exception>
     public static Run Start(Scenario scenario, ulong seed, IReadOnlyList<FateInput> fate)
     {
@@ -161,17 +161,19 @@ public sealed partial class Run
     }
 
     /// <summary>
-    /// Fate puts points on <paramref name="anchor"/> now, on the current tick, to shift its probability by
-    /// <paramref name="shift"/> percentage points. It takes effect from the start of this tick, before the day is
+    /// Fate puts points on <paramref name="anchor"/> now, on the current tick: those that shift its probability by
+    /// <paramref name="shift"/> percentage points, or <paramref name="shift"/> points themselves where the scenario prices
+    /// them by the odds (<see cref="Placement"/>). It takes effect from the start of this tick, before the day is
     /// simulated, as a placement given to <see cref="Start(Scenario, ulong, IReadOnlyList{FateInput})"/> for this tick
     /// does. On an anchor that has already rolled it is too late: it has no effect and costs nothing.
     /// </summary>
     /// <returns>The placement made, timestamped with the current tick. It joins <see cref="FateInputs"/>.</returns>
     /// <exception cref="FateException">
-    /// The run cannot take it, and is unchanged: the placement is on none of the scenario's anchors, shifts by 0 or by
-    /// more than 100 percentage points, or costs more than the points free now. Nor can the run take it if starting the
-    /// run with <see cref="FateInputs"/> and it would be rejected, which counts every placement as standing until
-    /// withdrawn: when it takes points a placement given for a later tick needs, or those of placements made too late.
+    /// The run cannot take it, and is unchanged: the placement is on none of the scenario's anchors, is one the scenario's
+    /// price never allows or doesn't allow beside those standing now, or costs more than the points free now. Nor can the
+    /// run take it if starting the run with <see cref="FateInputs"/> and it would be rejected, which counts every placement
+    /// as standing until withdrawn: when it takes points a placement given for a later tick needs, or those of placements
+    /// made too late, or when one given for a later tick could not stand beside it.
     /// </exception>
     /// <exception cref="InvalidOperationException">The run is over.</exception>
     public Placement Place(string anchor, int shift) => MakeNow(new Placement(anchor, shift, Tick));

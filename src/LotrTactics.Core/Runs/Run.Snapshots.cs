@@ -48,7 +48,7 @@ public sealed partial class Run
             anchor.Name,
             roll?.Tick,
             roll?.Fired ?? false,
-            roll?.Probability ?? Fate.ProbabilityOf(anchor),
+            roll?.Probability ?? Fate.ProbabilityOf(anchor, Tick),
             [.. Fate.PlacementsOn(anchor.Id).Select(p => new PlacementSnapshot(p.Placement.Shift, p.Placement.Tick, p.Cost, p.State, p.SettledOn))]);
     }
 

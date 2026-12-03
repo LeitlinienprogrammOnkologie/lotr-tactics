@@ -110,7 +110,7 @@ public sealed record RatingsSnapshot(int Prowess, int Stealth, int Perception, i
 /// <param name="RolledOn">The tick it rolled on, or null if it has not rolled yet.</param>
 /// <param name="Fired">Whether it fired when it rolled: false until it has.</param>
 /// <param name="Probability">
-/// The probability it would roll at now, from 0 to 1: its own, shifted by Fate's placements standing on it. Once it has
+/// The probability it would roll at now, from 0 to 1: its own, moved by Fate's placements standing on it. Once it has
 /// rolled, the probability it rolled at.
 /// </param>
 /// <param name="Placements">Fate's placements on it, in the order Fate makes them, whatever became of them.</param>
@@ -118,8 +118,8 @@ public sealed record AnchorSnapshot(
     string Id, string Name, int? RolledOn, bool Fired, double Probability, IReadOnlyList<PlacementSnapshot> Placements);
 
 /// <summary>
-/// One of Fate's placements on an anchor (<see cref="Placements.PlacementRecord"/>): the percentage points it shifts the
-/// anchor by, the tick it is made on, what it costs, and where it stands.
+/// One of Fate's placements on an anchor (<see cref="Placements.PlacementRecord"/>): the percentage points or, with the odds
+/// price, the points it moves the anchor by, the tick it is made on, what it costs, and where it stands.
 /// </summary>
 /// <param name="SettledOn">The tick it was spent or refunded on, or null if it was neither.</param>
 public sealed record PlacementSnapshot(int Shift, int Tick, decimal Cost, PlacementState State, int? SettledOn);

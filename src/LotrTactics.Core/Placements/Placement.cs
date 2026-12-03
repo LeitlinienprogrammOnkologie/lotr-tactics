@@ -8,9 +8,13 @@ namespace LotrTactics.Core.Placements;
 public abstract record FateInput(string Anchor, int Tick);
 
 /// <summary>
-/// Fate points put on <paramref name="Anchor"/> to shift its probability by <paramref name="Shift"/> percentage points,
-/// up (positive) or down (negative). It applies if and when the anchor rolls, as long as it was made before then.
+/// Fate points put on <paramref name="Anchor"/> to make it more or less likely. It applies if and when the anchor rolls, as
+/// long as it was made before then.
 /// </summary>
+/// <param name="Shift">
+/// How far, up (positive) or down (negative): in percentage points with a <see cref="PercentagePrice"/>, and in whole fate
+/// points for or against a hinge with an <see cref="OddsPrice"/>.
+/// </param>
 public sealed record Placement(string Anchor, int Shift, int Tick) : FateInput(Anchor, Tick);
 
 /// <summary>

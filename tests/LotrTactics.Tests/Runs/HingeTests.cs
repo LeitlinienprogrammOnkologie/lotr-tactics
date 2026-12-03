@@ -48,19 +48,6 @@ public class HingeTests
         }
     }
 
-    [Fact]
-    public void PlacingWithTheOddsPriceIsRefusedUntilTheRulesForItAreBuilt()
-    {
-        var scenario = Fixture("road-to-rivendell") with { Fate = new FateRules(Budget: 12, Odds) };
-        Placement placement = new(scenario.Anchors[0].Id, +2, Tick: 0);
-
-        var atTheStart = Assert.Throws<FateException>(() => Run.Complete(scenario, seed: 1, [placement]));
-        var live = Assert.Throws<FateException>(() => Run.Start(scenario, seed: 1).Place(placement.Anchor, placement.Shift));
-
-        Assert.Contains("odds", atTheStart.Message, StringComparison.Ordinal);
-        Assert.Equal(atTheStart.Message, live.Message);
-    }
-
     private static void AssertTheSame(Run expected, Run actual)
     {
         Assert.NotEmpty(expected.AnchorRolls);
