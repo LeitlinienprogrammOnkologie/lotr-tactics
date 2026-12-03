@@ -80,7 +80,8 @@ committed.
 Every place has a description, written in the map's import recipe (`maps/*.import.json` in each slice's fixture, `tests/LotrTactics.Tests/Fixtures/<slice>/`), which the map import
 copies into the map file. Hover over a place for it, or click the place for a card with its description, who holds
 it, who is there and the ways on. When the followed company comes to a place for the first time, including where it
-starts, a card says what the place is.
+starts, a card says what the place is. The map file's regions and edge places (design §5) reach the page the same way,
+in `MapData`, though nothing draws them yet.
 
 The committed maps hold no coordinates (design §13), so where places lie comes from the ME-GIS layers on this machine:
 
@@ -124,9 +125,9 @@ npm run dev        # publishes the core, copies it and the data into public/, an
   the battle marked at the Hornburg until it falls. Last the Ember War, seed 1: a bar for each side for each faction,
   Quillmere moving until it joins the Crown, the card for the allies falling out and the peace with the horde, and no
   battle marked where the allies stand together at Scorchgate until they have fallen out. Both with the same limits.
-- `npm test`: the map's geometry, travel along the routes (including the places passed in a day) and the hunt's
-  travel days, sides and colours as they change, the sides' palette, the battle marker, the pacing (the politics' turning
-  points too), the disposition bars (where a disposition sits on one, which threshold zone it's in, and when a faction has
+- `npm test`: the map's geometry, its regions and edge places as read from the map file, travel along the routes
+  (including the places passed in a day) and the hunt's travel days, sides and colours as they change, the sides'
+  palette, the battle marker, the pacing (the politics' turning points too), the disposition bars (where a disposition sits on one, which threshold zone it's in, and when a faction has
   one bar or one for each side), the leader's and the dominated's words, and the
   placeholders' initials, with Node's own test runner.
 - `npm run typecheck`.

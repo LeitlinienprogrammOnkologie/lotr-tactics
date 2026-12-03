@@ -73,6 +73,56 @@ public class MapImportTests
     }
 
     [Fact]
+    public void RegionsAndEdgePlacesGoFromTheRecipeToTheMap()
+    {
+        using var gis = new ImportFixture();
+
+        var (exit, _, error) = gis.Import(
+            """
+            { "id": "ashby", "name": "Ashby", "gis": "Ashby", "region": "downs", "description": "A market town at the end of the Kingsway." },
+            { "id": "brindle", "name": "Brindle", "gis": "Brindle", "region": "downs" },
+            { "id": "carrow", "name": "Carrow", "gis": "Carrow", "region": "beyond", "edge": true }
+            """,
+            """{ "between": ["ashby", "brindle"], "way": "road", "terrain": "road", "danger": 1 }""",
+            regions: """{ "id": "downs", "name": "the Downs" }, { "id": "beyond", "name": "the East" }""");
+
+        Assert.Equal((ImportProgram.Success, ""), (exit, error));
+        var map = gis.LoadMap();
+        Assert.Equal([new Region("downs", "the Downs"), new Region("beyond", "the East")], map.Regions);
+        Assert.Equal(
+            [
+                new Place("ashby", "Ashby", "A market town at the end of the Kingsway.", "downs"),
+                new Place("brindle", "Brindle", Region: "downs"),
+                new Place("carrow", "Carrow", Region: "beyond", Edge: true),
+            ],
+            map.Places);
+    }
+
+    [Fact]
+    public void ARecipeWithoutRegionsOrEdgePlacesImportsAMapThatMentionsNeither()
+    {
+        using var gis = new ImportFixture();
+
+        gis.Import(AshbyAndBrindle);
+
+        string map = File.ReadAllText(gis.MapPath);
+        Assert.DoesNotContain("region", map, StringComparison.Ordinal);
+        Assert.DoesNotContain("edge", map, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ARecipeWithRegionsMustPutEveryPlaceInOne()
+    {
+        using var gis = new ImportFixture();
+
+        var (exit, _, error) = gis.Import(AshbyAndBrindle, regions: """{ "id": "downs", "name": "the Downs" }""");
+
+        Assert.Equal(ImportProgram.ImportError, exit);
+        Assert.Contains("places[0].region must be present, because the map declares regions", error, StringComparison.Ordinal);
+        Assert.False(File.Exists(gis.MapPath));
+    }
+
+    [Fact]
     public void ThePositionsFileHoldsTheRiversAroundTheMapClippedToItsEdgesForTheViewerToDraw()
     {
         using var gis = new ImportFixture();

@@ -310,7 +310,7 @@ public static partial class ScenarioFile
         {
             ReachPlaceGoalData reach => new ReachPlaceGoal(PlaceOn(map, reach.Place, $"{where}.place"), reach.Weight),
             HoldPlaceGoalData hold => new HoldPlaceGoal(PlaceOn(map, hold.Place, $"{where}.place"), hold.Weight),
-            CapturePlaceGoalData capture => new CapturePlaceGoal(PlaceOn(map, capture.Place, $"{where}.place"), capture.Weight),
+            CapturePlaceGoalData capture => new CapturePlaceGoal(CapturablePlaceOn(map, capture.Place, $"{where}.place"), capture.Weight),
             ProtectPlaceGoalData protect => new ProtectPlaceGoal(PlaceOn(map, protect.Place, $"{where}.place"), protect.Weight),
             HuntGoalData hunt => ToHuntGoal(hunt, where, owner, characters),
             SwayFactionGoalData sway => new SwayFactionGoal(sway.Faction, sway.Weight),

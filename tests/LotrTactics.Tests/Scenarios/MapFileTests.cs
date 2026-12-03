@@ -1,3 +1,4 @@
+using LotrTactics.Core.Maps;
 using LotrTactics.Core.Scenarios;
 
 namespace LotrTactics.Tests.Scenarios;
@@ -16,12 +17,22 @@ public class MapFileTests
     [InlineData("\"terrain\": \"forest\"", "\"terrain\": \"\"", "routes[0].terrain", "")]
     [InlineData("\"danger\": 2", "\"danger\": -1", "routes[0].danger", "0 or more")]
     [InlineData("\"routes\"", "\"roads\"", "roads", "")]
-    public void InvalidMapDataIsRejectedWithItsLocation(string valid, string invalid, string expectedLocation, string expectedReason)
-    {
-        Assert.Contains(valid, TestScenario.TravelMap, StringComparison.Ordinal);
-        string map = TestScenario.TravelMap.Replace(valid, invalid, StringComparison.Ordinal);
+    [InlineData("\"name\": \"Dunmere\"", "\"name\": \"Dunmere\", \"region\": \"fells\"", "places[3].region", "names 'fells', but the map declares no regions")]
+    public void InvalidMapDataIsRejectedWithItsLocation(string valid, string invalid, string expectedLocation, string expectedReason) =>
+        AssertRejected(TestScenario.TravelMap, valid, invalid, expectedLocation, expectedReason);
 
-        var e = Assert.Throws<ScenarioException>(() => TestScenario.Load(TestScenario.TravelJson(walkerGoes: null), map));
+    [Theory]
+    [InlineData("\"name\": \"Dunmere\", \"region\": \"fells\"", "\"name\": \"Dunmere\"", "places[3].region", "must be present, because the map declares regions")]
+    [InlineData("\"name\": \"Dunmere\", \"region\": \"fells\"", "\"name\": \"Dunmere\", \"region\": \"moors\"", "places[3].region", "names 'moors', which is not one of the map's regions ('vale', 'fells')")]
+    [InlineData("\"id\": \"fells\"", "\"id\": \"vale\"", "regions[1].id", "must be present and unique, but is 'vale'")]
+    public void OnAMapWithRegionsEveryPlaceMustNameOneOfThem(string valid, string invalid, string expectedLocation, string expectedReason) =>
+        AssertRejected(MapWithRegions, valid, invalid, expectedLocation, expectedReason);
+
+    private static void AssertRejected(string map, string valid, string invalid, string expectedLocation, string expectedReason)
+    {
+        Assert.Contains(valid, map, StringComparison.Ordinal);
+
+        var e = Assert.Throws<ScenarioException>(() => LoadMap(map.Replace(valid, invalid, StringComparison.Ordinal)));
 
         Assert.Contains("map.json", e.Message, StringComparison.Ordinal);
         Assert.Contains(expectedLocation, e.Message, StringComparison.Ordinal);
@@ -40,6 +51,24 @@ public class MapFileTests
 
         Assert.Equal("A village by a still lake.", places.Single(p => p.Id == "dunmere").Description);
         Assert.Null(places.Single(p => p.Id == "ashford").Description);
+    }
+
+    [Fact]
+    public void AMapMayGroupItsPlacesIntoRegions()
+    {
+        var map = LoadMap(MapWithRegions);
+
+        Assert.Equal([new Region("vale", "the Vale"), new Region("fells", "the High Fells")], map.Regions);
+        Assert.Equal(["vale", "vale", "fells", "fells"], map.Places.Select(p => p.Region));
+    }
+
+    [Fact]
+    public void AMapThatDeclaresNoRegionsHasNone()
+    {
+        var map = LoadMap(TestScenario.TravelMap);
+
+        Assert.Empty(map.Regions);
+        Assert.All(map.Places, p => Assert.Null(p.Region));
     }
 
     [Fact]
@@ -62,4 +91,27 @@ public class MapFileTests
         var route = map.Route("ashford-brookend");
         Assert.Equal((1.5m, "road", 0.0), (route.TravelDays, route.Terrain, route.Danger));
     }
+
+    /// <summary>The travel map with Ashford and Brookend in the Vale, and Coldwell and Dunmere in the High Fells.</summary>
+    private const string MapWithRegions =
+        """
+        {
+          "name": "Test map",
+          "regions": [
+            { "id": "vale", "name": "the Vale" },
+            { "id": "fells", "name": "the High Fells" }
+          ],
+          "places": [
+            { "id": "ashford", "name": "Ashford", "region": "vale" },
+            { "id": "brookend", "name": "Brookend", "region": "vale" },
+            { "id": "coldwell", "name": "Coldwell", "region": "fells" },
+            { "id": "dunmere", "name": "Dunmere", "region": "fells" }
+          ],
+          "routes": [
+            { "id": "ashford-brookend", "between": ["ashford", "brookend"], "travelDays": 1.5, "terrain": "road", "danger": 0 }
+          ]
+        }
+        """;
+
+    private static Map LoadMap(string map) => TestScenario.Load(TestScenario.TravelJson(walkerGoes: null), map).Map;
 }
