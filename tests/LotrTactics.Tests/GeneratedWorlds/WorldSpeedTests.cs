@@ -39,8 +39,7 @@ public class WorldSpeedTests(ITestOutputHelper output)
     {
         var road = ScenarioFile.Load(RoadToRivendellTests.ScenarioPath);
         var world = GeneratedWorld.Load(seed: 1, size: 1, HalfYear);
-        TimedRuns.Play(road, firstSeed: 1, 2 * BatchRuns);      // the times settle once the runtime has compiled the code for speed
-        TimedRuns.Play(world, firstSeed: 1, 2 * WorldRunsATurn);
+        TimedRuns.LetThemSettle(road, world);
 
         var reference = TimeSpan.Zero;
         var runs = TimeSpan.Zero;

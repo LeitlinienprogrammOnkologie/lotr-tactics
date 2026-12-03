@@ -12,7 +12,8 @@ namespace LotrTactics.Tests.GeneratedWorlds;
 /// Reports what a run of the generated world costs at one, two and four times the planned world's size, and at one and
 /// four times half a year, with the growth of each cost as an exponent (design §15): a cost that grows with the square of
 /// the size has exponent 2 on any machine. It also says how many times the reference batch, the road to Rivendell's 1,000
-/// runs timed just before, 1,000 half-year runs of the world would take.
+/// runs timed just before, 1,000 half-year runs of the world would take if they all were as long as the one it plays.
+/// <see cref="WorldSpeedTests"/> checks that multiple, over many seeds.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -42,8 +43,7 @@ public class CostReport(ITestOutputHelper output)
     {
         var road = ScenarioFile.Load(RoadToRivendellTests.ScenarioPath);
         var planned = GeneratedWorld.Load(seed: 1, size: 1, HalfYear);
-        TimedRuns.Play(road, firstSeed: 1, 2 * BatchRuns);      // the times settle once the runtime has compiled the code for speed
-        TimedRuns.Play(planned, firstSeed: 1, 40);
+        TimedRuns.LetThemSettle(road, planned);
 
         var reference = TimedRuns.CpuTime(() => TimedRuns.Play(road, firstSeed: 1, BatchRuns));
         var size1 = Cost.Of(planned);
@@ -76,7 +76,7 @@ public class CostReport(ITestOutputHelper output)
         {
             double[] costs = [.. columns.Select(c => c.Cost.Lines[line].Value / per)];
             report.Append(columns[0].Cost.Lines[line].Name.PadRight(20));
-            report.AppendJoin("", costs.Select(c => c.ToString("0.0", CultureInfo.InvariantCulture).PadLeft(14)));
+            report.AppendJoin("", costs.Select(c => c.ToString("0.00", CultureInfo.InvariantCulture).PadLeft(14)));
             for (int next = 1; next < costs.Length; next++)
             {
                 double growth = Maths.Log(costs[next] / costs[next - 1]) / Maths.Log((double)columns[next].Scale / columns[next - 1].Scale);
@@ -86,7 +86,6 @@ public class CostReport(ITestOutputHelper output)
             report.AppendLine();
         }
     }
-
 
     /// <summary>What a run costs.</summary>
     /// <param name="Lines">Its CPU time, what it allocates and its work counts, by name.</param>
