@@ -672,7 +672,7 @@ The Company's own way to Lórien, by Hollin, Caradhras and Moria, takes 25.0 day
 
 ## The dated journeys
 
-The repo has no copy of the books. The dates are from memory, checked against the Valarguild's copy of Appendix B's [Great Years](https://valarguild.org/tolkien/encyc/events/timeline/Great_Years.htm), and they agree. Linhir on 11 March is the one I couldn't find there by name. If a date looks wrong to you, the book wins.
+The repo has no copy of the books. The dates are from memory, checked against the Valarguild's copy of Appendix B's [Great Years](https://valarguild.org/tolkien/encyc/events/timeline/Great_Years.htm), and they agree. Linhir on 11 March, which this list first couldn't find there by name, is there too, as ticket 24 found. If a date looks wrong to you, the book wins.
 
 The import takes them in this order. A route an earlier journey has set keeps its days, so the slices' seven come first and unchanged. Travellers set out at the start of the first date and arrive by the end of each later one, and stops without a date are on the way. The trial import accepts all of them, so each arrives on its dates. It also keeps every slice route's days, and no new way is quicker than a slice's own between any two of its places.
 
@@ -719,6 +719,16 @@ These are kept in the recipe so that no one adds them later without knowing why.
 | The journeys after the war | Various | The ride to Théoden's burial, Arwen's journey to the city and the hobbits' way home were slow on purpose. |
 
 So Gandalf and Glorfindel can't keep the books' dates on this map by riding. An anchor has to bring them in time, or the dates slip (question 2).
+
+**Where the map's recipe departs from this table** (ticket 24):
+
+- The last row is three journeys there, each with its stops and dates from Appendix B and a reason of its own, as "slow on purpose" fits only the funeral:
+  - Arwen's, from Rivendell by Lórien and Edoras to the city, 1 May to 1 Lithe 3019. Her company halted a week in Lórien and two days at Edoras, and took fifteen days from Edoras to the city, which the Rohirrim ride in six.
+  - Théoden's funeral escort, from Minas Tirith to Edoras, 19 July to 7 August.
+  - Gandalf and the hobbits, from Rivendell to Bywater, 5 October to 2 November. On ponies they were slower than walkers from the Ford to Bree, with a halt there, and quicker from Bree to the Bridge.
+- Gríma's row is the Fangorn slice's journey as it is, with its travellers, events and reason, rather than the shorter words above.
+- Two reasons are a little longer: the Black Riders' names "places.md, question 2", and Glorfindel's adds that Asfaloth outpaces any walker.
+- Appendix B dates only the attack on Weathertop, on 3 October, not Gandalf leaving it on the 4th, which the recipe's event says.
 
 ## Appendix B's names that go by another name here
 

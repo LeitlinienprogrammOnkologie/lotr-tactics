@@ -126,6 +126,10 @@ _Avoid_: Node, location, tile, hex
 A way between two places, with its travel time, terrain and danger.
 _Avoid_: Edge, path, road, link
 
+**Terrain**:
+The kind of ground a route crosses, such as a road, a forest or the sea, named in the map's data. On a map calibrated to dated journeys it is also a pace, since every route of a terrain goes at the pace those journeys set for it, so travellers of different paces need terrains of different names. The viewer draws each as the way it makes.
+_Avoid_: Ground, surface, biome
+
 **Owner**:
 The faction a place belongs to. Armies of a side hostile to the owner's can take it from them.
 _Avoid_: Controller, holder (which belongs to items)

@@ -204,11 +204,11 @@ All from design §3 and ADR-0010.
 - **Order of work.** 5A: the generator and the profile first, then the loading and data shapes, then items and verdicts, with the speed-ups as the profile shows them. 5B after 5A's loading tickets. 5C's review documents (P11) can be drafted from the start, and its data is written once 5A and 5B are merged.
 - **The speed figures** come from a throwaway generator, on one machine, with no anchors and no items. The generator in the tests replaces it, and its figures replace these.
 - **ADRs.** Verdicts and playing on are in ADR-0003's amendment, the folder layout in design §2, and Fate in ADR-0010. P3 amends ADR-0004. No other new ADR is foreseen.
-- **Milestone 4's leftovers** that belong here: `FactionSnapshot.disposition` can go, the One Ring gets a corruption power if a second item that corrupts joins it, and the snapshot could carry a character's side, so that a corrupted character in no faction doesn't read as neutral in the viewer.
+- **Milestone 4's leftovers** that belong here: `FactionSnapshot.disposition` can go, the One Ring gets a corruption power if a second item that corrupts joins it, and the snapshot could carry a character's side, so that a corrupted character in no faction doesn't read as neutral in the viewer. Ticket 30 did the first and the third, and moved the second to design §17, since the War of the Ring has one item that corrupts ("Decided during implementation", 5C).
 
 ## Decided during implementation
 
-Where building the milestone settled something this spec left open, or chose differently from it. Each points to where it's recorded. 5C's come with its tickets, and its closing ticket completes them.
+Where building the milestone settled something this spec left open, or chose differently from it. Each points to where it's recorded.
 
 ### 5A, an engine for one world
 
@@ -287,7 +287,7 @@ The CLI, the snapshot and the viewer:
 - **An anchor folds under any anchor of its own arc that it follows**, whether or not that's a hinge. A hinge never folds, since Fate acts on it, and an anchor that follows one of another arc stands by itself. Both say what they follow (ticket 17, design §11).
 - **A hinge with no points on it says one chance**, since the early bonus has nothing to count for there (ticket 17).
 - **Fate's moment offers only hinges**, so the clock gives no warning before any other anchor and stops once it has rolled (ticket 17, design §11).
-- **The lookahead is still replayed from day 0 on every placement.** On a generated world of the planned size a placement on day 150 took 35.7 s to show, before ticket 02's speed. Ticket 28 measures it again and has two ideas to try (ticket 17).
+- **The lookahead is still replayed from day 0 on every placement.** On a generated world of the planned size a placement on day 150 took 35.7 s to show, before ticket 02's speed. Ticket 28 measures it again and has two ideas to try (ticket 17). It needed neither (5C, below).
 
 Reach:
 
@@ -295,5 +295,75 @@ Reach:
 
 ### 5C, the War of the Ring's world
 
+The review documents:
+
 - **The four review documents were accepted as proposed.** On 4 December 2026 the user accepted every proposal in the places, the cast, the armies and the anchors (`docs/war-of-the-ring/`), as written. Each now says what was decided in place of its questions (tickets 20 to 23).
+- **The data departs from them only where they say so.** The content tests read their headings and tables, not the prose, so a change to the data goes with the same change to its document, and each departure below is written there too (tickets 24 to 27, 29 and 30).
+
+The map:
+
+- **The map is the reviewed list as it stands**: 142 places in 32 regions, three of them edge places, and 218 routes, where this spec said about 150 places. Every route's days come out as the list's trial days (ticket 24, design §5).
+- **A terrain's name is also a pace**, since a route takes everyone the same days. So the later slices' `road` is `highway` here, the riders' and armies' pace, and Fangorn's `forest` is `entwood`, the Ents', while the Road keeps `road` and `forest` at the hobbits' pace. A terrain no dated journey crosses takes the recipe's `kmPerDay`, as the sea does at 60 km a day (ticket 24, design §5).
+- **The list's last uncalibrated row, "the journeys after the war", is three journeys on the map**: Arwen's to the city, Théoden's funeral escort and the hobbits' way home, each with a reason of its own. Gríma's flight is the Fangorn slice's journey as it is. `places.md` says so (tickets 24 and 30).
+
+The starting world:
+
+- **Boromir starts at the Gap of Rohan, not Tharbad.** From Tharbad he came to Rivendell on 7 October, and from the Gap he comes on the 19th, nearer Appendix B's 24th. No start further off comes nearer, and making him wait needs an anchor (ticket 25, `cast.md`).
+- **The War's sway is `{ "leaderPull": 1, "envoyShift": 15, "harmShift": 1 }`.** The pull and the harm act on every day of a war of months, not a week, so each is the smallest whole step, and a won argument still moves a faction 15, as the Entmoot's anchors count on. No trial chose between the values tried, since no faction changed side in any (ticket 25, design §16).
+- **Battles take the later slices' values, a battle danger of 1 among them.** With them the review's trial battles come out again (ticket 26, design §16).
 - **Which sightings the chronicle writes is scenario data**, not a change of rule. With the cast alone, more than half the War's month and nearly all its year were sightings, mostly of friends of other factions seen again, as every company searches every other, and one standing still was news again after any day its contest failed. The user chose two settings in `detection` on 4 December 2026: `newsAgainAfterDays`, how many days a faction goes without seeing a company before seeing it where it last saw it is news again, and `chronicled`, `"all"` or `"hostile"`, whether the chronicle writes sightings of every company or only of those on a side hostile to the faction that saw them. Both are optional, a day and every company as before, so the slices and the Ember War didn't change, and the War sets a week and `"hostile"`. Every sighting still renews the faction's beliefs, so a run plays the same either way, and a sighting left out isn't written for that faction, so an entry is known only to those it's written for. Army sightings were already only of enemies, and keep their day (tickets 25 and 32, design §11 and §16).
+
+Anchors and the Ring:
+
+- **The ten ways the Ring comes to Barad-dûr have names of their own**, one for each bearer, where the review gave all ten one name. **None follows another**, since each is one way the Ring comes there, not what comes after the first (ticket 27, `anchors.md`).
+- **`gandalf-heals-theoden` gives Éomer 20 hope as it frees him.** He may have given up by then, and one freed with no hope gives up again that evening (ticket 27, `anchors.md`).
+- **An anchor for a meeting of friends says so in its own sentence**, as `strider-joins-at-bree`, `glorfindels-ride` and `three-hunters-meet-gandalf` do, since the War's chronicle writes no sightings of friends (ticket 27).
+
+Tuning and the checks:
+
+- **Three of the Road's chances were tuned**: `gildors-elves` from 75% to 85%, `strider-joins-at-bree` from 85% to 95% and `glorfindel-clears-the-bridge` from 95% to 75%. At the review's values three points against Frodo moved his arrival by 20 to 26 percentage points, since a hinge at 85% falls to 41% with three against. Now Frodo reaches Rivendell in 65.3% of runs on both seed ranges, three points against `weathertop` raise that by 13.9 and 13.6, and three against `gildors-elves` lower it by 17.0 and 17.5. That leaves a hinge at 95%, above design §3's "about 50–85%", and an anchor that follows at 75%, where those that follow are near-certain. Design §3 and §16 say so, and whether to keep it is the user's ("Open for the user") (ticket 29, `docs/war-of-the-ring-tuning.md`, `anchors.md`).
+- **The rest of the war is reported, not tuned** (P12). With no anchor to destroy the Ring, the Shadow wins in about 99% of runs: by the Nine bringing the Ring from the Road to Barad-dûr (about 35%), or by Frodo, whose will runs out in Rivendell about June 3019 (about 64%). The rest stay undecided, with someone whom no anchor sends to Mordor holding the Ring (ticket 29, the tuning doc).
+- **The War's golden run is seed 1 played on to the war's ending**, 13 January 3020, read from `data/` rather than from a fixture by the CLI, by `Run.Complete` and by the browser's check in WebAssembly (ticket 29, design §15).
+- **The War's speed check has the generated world's limit, 50 times the reference batch**, where design §16 had a limit to be set from a measurement. It takes 18 to 20 times (ticket 29, design §15 and §16).
+
+The viewer:
+
+- **Routes are drawn as the way their terrain makes**, one of seven, which this spec didn't ask for: the page drew every terrain but `road` as if it had no road. A test fails on a terrain of a served map that the page doesn't know (ticket 28, design §11).
+- **More than eight factions get one line each**, grouped by side, each group folding, in a list that scrolls, and the map's legend folds away. The slices and the Ember War look as before (ticket 28, design §11).
+- **Any token can be followed**, an army as a company is, and region names show once the map is zoomed out below twice the zoom that fits it (ticket 28, design §11).
+- **The lookahead needs neither of ticket 17's ideas.** On the War, a placement on day 150 shows in 244 to 342 ms, and the replay from day 0 to day 150 takes 207 ms under Node. The worker lays out the map, and routes and rivers are drawn once, so the War's opening weeks have no long task and a longest frame gap of 17 ms (ticket 28).
+- **The page serves `data/` beside the fixtures**, so it reads the War where the CLI does, and its build fails if two sources serve one path with different contents (ticket 28).
+- **A verdict on the last day still has no card.** Ticket 28 changed nothing in how a run ends on the page, and design §11 says what happens ("Open for the user") (tickets 12, 28 and 30).
+
+Milestone 4's leftovers:
+
+- **The snapshot gives the side each character is on now**, as the core has it, apart from their faction. So a company the War's Gandalf leads, who is in no faction, or one whose first member an item turned, reads on its side in the viewer (ticket 30, design §5 and §11).
+- **A faction's snapshot gives its leaning only as its disposition toward each side.** The single `disposition` is gone, so the tick-1 snapshot golden lost four lines as it gained the characters' ten sides. `Run.DispositionOf(faction)` stays, since many tests read a two-sided faction's leaning with it, and the CLI's report reads its form with a side (ticket 30).
+- **The One Ring's corruption power waits for a second item that corrupts.** The power only ranks the items one character holds, and the War has one (ticket 30, design §17).
+
+## Open for the user
+
+What building the milestone found and left for the user, since it changes a rule, a reviewed anchor or what the user accepted. Each says what it is, where it's recorded, and what I'd propose. Until the first is done, ticket 29, ticket 30 and this spec stay `ready-for-agent`.
+
+The milestone's close:
+
+1. **Reading the War's golden chronicle.** Ticket 29's last box asks that the user has read seed 1's chronicle, played on to the war's ending. Only the user can tick it. Recorded in ticket 29, and the run is `tests/LotrTactics.Tests/GoldenRuns/war-of-the-ring.seed-1.txt`. I'd propose reading it with items 6 to 10 in mind, as it shows several of them, then ticking the box and setting tickets 29 and 30 and this spec to `done`. A change the reading asks for becomes a ticket of its own, which pins the golden run again deliberately (design §15).
+
+Ticket 12's four, from 5A:
+
+2. **A dominated character whom an anchor's `joinCompany` puts in a company on a route** crashes the run at the end of that day, as freeing them casts the route to a place (`Domination.Free`). It's older than 5A. No slice, nor the Ember War, does it, and none of the War's 3,000 runs in ticket 27 met it. Recorded in ticket 12. I'd propose skipping the effect for a dominated character, with the `effectSkipped` line, as they stay where their dominator keeps them. Freeing them where they stand would need a form of the `dominationEnds` entry for a route.
+3. **Hope from the truth.** The drain of an item back with its maker reads who truly holds it, as this spec asked, while ADR-0002 has hope respond to beliefs. The War's Ring uses it: once Sauron has it, everyone on a side hostile to his loses a point of hope a day, and that is how a war the Shadow has decided comes to its ending. Recorded in ticket 12 and design §5. I'd propose keeping it and amending ADR-0002: the drain is the item's power felt in the world, not news a faction learns.
+4. **One who gives up goes with their company**, with what they carry, as ticket 07 built it and design §5 now says, where it once said they stay where they are. Frodo, given up beside an active Sam, is carried on. Recorded in ticket 12, design §5 and this spec's 5A entry. I'd propose keeping it.
+5. **No card for a verdict on the last day.** The ending rule's verdict, and a verdict condition met on the day a run ends, get no card, since the summary opens before that day's cards. The summary names the verdict. Recorded in tickets 12 and 28, this spec's 5A entry and design §11. I'd propose keeping it. If a card is wanted, showing the last day's turning points before the summary is a change to the viewer alone.
+
+Ticket 29's findings that need a rule or a reviewed anchor changed, all in `docs/war-of-the-ring-tuning.md` ("What the chronicle shows, and why") and ticket 29:
+
+6. **Names that begin with "The" have a capital in the middle of a sentence**, as in "Word comes from Aragorn of The Witch-king's riders", and places lack their article, as in "making for Fords of Isen". The same templates put a name first in a sentence and after other words, and the engine doesn't capitalise an entry's first letter. I'd propose that it does, a generic rule, so that the War's data can write "the Witch-king" and "the Fords of Isen". The slices' and the Ember War's entries should already begin with a capital, so their golden runs shouldn't move, and the War's is pinned again.
+7. **The Ring passing among the hobbits for months.** Whoever claims it at will 0 turns to the Shadow, his companions take it from him, and he or another takes it back and claims it in turn. Only `frodo-turned` sends a claimer to Barad-dûr, so such a run stays undecided for years: in 4 runs of 2,000 the Ring passes three times or more, in seed 300 eight times in 78 days. I'd propose an anchor in "The Ring taken" that sends any other claimer to Barad-dûr, as `frodo-turned` sends Frodo, reviewed as the arc's other anchors were.
+8. **A Black Rider who takes the Ring after the Nine have turned home stays at Minas Morgul** (seed 364), since `the-nine-go-home` gives no goal to reach Barad-dûr. I'd propose that it gives the Nine the goal to reach `barad-dur` at 0.1 that every hunt has, so whichever of them takes the Ring rides home with it. That changes a reviewed effect, so `anchors.md` changes with it.
+9. **A company keeps its name when the one it's named for leaves**, as in "Frodo set upon Frodo and his companions" once Frodo has turned. A company's name is fixed in the data, and no rule renames it. I'd propose that a company may name, in the data, the character it's named for, and once they leave it takes the name of its first member who acts, as a company of one has its member's.
+10. **The Witch-king "turns against old friends" when his will runs out with the Ring.** Design §5 has a character corrupted to the side they're already on stay on it, but the `corrupted` line says they turn. I'd propose a line of its own for that, from a template a scenario may give, and none without it, since no one changes side. The `claim` line already says what happened.
+
+From the tuning:
+
+11. **A hinge at 95% and an anchor that follows at 75% on the Road** (above, "Tuning and the checks"). Recorded in ticket 29, `anchors.md`, and design §3 and §16. I'd propose keeping the tuned values, since they're what meets the Road's reach on both seed ranges, and letting design §3's "about 50–85%" be where a hinge starts before its arc is tuned.

@@ -91,7 +91,8 @@ leader; on the map a red line joins it to that foe while the foe is within four 
 keeps it in view, with its foe when close. Drag to pan or scroll to zoom, which hands the camera back to you, and
 **Fit** shows the whole map again. Hover over anything for what it is.
 
-Every named character has a card: their portrait, faction and state, where they are and with whom, any army they lead
+Every named character has a card: their portrait, their faction ("In no faction" for one in none) and the side they are
+on now, which the snapshot gives for each character, their state, where they are and with whom, any army they lead
 and items they hold, their will and hope, and their five ratings (prowess, stealth, perception, leadership and
 persuasion, 1 to 10; hover over one for what it is used for). Open it from the **Cast** list under Fate's panel, which
 lists everyone by faction, the fallen too, or by clicking a member of the followed company over the map, or a
@@ -106,7 +107,8 @@ The colours that follow side follow it as it changes during a run: a faction wit
 side's (a neutral one is grey), the legend gives each faction's side now (folded away under "21 factions" for a run of
 more factions than the faction panel shows whole), trails are solid for the first side declared,
 the red ring marks armies of hostile sides at one place, and the followed company's foe is the nearest of a side hostile
-to its own now. Allies standing together are marked by no ring, and have one from the day they fall out. The slice
+to its own now. A company is on the side of its first member in play, so one led by someone in no faction, such as the
+War's Gandalf, or by one an item turned, is on theirs. Allies standing together are marked by no ring, and have one from the day they fall out. The slice
 factions keep their own colours whatever side they are on.
 
 Each character's circle holds their portrait, or until they have one, their initials on their faction's colour. To
