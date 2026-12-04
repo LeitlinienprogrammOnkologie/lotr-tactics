@@ -526,7 +526,7 @@ Every number below is a starting value. Batch runs will settle them.
 | Fortifications factor (a garrison's losses, and the danger to its characters, are divided by 1 plus this times the place's fortifications) | 0.5 per point of fortifications, in scenario data (`battles.fortificationsFactor`) |
 | Break threshold (morale below which an army retreats after a round) | 30, in scenario data (`battles.breakThreshold`) |
 | Rout threshold (morale below which a broken army routs even with somewhere to go) | 10, in scenario data (`battles.routThreshold`) |
-| Anchor base probabilities, goal weights, drain rates | Set during milestone 1 ([m1-tuning.md](m1-tuning.md)); Helm's Deep's anchors and battle values in milestone 2 ([m2-tuning.md](m2-tuning.md)); Rohan and the Ents' anchors and sway values in milestone 3 ([m3-tuning.md](m3-tuning.md)) |
+| Anchor base probabilities, goal weights, drain rates | Set during milestone 1 ([m1-tuning.md](m1-tuning.md)); Helm's Deep's anchors and battle values in milestone 2 ([m2-tuning.md](m2-tuning.md)); Rohan and the Ents' anchors and sway values in milestone 3 ([m3-tuning.md](m3-tuning.md)); the War of the Ring's 43 anchors and the One Ring's values as the review proposed them ([war-of-the-ring/anchors.md](war-of-the-ring/anchors.md)), in scenario data (ticket 27 of milestone 5): the Ring drains 0.3 will a day, the Nine and Sauron die with it and Mordor's armies lose 60 morale, and once it is back with Sauron his armies gain 10 morale and everyone on a side hostile to his loses 1 hope a day |
 
 ## 17. Deliberately deferred
 

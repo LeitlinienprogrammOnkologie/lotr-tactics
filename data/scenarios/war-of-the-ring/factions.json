@@ -17,7 +17,8 @@
     { "id": "the-dead", "name": "The Dead of Dunharrow", "disposition": 0, "leader": "king-of-the-dead", "resistance": 10 },
     { "id": "dunland", "name": "Dunland", "disposition": -65, "resistance": 4, "cares": ["dunland"] },
     { "id": "isengard", "name": "Isengard", "disposition": -100, "fixed": true, "leader": "saruman" },
-    { "id": "mordor", "name": "Mordor", "disposition": -100, "fixed": true, "leader": "sauron", "succession": ["witch-king", "black-rider-1", "mouth-of-sauron"] },
+    { "id": "mordor", "name": "Mordor", "disposition": -100, "fixed": true, "leader": "sauron", "succession": ["witch-king", "black-rider-1", "mouth-of-sauron"],
+      "beliefs": { "holders": [ { "item": "one-ring", "holder": "frodo" } ] } },
     { "id": "harad", "name": "The Haradrim", "disposition": -80, "resistance": 5 },
     { "id": "rhun", "name": "The Easterlings", "disposition": -80, "resistance": 5 },
     { "id": "umbar", "name": "The Corsairs of Umbar", "disposition": -80, "resistance": 5 }

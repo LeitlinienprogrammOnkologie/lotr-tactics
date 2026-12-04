@@ -10,17 +10,17 @@ using LotrTactics.Tests.Scenarios;
 namespace LotrTactics.Tests.WarOfTheRing;
 
 /// <summary>
-/// A month of the War of the Ring with its cast (ticket 25), from 23 September to 23 October 3018. There are no anchors or
-/// items yet (ticket 27), and the armies hold their homes (ticket 26, WarOfTheRingThreeMonthsTests), so no one is sent
-/// hunting, harmed or argued with, and what the cast does is all its own: the travellers make for Rivendell by the ways
-/// their leanings choose, the Witch-king's riders go where the review sends them and wait there, and everyone else holds
-/// their home.
+/// A month of the War of the Ring with its cast (ticket 25), from 23 September to 23 October 3018, played without the
+/// anchors, the Ring and its verdicts (ticket 27, WarOfTheRing.CastAndArmies), with the armies holding their homes (ticket
+/// 26, WarOfTheRingThreeMonthsTests), so no one is sent hunting, harmed or argued with, and what the cast does is all its
+/// own: the travellers make for Rivendell by the ways their leanings choose, the Witch-king's riders go where the review
+/// sends them and wait there, and everyone else holds their home.
 /// </summary>
 public partial class WarOfTheRingMonthTests
 {
     private const int AMonth = 30;
 
-    private static readonly Scenario Scenario = WarOfTheRing.Scenario;
+    private static readonly Scenario Scenario = WarOfTheRing.CastAndArmies;
 
     public static TheoryData<ulong> Seeds { get; } = [1, 2, 3, 4, 5];
 
@@ -164,8 +164,8 @@ public partial class WarOfTheRingMonthTests
             [.. run.Chronicle.Entries.Where(e => !leftOut(e))];
     }
 
-    /// <summary>The War with its "detection" as it was before ticket 32, with the reach alone.</summary>
-    private static Scenario WithoutSightingSettings { get; } = WarOfTheRing.With(text => TestScenario.Replace(
+    /// <summary>The War's cast and armies with its "detection" as it was before ticket 32, with the reach alone.</summary>
+    private static Scenario WithoutSightingSettings { get; } = WarOfTheRing.CastAndArmiesWith(text => TestScenario.Replace(
         text,
         "\"detection\": { \"reach\": 1, \"newsAgainAfterDays\": 7, \"chronicled\": \"hostile\" }",
         "\"detection\": { \"reach\": 1 }"));

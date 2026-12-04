@@ -7,14 +7,15 @@ namespace LotrTactics.Tests.WarOfTheRing;
 
 /// <summary>
 /// The first three months of the War of the Ring with its cast and armies (ticket 26), from 23 September to 23 December
-/// 3018. There are no anchors yet (ticket 27), so no army is roused: every one holds its home, as the review has them
-/// (armies, "Every army starts at its home, and its one goal is to hold it").
+/// 3018, played without the anchors, the Ring and its verdicts (ticket 27, WarOfTheRing.CastAndArmies), so no army is
+/// roused: every one holds its home, as the review has them (armies, "Every army starts at its home, and its one goal is to
+/// hold it").
 /// </summary>
 public class WarOfTheRingThreeMonthsTests
 {
     private const int ThreeMonths = 90;
 
-    private static readonly Scenario Scenario = WarOfTheRing.Scenario;
+    private static readonly Scenario Scenario = WarOfTheRing.CastAndArmies;
 
     public static TheoryData<ulong> Seeds { get; } = [1, 2, 3, 4, 5];
 

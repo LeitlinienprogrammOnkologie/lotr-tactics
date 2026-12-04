@@ -22,7 +22,12 @@
     "characters/isengard.json",
     "characters/mordor.json",
     "characters/in-no-faction.json",
-    "armies.json"
+    "armies.json",
+    "items.json",
+    "anchors/the-road-to-rivendell.json",
+    "anchors/the-ring-taken.json",
+    "anchors/the-war-in-rohan.json",
+    "anchors/the-ents.json"
   ],
   "sides": [
     { "id": "free-peoples", "name": "the Free Peoples",
@@ -61,7 +66,19 @@
     "killedInBattle": "{date}: {army} cut down {character} in the fighting at {place}.",
     "takenInBattle": "{date}: {army} overpower {character} at {place} and drag the prisoner off alive.",
     "placeCaptured": "{date}: {army} take {place}, and it now belongs to {faction}.",
-    "armyLeaderless": "{date}: {army} have lost {character}, and fight on without a leader."
+    "armyLeaderless": "{date}: {army} have lost {character}, and fight on without a leader.",
+    "armyRemoved": "{date}: {army} are lost to the war, and will fight no more.",
+    "itemTaken": "{date}: {holder} takes {item} from {character}.",
+    "corrupted": "{date}: The will of {character} is spent, and {character} turns against old friends.",
+    "claim": "{date}: {holder} claims {item} as his own and will not part with it.",
+    "worn": "{date}: {holder} slips {item} onto his finger and fades from sight.",
+    "lureAttempt": "{date}: {character}, in the grip of {item}, tries to take it from {holder}.",
+    "gaveUp": "{date}: {character} has no hope left, and gives up the struggle.",
+    "restored": "{date}: {character} takes heart again, and is ready to act.",
+    "boundKilled": "{date}: With {item} gone, {character} fades like smoke in the wind, for his life was bound to it.",
+    "boundMoraleLost": "{date}: The will that drove {army} is gone with {item}, and they falter.",
+    "returnedToMaker": "{date}: {holder} has {item} again, and the shadow over the world grows deeper.",
+    "effectSkipped": "{date}: {anchor}, but {subject} can play no part in it."
   },
   "detection": { "reach": 1, "newsAgainAfterDays": 7, "chronicled": "hostile" },
   "contests": { "steepness": 0.5 },
@@ -70,6 +87,18 @@
     "casualtyRate": 0.1, "noise": 0.2, "moraleLoss": 100, "fortificationsFactor": 0.5, "breakThreshold": 30, "routThreshold": 10
   },
   "sway": { "leaderPull": 1, "envoyShift": 15, "harmShift": 1 },
+  "fate": {
+    "budget": 12,
+    "odds": { "perPoint": 2, "limit": 4, "early": { "days": 30, "factor": 1.5 }, "withdrawal": { "returns": 0.5 } }
+  },
+  "verdicts": [
+    { "id": "the-ring-destroyed", "side": "free-peoples",
+      "conditions": [ { "kind": "itemDestruction", "item": "one-ring", "destroyed": true } ],
+      "template": "{date}: The One Ring is unmade in the fire where it was forged. The Dark Lord's power is broken for good, and the war is won for the Free Peoples." },
+    { "id": "the-ring-back-with-sauron", "side": "shadow",
+      "conditions": [ { "kind": "heldBy", "item": "one-ring", "character": "sauron", "held": true } ],
+      "template": "{date}: The One Ring is back on the hand that made it, and no strength left in the West can stand against the Shadow now. The war is lost for the Free Peoples." }
+  ],
   "endingRule": {
     "templates": {
       "draw": "{date}: No one is left standing on either side, and the war ends with no one to win it.",
