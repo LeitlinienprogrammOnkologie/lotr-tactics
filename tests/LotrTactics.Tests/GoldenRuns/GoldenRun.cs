@@ -12,7 +12,10 @@ namespace LotrTactics.Tests.GoldenRuns;
 /// plays the same runs through the core in WebAssembly, so each run is defined once.
 /// </summary>
 /// <param name="File">The golden file's name in this folder.</param>
-/// <param name="Scenario">The slice's name, its fixture folder's and its scenario file's, without ".json".</param>
+/// <param name="Scenario">
+/// The slice's name, its fixture folder's and its scenario file's, without ".json". Or, for a scenario of the repository's own
+/// data, such as the War of the Ring, the name of its folder in data/scenarios/, which holds its scenario.json.
+/// </param>
 /// <param name="RolledAt">
 /// The exact probabilities its test pins anchors to have rolled at, where Fate's points were worked out with a power
 /// (ADR-0010). The chronicle would hardly show a last bit that differed in WebAssembly, so the browser's check compares these.
@@ -34,7 +37,11 @@ internal sealed record GoldenRun(
     /// <summary>Every golden run, in the order golden-runs.json lists them.</summary>
     public static IReadOnlyList<GoldenRun> All { get; } = Read(Path.Combine(Folder, "golden-runs.json"));
 
-    public string ScenarioPath => RepoPaths.Fixture(Scenario, "scenarios", Scenario + ".json");
+    /// <summary>Whether the scenario is one of the frozen slices or the invented world, under the tests' fixtures, rather than in data/.</summary>
+    public bool IsFixture => Directory.Exists(RepoPaths.Fixture(Scenario));
+
+    public string ScenarioPath =>
+        IsFixture ? RepoPaths.Fixture(Scenario, "scenarios", Scenario + ".json") : RepoPaths.At("data", "scenarios", Scenario, "scenario.json");
 
     /// <summary>The golden file's text, with line endings as the command line writes them whatever git did on checkout.</summary>
     public string Output => System.IO.File.ReadAllText(Path.Combine(Folder, File)).ReplaceLineEndings("\n");

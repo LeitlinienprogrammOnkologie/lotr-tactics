@@ -30,26 +30,29 @@ Each is an anchor that you, as Fate, can place on. One point doubles or halves t
 
 | Chance | One point for | One against | Three for | Three against |
 | --- | --- | --- | --- | --- |
+| 95% | 97% | 90% | 99% | 70% |
 | 85% | 92% | 74% | 98% | 41% |
 | 75% | 86% | 60% | 96% | 27% |
 | 2% | 4% | 1% | 14% | 0.3% |
 
-The outcome is the arc's main one: for the Road, that Frodo reaches Rivendell with the Ring not taken (63% to 64% as proposed). For Rohan, that the Hornburg hasn't been taken by 7 March (59%). For the Ents, that they have taken Isengard by then (71%). Each figure comes from 400 runs with the hinge certain and 400 with it impossible, so a difference of two or three points is noise. The Road's runs start on 23 September. Rohan's and the Ents' start on 30 February with everyone where the Fangorn slice has them, since nothing brings them there yet.
+The outcome is the arc's main one: for the Road, that Frodo reaches Rivendell with the Ring not taken (63% to 64% as proposed, 65% since ticket 29 tuned it). For Rohan, that the Hornburg hasn't been taken by 7 March (59%). For the Ents, that they have taken Isengard by then (71%).
+
+The Road's rows are ticket 29's, from the tuned war ([its tuning](../war-of-the-ring-tuning.md)): the outcome among the runs of seeds 1 to 2000 where the hinge fired or missed, and the change in points that three on the hinge alone make, on seeds 1 to 1000 and on 1001 to 2000. The other rows are still the trial's. Each of those figures comes from 400 runs with the hinge certain and 400 with it impossible, so a difference of two or three points is noise. Rohan's and the Ents' runs start on 30 February with everyone where the Fangorn slice has them, since nothing brings them there yet.
 
 | Hinge | Chance | If it fires | If it misses | Outcome, fires or misses | Three points for, or against |
 | --- | --- | --- | --- | --- | --- |
-| `gildors-elves` | 75% | The hobbits gain heart. Word goes to Elrond, so Glorfindel clears the Last Bridge and meets Frodo there | Khamûl is at Woodhall and the Riders of the Shire hunt a day early. No word, no Glorfindel, no flood. The Bridge is held, if Weathertop was attacked | 75% or 30% | +9 or −21 |
-| `tom-bombadil` | 85% | The hobbits gain heart, and the trail ends at Crickhollow. They have the barrow-blades, which a later arc asks for | Merry and Pippin die in the Forest, and Frodo and Sam lose heart | 63% either way. It decides March, not October | none on the Road |
-| `strider-joins-at-bree` | 85% | Aragorn guides them by the wild ways, and thinks of the decoy beds | They go by the Road alone, with a certain raid on the inn | 73% or 4% | +9 or −30 |
-| `decoy-beds` | 75% | The Riders find straw, and don't know where he is | `raid-on-the-inn`: Mordor knows, and two Riders are in Bree | 69% or 46% | +5 or −11 |
-| `weathertop` | 75% | Frodo is wounded, Mordor knows where he is, the Riders of the Shire hunt and the Witch-king's go on to the Last Bridge | They pass Weathertop unseen, and the Witch-king's Riders stay there | 58% or 79% | −5 or +10 |
-| `the-nine-at-the-ford` | 2% | The Witch-king's command bends Frodo, and with the wound he claims the Ring. It can roll only if the flood doesn't come | Nothing | 59% or 64% | −1 or 0 |
+| `gildors-elves` | 85% | The hobbits gain heart. Word goes to Elrond, so Glorfindel clears the Last Bridge three times in four and meets Frodo there | Khamûl is at Woodhall and the Riders of the Shire hunt a day early. No word, no Glorfindel, no flood. The Bridge is held, if Weathertop was attacked | 72% or 32% | +5.0 and +5.8, or −17.0 and −17.5 |
+| `tom-bombadil` | 85% | The hobbits gain heart, and the trail ends at Crickhollow. They have the barrow-blades, which a later arc asks for | Merry and Pippin die in the Forest, and Frodo and Sam lose heart | 64% or 66%. It decides March, not October | none on the Road: half a point at most |
+| `strider-joins-at-bree` | 95% | Aragorn guides them by the wild ways, and thinks of the decoy beds | They go by the Road alone, with a certain raid on the inn | 68% or 14% | +2.6 and +2.1, or −11.8 and −12.2 |
+| `decoy-beds` | 75% | The Riders find straw, and don't know where he is | `raid-on-the-inn`: Mordor knows, and two Riders are in Bree | 74% or 47% | +5.8 and +5.1, or −9.0 and −8.3 |
+| `weathertop` | 75% | Frodo is wounded, Mordor knows where he is, the Riders of the Shire hunt and the Witch-king's go on to the Last Bridge | They pass Weathertop unseen, and the Witch-king's Riders stay there | 65% or 95% | −4.7 and −5.9, or +13.9 and +13.6 |
+| `the-nine-at-the-ford` | 2% | The Witch-king's command bends Frodo, and with the wound he claims the Ring. It can roll only if the flood doesn't come | Nothing | It rolled in 116 runs of 2000 and fired in 2, and Frodo reached Rivendell in all of them | −0.2 and −0.3, or none |
 | `gandalf-heals-theoden` | 85% | The king rides to the Hornburg with the éoreds, Éomer is free and Gríma flees | No one comes to the Hornburg | 72% or 2% | +9 or −31 |
 | `gandalf-seeks-erkenbrand` | 85% | Gandalf finds Erkenbrand and his men, so there's a dawn | He stays with the king, and no one comes at dawn | 68% or 13% | +7 or −24 |
 | `hornburg-stormed` | 2% | The gate is burst on the first night, and the dawn comes too late | Nothing | 2% or 61% | −7 or +1 |
 | `entmoot-turns-away` | 2% | Fangorn turns 40 away from the Free Peoples | Nothing | 5% or 73% | −8 or +1 |
 
-ADR-0010 asks that three points spent well move an arc's main outcome by 10 to 20 points, either way. On the Road, three against `weathertop` do it for Frodo. Three against `gildors-elves` or `strider-joins-at-bree` do more than that against him, the second because the beds and the raid hang on Strider too. In Rohan three against either hinge at 85% do more than asked, and three for one of them not quite enough. For the Ents nothing does it for them (question 10).
+ADR-0010 asks that three points spent well move an arc's main outcome by 10 to 20 points, either way. On the Road, since ticket 29, three against `weathertop` do it for Frodo, and three against `gildors-elves` or `strider-joins-at-bree` against him. Before, the last two did more than that, the second because the beds and the raid hang on Strider too. In Rohan three against either hinge at 85% do more than asked, and three for one of them not quite enough. For the Ents nothing does it for them (question 10).
 
 ## The Ring
 
@@ -70,22 +73,24 @@ The Road's values stay, except for the drain. The rest is new and a first guess,
 
 16 anchors: the slice's 6 and 10 new. The slice's one faction of friends, `free-peoples`, is gone, and only the side has that name now. So what the anchors told it goes to `shire` and `dunedain` (cast).
 
+Ticket 29 tuned three of the chances the review accepted, so that three points spent well move Frodo's arrival by 10 to 20 points either way ([its tuning](../war-of-the-ring-tuning.md)): `gildors-elves` from 75% to 85%, `strider-joins-at-bree` from 85% to 95% and `glorfindel-clears-the-bridge` from 95% to 75%. The table has the tuned ones.
+
 ### At a glance
 
 In the order of the data. Where two anchors could roll on the same day, the first rolls first, so each "miss" stands after its hinge. A new anchor has no slice chance.
 
 | Id | Name | Slice | Proposed | Hinge | Follows | Source |
 | --- | --- | --- | --- | --- | --- | --- |
-| `gildors-elves` | Gildor's Elves in the Shire | | 75% | yes | | FR I.3; the word to Elrond, FR I.12. New |
+| `gildors-elves` | Gildor's Elves in the Shire | | 85% | yes | | FR I.3; the word to Elrond, FR I.12. New |
 | `rider-at-woodhall` | The Black Rider finds the trail | | 100% | | `gildors-elves` | What if: the Rider who turned away when the Elves came (FR I.3) |
 | `black-riders-in-the-shire` | The Black Riders in the Shire | 90% | 98% | | | App. B, 22 and 23 September; FR I.3 to I.5 |
 | `tom-bombadil` | Tom Bombadil in the Old Forest | | 85% | yes | | App. B, 26 and 28 September; FR I.6 to I.8. New |
 | `old-man-willow` | The Old Forest keeps two of them | | 100% | | `tom-bombadil` | What if: the willow with no one to sing to it (FR I.6) |
-| `strider-joins-at-bree` | Strider joins the hobbits at Bree | 85% | 85% | yes | | App. B, 29 September; FR I.9, I.10 |
+| `strider-joins-at-bree` | Strider joins the hobbits at Bree | 85% | 95% | yes | | App. B, 29 September; FR I.9, I.10 |
 | `decoy-beds` | The decoy beds at Bree | | 75% | yes | | App. B, 30 September; FR I.10, I.11. New |
 | `raid-on-the-inn` | The raid on the inn | | 100% | | `decoy-beds` | What if: the raid finds the right beds (FR I.11) |
 | `weathertop` | The attack below Weathertop | 75% | 75% | yes | | App. B, 6 October; FR I.11 |
-| `glorfindel-clears-the-bridge` | Glorfindel clears the Last Bridge | | 95% | | `gildors-elves` | App. B, 11 October; FR I.12. New |
+| `glorfindel-clears-the-bridge` | Glorfindel clears the Last Bridge | | 75% | | `gildors-elves` | App. B, 11 October; FR I.12. New |
 | `the-bridge-is-held` | The Riders hold the Last Bridge | | 100% | | `gildors-elves` | What if: the Riders he drove off are still there (FR I.12) |
 | `glorfindels-ride` | Glorfindel's ride | 90% | 95% | | `gildors-elves` | App. B, 9 and 18 October; FR I.12 |
 | `ford-of-bruinen` | The flood at the Ford of Bruinen | 85% | 95% | | `glorfindels-ride` | App. B, 20 October; FR I.12 |
@@ -301,7 +306,7 @@ If the Ring takes hope from everyone once Sauron has it, Théodred may have give
 - **27, the joins:** `joinCompany` takes them to the other company wherever it is. So the king and his guests are at `dunharrow` the evening he's healed. The order in the effects matters: the king joins Elfhelm first, then the others join the king.
 - **27, the verdicts:** `heldBy` with Sauron came in 22 of 100 trial wars. The other can't come yet.
 - **28, the panel:** `gildors-elves`, `tom-bombadil`, `strider-joins-at-bree` and `decoy-beds` roll between 24 and 29 September. Whoever wants to place on them has to do it on the first days.
-- **29, the Road:** 64% is inside its 60% to 75%. `weathertop`, `gildors-elves` and `strider-joins-at-bree` move it most. Of 200 runs 71 lost the Ring. 25 of those did on 1 October, on the way out of Bree with the raid's two Riders behind them, and 30 on 12 and 13 October, at the Last Bridge or just before it.
+- **29, the Road:** 64% is inside its 60% to 75%. `weathertop`, `gildors-elves` and `strider-joins-at-bree` move it most. Of 200 runs 71 lost the Ring. 25 of those did on 1 October, on the way out of Bree with the raid's two Riders behind them, and 30 on 12 and 13 October, at the Last Bridge or just before it. Ticket 29 then tuned three chances ([above](#arc-the-road-to-rivendell)): Frodo arrives in 65%, three points against `weathertop` bring him there 14 points more often, and three against `gildors-elves` 17 points less often.
 - **29, oddities I saw:** hobbits who got away from the Riders fall upon them again, day after day, probably drawn by the Ring. A Rider who is set upon can put it on.
 - **25, Boromir:** from Tharbad he's in Rivendell on 7 October in every trial war, and in Appendix B on the 24th. Start him further off, or make him wait.
 - **Later arcs:** orders that lead into a siege need a weight near 100. The arc of the Breaking brings the hunters, Gandalf and the two hobbits to Fangorn, and then the five anchors of Rohan and the six of the Ents can roll. `tom-bombadil` having fired is what the Pelennor's arc asks for when Merry strikes.
