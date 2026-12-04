@@ -149,6 +149,8 @@ Ticket 27 asked for two things to be looked at: names that start with "The" writ
 
 `WarOfTheRingSpeedTests` times 1,000 runs of the war, each played to its verdict as `batch` plays them, against the reference batch, the road to Rivendell's 1,000 runs, timed in turns beside them. The limit is 50 times, the generated world's. They take 18 to 20 times as long: a run to its verdict takes 7.5 to 8.8 ms of CPU time, and the reference batch 0.41 to 0.44 s. The generated world's check, at 41 to 42 times, stays beside it.
 
+A run to its verdict isn't the generated world's half-year run: about a third are decided in November or December 3018, and the rest go on to about July 3019. So a report beside the check, `HalfYearRunsOfTheWarAsAMultipleOfTheReferenceBatch`, times 1,000 runs of the war each played for half a year, the generated world's 182 days, in the same way against the same reference batch. A run whose war has its verdict sooner plays on to the half year, and none of the runs timed ended before it. They take 15.7 to 16.7 times as long: 7.2 to 8.5 ms a run, with the reference batch at 0.45 to 0.52 s (milestone 5's whole-branch review, three times on one machine). It's found only with `LOTR_TACTICS_REPORT=1`, as the cost report is.
+
 ## The golden run
 
 `tests/LotrTactics.Tests/GoldenRuns/war-of-the-ring.seed-1.txt` pins seed 1, played to the war's ending as `lotr-tactics run data/scenarios/war-of-the-ring/scenario.json --seed 1` prints it. golden-runs.json lists it, so the browser's check plays it too. Its chronicle is the same before and after the tuning. It has 413 lines, and the command line's reports on the armies and the factions follow it:
