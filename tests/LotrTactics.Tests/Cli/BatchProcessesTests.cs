@@ -98,6 +98,19 @@ public sealed class BatchProcessesTests : IDisposable
         Assert.Contains("--processes shares the seeds out over that many\n          processes, 1 by default", usage, StringComparison.Ordinal);
     }
 
+    /// <summary>The option the processes are given is accepted from anyone, so the usage says it's theirs alone, and what it does.</summary>
+    [Fact]
+    public void TheUsageSaysTheOptionTheProcessesAreGivenIsNotForUseByHand()
+    {
+        string usage = string.Join(' ', Invoke("help").Output.Split((char[])[' ', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries));
+
+        Assert.Contains(
+            "Each of them is a batch given --block-of <id> with this one's process id, so that it hands its runs " +
+            "over to this one as lines of JSON in place of a report. That option is for them alone, not for use by hand.",
+            usage,
+            StringComparison.Ordinal);
+    }
+
     /// <summary>Writes the travel test scenario, where nobody has a goal, with <paramref name="anchor"/>, beside <paramref name="map"/>, and returns its path.</summary>
     private string Write(string map, string anchor)
     {

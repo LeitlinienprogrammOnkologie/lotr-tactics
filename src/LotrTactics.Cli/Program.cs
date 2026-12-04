@@ -62,7 +62,10 @@ public static partial class Program
                   side, saw it change side and saw its leader succeeded. With incidents, also print how many
                   runs saw each incident happen. --processes shares the seeds out over that many
                   processes, 1 by default, which is quicker on a machine with as many cores free. The same
-                  seeds and placements always give the same report, with any number of processes.
+                  seeds and placements always give the same report, with any number of processes. Each of
+                  them is a batch given --block-of <id> with this one's process id, so that it hands its runs
+                  over to this one as lines of JSON in place of a report. That option is for them alone,
+                  not for use by hand.
           help    Print this usage. Also -h and --help, or no command at all.
 
         """;
