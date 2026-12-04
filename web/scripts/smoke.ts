@@ -41,7 +41,8 @@
 // out from the travel days. On day 0 it checks that the map drew its places and armies, that region names show when the
 // map is fitted and not up close, that the Galadhrim can be followed, with their strength and morale in the HUD, that the
 // faction panel holds the 21 factions in a third of the page's height, and that the map's legend is folded. Then it
-// follows the hobbits again and plays the opening weeks, to day 28, at 4×, with the page as responsive as before.
+// follows the hobbits again and plays the opening weeks at 4×, with the page as responsive as before: four of them, to a
+// day from 28 to 34, as the check reads the status only every so often.
 import { chromium, type Browser, type Locator } from 'playwright-core';
 import { preview } from 'vite';
 
@@ -531,7 +532,7 @@ try {
   }
 
   const hobbitsAtDayZero = await hobbitsAt();
-  const firstWeeks = await playUntil(page.getByRole('button', { name: 'Play', exact: true }), /^Day 28 /);
+  const firstWeeks = await playUntil(page.getByRole('button', { name: 'Play', exact: true }), /^Day (2[89]|3[0-4]) /);
   await page.getByRole('button', { name: 'Pause' }).click();
   console.log(`      ${firstWeeks.status}; longest frame gap ${Math.round(firstWeeks.maxFrameGap)} ms.`);
   check((await hobbitsAt()) !== hobbitsAtDayZero, 'the War played its opening weeks, and the hobbits moved on the map');

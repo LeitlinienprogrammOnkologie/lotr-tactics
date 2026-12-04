@@ -178,7 +178,7 @@ npm run dev        # publishes the core, copies it and the data into public/, an
   positions or without: on day 0, that the map drew its places and armies, that region names show at **Fit** and not up
   close, that the Galadhrim can be followed with their strength and morale in the panel over the map, that the faction
   panel holds the 21 factions in a third of the page's height and that the legend is folded. Then it plays the opening
-  weeks, to day 28, at 4× following the hobbits, with the same limits.
+  weeks, four of them, at 4× following the hobbits, with the same limits.
 - `npm test`: the scenario list and where each scenario is served, the map's geometry, its regions and edge places as read
   from the map file and where the regions' names go, the way each terrain is drawn (every terrain of every map served is
   one the page knows), travel along the routes (including the places passed in a day), the hunt's travel days and
