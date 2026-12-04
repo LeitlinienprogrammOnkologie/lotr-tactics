@@ -167,7 +167,7 @@ The user accepted each proposal as written, on 4 December 2026.
 | Id | Name | Ratings | Pools | Goal | Starts at | Source and why |
 | --- | --- | --- | --- | --- | --- | --- |
 | `denethor` | Denethor | 4/2/9/8/8 | 90/45 | hold `minas-tirith` | `minas-tirith` | Leader. App. B, 15 March. His low hope is the palantír's work (RK V.7) |
-| `boromir` | Boromir | 8/5/6/8/6 | 75/75 | reach `rivendell` | `tharbad` | App. B: set out on 4 July, comes to Rivendell on 24 October. He lost his horse at Tharbad (FR II.8), and walks from there. That he's there today is an estimate. Below a will of 73, he would reach for the Ring the first day he travelled with it |
+| `boromir` | Boromir | 8/5/6/8/6 | 75/75 | reach `rivendell` | `gap-of-rohan` | App. B: set out on 4 July, comes to Rivendell on 24 October. He lost his horse at Tharbad (FR II.8), and walks from there. Where he is today is an estimate: the review proposed Tharbad, which brought him to Rivendell on 7 October, so ticket 25 starts him at the Gap, and he comes on the 19th, as the [anchors](anchors.md) asked. Below a will of 73, he would reach for the Ring the first day he travelled with it |
 | `faramir` | Faramir | 7/7/8/8/8 | 95/70 | hold `henneth-annun` | `henneth-annun` | App. B, March 3019. Captain of the Rangers of Ithilien (TT IV.5). His place is an estimate |
 | `imrahil` | Imrahil | 8/4/8/8/7 | 90/80 | hold `dol-amroth` | `dol-amroth` | Prince of Dol Amroth, leads its men (RK V.1) |
 | `forlong` | Forlong | 6/2/5/6/5 | 85/75 | hold `lossarnach` | `lossarnach` | Leads the men of Lossarnach (RK V.1) |
@@ -235,7 +235,7 @@ They carry their own disposition. They have no one to share beliefs with, so the
 | `black-riders` | The Black Riders | `black-rider-1`, `black-rider-2`, `black-rider-3`, `black-rider-4` | `hobbiton` |
 | `witch-kings-riders` | The Witch-king's riders | `witch-king`, `black-rider-5`, `black-rider-6`, `black-rider-7`, `black-rider-8` | `sarn-ford` |
 
-**On the road**, the hobbits and Aragorn keep the caution and route preferences they have in the Road. Gandalf, Boromir, Legolas and Gimli need some too, so that the quickest way doesn't take them through Moria or by Dol Guldur. They have a danger weight of 0.1, and leanings toward Tharbad for Gandalf and Boromir and toward the High Pass for Legolas and Gimli. Ticket 25 writes them once the routes have ids.
+**On the road**, the hobbits and Aragorn keep the caution and route preferences they have in the Road. Gandalf, Boromir, Legolas and Gimli need some too, so that the quickest way doesn't take them through Moria or by Dol Guldur. They have a danger weight of 0.1, and leanings toward Tharbad for Gandalf and Boromir and toward the High Pass for Legolas and Gimli. Ticket 25 wrote the leanings as a factor of 0.9 on `gap-of-rohan-tharbad`, `tharbad-the-angle` and `the-angle-rivendell` for the first two, and on `high-pass-old-ford` and `rivendell-high-pass` for the others.
 
 ## Where the slices differ
 
@@ -327,7 +327,7 @@ Each is in the place list (ticket 20) under this id. The two lists were drafted 
 | `sarn-ford` | Sarn Ford | The Witch-king's riders |
 | `andrath` | Andrath | Where they watch the Greenway |
 | `the-angle` | The Angle | Halbarad. Without it, `fornost` |
-| `tharbad` | Tharbad | Boromir |
+| `gap-of-rohan` | The Gap of Rohan | Boromir, who passes Tharbad on his way |
 | `grey-havens` | The Grey Havens | Lindon |
 | `beorns-house` | Beorn's house | The Beornings |
 | `old-ford` | The Old Ford | What the Beornings care about |

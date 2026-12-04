@@ -1,0 +1,60 @@
+{
+  "name": "The War of the Ring",
+  "calendar": "../../calendars/shire-reckoning.json",
+  "map": "../../maps/war-of-the-ring.json",
+  "start": "23 September 3018",
+  "files": [
+    "factions.json",
+    "characters/shire.json",
+    "characters/dunedain.json",
+    "characters/rivendell.json",
+    "characters/lindon.json",
+    "characters/lorien.json",
+    "characters/woodland-realm.json",
+    "characters/beornings.json",
+    "characters/erebor.json",
+    "characters/dale.json",
+    "characters/fangorn.json",
+    "characters/rohan.json",
+    "characters/druedain.json",
+    "characters/gondor.json",
+    "characters/the-dead.json",
+    "characters/isengard.json",
+    "characters/mordor.json",
+    "characters/in-no-faction.json"
+  ],
+  "sides": [
+    { "id": "free-peoples", "name": "the Free Peoples",
+      "templates": {
+        "joins": "{date}: {faction} will stand aside no longer, and takes up arms with the Free Peoples.",
+        "wins": "{date}: No one is left in Middle-earth to serve the Shadow, and the Free Peoples have outlasted it." } },
+    { "id": "shadow", "name": "the Shadow",
+      "templates": {
+        "joins": "{date}: {faction} turns its face to the East, and goes over to the Shadow.",
+        "wins": "{date}: No one is left in Middle-earth to stand against the Shadow, and darkness falls over the West." } }
+  ],
+  "hostility": [ ["free-peoples", "shadow"] ],
+  "templates": {
+    "start": "{date}: The chronicle opens on the evening Frodo leaves Bag End with the Ring. Black Riders are already in the Shire asking after Baggins, their captain waits at Sarn Ford, Gandalf rides north from Rohan, and all over Middle-earth the peoples hold their own lands and wait.",
+    "departure": "{date}: {company} set out from {from}, making for {to}.",
+    "arrival": "{date}: {place} is reached by {company}.",
+    "sightingAtPlace": "{date}: Word comes from {searcher} of {company} at {place}.",
+    "sightingOnRoute": "{date}: Word comes from {searcher} of {company} on the way from {from} to {to}.",
+    "encounterAtPlace": "{date}: At {place}, {searcher} set upon {company}.",
+    "encounterOnRoute": "{date}: On the way from {from} to {to}, {searcher} set upon {company}.",
+    "subdued": "{date}: {character} is overpowered and held captive by {company}.",
+    "killed": "{date}: {character} is slain by {company}.",
+    "escape": "{date}: {character} slips out of the hands of {company}, and is free again.",
+    "succession": "{date}: The rule of {faction} passes to {character}.",
+    "fallsBackToNeutral": "{date}: {faction} draws back from the war, and will stand with no one."
+  },
+  "detection": { "reach": 1 },
+  "contests": { "steepness": 0.5 },
+  "sway": { "leaderPull": 1, "envoyShift": 15, "harmShift": 1 },
+  "endingRule": {
+    "templates": {
+      "draw": "{date}: No one is left standing on either side, and the war ends with no one to win it.",
+      "undecided": "{date}: A year goes by in which no one is taken, slain or turned, and the chronicle leaves the war undecided."
+    }
+  }
+}

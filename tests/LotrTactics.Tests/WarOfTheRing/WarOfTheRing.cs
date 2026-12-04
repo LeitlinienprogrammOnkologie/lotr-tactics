@@ -1,0 +1,24 @@
+using LotrTactics.Core.Factions;
+using LotrTactics.Core.Scenarios;
+using LotrTactics.Tests.Build;
+
+namespace LotrTactics.Tests.WarOfTheRing;
+
+/// <summary>
+/// The War of the Ring's scenario, data/scenarios/war-of-the-ring/ (milestone 5's spec, "The starting world, 23 September
+/// 3018"), loaded once for the tests that read it. It is never changed, so tests in parallel can share it.
+/// </summary>
+internal static class WarOfTheRing
+{
+    public static string Folder { get; } = RepoPaths.At("data", "scenarios", "war-of-the-ring");
+
+    public static string ScenarioPath { get; } = Path.Combine(Folder, "scenario.json");
+
+    public static Scenario Scenario { get; } = ScenarioFile.Load(ScenarioPath);
+
+    /// <summary>The Free Peoples' side, toward which the cast writes its dispositions.</summary>
+    public static Side FreePeoples { get; } = Scenario.Sides.Declared.Single(s => s.Id == "free-peoples");
+
+    /// <summary>Sauron's side, hostile to the Free Peoples'.</summary>
+    public static Side Shadow { get; } = Scenario.Sides.Declared.Single(s => s.Id == "shadow");
+}

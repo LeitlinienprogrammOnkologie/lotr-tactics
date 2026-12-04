@@ -1,0 +1,11 @@
+{
+  "characters": [
+    { "id": "cirdan", "name": "Círdan", "faction": "lindon",
+      "ratings": { "prowess": 6, "stealth": 4, "perception": 10, "leadership": 7, "persuasion": 7 },
+      "pools": { "will": 100, "hope": 85 },
+      "goals": [ { "kind": "holdPlace", "place": "grey-havens", "weight": 1 } ] }
+  ],
+  "companies": [
+    { "id": "cirdan", "name": "Círdan", "members": ["cirdan"], "at": "grey-havens" }
+  ]
+}
