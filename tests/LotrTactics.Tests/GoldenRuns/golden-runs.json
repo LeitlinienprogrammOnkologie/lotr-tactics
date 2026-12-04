@@ -104,5 +104,11 @@
         "odds": { "perPoint": 2, "limit": 4, "earlyDays": 5, "earlyFactor": 1.5, "withdrawalReturns": 0.5 }
       }
     }
+  },
+  {
+    "file": "war-of-the-ring.seed-1.txt",
+    "scenario": "war-of-the-ring",
+    "seed": "1",
+    "fate": []
   }
 ]

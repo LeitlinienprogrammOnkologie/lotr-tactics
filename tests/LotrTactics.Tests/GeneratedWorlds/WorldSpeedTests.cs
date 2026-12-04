@@ -31,8 +31,11 @@ public class WorldSpeedTests(ITestOutputHelper output)
 
     private const int WorldRunsATurn = 20;
 
-    /// <summary>The target (ticket 02 of milestone 5), which is never loosened without the user.</summary>
-    private const double MostTimesTheReference = 50;
+    /// <summary>
+    /// The target (ticket 02 of milestone 5), which is never loosened without the user. The War of the Ring's check has the
+    /// same (<see cref="WarOfTheRing.WarOfTheRingSpeedTests"/>).
+    /// </summary>
+    internal const double MostTimesTheReference = 50;
 
     [Fact]
     public void AThousandHalfYearRunsOfTheGeneratedWorldTakeAtMostFiftyTimesTheReferenceBatch()
@@ -41,13 +44,7 @@ public class WorldSpeedTests(ITestOutputHelper output)
         var world = GeneratedWorld.Load(seed: 1, size: 1, HalfYear);
         TimedRuns.LetThemSettle(road, world);
 
-        var reference = TimeSpan.Zero;
-        var runs = TimeSpan.Zero;
-        for (int turn = 0; turn < Turns; turn++)
-        {
-            reference += TimedRuns.CpuTime(() => TimedRuns.Play(road, firstSeed: 1, BatchRuns));
-            runs += TimedRuns.CpuTime(() => TimedRuns.Play(world, firstSeed: 1 + (turn * WorldRunsATurn), WorldRunsATurn));
-        }
+        var (reference, runs) = TimedRuns.InTurns(road, BatchRuns, Turns, WorldRunsATurn, (first, count) => TimedRuns.Play(world, first, count));
 
         double times = runs * ((double)BatchRuns / WorldRunsATurn) / reference;
         output.WriteLine(string.Create(

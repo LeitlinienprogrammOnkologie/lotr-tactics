@@ -1,7 +1,7 @@
 {
   "arc": "The road to Rivendell",
   "anchors": [
-    { "id": "gildors-elves", "name": "Gildor's Elves in the Shire", "probability": 0.75, "hinge": true,
+    { "id": "gildors-elves", "name": "Gildor's Elves in the Shire", "probability": 0.85, "hinge": true,
       "source": "FR I.3; the word to Elrond, FR I.12",
       "preconditions": [
         { "kind": "atPlace", "characters": ["frodo"], "place": "woodhall" },
@@ -79,7 +79,7 @@
         { "kind": "adjustPool", "character": "sam", "pool": "hope", "by": -20 }
       ],
       "template": "{date}: No one comes along the Withywindle to sing the old willow to sleep. It closes on Merry and Pippin and does not let them go, and Frodo and Sam stumble out of the Old Forest without them, sick with grief." },
-    { "id": "strider-joins-at-bree", "name": "Strider joins the hobbits at Bree", "probability": 0.85, "hinge": true,
+    { "id": "strider-joins-at-bree", "name": "Strider joins the hobbits at Bree", "probability": 0.95, "hinge": true,
       "source": "App. B, 29 September; FR I.9, I.10",
       "preconditions": [
         { "kind": "atPlace", "characters": ["frodo", "aragorn"], "place": "bree" }
@@ -133,7 +133,7 @@
         { "kind": "rewriteGoals", "character": "black-rider-8", "goals": [ { "kind": "reachPlace", "place": "last-bridge", "weight": 1 } ] }
       ],
       "template": "{date}: In the night, riders of the Nine come upon the camp in the dell below Weathertop. Before they are driven off, one of them stabs Frodo with a cursed blade, and a cold creeps from the wound into his will. Now the Enemy knows where the Ring-bearer is. The four ride to the hunt, and their captain goes ahead with the rest to hold the Last Bridge." },
-    { "id": "glorfindel-clears-the-bridge", "name": "Glorfindel clears the Last Bridge", "probability": 0.95,
+    { "id": "glorfindel-clears-the-bridge", "name": "Glorfindel clears the Last Bridge", "probability": 0.75,
       "source": "App. B, 11 October; FR I.12", "follows": "gildors-elves",
       "preconditions": [
         { "kind": "dateWindow", "from": "11 October 3018" },
