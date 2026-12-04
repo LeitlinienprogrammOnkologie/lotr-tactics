@@ -164,6 +164,14 @@ internal sealed class WaysPastHunters(UndisturbedWays undisturbed, List<(int Spo
 /// were searched for: those who weigh the routes alike share them, and so does one who still weighs them as they did. Only a
 /// change in which hunters a faction believes are near makes its characters' ways be searched for anew.
 /// </summary>
+/// <remarks>
+/// What follows from the scenario alone is worked out once for all its runs (design §12), never here: the travel days
+/// between places (<see cref="Map.DaysTo(int, decimal)"/>), and each route's cost and the cheapest ways while no hunter is
+/// near, for all who weigh the routes alike (<see cref="RouteWeights"/>). The costs a run keeps for those, its
+/// <see cref="TravelDaysAlone"/> and each weighing's undisturbed costs, hold nothing of their own and only read them. They
+/// are made for each run, at no cost, as every <see cref="RouteCosts"/> is with the run's work counter, which only the costs
+/// with hunters near count their searches by, so that a run's counts depend on no other run.
+/// </remarks>
 internal sealed class RoutesWeighed(Scenario scenario, WorkCounter work)
 {
     private readonly Dictionary<RouteWeights, Weighing> _weighings = [];
