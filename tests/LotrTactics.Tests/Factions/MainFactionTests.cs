@@ -29,7 +29,11 @@ public class MainFactionTests
             "\"name\": \"The warden\" }",
             "\"name\": \"The warden\", \"faction\": \"woods\" }, { \"id\": \"king\", \"name\": \"The king\", \"faction\": \"realm\" }"));
 
-    public static TheoryData<string> GoldenRuns => [.. GoldenRun.All.Select(r => r.File)];
+    /// <summary>
+    /// The golden runs of the slices and the invented world, each of whose scenarios is one file with its factions and its
+    /// characters. The War of the Ring's are in files of their own in its folder, so its run isn't among them.
+    /// </summary>
+    public static TheoryData<string> GoldenRuns => [.. GoldenRun.All.Where(r => r.IsFixture).Select(r => r.File)];
 
     [Fact]
     public void AFactionsMembersAreTheCharactersWhoNameItInTheScenariosOrderOfCharacters()

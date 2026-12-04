@@ -9,12 +9,13 @@
 // part of a snapshot, what the exports say on that tick, once Fate's inputs for it are made, is compared with that.
 //
 // The invented world's runs are also played from a folder (spec "Scenarios in folders"): its scenario file split here into a
-// scenario.json and the files it lists, which the core names and nothing lists a directory for.
+// scenario.json and the files it lists, which the core names and nothing lists a directory for. The War of the Ring's run is
+// played from its folder in the repository's data/, as the .NET tests play it.
 //
 // A golden file is what the CLI prints: the chronicle, then, after a blank line, the CLI's own army and Fate reports,
 // which are not part of the chronicle. The check compares everything before that blank line. git may check the golden
 // files out with CRLF line endings; the CLI writes "\n", so they are compared with "\n", as the .NET tests compare them.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
@@ -43,6 +44,10 @@ const dotnetJs = pathToFileURL(join(web, 'public', '_framework', 'dotnet.js')).h
 const core = await loadCore(dotnetJs);
 // The files as the page serves them: `npm run core` copies the slices' fixtures into public/data/ before this check.
 const readData = async (path: string) => readFileSync(join(web, 'public', ...path.split('/').filter(Boolean)), 'utf8');
+// The repository's own data/, as the .NET golden-run tests read it, for a scenario that is no slice's fixture, such as the
+// War of the Ring, a folder in data/scenarios/ with its scenario.json.
+const readRepoData = async (path: string) => readFileSync(join(repo, ...path.split('/').filter(Boolean)), 'utf8');
+const isFixture = (scenario: string) => existsSync(join(repo, 'tests', 'LotrTactics.Tests', 'Fixtures', scenario));
 
 /** The arc every anchor belongs to in the folder form, as its file there names it. */
 const folderArc = 'The war';
@@ -66,6 +71,12 @@ function asFolder(text: string, folder: string): Record<string, string> {
 
 const runs = [];
 for (const golden of goldenRuns) {
+  if (!isFixture(golden.scenario)) {
+    const scenario = `/data/scenarios/${golden.scenario}/scenario.json`;
+    runs.push({ golden, name: golden.file, scenario, read: readRepoData, arc: undefined });
+    continue;
+  }
+
   const path = `/data/scenarios/${golden.scenario}.json`;
   runs.push({ golden, name: golden.file, scenario: path, read: readData, arc: undefined });
   if (golden.scenario === 'the-ember-war') {
