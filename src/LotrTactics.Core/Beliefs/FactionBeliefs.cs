@@ -167,17 +167,21 @@ public sealed class FactionBeliefs
         }
 
         var learner = new Learner(this);
-        learner.Learn(sighting);
+
+        // Whether it is news matters only to the chronicle's sightings of the day (BeliefList.Learn), and this isn't one.
+        learner.Learn(sighting, newsAgainAfterDays: 1);
         return learner.Learned();
     }
 
     /// <summary>
     /// Whether <paramref name="sighting"/> tells a faction that believed <paramref name="known"/> something it didn't already
-    /// believe: it had never seen the company, or not on the day before, or it saw the company then at another place, or on
-    /// another route or heading another way. Seeing a company where it was yesterday only renews the belief.
+    /// believe: it had never seen the company, or it saw the company last at another place, or on another route or heading
+    /// another way, or it has gone <paramref name="newsAgainAfterDays"/> days without seeing it
+    /// (<see cref="Scenarios.SightingNews.NewsAgainAfterDays"/>). Seeing a company where it was seen fewer days ago only
+    /// renews the belief.
     /// </summary>
-    private static bool IsNews(PositionBelief? known, Sighting sighting) =>
-        known is null || known.Tick < sighting.Tick - 1 || !SameWhereabouts(known.Position, sighting.Position);
+    private static bool IsNews(PositionBelief? known, Sighting sighting, int newsAgainAfterDays) =>
+        known is null || known.Tick < sighting.Tick - newsAgainAfterDays || !SameWhereabouts(known.Position, sighting.Position);
 
     /// <summary>
     /// Whether <paramref name="sighting"/> tells a faction that believed <paramref name="known"/> something it didn't already
@@ -198,10 +202,11 @@ public sealed class FactionBeliefs
         private BeliefsById<ArmyBelief>.Learning _armies = new(before._armies);
 
         /// <summary>Learns <paramref name="sighting"/>, as <see cref="FactionBeliefs.Learn(Sighting)"/> says.</summary>
+        /// <param name="newsAgainAfterDays">How many days unseen make a company that hasn't moved news again.</param>
         /// <returns>
-        /// Whether it is news (<see cref="IsNews(PositionBelief?, Sighting)"/>). Seeing a company a second time on one day never is.
+        /// Whether it is news (<see cref="IsNews(PositionBelief?, Sighting, int)"/>). Seeing a company a second time on one day never is.
         /// </returns>
-        public bool Learn(Sighting sighting)
+        public bool Learn(Sighting sighting, int newsAgainAfterDays)
         {
             var belief = new PositionBelief(sighting.Position, sighting.Tick, sighting.Date);
             var members = sighting.Members;
@@ -210,7 +215,7 @@ public sealed class FactionBeliefs
                 _characters.Set(members[i], belief);
             }
 
-            return IsNews(_companies.Set(sighting.Company, belief), sighting);
+            return IsNews(_companies.Set(sighting.Company, belief), sighting, newsAgainAfterDays);
         }
 
         /// <summary>Learns <paramref name="sighting"/>, as <see cref="FactionBeliefs.Learn(ArmySighting)"/> says.</summary>

@@ -48,7 +48,7 @@
     "succession": "{date}: The rule of {faction} passes to {character}.",
     "fallsBackToNeutral": "{date}: {faction} draws back from the war, and will stand with no one."
   },
-  "detection": { "reach": 1 },
+  "detection": { "reach": 1, "newsAgainAfterDays": 7, "chronicled": "hostile" },
   "contests": { "steepness": 0.5 },
   "sway": { "leaderPull": 1, "envoyShift": 15, "harmShift": 1 },
   "endingRule": {
