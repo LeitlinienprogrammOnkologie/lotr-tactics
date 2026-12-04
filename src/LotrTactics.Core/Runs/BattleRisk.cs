@@ -69,9 +69,9 @@ internal static class BattleRisk
     /// Settles the day's risk contests, without applying them: what becomes of every character who doesn't come through one, at
     /// a battle or in an overrun, place by place in map order.
     /// </summary>
-    /// <param name="parties">What the members of each company who act are together.</param>
+    /// <param name="companiesAndArmies">What the members of each company who act are together.</param>
     /// <param name="atRisk">Takes every character who makes a contest, whatever comes of it. Those whose company slips away make none.</param>
-    public static List<Peril> OneTick(TickContext context, Parties parties, HashSet<string> atRisk)
+    public static List<Peril> OneTick(TickContext context, CompaniesAndArmies companiesAndArmies, HashSet<string> atRisk)
     {
         List<Peril> perils = [];
         var (armies, companies) = (context.Armies, context.Companies);
@@ -82,7 +82,7 @@ internal static class BattleRisk
             for (int i = companies.Spots.First(place); i != Spots.NoOne; i = companies.Spots.After(i))
             {
                 context.Work.LookedAtOne();
-                var acting = parties.At(i).Acting!;
+                var acting = companiesAndArmies.At(i).Acting!;
                 if (context.Dispositions.AreAnyHostile(armies.SidesAt(place), acting.Sides))
                 {
                     string id = context.Scenario.Map.Places[place].Id;

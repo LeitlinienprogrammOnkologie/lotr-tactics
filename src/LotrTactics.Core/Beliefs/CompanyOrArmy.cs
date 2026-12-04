@@ -10,14 +10,14 @@ namespace LotrTactics.Core.Beliefs;
 /// A company or an army, as detection sees it: the factions it searches for, or whose enemies it hides from, the side each of
 /// them is on, and how well it searches and hides. An army has no ratings of its own (<see cref="ArmyDetection"/>).
 /// </summary>
-internal sealed class Party
+internal sealed class CompanyOrArmy
 {
     private readonly KeyedRandom _random;
     private ulong? _key;
 
     /// <param name="acting">What the company's members who act are together, or null for an army.</param>
     /// <param name="factions">The factions it searches for, or the army's.</param>
-    public Party(string id, ActingCompany? acting, IReadOnlyList<string> factions, FactionDispositions sides, KeyedRandom random)
+    public CompanyOrArmy(string id, ActingCompany? acting, IReadOnlyList<string> factions, FactionDispositions sides, KeyedRandom random)
     {
         Id = id;
         Acting = acting;
@@ -55,54 +55,54 @@ internal sealed class Party
 }
 
 /// <summary>
-/// The companies and armies of a run as detection sees them (<see cref="Party"/>), made when one is first in sight of another
+/// The companies and armies of a run as detection sees them (<see cref="CompanyOrArmy"/>), made when one is first in sight of another
 /// and kept from day to day while the states, sides and members they follow from stay the same.
 /// </summary>
-internal sealed class Parties(CompanyList companies, ArmyList armies, CharacterStates states, FactionDispositions sides, KeyedRandom random)
+internal sealed class CompaniesAndArmies(CompanyList companies, ArmyList armies, CharacterStates states, FactionDispositions sides, KeyedRandom random)
 {
-    private readonly List<Party?> _companies = [];
-    private readonly List<Party?> _armies = [];
+    private readonly List<CompanyOrArmy?> _companies = [];
+    private readonly List<CompanyOrArmy?> _armies = [];
 
     /// <summary>The company with the index <paramref name="index"/>, or the army with the index after those of the companies.</summary>
-    public Party At(int index) => index < companies.Count ? OfCompany(index) : OfArmy(index - companies.Count);
+    public CompanyOrArmy At(int index) => index < companies.Count ? OfCompany(index) : OfArmy(index - companies.Count);
 
-    private Party OfCompany(int index)
+    private CompanyOrArmy OfCompany(int index)
     {
         var company = companies[index];
-        ref var party = ref Slot(_companies, index, companies.Count);
-        if (party is null || party.AsOf != states.Version || !ReferenceEquals(party.Id, company.Id) || !ReferenceEquals(party.Acting!.Members, company.Members))
+        ref var kept = ref Slot(_companies, index, companies.Count);
+        if (kept is null || kept.AsOf != states.Version || !ReferenceEquals(kept.Id, company.Id) || !ReferenceEquals(kept.Acting!.Members, company.Members))
         {
             var acting = states.ActingIn(company);
-            if (party is null || !ReferenceEquals(party.Acting, acting))
+            if (kept is null || !ReferenceEquals(kept.Acting, acting))
             {
-                party = new Party(company.Id, acting, acting.Factions, sides, random);
+                kept = new CompanyOrArmy(company.Id, acting, acting.Factions, sides, random);
             }
 
-            party.AsOf = states.Version;
+            kept.AsOf = states.Version;
         }
 
-        return party;
+        return kept;
     }
 
-    private Party OfArmy(int index)
+    private CompanyOrArmy OfArmy(int index)
     {
         var army = armies[index];
-        ref var party = ref Slot(_armies, index, armies.Count);
-        if (party is null || party.AsOf != states.Version || !ReferenceEquals(party.Id, army.Id) || !ReferenceEquals(party.Factions[0], army.Faction))
+        ref var kept = ref Slot(_armies, index, armies.Count);
+        if (kept is null || kept.AsOf != states.Version || !ReferenceEquals(kept.Id, army.Id) || !ReferenceEquals(kept.Factions[0], army.Faction))
         {
-            party = new Party(army.Id, null, [army.Faction], sides, random) { AsOf = states.Version };
+            kept = new CompanyOrArmy(army.Id, null, [army.Faction], sides, random) { AsOf = states.Version };
         }
 
-        return party;
+        return kept;
     }
 
-    private static ref Party? Slot(List<Party?> parties, int index, int count)
+    private static ref CompanyOrArmy? Slot(List<CompanyOrArmy?> list, int index, int count)
     {
-        if (parties.Count < count)
+        if (list.Count < count)
         {
-            CollectionsMarshal.SetCount(parties, count);
+            CollectionsMarshal.SetCount(list, count);
         }
 
-        return ref CollectionsMarshal.AsSpan(parties)[index];
+        return ref CollectionsMarshal.AsSpan(list)[index];
     }
 }

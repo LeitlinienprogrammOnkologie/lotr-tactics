@@ -38,10 +38,10 @@ internal static class ArmyDetection
     /// <paramref name="searcher"/> searches <paramref name="target"/>, which is in its sight. At least one of them is an army.
     /// The sightings follow each other in the order of the searcher's factions.
     /// </summary>
-    /// <param name="index">The index of <paramref name="target"/>, as <see cref="Parties.At"/> has it.</param>
+    /// <param name="index">The index of <paramref name="target"/>, as <see cref="CompaniesAndArmies.At"/> has it.</param>
     /// <param name="learners">An empty list, for the factions that would learn of the other.</param>
     /// <param name="sightings">Takes the sightings made.</param>
-    public static void Search(Party searcher, Party target, int index, TickContext context, List<string> learners, DaysSightings sightings)
+    public static void Search(CompanyOrArmy searcher, CompanyOrArmy target, int index, TickContext context, List<string> learners, DaysSightings sightings)
     {
         var (scenario, tick, date) = (context.Scenario, context.Tick, context.Date);
         for (int i = 0; i < searcher.Factions.Length; i++)

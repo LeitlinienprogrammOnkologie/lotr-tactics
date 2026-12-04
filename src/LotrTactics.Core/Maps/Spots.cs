@@ -34,30 +34,16 @@ internal sealed class Spots
             _ => false,
         };
 
-    /// <summary>Makes room for the first <paramref name="count"/> indexes, and files no one.</summary>
-    public void Clear(int count)
+    /// <summary>Files everyone in <paramref name="all"/> anew, each by their index there, at the position <paramref name="positionOf"/> gives.</summary>
+    /// <param name="work">Counts each one filed.</param>
+    public void FileAnew<T>(IReadOnlyList<T> all, Func<T, Position> positionOf, WorkCounter work)
     {
-        Array.Fill(_first, NoOne);
-        for (int spot = 0; spot < _changes.Length; spot++)
+        Clear(all.Count);
+        for (int i = all.Count - 1; i >= 0; i--)
         {
-            _changes[spot]++;
+            work.LookedAtOne();
+            AddFirst(i, positionOf(all[i]));
         }
-
-        if (_next.Length < count)
-        {
-            _next = new int[count * 2];
-            _spots = new int[count * 2];
-        }
-    }
-
-    /// <summary>Files the one with <paramref name="index"/> at <paramref name="position"/>, before everyone filed there already.</summary>
-    public void AddFirst(int index, Position position)
-    {
-        int spot = _map.SpotOf(position);
-        _changes[spot]++;
-        _spots[index] = spot;
-        _next[index] = _first[spot];
-        _first[spot] = index;
     }
 
     /// <summary>Files the one with <paramref name="index"/>, one more than the highest yet, at <paramref name="position"/>.</summary>
@@ -100,6 +86,32 @@ internal sealed class Spots
 
     /// <summary>The next after <paramref name="index"/> at the same spot, or <see cref="NoOne"/>.</summary>
     public int After(int index) => _next[index];
+
+    /// <summary>Makes room for the first <paramref name="count"/> indexes, and files no one.</summary>
+    private void Clear(int count)
+    {
+        Array.Fill(_first, NoOne);
+        for (int spot = 0; spot < _changes.Length; spot++)
+        {
+            _changes[spot]++;
+        }
+
+        if (_next.Length < count)
+        {
+            _next = new int[count * 2];
+            _spots = new int[count * 2];
+        }
+    }
+
+    /// <summary>Files the one with <paramref name="index"/> at <paramref name="position"/>, before everyone filed there already.</summary>
+    private void AddFirst(int index, Position position)
+    {
+        int spot = _map.SpotOf(position);
+        _changes[spot]++;
+        _spots[index] = spot;
+        _next[index] = _first[spot];
+        _first[spot] = index;
+    }
 
     private void File(int index, int spot, WorkCounter work)
     {
