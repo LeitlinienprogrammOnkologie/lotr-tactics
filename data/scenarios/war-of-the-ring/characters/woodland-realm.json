@@ -1,0 +1,18 @@
+{
+  "characters": [
+    { "id": "thranduil", "name": "Thranduil", "faction": "woodland-realm",
+      "ratings": { "prowess": 8, "stealth": 6, "perception": 8, "leadership": 8, "persuasion": 6 },
+      "pools": { "will": 90, "hope": 80 },
+      "goals": [ { "kind": "holdPlace", "place": "elvenkings-halls", "weight": 1 } ] },
+    { "id": "legolas", "name": "Legolas", "faction": "woodland-realm",
+      "ratings": { "prowess": 8, "stealth": 8, "perception": 10, "leadership": 5, "persuasion": 5 },
+      "pools": { "will": 95, "hope": 95 },
+      "goals": [ { "kind": "reachPlace", "place": "rivendell", "weight": 1 } ],
+      "caution": { "dangerWeight": 0.1 },
+      "routePreferences": [ { "route": "high-pass-old-ford", "factor": 0.9 }, { "route": "rivendell-high-pass", "factor": 0.9 } ] }
+  ],
+  "companies": [
+    { "id": "thranduil", "name": "Thranduil", "members": ["thranduil"], "at": "elvenkings-halls" },
+    { "id": "legolas", "name": "Legolas", "members": ["legolas"], "at": "elvenkings-halls" }
+  ]
+}

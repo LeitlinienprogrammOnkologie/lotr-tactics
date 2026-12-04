@@ -1,0 +1,11 @@
+{
+  "characters": [
+    { "id": "ghan-buri-ghan", "name": "Ghân-buri-Ghân", "faction": "druedain",
+      "ratings": { "prowess": 5, "stealth": 9, "perception": 9, "leadership": 7, "persuasion": 5 },
+      "pools": { "will": 90, "hope": 70 },
+      "goals": [ { "kind": "holdPlace", "place": "druadan-forest", "weight": 1 } ] }
+  ],
+  "companies": [
+    { "id": "ghan-buri-ghan", "name": "Ghân-buri-Ghân", "members": ["ghan-buri-ghan"], "at": "druadan-forest" }
+  ]
+}

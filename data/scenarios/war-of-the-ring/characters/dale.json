@@ -1,0 +1,16 @@
+{
+  "characters": [
+    { "id": "brand", "name": "King Brand", "faction": "dale",
+      "ratings": { "prowess": 7, "stealth": 4, "perception": 6, "leadership": 7, "persuasion": 6 },
+      "pools": { "will": 80, "hope": 65 },
+      "goals": [ { "kind": "holdPlace", "place": "dale", "weight": 1 } ] },
+    { "id": "bard", "name": "Bard II", "faction": "dale",
+      "ratings": { "prowess": 7, "stealth": 5, "perception": 7, "leadership": 6, "persuasion": 5 },
+      "pools": { "will": 85, "hope": 75 },
+      "goals": [ { "kind": "holdPlace", "place": "dale", "weight": 1 } ] }
+  ],
+  "companies": [
+    { "id": "brand", "name": "King Brand", "members": ["brand"], "at": "dale" },
+    { "id": "bard", "name": "Bard II", "members": ["bard"], "at": "dale" }
+  ]
+}

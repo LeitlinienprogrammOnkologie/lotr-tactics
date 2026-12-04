@@ -1,0 +1,21 @@
+{
+  "characters": [
+    { "id": "saruman", "name": "Saruman", "faction": "isengard",
+      "ratings": { "prowess": 6, "stealth": 6, "perception": 9, "leadership": 9, "persuasion": 10 },
+      "pools": { "will": 90, "hope": 90 },
+      "goals": [ { "kind": "holdPlace", "place": "isengard", "weight": 1 } ] },
+    { "id": "grima", "name": "Gríma", "faction": "isengard",
+      "ratings": { "prowess": 3, "stealth": 7, "perception": 7, "leadership": 3, "persuasion": 7 },
+      "pools": { "will": 40, "hope": 50 },
+      "goals": [ { "kind": "holdPlace", "place": "edoras", "weight": 1 } ] },
+    { "id": "ugluk", "name": "Uglúk", "faction": "isengard",
+      "ratings": { "prowess": 7, "stealth": 4, "perception": 6, "leadership": 7, "persuasion": 3 },
+      "pools": { "will": 90, "hope": 80 },
+      "goals": [ { "kind": "holdPlace", "place": "isengard", "weight": 1 } ] }
+  ],
+  "companies": [
+    { "id": "saruman", "name": "Saruman", "members": ["saruman"], "at": "isengard" },
+    { "id": "grima", "name": "Gríma", "members": ["grima"], "at": "edoras" },
+    { "id": "ugluk", "name": "Uglúk", "members": ["ugluk"], "at": "isengard" }
+  ]
+}

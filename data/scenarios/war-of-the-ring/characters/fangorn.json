@@ -1,0 +1,16 @@
+{
+  "characters": [
+    { "id": "treebeard", "name": "Treebeard", "faction": "fangorn",
+      "ratings": { "prowess": 9, "stealth": 5, "perception": 8, "leadership": 8, "persuasion": 6 },
+      "pools": { "will": 95, "hope": 60 },
+      "goals": [ { "kind": "holdPlace", "place": "derndingle", "weight": 1 } ] },
+    { "id": "quickbeam", "name": "Quickbeam", "faction": "fangorn",
+      "ratings": { "prowess": 8, "stealth": 6, "perception": 7, "leadership": 5, "persuasion": 5 },
+      "pools": { "will": 90, "hope": 70 },
+      "goals": [ { "kind": "holdPlace", "place": "derndingle", "weight": 1 } ] }
+  ],
+  "companies": [
+    { "id": "treebeard", "name": "Treebeard", "members": ["treebeard"], "at": "derndingle" },
+    { "id": "quickbeam", "name": "Quickbeam", "members": ["quickbeam"], "at": "derndingle" }
+  ]
+}
