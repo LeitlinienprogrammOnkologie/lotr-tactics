@@ -8,10 +8,11 @@ using LotrTactics.Tests.Runs;
 namespace LotrTactics.Tests.WarOfTheRing;
 
 /// <summary>
-/// A month of the War of the Ring with its cast alone (ticket 25), from 23 September to 23 October 3018. There are no
-/// armies, anchors or items yet (tickets 26 and 27), so no one is sent hunting, harmed or argued with, and what the cast
-/// does is all its own: the travellers make for Rivendell by the ways their leanings choose, the Witch-king's riders go
-/// where the review sends them and wait there, and everyone else holds their home.
+/// A month of the War of the Ring with its cast (ticket 25), from 23 September to 23 October 3018. There are no anchors or
+/// items yet (ticket 27), and the armies hold their homes (ticket 26, WarOfTheRingThreeMonthsTests), so no one is sent
+/// hunting, harmed or argued with, and what the cast does is all its own: the travellers make for Rivendell by the ways
+/// their leanings choose, the Witch-king's riders go where the review sends them and wait there, and everyone else holds
+/// their home.
 /// </summary>
 public partial class WarOfTheRingMonthTests
 {
@@ -76,9 +77,11 @@ public partial class WarOfTheRingMonthTests
     }
 
     /// <summary>
-    /// With no one hunting, no army and no envoy, no one is taken, slain or in despair, and no faction changes side. Only
-    /// the leaders' pull moves anyone, a point a day: Erebor and Rohan, from 80, reach 100 in twenty days, and Dale, from
-    /// 65, is at 95. The rest are fixed, at 100 already, neutral, so that their leaders pull nowhere, or have no leader.
+    /// With no one hunting, no army on the march and no envoy, no one is taken, slain or in despair, and no faction changes
+    /// side. Only the leaders' pull moves anyone, a point a day: Erebor and Rohan, from 80, reach 100 in twenty days, and
+    /// Dale, from 65, is at 95. The rest are fixed, at 100 already, neutral, so that their leaders pull nowhere, or have no
+    /// leader. No army harms a place anyone cares about, as each stands where only its own faction, or one on its side,
+    /// cares.
     /// </summary>
     [Theory]
     [MemberData(nameof(Seeds))]
