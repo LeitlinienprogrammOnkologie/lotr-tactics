@@ -86,7 +86,6 @@ public sealed partial class Run
             faction.Id,
             faction.Name,
             SideOfFaction(faction.Id).Id,
-            DispositionOf(faction.Id),
             [.. Scenario.Sides.Declared.Select(side => new DispositionSnapshot(side.Id, dispositions.Toward(side)))],
             _leaders.Of(faction.Id));
     }
@@ -98,6 +97,7 @@ public sealed partial class Run
             character.Id,
             character.Name,
             _states.FactionOf(character.Id),
+            _states.SideOf(character.Id).Id,
             _states.Of(character.Id),
             _states.DominatorOf(character.Id),
             pool.Will,

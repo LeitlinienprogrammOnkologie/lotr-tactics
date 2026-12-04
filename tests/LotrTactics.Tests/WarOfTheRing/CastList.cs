@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
-using LotrTactics.Tests.Build;
 
 namespace LotrTactics.Tests.WarOfTheRing;
 
@@ -11,13 +10,13 @@ namespace LotrTactics.Tests.WarOfTheRing;
 /// </summary>
 internal static partial class CastList
 {
-    public static string Path { get; } = RepoPaths.At("docs", "war-of-the-ring", "cast.md");
+    private static readonly ReviewDocument Document = new("cast.md");
 
-    private static readonly string[] Lines = File.ReadAllText(Path).ReplaceLineEndings("\n").Split('\n');
+    public static string Path => Document.Path;
 
     /// <summary>The factions, in the order of their table.</summary>
     public static IReadOnlyList<ListedFaction> Factions { get; } =
-        Section("## Factions").Select(l => FactionRow().Match(l)).Where(m => m.Success).Select(m =>
+        Document.Section("## Factions").Select(l => FactionRow().Match(l)).Where(m => m.Success).Select(m =>
         {
             string disposition = m.Groups["disposition"].Value;
             return new ListedFaction(
@@ -36,7 +35,7 @@ internal static partial class CastList
 
     /// <summary>The companies of two or more, in the order of their table.</summary>
     public static IReadOnlyList<ListedCompany> Companies { get; } =
-        Section("## Companies of two or more").Select(l => CompanyRow().Match(l)).Where(m => m.Success)
+        Document.Section("## Companies of two or more").Select(l => CompanyRow().Match(l)).Where(m => m.Success)
             .Select(m => new ListedCompany(m.Groups["id"].Value, m.Groups["name"].Value, Ids(m.Groups["members"].Value), m.Groups["at"].Value))
             .ToList();
 
@@ -44,9 +43,9 @@ internal static partial class CastList
     {
         var characters = new List<ListedCharacter>();
         string? faction = null;
-        foreach (string line in Section("## Characters"))
+        foreach (string line in Document.Section("## Characters"))
         {
-            var heading = FactionHeading().Match(line);
+            var heading = ReviewDocument.HeadingWithId().Match(line);
             if (heading.Success)
             {
                 faction = heading.Groups["id"].Value;
@@ -85,21 +84,11 @@ internal static partial class CastList
         return characters;
     }
 
-    /// <summary>The lines from the heading <paramref name="heading"/> up to the next heading of its level.</summary>
-    private static IEnumerable<string> Section(string heading) =>
-        Lines.SkipWhile(l => l != heading).Skip(1).TakeWhile(l => !l.StartsWith("## ", StringComparison.Ordinal));
-
     /// <summary>A whole number as the document writes it, with a true minus sign for one below 0.</summary>
     private static int Number(string text) => int.Parse(text.Replace('−', '-'), CultureInfo.InvariantCulture);
 
     /// <summary>The ids in backticks in <paramref name="cell"/>, such as "`elladan`, `elrohir`", in order: none for "none" or "".</summary>
-    private static List<string> Ids(string cell) => [.. InBackticks().Matches(cell).Select(m => m.Groups["id"].Value)];
-
-    [GeneratedRegex(@"^### (?<name>.+) \(`(?<id>[a-z-]+)`\)$")]
-    private static partial Regex FactionHeading();
-
-    [GeneratedRegex(@"`(?<id>[a-z0-9-]+)`")]
-    private static partial Regex InBackticks();
+    private static List<string> Ids(string cell) => ReviewDocument.Ids(cell);
 
     [GeneratedRegex(@"^\| `(?<id>[a-z-]+)` \| (?<name>[^|]+?) \| (?<disposition>[−0-9]+(?:, (?:fixed|neutral))?) \| (?<leader>[^|]+?) \| (?<succession>[^|]+?) \| (?<resistance>[0-9]*) ?\| (?<cares>[^|]*?) ?\| [^|]+ \|$")]
     private static partial Regex FactionRow();

@@ -25,7 +25,7 @@ function castOf(path: string): Character[] {
 
 const casts: Record<string, Character[]> = {
   'war-of-the-ring': castOf(join(repo, 'data', 'scenarios', 'war-of-the-ring', 'scenario.json')),
-  ...Object.fromEntries(['road-to-rivendell', 'helms-deep', 'rohan-and-the-ents', 'the-ember-war'].map((slice) => [slice, castOf(join(fixtures, slice, 'scenarios', `${slice}.json`))])),
+  ...Object.fromEntries(readdirSync(fixtures).map((fixture) => [fixture, castOf(join(fixtures, fixture, 'scenarios', `${fixture}.json`))])),
 };
 
 const portraits = new Set(readdirSync(new URL('./portraits', import.meta.url)).map((file) => file.replace(/\.jpg$/, '')));

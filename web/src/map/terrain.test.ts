@@ -38,7 +38,8 @@ test('a terrain no map has yet is drawn as a track across open land', () => {
 });
 
 test('every terrain of every map the page serves is one the page knows how to draw', () => {
-  const folders = [join(repo, 'data', 'maps'), ...['road-to-rivendell', 'helms-deep', 'rohan-and-the-ents', 'the-ember-war'].map((f) => join(repo, 'tests', 'LotrTactics.Tests', 'Fixtures', f, 'maps'))];
+  const fixtures = join(repo, 'tests', 'LotrTactics.Tests', 'Fixtures');
+  const folders = [join(repo, 'data', 'maps'), ...readdirSync(fixtures).map((f) => join(fixtures, f, 'maps'))];
   const terrains = new Set<string>();
   for (const folder of folders) {
     for (const file of readdirSync(folder).filter((f) => f.endsWith('.json') && !f.endsWith('.import.json'))) {

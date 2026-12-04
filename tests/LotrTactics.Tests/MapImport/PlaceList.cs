@@ -1,5 +1,5 @@
 using System.Text.RegularExpressions;
-using LotrTactics.Tests.Build;
+using LotrTactics.Tests.WarOfTheRing;
 
 namespace LotrTactics.Tests.MapImport;
 
@@ -10,13 +10,13 @@ namespace LotrTactics.Tests.MapImport;
 /// </summary>
 internal static partial class PlaceList
 {
-    public static string Path { get; } = RepoPaths.At("docs", "war-of-the-ring", "places.md");
+    private static readonly ReviewDocument Document = new("places.md");
 
-    private static readonly string[] Lines = File.ReadAllText(Path).ReplaceLineEndings("\n").Split('\n');
+    public static string Path => Document.Path;
 
     /// <summary>The regions, in the order of their headings.</summary>
     public static IReadOnlyList<(string Id, string Name)> Regions { get; } =
-        Section("## The places").Select(l => RegionHeading().Match(l)).Where(m => m.Success)
+        Document.Section("## The places").Select(l => ReviewDocument.HeadingWithId().Match(l)).Where(m => m.Success)
             .Select(m => (m.Groups["id"].Value, m.Groups["name"].Value)).ToList();
 
     /// <summary>The places, in the order of the tables, each with the region whose heading it is under.</summary>
@@ -24,7 +24,7 @@ internal static partial class PlaceList
 
     /// <summary>The routes, in the order of the tables.</summary>
     public static IReadOnlyList<ListedRoute> Routes { get; } =
-        Section("## The routes").Select(l => RouteRow().Match(l)).Where(m => m.Success)
+        Document.Section("## The routes").Select(l => RouteRow().Match(l)).Where(m => m.Success)
             .Select(m => new ListedRoute(
                 m.Groups["from"].Value, m.Groups["to"].Value, m.Groups["way"].Value, m.Groups["terrain"].Value,
                 int.Parse(m.Groups["danger"].Value, System.Globalization.CultureInfo.InvariantCulture)))
@@ -32,13 +32,13 @@ internal static partial class PlaceList
 
     /// <summary>The dated journeys that calibrate travel days, in the order the import takes them.</summary>
     public static IReadOnlyList<IReadOnlyList<(string Place, string? Date)>> Journeys { get; } =
-        Section("## The dated journeys").TakeWhile(l => !l.StartsWith("### ", StringComparison.Ordinal))
+        Document.Section("## The dated journeys").TakeWhile(l => !l.StartsWith("### ", StringComparison.Ordinal))
             .Select(l => JourneyRow().Match(l)).Where(m => m.Success)
             .Select(m => Stops(m.Groups["stops"].Value)).ToList();
 
     /// <summary>The dated journeys left uncalibrated, with who made them and the reason.</summary>
     public static IReadOnlyList<(string Who, IReadOnlyList<(string Place, string? Date)> Stops, string Reason)> Uncalibrated { get; } =
-        Section("## The dated journeys").SkipWhile(l => !l.StartsWith("### Left uncalibrated", StringComparison.Ordinal))
+        Document.Section("## The dated journeys").SkipWhile(l => !l.StartsWith("### Left uncalibrated", StringComparison.Ordinal))
             .Select(l => UncalibratedRow().Match(l)).Where(m => m.Success)
             .Select(m => (m.Groups["who"].Value, (IReadOnlyList<(string Place, string? Date)>)Stops(m.Groups["stops"].Value), m.Groups["reason"].Value))
             .ToList();
@@ -47,9 +47,9 @@ internal static partial class PlaceList
     {
         var places = new List<ListedPlace>();
         string? region = null;
-        foreach (string line in Section("## The places"))
+        foreach (string line in Document.Section("## The places"))
         {
-            var heading = RegionHeading().Match(line);
+            var heading = ReviewDocument.HeadingWithId().Match(line);
             if (heading.Success)
             {
                 region = heading.Groups["id"].Value;
@@ -71,19 +71,12 @@ internal static partial class PlaceList
 
     private const string EdgeMark = " (**edge place**)";
 
-    /// <summary>The lines from the heading <paramref name="heading"/> up to the next heading of its level.</summary>
-    private static IEnumerable<string> Section(string heading) =>
-        Lines.SkipWhile(l => l != heading).Skip(1).TakeWhile(l => !l.StartsWith("## ", StringComparison.Ordinal));
-
     private static List<(string Place, string? Date)> Stops(string stops) =>
         stops == "Various" ? [] : stops.Split(" → ").Select(s => Stop().Match(s)).Select(m =>
         {
             Assert.True(m.Success, $"'{stops}' has a stop that isn't a place id with an optional date.");
             return (m.Groups["place"].Value, m.Groups["date"].Success ? m.Groups["date"].Value : null);
         }).ToList();
-
-    [GeneratedRegex(@"^### (?<name>.+) \(`(?<id>[a-z-]+)`\)$")]
-    private static partial Regex RegionHeading();
 
     [GeneratedRegex(@"^\| `(?<id>[a-z-]+)` \| (?<name>[^|]+?) \| (?<placed>[^|]+?) \| ?(?<slice>[^|]*?) ?\| [^|]+ \|$")]
     private static partial Regex PlaceRow();

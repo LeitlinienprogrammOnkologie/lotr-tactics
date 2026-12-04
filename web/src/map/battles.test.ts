@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import type { ArmySnapshot, FactionSnapshot, RunSnapshot } from '../core/types.ts';
 import { battlePlaces } from './battles.ts';
 
-const faction = (id: string, side: string): FactionSnapshot => ({ id, name: id, side, disposition: 0, dispositions: [], leader: null });
+const faction = (id: string, side: string): FactionSnapshot => ({ id, name: id, side, dispositions: [], leader: null });
 const army = (id: string, of: string, place: string): ArmySnapshot => ({
   id,
   name: id,

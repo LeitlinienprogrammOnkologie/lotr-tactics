@@ -175,13 +175,15 @@ export function daysText(days: number, near = 'upon them'): string {
   return halves < 0.5 ? near : `${halves} ${halves === 1 ? 'day' : 'days'}`;
 }
 
-/** The side a company is on: that of its first member still in play, or neutral if none is or they are in no faction. */
+/**
+ * The side a company is on: that of its first member still in play, as the snapshot gives it, their faction's or, for one
+ * in no faction, their own; or neutral if none is in play.
+ */
 export function sideOfCompany(company: CompanySnapshot, snapshot: RunSnapshot): Side {
-  const sides = new Map(snapshot.factions.map((f) => [f.id, f.side]));
   for (const id of company.members) {
     const character = snapshot.characters.find((c) => c.id === id);
     if (character !== undefined && (character.state === 'active' || character.state === 'corrupted')) {
-      return character.faction === null ? NEUTRAL : (sides.get(character.faction) ?? NEUTRAL);
+      return character.side;
     }
   }
 
@@ -211,7 +213,7 @@ export interface Followed extends Focus {
 }
 
 /** The side an army is on: its faction's, now. */
-const sideOfArmy = (army: ArmySnapshot, snapshot: RunSnapshot): Side => snapshot.factions.find((f) => f.id === army.faction)?.side ?? NEUTRAL;
+export const sideOfArmy = (army: ArmySnapshot, snapshot: RunSnapshot): Side => snapshot.factions.find((f) => f.id === army.faction)?.side ?? NEUTRAL;
 
 /**
  * The company or army `focus` names in `snapshot`, or null if there is none to follow: an army lost to the war is no

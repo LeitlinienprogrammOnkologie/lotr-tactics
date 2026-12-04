@@ -8,6 +8,7 @@ const character = (id: string, name: string, state: CharacterSnapshot['state'] =
   id,
   name,
   faction: null,
+  side: 'neutral',
   state,
   dominatedBy,
   will: 50,
@@ -15,7 +16,7 @@ const character = (id: string, name: string, state: CharacterSnapshot['state'] =
   ratings: { prowess: 5, stealth: 5, perception: 5, leadership: 5, persuasion: 5 },
   items: [],
 });
-const faction = (leader: string | null, disposition = 80): FactionSnapshot => ({ id: 'realm', name: 'The realm', side: 'good', disposition, dispositions: [], leader });
+const faction = (leader: string | null): FactionSnapshot => ({ id: 'realm', name: 'The realm', side: 'good', dispositions: [], leader });
 const snapshot = (characters: CharacterSnapshot[], sides: SideSnapshot[] = [], hostility: [string, string][] = []): RunSnapshot => ({
   tick: 0,
   date: '23 September 3018',
@@ -79,7 +80,6 @@ const leaning = (side: string, dispositions: [string, number][]): FactionSnapsho
   id: 'woodfolk',
   name: 'The woodfolk',
   side,
-  disposition: dispositions[0]?.[1] ?? 0,
   dispositions: dispositions.map(([s, disposition]) => ({ side: s, disposition })),
   leader: null,
 });
@@ -148,7 +148,7 @@ test("a faction's leader is named, with their state when they are not active, an
   assert.equal(leaderText(faction(null), run), 'No leader');
 });
 
-const realm = (id: string, side: string, leader: string | null = null): FactionSnapshot => ({ id, name: `The ${id}`, side, disposition: 0, dispositions: [], leader });
+const realm = (id: string, side: string, leader: string | null = null): FactionSnapshot => ({ id, name: `The ${id}`, side, dispositions: [], leader });
 
 test('a run of more factions than the panel holds whole shows each on a line, grouped by the side it is on in the order the sides are declared, the neutral last', () => {
   const run = (factions: FactionSnapshot[]): RunSnapshot => ({ ...snapshot([], goodAndEvil, [['good', 'evil']]), factions });

@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
-using LotrTactics.Tests.Build;
 
 namespace LotrTactics.Tests.WarOfTheRing;
 
@@ -12,9 +11,9 @@ namespace LotrTactics.Tests.WarOfTheRing;
 /// </summary>
 internal static partial class ArmiesList
 {
-    public static string Path { get; } = RepoPaths.At("docs", "war-of-the-ring", "armies.md");
+    private static readonly ReviewDocument Document = new("armies.md");
 
-    private static readonly string[] Lines = File.ReadAllText(Path).ReplaceLineEndings("\n").Split('\n');
+    public static string Path => Document.Path;
 
     /// <summary>The armies, in the order of the tables, each with the faction whose heading they are under.</summary>
     public static IReadOnlyList<ListedArmy> Armies { get; } = ReadArmies();
@@ -39,9 +38,9 @@ internal static partial class ArmiesList
     {
         var armies = new List<ListedArmy>();
         string? faction = null;
-        foreach (string line in Section("## The armies"))
+        foreach (string line in Document.Section("## The armies"))
         {
-            var heading = FactionHeading().Match(line);
+            var heading = ReviewDocument.HeadingWithId().Match(line);
             if (heading.Success)
             {
                 faction = heading.Groups["id"].Value;
@@ -70,36 +69,17 @@ internal static partial class ArmiesList
         return armies;
     }
 
-    /// <summary>The lines from the heading <paramref name="heading"/> up to the next heading of its level.</summary>
-    private static IEnumerable<string> Section(string heading) =>
-        Lines.SkipWhile(l => l != heading).Skip(1).TakeWhile(l => !l.StartsWith("## ", StringComparison.Ordinal));
-
     /// <summary>
     /// The rows of the table under the heading <paramref name="heading"/>, up to the next heading, that
     /// <paramref name="row"/> reads. It fails on a row it can't read.
     /// </summary>
-    private static IEnumerable<Match> Rows(string heading, Regex row) =>
-        Lines.SkipWhile(l => l != heading).Skip(1).TakeWhile(l => !l.StartsWith('#'))
-            .Where(l => l.StartsWith("| ", StringComparison.Ordinal) && !l.StartsWith("| ---", StringComparison.Ordinal))
-            .Skip(1)
-            .Select(l =>
-            {
-                var match = row.Match(l);
-                Assert.True(match.Success, $"'{l}' is a row under '{heading}' that can't be read.");
-                return match;
-            });
+    private static IEnumerable<Match> Rows(string heading, Regex row) => ReviewDocument.Rows(Document.Under(heading), $"'{heading}'", row);
 
     /// <summary>The ids in backticks in <paramref name="cell"/>, such as "`hobbiton`, `bywater`", in order.</summary>
-    private static List<string> Ids(string cell) => [.. InBackticks().Matches(cell).Select(m => m.Groups["id"].Value)];
+    private static List<string> Ids(string cell) => ReviewDocument.Ids(cell);
 
     /// <summary>The one id in backticks that <paramref name="cell"/> is.</summary>
     private static string Id(string cell) => Assert.Single(Ids(cell));
-
-    [GeneratedRegex(@"^### (?<name>.+) \(`(?<id>[a-z-]+)`\)$")]
-    private static partial Regex FactionHeading();
-
-    [GeneratedRegex(@"`(?<id>[a-z0-9-]+)`")]
-    private static partial Regex InBackticks();
 
     [GeneratedRegex(@"^\| `(?<id>[a-z-]+)` \| (?<name>[^|]+?) \| (?<strength>[0-9,]+) \| (?:canon|part canon|slice|estimate) \| (?<morale>[0-9]+) \| (?<pace>[0-9.]+) \| `(?<home>[a-z-]+)` \| (?<leader>none|`[a-z0-9-]+`) \| [^|]+ \|$")]
     private static partial Regex ArmyRow();

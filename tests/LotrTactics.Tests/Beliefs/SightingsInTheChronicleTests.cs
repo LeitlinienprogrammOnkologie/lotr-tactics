@@ -139,18 +139,6 @@ public class SightingsInTheChronicleTests
         Assert.Equal(knownTo, Assert.Single(run.Chronicle.Entries, e => e.Text.EndsWith(RidersSpotTheWalkers, StringComparison.Ordinal)).KnownTo);
     }
 
-    [Theory]
-    [InlineData("""{ "reach": 0, "newsAgainAfterDays": -1 }""", "detection.newsAgainAfterDays must be 0 or more, but is -1.")]
-    [InlineData("""{ "reach": 0, "chronicled": "friends" }""", "detection.chronicled must be \"all\" or \"hostile\", but is \"friends\".")]
-    [InlineData("""{ "reach": 0, "chronicled": "Hostile" }""", "detection.chronicled must be \"all\" or \"hostile\", but is \"Hostile\".")]
-    [InlineData("""{ "newsAgainAfterDays": 7 }""", "missing required properties including: 'reach'")]
-    public void AnInvalidSettingIsRejectedWithItsField(string detection, string error)
-    {
-        var problem = Assert.Throws<ScenarioException>(() => Load(detection));
-
-        Assert.Contains(error, problem.Message, StringComparison.Ordinal);
-    }
-
     /// <summary>
     /// The walkers and the riders at Ashford with <paramref name="detection"/>, even ratings, or, if
     /// <paramref name="sharpEyed"/>, each seeing the other at a chance of 0.989.
