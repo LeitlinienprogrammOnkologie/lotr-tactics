@@ -6,13 +6,13 @@
 
 **Blocked by:** None, can start immediately
 
-**Status:** ready-for-human
+**Status:** done
 
 - [x] About 150 places in named regions, with Harad, Rhûn and Umbar as edge places. Each has an id, its name in the ME-GIS layer or how it's added by hand, and a line on why it's there.
 - [x] The slices' places keep their ids, and one place has one id.
 - [x] The routes between them, with terrain and danger, and the dated journeys that calibrate them, each with its source in Appendix B.
 - [x] Names and facts only, in our own words. No coordinates (design §13).
-- [ ] The user has reviewed it.
+- [x] The user has reviewed it.
 
 **Done (agent), 3 December 2026:** the document is written and checked, and waits for the user's review. The last box is theirs.
 
@@ -36,3 +36,9 @@
   - 28: `web/src/styles.css` draws every route that isn't `.terrain-road` as no road, so `highway` and `lane` need a look. A terrain's name must stay one word, since it becomes a CSS class. Harad, Umbar and Rhûn stretch the drawn map.
   - 29: every slice route keeps its days, and no new way undercuts them in days. What the new ways do to the Road's shares is still for that ticket to measure.
   - The Moria arc and after: the Company's way by Moria takes 25 days against 19.6 by the High Pass, the Morgul pass is quicker than Shelob's Lair, and nothing stops a company at the Black Gate. Route preferences are needed, as Frodo has on the Road.
+
+**Done (agent), 4 December 2026:** the user accepted every proposal in the document as written, so the last box is ticked and the ticket is done.
+
+- **The document** now reads as the decided plan that ticket 24 builds from. "Questions for you" became "What the review decided": each of the eight questions with the answer it now has, in a sentence or two, dated 4 December 2026. The status line and the line on how to review it say so instead. Nothing else in it changed, since ticket 24 was being built from it at the same time.
+- **Two answers point to the later lists**, where those settled what this one left open: question 2's Gandalf goes straight to Rivendell (the cast's question 6), so no anchor brings him to Bree, and question 5's men of Khand count with the Easterlings, mustered at `rhun` in `easterling-axemen` (the armies), not at Harad as first proposed here. Neither changes a place or a route.
+- The suite wasn't run, since nothing but documents changed.

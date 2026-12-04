@@ -1,26 +1,28 @@
 # The War of the Ring's cast, for review
 
-The factions and characters of the War of the Ring on its first day, 23 September 3018 (spec, "The starting world, 23 September 3018"; ticket 21). You review this list before its data is written (P11). The places, armies and anchors have lists of their own (tickets 20, 22 and 23).
+The factions and characters of the War of the Ring on its first day, 23 September 3018 (spec, "The starting world, 23 September 3018"; ticket 21). The user reviewed this list before its data was written (P11), and accepted every proposal in it as written on 4 December 2026. The places, armies and anchors have lists of their own (tickets 20, 22 and 23).
 
-**How to review it:** answer the eleven questions, then skim the tables. There are 21 factions and 76 characters. Of the characters, 26 come from the slices, where you have seen them before, and 50 are new. Every rating and pool of a new character is my estimate, set beside the slices' values, because the books give no numbers. Each source says why the character is in the cast and where they are.
+**What it holds:** the eleven questions the review decided, then the tables. There are 21 factions and 76 characters. Of the characters, 26 come from the slices and 50 are new. Every rating and pool of a new character is my estimate, set beside the slices' values, because the books give no numbers. Each source says why the character is in the cast and where they are.
 
 Ticket 25 will check that the data and this document name the same factions and characters, so change both together.
 
-## Questions for you
+## What the review decided
 
-| # | Question | What I propose | The alternative |
-| --- | --- | --- | --- |
-| 1 | **Two sides, or a third for Saruman?** | Two: `free-peoples` and `shadow`, hostile to each other. Nothing in milestone 5 makes Isengard and Mordor fall out, and two allied sides left standing never end a run, except by the stall rule | A third side for Isengard and Dunland, at peace with Mordor's until an anchor ends it. Only sides can become hostile, so the arc that has Saruman reach for the Ring would need it. Every faction would then have three dispositions |
-| 2 | **Which factions, beyond the design's 14?** | Seven more: Lindon, the Beornings, the Drúedain, the Dead, the Haradrim, the Easterlings and the Corsairs. Each has a land or an army of its own, and the last three can make peace apart from Mordor, as some did with King Elessar | Fold the Haradrim, Easterlings and Corsairs into Mordor, and leave the Dead to their arc: 17 factions |
-| 3 | **How does Théoden start?** | Free, with the will (50) and hope (30) he had in Rohan and the Ents, sitting in Edoras with Gríma beside him. Gríma doesn't argue yet. Dominated from the first day, the king pulls Rohan out of the war by 18 October and onto Sauron's side by 2 December, at the slice's pull of 2 a day. At 1, it's 13 November and 10 February. With a free king but Gríma arguing, the slice's envoy shift lost Rohan by 10 October in the one run I tried. In the books Rohan is still fighting Saruman in late February | Dominated, with the leaders' pull switched off for the whole world. Or an engine change that lets an anchor begin a domination, which none can today |
-| 4 | **Are monsters on a side?** | No. The Balrog, Shelob, the Watcher, Old Man Willow and the Barrow-wight are neutral, in no faction, each holding its lair. On Sauron's side, a Balrog asleep in Moria would count as an active character and keep that side from ever falling. Their danger comes from anchors. Gollum is neutral too, until an anchor or the Ring turns him | On Sauron's side, accepting that his side then hardly ever falls |
-| 5 | **Where do the Witch-king and his four riders start, and do they hunt?** | At Sarn Ford, making for Andrath to watch the Greenway, as in Appendix B and *Unfinished Tales*. They hunt once an anchor says so. I proposed `black-riders-in-the-shire`, but with that most trial wars lose the Ring at once, so the [anchors](anchors.md) (question 5) send them to Weathertop first. A faction can't start with a belief about where someone is, so riders who hunt from the first day would search all 150 places at random | Hunting from Weathertop, as in the slice, with a first-day anchor that tells Mordor Frodo is in the Shire |
-| 6 | **Where does Gandalf ride?** | From the Westfold straight to Rivendell. Companies all travel at a walker's pace, so Shadowfax's ride by the Shire, Bree and Weathertop would end weeks late. Going straight, he should arrive about the time of the Council (an estimate until the map exists) | The Shire first, as in the books, and a Council without him |
-| 7 | **Which Aragorn?** | Where slices differ, **ratings** come from the later slices, since they never change in a run and must serve the whole war, and **pools** come from the Road, since they hold for this date. So 9/8/8/9/7, will 90, hope 90. He's a little stronger on the Road than Strider was, which ticket 29 tunes | Strider's ratings (8/8/8/8/6) for the whole war |
-| 8 | **Gandalf the Grey or the White?** | One set of ratings, the slices' 10/7/10/10/10, because an anchor can't change ratings. His return can bring back his state and his pools | Lower ratings now, kept when he returns |
-| 9 | **Is Merry with Frodo?** | Yes, all four hobbits together, as in the slice. In the books Merry went ahead to Crickhollow that day. Parting them needs one more anchor, with nothing in doubt, to bring them together again | Merry at Crickhollow, and that anchor |
-| 10 | **Characters with a title but no name?** | The King of the Dead is in, since his title serves as his name, like the Witch-king's. The chieftain of the Haradrim and the chiefs of Dunland, the Easterlings and the Corsairs are out, so those factions have no leader, and nor does Bree. Envoys can't reach a faction without a leader. Only anchors and harm move it | A titled leader for each |
-| 11 | **Where do Duinhir and Dervorin start?** The place list has no place of its own for the Blackroot Vale or the Ringló Vale | Duinhir at `tarlangs-neck`, the pass below his vale. The place list has the vale in `erech`, but from there his bowmen's quickest way to the City is the Paths of the Dead, 7.2 days against 7.6 by Calembel. Dervorin at `ethring`, the ford on the Ringló, which the place list names as one of the fiefs' seats | Duinhir at `erech`, beside the Dead, who are neutral and don't fight him. Or a place for each vale, with routes to it |
+The user accepted each proposal as written, on 4 December 2026.
+
+| # | Question | Decided, 4 December 2026 |
+| --- | --- | --- |
+| 1 | **Two sides, or a third for Saruman?** | Two: `free-peoples` and `shadow`, hostile to each other. Nothing in milestone 5 makes Isengard and Mordor fall out |
+| 2 | **Which factions, beyond the design's 14?** | Seven more: Lindon, the Beornings, the Drúedain, the Dead, the Haradrim, the Easterlings and the Corsairs. Each has a land or an army of its own, and the last three can make peace apart from Mordor |
+| 3 | **How does Théoden start?** | Free, with the will (50) and hope (30) he had in Rohan and the Ents, in Edoras with Gríma beside him, and Gríma doesn't argue yet. Dominated from the first day, he pulled Rohan out of the war by 18 October in the trials, and with Gríma arguing it was lost by 10 October, while in the books Rohan still fights Saruman in late February |
+| 4 | **Are monsters on a side?** | No. The Balrog, Shelob, the Watcher, Old Man Willow and the Barrow-wight are neutral, in no faction, each holding its lair, since a Balrog asleep in Moria on Sauron's side would keep that side from ever falling. Their danger comes from anchors, and Gollum is neutral too, until an anchor or the Ring turns him |
+| 5 | **Where do the Witch-king and his four riders start, and do they hunt?** | At Sarn Ford, making for Andrath, as in Appendix B and *Unfinished Tales*. They hunt only once an anchor says so: the [anchors](anchors.md) (question 5) send them to Weathertop first, since hunting from `black-riders-in-the-shire` lost the Ring at once in most trial wars |
+| 6 | **Where does Gandalf ride?** | From the Westfold straight to Rivendell, since companies all travel at a walker's pace. He should arrive about the time of the Council |
+| 7 | **Which Aragorn?** | Ratings from the later slices, since they never change in a run, and pools from the Road, since they hold for this date: 9/8/8/9/7, will 90, hope 90. Ticket 29 tunes what that does to the Road |
+| 8 | **Gandalf the Grey or the White?** | One set of ratings, the slices' 10/7/10/10/10, because an anchor can't change ratings. His return can bring back his state and his pools |
+| 9 | **Is Merry with Frodo?** | Yes, all four hobbits together, as in the slice |
+| 10 | **Characters with a title but no name?** | The King of the Dead is in. The chieftain of the Haradrim and the chiefs of Dunland, the Easterlings and the Corsairs are out, so those factions have no leader, nor does Bree, and only anchors and harm move them |
+| 11 | **Where do Duinhir and Dervorin start?** | Duinhir at `tarlangs-neck`, the pass below his vale, since from `erech` his quickest way to the City is the Paths of the Dead. Dervorin at `ethring`, the ford on the Ringló |
 
 ## How to read the tables
 
@@ -233,7 +235,7 @@ They carry their own disposition. They have no one to share beliefs with, so the
 | `black-riders` | The Black Riders | `black-rider-1`, `black-rider-2`, `black-rider-3`, `black-rider-4` | `hobbiton` |
 | `witch-kings-riders` | The Witch-king's riders | `witch-king`, `black-rider-5`, `black-rider-6`, `black-rider-7`, `black-rider-8` | `sarn-ford` |
 
-**On the road**, the hobbits and Aragorn keep the caution and route preferences they have in the Road. Gandalf, Boromir, Legolas and Gimli need some too, so that the quickest way doesn't take them through Moria or by Dol Guldur. I propose a danger weight of 0.1, and leanings toward Tharbad for Gandalf and Boromir and toward the High Pass for Legolas and Gimli. Ticket 25 writes them once the routes have ids.
+**On the road**, the hobbits and Aragorn keep the caution and route preferences they have in the Road. Gandalf, Boromir, Legolas and Gimli need some too, so that the quickest way doesn't take them through Moria or by Dol Guldur. They have a danger weight of 0.1, and leanings toward Tharbad for Gandalf and Boromir and toward the High Pass for Legolas and Gimli. Ticket 25 writes them once the routes have ids.
 
 ## Where the slices differ
 
@@ -394,7 +396,7 @@ I turned these tables into a throwaway scenario on an invented map, with no anch
 - **22, the tree-fellers:** they can't stand at `western-eaves` on the first day. At the slice's harm of 2 a day, Fangorn joins the Free Peoples' side on 1 October. They hold `isengard` until an anchor sends them out.
 - **22, leaders:** an army's leader starts where the army does. These can lead one: Théodred, Éomer, Erkenbrand, Gamling, Elfhelm, Grimbold, Dúnhere, Imrahil, Forlong, Dervorin, Duinhir, Golasgil, Hirluin, Angbor, Faramir, Halbarad, Treebeard, Grimbeorn, Ghân-buri-Ghân, the King of the Dead, Celeborn, Thranduil, Dáin, Brand, Gothmog, Shagrat and Uglúk. Khamûl is away from Dol Guldur, so its garrison has no leader.
 - **23, beliefs:** `free-peoples` is gone, so what anchors planted in it goes to `shire` and `dunedain`.
-- **23, Théoden:** if question 3 goes as proposed, `gandalf-heals-theoden` raises his pools and gives the orders, and its change of his state goes. `eomer-arrested` still works, with Gríma as captor.
+- **23, Théoden:** as question 3 decided, `gandalf-heals-theoden` raises his pools and gives the orders, and its change of his state goes. `eomer-arrested` still works, with Gríma as captor.
 - **23, Gildor:** his hinge has to give him a new goal either way, or he waits at Woodhall for good.
 - **25, sway:** the slice's pull of 2, envoy shift of 15 and harm of 2 a day were tuned for one week. This run lasts months, and every envoy and army acts every day of it.
 - **25, sightings:** friends in different factions sight each other every day they share a place. In the test run 1,179 of 1,398 lines were sightings at Rivendell. In the slices they were all one faction. The chronicle needs an answer, such as writing only sightings of a hostile side.

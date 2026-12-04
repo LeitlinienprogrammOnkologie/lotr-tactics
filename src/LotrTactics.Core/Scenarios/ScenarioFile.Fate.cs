@@ -22,7 +22,10 @@ namespace LotrTactics.Core.Scenarios;
 ///     "early": {
 ///       "days": 30,        // the days a placement must have stood when its hinge rolls to count as early
 ///       "factor": 1.5      // how many times each point of an early placement counts
-///     }
+///     },
+///     "withdrawal": {
+///       "returns": 0.5     // the share, 0 to 1, a withdrawal returns of the points placed before its day, rounded down
+///     }                    //   over all of them together; those placed that day come back in full
 ///   }
 /// }
 /// </code>
@@ -89,12 +92,19 @@ public static partial class ScenarioFile
             throw new FormatException($"fate.odds.early.factor must be a number, 1 or more, but is {data.Early.Factor}.");
         }
 
-        return new OddsPrice(data.PerPoint, data.Limit, data.Early.Days, data.Early.Factor);
+        if (data.Withdrawal.Returns is < 0 or > 1)
+        {
+            throw new FormatException($"fate.odds.withdrawal.returns must be a share from 0 to 1, but is {data.Withdrawal.Returns}.");
+        }
+
+        return new OddsPrice(data.PerPoint, data.Limit, data.Early.Days, data.Early.Factor, data.Withdrawal.Returns);
     }
 
     private sealed record FateData(decimal Budget, decimal? CostPer10Points = null, OddsData? Odds = null);
 
-    private sealed record OddsData(double PerPoint, int Limit, EarlyData Early);
+    private sealed record OddsData(double PerPoint, int Limit, EarlyData Early, WithdrawalData Withdrawal);
 
     private sealed record EarlyData(int Days, double Factor);
+
+    private sealed record WithdrawalData(decimal Returns);
 }

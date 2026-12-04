@@ -8,7 +8,7 @@ namespace LotrTactics.Tests.Runs;
 /// <summary>What a run makes of the odds price and of what an anchor says of itself (design §3, §4, ADR-0010).</summary>
 public class HingeTests
 {
-    private static readonly OddsPrice Odds = new(PerPoint: 2, Limit: 4, EarlyDays: 30, EarlyFactor: 1.5);
+    private static readonly OddsPrice Odds = new(PerPoint: 2, Limit: 4, EarlyDays: 30, EarlyFactor: 1.5, WithdrawalReturns: 0.5m);
 
     /// <summary>
     /// Nothing in a run reads what an anchor follows (P10): the scenarios play the same runs when each anchor follows the

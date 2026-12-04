@@ -307,7 +307,7 @@
     "envoyShift": 10,
     "harmShift": 5
   },
-  "fate": { "budget": 12, "odds": { "perPoint": 2, "limit": 4, "early": { "days": 5, "factor": 1.5 } } },
+  "fate": { "budget": 12, "odds": { "perPoint": 2, "limit": 4, "early": { "days": 5, "factor": 1.5 }, "withdrawal": { "returns": 0.5 } } },
   "endingRule": {
     "lastStandDays": 2,
     "stallDays": 30,

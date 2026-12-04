@@ -173,6 +173,8 @@ export interface OddsSnapshot {
   earlyDays: number;
   /** How many times each point of an early placement counts. */
   earlyFactor: number;
+  /** The share, from 0 to 1, of the points placed before its day that a withdrawal returns, rounded down over all of them. */
+  withdrawalReturns: number;
 }
 
 /** What decides which incidents can still happen (design §4.1). */

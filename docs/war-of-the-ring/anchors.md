@@ -1,28 +1,28 @@
 # The War of the Ring's anchors, for review
 
-The anchors of the War of the Ring: the slices' 19, merged and fitted to the whole world, and the ones it needs besides (ticket 23). You review this list before its data is written (P11). It's the last of the four documents and builds on the [places](places.md), the [cast](cast.md) and the [armies](armies.md) as they stand, which you haven't reviewed yet either. [If you answer the other lists differently](#if-you-answer-the-other-lists-differently) says what that would change here.
+The anchors of the War of the Ring: the slices' 19, merged and fitted to the whole world, and the ones it needs besides (ticket 23). The user reviewed this list before its data was written (P11), and accepted every proposal in it as written on 4 December 2026. It's the last of the four documents and builds on the [places](places.md), the [cast](cast.md) and the [armies](armies.md), accepted the same day.
 
-**How to review it:** answer the eleven questions, skim the hinges, then look through the arcs for anything that reads wrong. There are 43 anchors in four arcs: 19 from the slices and 24 new ones. Ten of the new ones are the same anchor written once for each of ten people. Ten anchors are hinges.
+**What it holds:** the eleven questions the review decided, the hinges, the Ring, then the arcs. There are 43 anchors in four arcs: 19 from the slices and 24 new ones. Ten of the new ones are the same anchor written once for each of ten people. Ten anchors are hinges.
 
 **Where the numbers come from:** I built the whole world from the four documents as a throwaway scenario, on ticket 20's trial map, and played it. "In the trial" means that. The numbers show what matters, not what the tuned game will give: ticket 29 tunes the Road, and the later arcs get tuned when they're written.
 
-## Questions for you
+## What the review decided
 
-Each has a proposal, and the tables below follow it. "Yes to all" is a full answer.
+The user accepted each proposal as written, on 4 December 2026, and the tables below follow them.
 
-| # | Question | Proposed | Otherwise |
-| --- | --- | --- | --- |
-| 1 | **Are these the ten hinges?** Six on the Road, three in Rohan, one in Fangorn, listed [below](#the-hinges) | Yes. `black-riders-in-the-shire` isn't one, and goes from 90% to 98%: if it misses, the Witch-king and his four wait at Andrath for good, and the other four in Hobbiton until Weathertop. The story has no doubt that they ride. The meeting in Fangorn, the Ents' march and the rest only follow | Make `black-riders-in-the-shire` a hinge at 90%. It would be the Road's strongest lever: Frodo arrives in 99% of the trial's runs without it and in 63% with it |
-| 2 | **What does Gildor decide?** His people's word to Elrond is why riders were sent out to find Frodo (FR I.12) | Whether Glorfindel comes. With the word, he clears the Last Bridge of Riders on 11 October and meets Frodo there. Without it, the Riders hold the Bridge and wait for him | Only hope, and a Rider on the trail. I tried that first, and it moved Frodo's arrival by a point or two, so the button would do nothing |
-| 3 | **What does it cost if Bombadil doesn't come?** In the books the Old Forest would have had Merry and Pippin, and the barrow all four | Merry and Pippin die in the Forest. It hardly moves Frodo's arrival, but the Ents have no one to rouse them, and no hobbit strikes at the Witch-king in March. I put the chance at 85%, so one war in seven goes that way untouched | The hobbits are driven back to the Brandywine Bridge, and Mordor learns where they are. Milder, and in the trial it moved the arrival by nothing that I could measure |
-| 4 | **What do the decoy beds decide?** | Whether the Riders are thrown off at Bree. If the beds miss, or Strider isn't there to think of them, Mordor learns where Frodo is and two of the Riders are in Bree | Frodo is wounded at the inn instead. Harsher |
-| 5 | **When do the Witch-king and his four hunt?** The cast's question 5 proposes `black-riders-in-the-shire` | Not then. That anchor sends them to Weathertop, where the Road slice had them. If they attack there, they go on to the Last Bridge, and hunt only if Glorfindel doesn't clear it. Frodo then arrives in 64% of the trial's runs | Let them hunt from that anchor on. They ride straight over the Barrow-downs into the hobbits on 27 September, and Frodo arrives in 38% |
-| 6 | **What do the Nine do afterwards?** The slice ended when Frodo reached Rivendell or lost the Ring | Once he's at Rivendell, they go back to Minas Morgul. If one of them takes the Ring, they ride for Barad-dûr and give it to Sauron, which takes until the second half of November. His verdict then comes in about one war in five | With no orders they wait at the Ford, or follow Frodo into Rivendell, and a captured Ring never reaches Sauron |
-| 7 | **The Ring's numbers.** No other list has them | It drains 0.3 will a day, not the Road's 0.5, which empties Frodo's 85 will between 20 February and 10 March wherever he is. Elrond's healing gives back 20 of the 30 that the blade took. The rest is in [the Ring](#the-ring) | Keep 0.5, and have rests at Rivendell and Lórien give will back. Closer to the books, but Lórien's arc isn't written yet |
-| 8 | **How sure are the healing of Théoden and Gandalf's search for Erkenbrand?** The slices have 95% and 97% | Hinges at 85% each. The Hornburg is decided by them: it holds in 59% of the trial's runs | The slices' 95% and 97%. It then holds in about 80%, and a point moves less. Or no hinge there but the storming |
-| 9 | **Does Saruman strike although no one can stop him yet?** Nothing brings Gandalf and the hunters to Fangorn until the arcs between Rivendell and the Breaking are written | Yes, so the anchors are all in and can be seen. In milestone 5's wars the Hornburg falls in the first week of March nearly every time | Leave out `dunlendings-called`, `first-battle-of-the-fords` and `sarumans-host-marches` until then. Rohan then keeps its peace |
-| 10 | **Is there a hinge for the Entmoot's yes?** The slice has only one against it, a long shot at 2% | Not yet. The moot is decided by Merry's and Pippin's arguments, and Fangorn comes in in 83% of the trial's runs. The story's doubt is whether they reach Treebeard, and that belongs to the arc of the Breaking | Make `ents-march` a hinge at 85% now |
-| 11 | **Can one of the Nine be killed in a fight?** In 100 trial wars it happened 15 times, to a hobbit's blade, Aragorn's or the company's, and once Pippin slew the Witch-king. In the books nothing on the Road could | Yes for now, since the engine has no other way. Milestone 6's rules can then say who falls only by an anchor | Raise the Nine's prowess above the slices' 8 and 9. Fewer die, but more hobbits do |
+| # | Question | Decided, 4 December 2026 |
+| --- | --- | --- |
+| 1 | **Are these the ten hinges?** | Yes: six on the Road, three in Rohan and one in Fangorn, listed [below](#the-hinges). `black-riders-in-the-shire` isn't one, and goes from 90% to 98%, since the story has no doubt that the Riders ride: if it misses, the Witch-king and his four wait at Andrath for good |
+| 2 | **What does Gildor decide?** | Whether Glorfindel comes. With the word, he clears the Last Bridge of Riders on 11 October and meets Frodo there, and without it the Riders hold the Bridge and wait for him |
+| 3 | **What does it cost if Bombadil doesn't come?** | Merry and Pippin die in the Forest. It hardly moves Frodo's arrival, but the Ents have no one to rouse them and no hobbit strikes at the Witch-king in March, and at 85% one war in seven goes that way untouched |
+| 4 | **What do the decoy beds decide?** | Whether the Riders are thrown off at Bree. If the beds miss, or Strider isn't there to think of them, Mordor learns where Frodo is and two of the Riders are in Bree |
+| 5 | **When do the Witch-king and his four hunt?** | Not from `black-riders-in-the-shire`, which sends them to Weathertop, where the Road slice had them. If they attack there, they go on to the Last Bridge, and hunt only if Glorfindel doesn't clear it: Frodo then arrives in 64% of the trial's runs, against 38% if they hunt from the first anchor |
+| 6 | **What do the Nine do afterwards?** | Once Frodo is at Rivendell, they go back to Minas Morgul. If one of them takes the Ring, they ride for Barad-dûr and give it to Sauron by the second half of November, and his verdict then comes in about one war in five |
+| 7 | **The Ring's numbers** | It drains 0.3 will a day, not the Road's 0.5, which empties Frodo's 85 will between 20 February and 10 March wherever he is, and Elrond's healing gives back 20 of the 30 that the blade took. The rest is in [the Ring](#the-ring) |
+| 8 | **How sure are the healing of Théoden and Gandalf's search for Erkenbrand?** | Hinges at 85% each, not the slices' 95% and 97%, so the Hornburg is decided by them: it holds in 59% of the trial's runs |
+| 9 | **Does Saruman strike although no one can stop him yet?** | Yes, so the anchors are all in and can be seen. In milestone 5's wars the Hornburg falls in the first week of March nearly every time |
+| 10 | **Is there a hinge for the Entmoot's yes?** | Not yet. The moot is decided by Merry's and Pippin's arguments, and the story's doubt, whether they reach Treebeard, belongs to the arc of the Breaking |
+| 11 | **Can one of the Nine be killed in a fight?** | Yes for now, since the engine has no other way. Milestone 6's rules can then say who falls only by an anchor |
 
 ## The hinges
 
@@ -53,7 +53,7 @@ ADR-0010 asks that three points spent well move an arc's main outcome by 10 to 2
 
 ## The Ring
 
-The Road's values stay, except for the drain. The rest is new and a first guess, for you to change and for ticket 29 to tune.
+The Road's values stay, except for the drain. The rest is new and a first guess, for ticket 29 to tune.
 
 | What | Proposed | Why |
 | --- | --- | --- |
@@ -271,25 +271,6 @@ Helm's Deep and the Fangorn slice share six anchors. Their names, effects and ot
 | The Ents | None. Merry and Pippin don't come to Fangorn |
 
 If the Ring takes hope from everyone once Sauron has it, Théodred may have given up before 25 February, and then `first-battle-of-the-fords` doesn't roll: in 78 of 100.
-
-## If you answer the other lists differently
-
-| Open question there | What changes here |
-| --- | --- |
-| Places 1 and 2, the paces | Dates. With a pace for companies, Glorfindel can really ride out, and Gandalf can come by Bree |
-| Places 3, ways only some can take | Nothing yet. The orders here are short, and cross none of them |
-| Places 6, one place or two | If Bombadil's house gets a place of its own, `tom-bombadil` asks for him there, and `old-man-willow` for Frodo in the Forest |
-| Cast 1, two sides or three | With a third side for Saruman, `dunlendings-called` asks for that side. The Ring in Saruman's hands then needs an anchor of its own |
-| Cast 3, how Théoden starts | If he starts dominated, `gandalf-heals-theoden` frees him, as in the slice. If Gríma argues, Rohan may leave the war before anyone comes |
-| Cast 4, monsters on a side | Nothing. On a side or not, he hunts no one, so `old-man-willow` still has to do it |
-| Cast 5, the Nine's start | Question 5 here proposes a change to it. If they start at Weathertop, `black-riders-in-the-shire` needn't send them |
-| Cast 6, Gandalf's ride | If he starts elsewhere, he may reach Bree with the hobbits. He has no anchor there |
-| Cast 8, which Gandalf | Nothing yet. His fall and return belong to Moria's arc |
-| Cast 9, where Merry starts | If he's at Crickhollow, he joins the company by an anchor there, and Gildor's +10 hope isn't his |
-| Armies 1, Rohan's numbers | With more men at the Hornburg it may hold by itself, and the two hinges at 85% matter less |
-| Armies 5 and 6, armies on the Road and in Rivendell | With armies there the Road's numbers are void |
-| Armies 9, the Dunlendings' start | At Isengard from the first day, they need no `dunlendings-called` |
-| Armies 10, who leads | If the king led the éoreds, he'd ride with them from the start, and `gandalf-heals-theoden` needn't send him to Elfhelm |
 
 ## How to read the sources
 

@@ -16,7 +16,7 @@ import {
   withdrawText,
 } from './fate.ts';
 
-const odds: OddsSnapshot = { perPoint: 2, limit: 4, earlyDays: 30, earlyFactor: 1.5 };
+const odds: OddsSnapshot = { perPoint: 2, limit: 4, earlyDays: 30, earlyFactor: 1.5, withdrawalReturns: 0.5 };
 const fate = (more: Partial<FateSnapshot> = {}): FateSnapshot => ({ budget: 12, free: 12, spent: 0, refunded: 0, locked: 0, odds, ...more });
 const anchor = (id: string, more: Partial<AnchorSnapshot> = {}): AnchorSnapshot => ({
   id,
@@ -137,6 +137,14 @@ test('the price says what a point does, how many can stand on a hinge, when they
       'Points that have stood for 30 days when it rolls count 1.5 times. Taken back after the day they were placed, half of them are lost, rounded up.',
   );
   assert.match(priceText({ ...odds, perPoint: 3 }), /^A point multiplies or divides a hinge's odds by 3, and /);
+});
+
+test('what taking points back loses is read from the share the scenario says a withdrawal returns', () => {
+  const lost = (withdrawalReturns: number) => priceText({ ...odds, withdrawalReturns }).replace(/^.* stand on one\. Points .* times\. /, '');
+  assert.equal(lost(0.75), 'Taken back after the day they were placed, 25% of them are lost, rounded up.');
+  assert.equal(lost(0.7), 'Taken back after the day they were placed, 30% of them are lost, rounded up.');
+  assert.equal(lost(0), 'Taken back after the day they were placed, all of them are lost.');
+  assert.equal(lost(1), 'Taken back, they all come back.');
 });
 
 test('where the scenario gives early points no bonus, nothing is said of one', () => {

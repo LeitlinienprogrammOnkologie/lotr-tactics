@@ -25,7 +25,7 @@ public class FateReachTests
             """),
         "\"endConditions\": [",
         """
-        "fate": { "budget": 3, "odds": { "perPoint": 2, "limit": 4, "early": { "days": 30, "factor": 1.5 } } },
+        "fate": { "budget": 3, "odds": { "perPoint": 2, "limit": 4, "early": { "days": 30, "factor": 1.5 }, "withdrawal": { "returns": 0.5 } } },
           "endConditions": [
         """));
 

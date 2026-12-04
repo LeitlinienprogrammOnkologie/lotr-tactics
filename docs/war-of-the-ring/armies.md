@@ -1,43 +1,27 @@
 # The War of the Ring's armies and owned places, for review
 
-The armies and owned places of the War of the Ring on its first day, 23 September 3018 (ticket 22). You review this list before its data is written (P11). It builds on the [places](places.md) and the [cast](cast.md) as they stand, which you haven't reviewed yet either. [If you answer the other lists differently](#if-you-answer-the-other-lists-differently) says what that would change here.
+The armies and owned places of the War of the Ring on its first day, 23 September 3018 (ticket 22). The user reviewed this list before its data was written (P11), and accepted every proposal in it as written on 4 December 2026, as they did those of the [places](places.md) and the [cast](cast.md) it builds on.
 
-**How to review it:** answer the ten questions, then skim the strengths and the fortifications. There are 48 armies of 17 factions, and 93 of the map's 142 places have an owner. Ten armies come from the slices, where you have seen them before.
+**What it holds:** the ten questions the review decided, then the armies and the owned places. There are 48 armies of 17 factions, and 93 of the map's 142 places have an owner. Ten armies come from the slices.
 
 **Every army starts at its home, and its one goal is to hold it.** No army is on the march that day, only companies such as the Nine. The Ents, the Huorns and the éoreds hold their homes too, until an anchor rouses them.
 
-## Questions for you
+## What the review decided
 
-Each has a proposal, and the tables below follow it. "Yes to all" is a full answer.
+The user accepted each proposal as written, on 4 December 2026, and the tables below follow them.
 
-| # | Question | Proposed | Otherwise |
-| --- | --- | --- | --- |
-| 1 | **How much of Rohan is under arms?** Théoden could have led ten thousand riders to Gondor and led six (RK V.3) | 6,700: the slices' 4,000, and Théodred's riders, Éomer's riders and a guard at the Fords. The rest come with the muster of Dunharrow, which an anchor adds | All 10,000 and more now. Rohan then matches Saruman's host by itself |
-| 2 | **How many men have Gondor's southern fiefs?** Each sent the City about a tenth of what it had hoped for, for fear of the Corsairs (RK V.1) | Those who came, since an order moves a whole army. The 4,000 who came up from Pelargir later (RK V.9) are the men of Lebennin and Lamedon, and guard the coast until then | All ten tenths. The fiefs could then lift the siege on their own |
-| 3 | **Is strength a head count?** | Yes for Men, Elves, Dwarves and Orcs. For the Ents, the Huorns and the Dead it's their might, as in the slices, where some fifty Ents count as 3,000 | Head counts for all. Fifty Ents wouldn't last a day at Isengard |
-| 4 | **Where are the Haradrim and the Easterlings?** Some fought at Osgiliath in June (FR II.2) | At home, at the edge places, until an anchor calls them. From `harad` to `minas-morgul` is 10.4 days' march | Part of them at `minas-morgul` already, as armies of their own |
-| 5 | **Who guards the Shire, Bree and the Road?** | No army. Any army, even thirty archers, overruns the Riders at a place, and the Road was tuned without one. The Rangers are Aragorn, Halbarad and the thirty of the Grey Company, at the Angle | Armies at `sarn-ford`, `bree` or `tuckborough`, and the Road tuned around them |
-| 6 | **Does Rivendell have an army?** The books give it no host | No. Its lords are characters. In a trial, 200 Elves there didn't keep the Nine from Frodo: with them there he was still caught in 34 of 40 runs, without them in 38 | Those 200, under Elrond |
-| 7 | **Are the Orcs of the mountains armies?** | Yes, three, under Mordor. Moria's stand at the East-gate (`bridge-of-khazad-dum`), not in the halls. In a trial, Orcs in `moria` killed Frodo in 40 of 40 runs when he spent a night there, and at the East-gate in none. At the books' pace the Company never ends a day at the East-gate | No army of Moria's until the Moria arc adds one |
-| 8 | **Who holds Osgiliath?** Since June Gondor has the west bank and Mordor the east (FR II.2), but it's one place here | Gondor, with a guard. Mordor's nearest army is at `minas-morgul`, a day away. One at `cross-roads` would overrun Frodo and Sam, who end a day there | Mordor, with Gondor's guard at `causeway-forts` |
-| 9 | **Do the Dunlendings start at home?** In the slices they're at Isengard, in Isengard's faction | Yes, at `dunland`, in their own. They're eight days' march from Isengard, so an anchor calls them by 24 February | At `isengard` from the first day |
-| 10 | **Who leads?** A leader goes wherever the army goes, and no anchor can call them away while it lasts. Others who are with an army add their leadership all the same | Lords who stay with their men. Éomer, Faramir, Théoden and Ghân-buri-Ghân lead none, because the books send them off on their own. The king rides with the éoreds by joining Elfhelm's company | Others. If Éomer led the Eastfold's riders, he couldn't be arrested at Edoras without them |
-
-## If you answer the other lists differently
-
-| Open question there | What changes here |
-| --- | --- |
-| Cast 1, two sides or three | With Saruman as a third side, Isengard's and Dunland's armies go to it, and fight Mordor's wherever they meet |
-| Cast 2, the seven further factions | Without them, the armies of Harad, Rhûn and Umbar are Mordor's. `oathbreakers`, `beornings-men` and `wild-men` need another faction, or wait for an anchor |
-| Cast 3, Théoden and Gríma | Gríma is why the éoreds hold `dunharrow`. If he isn't at Edoras, or is on the king's side, they hold `edoras` |
-| Cast 5, the Nine's start | No army stands wherever they start |
-| Cast 10, chiefs with a title but no name | With them, the armies of Dunland, Harad, Rhûn and Umbar have leaders |
-| Cast 11, Duinhir and Dervorin | `morthond-bowmen` and `ringlo-men` start where they do |
-| Places 1 and 2, the paces | The days [below](#marches-the-anchors-will-need) change |
-| Places 3, ways only some can take | Without the river and the sea, the Corsairs can't reach Gondor, nor Dol Guldur Lórien. Without the Morgul pass and the Paths of the Dead, some marches below take other ways |
-| Places 4, the north | Without `gundabad`, its Orcs go |
-| Places 5, Khand | The cast counts the Variags with the Easterlings, and the place list has them muster at `harad`. I count them in `easterling-axemen`, at `rhun` |
-| Places 6, one place or two | If Harrowdale gets a place of its own, the éoreds and Elfhelm hold it |
+| # | Question | Decided, 4 December 2026 |
+| --- | --- | --- |
+| 1 | **How much of Rohan is under arms?** | 6,700: the slices' 4,000, and Théodred's riders, Éomer's riders and a guard at the Fords. The rest come with the muster of Dunharrow, which an anchor adds |
+| 2 | **How many men have Gondor's southern fiefs?** | Those who came to the City, since an order moves a whole army. The 4,000 who came up from Pelargir later (RK V.9) are the men of Lebennin and Lamedon, and guard the coast until then |
+| 3 | **Is strength a head count?** | Yes for Men, Elves, Dwarves and Orcs. For the Ents, the Huorns and the Dead it's their might, as in the slices, where some fifty Ents count as 3,000 |
+| 4 | **Where are the Haradrim and the Easterlings?** | At home, at the edge places, until an anchor calls them: from `harad` to `minas-morgul` is 10.4 days' march. The Variags of Khand, which has no place (places, question 5), count with the Easterlings, in `easterling-axemen` at `rhun` |
+| 5 | **Who guards the Shire, Bree and the Road?** | No army, since any army, even thirty archers, overruns the Riders at a place, and the Road was tuned without one. The Rangers are Aragorn, Halbarad and the thirty of the Grey Company, at the Angle |
+| 6 | **Does Rivendell have an army?** | No. Its lords are characters: in a trial, 200 Elves there didn't keep the Nine from Frodo |
+| 7 | **Are the Orcs of the mountains armies?** | Yes, three, under Mordor. Moria's stand at the East-gate (`bridge-of-khazad-dum`), not in the halls, where they killed Frodo in every trial run in which he spent a night there |
+| 8 | **Who holds Osgiliath?** | Gondor, with a guard. Mordor's nearest army is at `minas-morgul`, a day away, since one at `cross-roads` would overrun Frodo and Sam, who end a day there |
+| 9 | **Do the Dunlendings start at home?** | Yes, at `dunland`, in their own faction. They're eight days' march from Isengard, so an anchor calls them by 24 February |
+| 10 | **Who leads?** | Lords who stay with their men, since a leader goes wherever the army goes. Éomer, Faramir, Théoden and Ghân-buri-Ghân lead none, because the books send them off on their own, and the king rides with the éoreds by joining Elfhelm's company |
 
 ## How to read the tables
 

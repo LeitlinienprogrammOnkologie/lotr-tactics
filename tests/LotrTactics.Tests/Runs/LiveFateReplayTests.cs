@@ -41,7 +41,7 @@ public class LiveFateReplayTests
         var scenario = ScenarioNamed(name);
         scenario = scenario with
         {
-            Fate = new FateRules(Budget: 12, new OddsPrice(PerPoint: 2, Limit: 4, EarlyDays: 3, EarlyFactor: 1.5)),
+            Fate = new FateRules(Budget: 12, new OddsPrice(PerPoint: 2, Limit: 4, EarlyDays: 3, EarlyFactor: 1.5, WithdrawalReturns: 0.5m)),
             Anchors = [.. scenario.Anchors.Select(a => a with { Hinge = true })],
         };
 

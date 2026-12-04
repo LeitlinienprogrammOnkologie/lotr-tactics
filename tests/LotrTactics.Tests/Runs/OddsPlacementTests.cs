@@ -130,8 +130,9 @@ public class OddsPlacementTests
     }
 
     /// <summary>
-    /// Points placed on ticks 0, 2 and 5, and withdrawn on tick 5. Those placed that day come back in full, and of the others
-    /// together half does, rounded down (design §3): a single point is lost, two return one, and three lose two.
+    /// Points placed on ticks 0, 2 and 5, and withdrawn on tick 5, where the scenario's withdrawals return half. Those placed
+    /// that day come back in full, and of the others together half does, rounded down (design §3): a single point is lost, two
+    /// return one, and three lose two.
     /// </summary>
     [Theory]
     [InlineData(new[] { 0, 0, 4 }, 4, 0)]
@@ -155,6 +156,51 @@ public class OddsPlacementTests
         Assert.All(run.Fate.Placements, p => Assert.Equal((PlacementState.Refunded, (int?)5), (p.State, p.SettledOn)));
         Assert.Equal(lost, run.Fate.Placements.Sum(p => p.Lost));
         Assert.Equal(0.5, Assert.Single(run.AnchorRolls).Probability);
+    }
+
+    /// <summary>
+    /// As above, where the scenario's withdrawals return another share of the points placed before the day (design §3). Three
+    /// of them, at three quarters, return 2.25, rounded down to 2, and four at a quarter return 1. Those placed that day still
+    /// come back in full, even where none of the others do.
+    /// </summary>
+    [Theory]
+    [InlineData("0", new[] { 3, 0, 0 }, 0, 3)]
+    [InlineData("0", new[] { 1, 1, 2 }, 2, 2)]
+    [InlineData("1", new[] { 3, 0, 0 }, 3, 0)]
+    [InlineData("1", new[] { 1, 1, 2 }, 4, 0)]
+    [InlineData("0.75", new[] { 1, 0, 0 }, 0, 1)]
+    [InlineData("0.75", new[] { 3, 0, 0 }, 2, 1)]
+    [InlineData("0.75", new[] { 2, 2, 0 }, 3, 1)]
+    [InlineData("0.75", new[] { 1, 1, 2 }, 3, 1)]
+    [InlineData("0.25", new[] { 3, 0, 0 }, 0, 3)]
+    [InlineData("0.25", new[] { -2, -2, 0 }, 1, 3)]
+    public void AWithdrawalReturnsThePointsPlacedThatDayAndOfTheRestTheShareTheScenarioGivesRoundedDown(
+        string returns, int[] placedOnTicks0And2And5, int refunded, int lost)
+    {
+        int[] ticks = [0, 2, 5];
+        var placements = placedOnTicks0And2And5.Zip(ticks, (points, tick) => new Placement("turn", points, tick)).Where(p => p.Shift != 0);
+
+        var run = Run.Complete(ScenarioReturning(returns, Hinge("turn", 0.5, Tick30)), seed: 1, [.. placements, new Withdrawal("turn", Tick: 5)]);
+
+        Assert.Equal((refunded, lost, 12m - lost), (run.Fate.Refunded, run.Fate.Lost, run.Fate.Free));
+        Assert.Equal(lost, run.Fate.Placements.Sum(p => p.Lost));
+    }
+
+    /// <summary>
+    /// 57 hundredths of 100 points is 57, where a share in binary floating point would make it 56.99999999999999 and lose one
+    /// more. The scenario's budget and limit are raised to 100 for it.
+    /// </summary>
+    [Fact]
+    public void TheShareIsTakenExactlyAsTheScenarioWritesIt()
+    {
+        var scenario = Scenario(Hinge("turn", 0.5, Tick30)) with
+        {
+            Fate = new FateRules(Budget: 100, new OddsPrice(PerPoint: 2, Limit: 100, EarlyDays: 30, EarlyFactor: 1.5, WithdrawalReturns: 0.57m)),
+        };
+
+        var run = Run.Complete(scenario, seed: 1, [new Placement("turn", +100, Tick: 0), new Withdrawal("turn", Tick: 5)]);
+
+        Assert.Equal((57m, 43m), (run.Fate.Refunded, run.Fate.Lost));
     }
 
     [Fact]
@@ -261,7 +307,7 @@ public class OddsPlacementTests
     [InlineData(-4, 0)]
     public void OddsTooLargeOrTooSmallForANumberAreCertainty(int points, double rolledAt)
     {
-        var scenario = Scenario(Hinge("turn", 0.5, Tick30)) with { Fate = new FateRules(Budget: 12, new OddsPrice(PerPoint: 1e200, Limit: 4, EarlyDays: 30, EarlyFactor: 1.5)) };
+        var scenario = Scenario(Hinge("turn", 0.5, Tick30)) with { Fate = new FateRules(Budget: 12, new OddsPrice(PerPoint: 1e200, Limit: 4, EarlyDays: 30, EarlyFactor: 1.5, WithdrawalReturns: 0.5m)) };
 
         Assert.Equal(rolledAt, RolledAt(scenario, new Placement("turn", points, Tick: 0)));
     }
@@ -284,12 +330,17 @@ public class OddsPlacementTests
 
     private static Scenario Scenario(params string[] anchors) => Scenario(budget: 12, anchors);
 
-    private static Scenario Scenario(int budget, params string[] anchors) =>
+    private static Scenario Scenario(int budget, params string[] anchors) => Scenario(budget, returns: "0.5", anchors);
+
+    /// <summary>A scenario whose withdrawals return <paramref name="returns"/> of the points placed before the day.</summary>
+    private static Scenario ScenarioReturning(string returns, params string[] anchors) => Scenario(budget: 12, returns, anchors);
+
+    private static Scenario Scenario(int budget, string returns, string[] anchors) =>
         TestScenario.Load(TestScenario.Replace(
             TestScenario.WithAnchors(TestScenario.Json("23 September 3018", "30 October 3018"), anchors),
             "\"endConditions\": [",
             $$"""
-            "fate": { "budget": {{budget}}, "odds": { "perPoint": 2, "limit": 4, "early": { "days": 30, "factor": 1.5 } } },
+            "fate": { "budget": {{budget}}, "odds": { "perPoint": 2, "limit": 4, "early": { "days": 30, "factor": 1.5 }, "withdrawal": { "returns": {{returns}} } } },
               "endConditions": [
             """));
 }

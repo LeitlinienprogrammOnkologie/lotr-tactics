@@ -33,7 +33,11 @@ public class FateOptionTests
 
         Assert.Contains("With \"costPer10Points\", as in the slices, it is percentage points on any anchor, such as some-anchor:-30@2.", usage, StringComparison.Ordinal);
         Assert.Contains("With \"odds\", it is whole fate points for or against a hinge, such as some-hinge:+2@5.", usage, StringComparison.Ordinal);
-        Assert.Contains("Percentage points come back in full. Of fate points on a hinge, those placed that day come back, and half of the rest, rounded down.", usage, StringComparison.Ordinal);
+        Assert.Contains(
+            "Percentage points come back in full. Of fate points on a hinge, those placed that day come back, and of the rest the share " +
+            "that the scenario's \"fate.odds.withdrawal.returns\" gives, rounded down.",
+            usage,
+            StringComparison.Ordinal);
     }
 
     [Fact]

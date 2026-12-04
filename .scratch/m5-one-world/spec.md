@@ -208,7 +208,7 @@ All from design §3 and ADR-0010.
 
 ## Decided during implementation
 
-Where building the milestone settled something this spec left open, or chose differently from it. Each points to where it's recorded. 5C's come with its closing ticket.
+Where building the milestone settled something this spec left open, or chose differently from it. Each points to where it's recorded. 5C's come with its tickets, and its closing ticket completes them.
 
 ### 5A, an engine for one world
 
@@ -270,7 +270,7 @@ The rules:
 - **A placement keeps its `shift`**, which means whole points with the odds price, so the inputs, `golden-runs.json` and the browser's exports keep their shape (ticket 14).
 - **A placement made too late can be refused.** What Fate gives a run is checked as if no anchor ever rolls, as before, so the limit, and points for and against not standing together, count points already spent on a hinge. Live placements go through the same check, so that a run's inputs always replay it (tickets 14 and 15, design §3).
 - **A placement that's withdrawn counts as refunded**, with what it lost beside that, even a single point that's lost whole. The half is worked out over all the older placements together, and an odd point is put down to the first of them (ticket 15).
-- **The half that a withdrawal returns isn't scenario data**: see the open question below.
+- **The share that a withdrawal returns is scenario data**, as ADR-0010 has every number of Fate's: `"withdrawal": { "returns": 0.5 }` in `fate.odds`, the share from 0 to 1 that comes back of the points placed on an earlier day, rounded down over all of them together, and needed as the other fields are. Ticket 15 had made it a half in `OddsPrice`, since the data shape had no field for it. The user accepted this spec's proposal to make it data on 4 December 2026, before 5C writes the War of the Ring's `fate`. The snapshot's `fate.odds` carries it, so the panel and the CLI's usage read it instead of repeating the half, and the Ember War returns a half, so its golden runs didn't change (tickets 15 and 31, design §3).
 
 The Ember War:
 
@@ -293,16 +293,6 @@ Reach:
 
 - **`FateReach` plays each seed with the placements and without**, and can stop a run once its outcome is settled. An arc's outcome in a whole war needs that, or every run is played to its ending (ticket 18).
 
-### Open question for the user: the half that a withdrawal returns
+### 5C, the War of the Ring's world
 
-ADR-0010 says that every number in it is scenario data, and the half that a withdrawal returns after the first day is one of them. This spec's accepted data shape has no field for it. So it's a rule of the engine's `OddsPrice` (`LostByWithdrawing`), and the same half is written in the panel's line on the price (`priceText` in `web/src/watch/fate.ts`), the CLI's usage and design §3. Neither the ADR nor the data shape has been changed.
-
-**Proposal**: make it data, before 5C writes the War of the Ring's `fate` (ticket 27 at the latest) and ticket 29 tunes it:
-
-```json
-"odds": { "perPoint": 2, "limit": 4, "early": { "days": 30, "factor": 1.5 }, "withdrawal": { "returns": 0.5 } }
-```
-
-`returns` is the share, from 0 to 1, that comes back of the points placed on an earlier day, rounded down over all of them together. It would be needed, as the other fields are, and the snapshot's `fate.odds` would carry it, so the panel reads it instead of repeating it. It's a small ticket: the loader and its tests, `OddsPrice`, the snapshot, the panel's and the usage's words, and one line in the Ember War, whose golden runs wouldn't change. The slices have no such rule.
-
-The alternative is to leave it in the engine and amend ADR-0010 to say so. The half is the least likely of these numbers to need tuning, since it's what makes placing early a gamble at all, and the early bonus can be tuned against it.
+- **The four review documents were accepted as proposed.** On 4 December 2026 the user accepted every proposal in the places, the cast, the armies and the anchors (`docs/war-of-the-ring/`), as written. Each now says what was decided in place of its questions (tickets 20 to 23).

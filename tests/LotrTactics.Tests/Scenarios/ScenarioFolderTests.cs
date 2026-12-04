@@ -134,7 +134,7 @@ public class ScenarioFolderTests
     [InlineData("arcs/muster.json", "\"preconditions\": [", "\"preconditions\": [ { \"kind\": \"itemDestruction\", \"item\": \"crown\", \"destroyed\": true },", "arcs/muster.json: anchors[0].preconditions[0].item names 'crown'")]
     [InlineData("arcs/road.json", "\"id\": \"meeting\",", "\"id\": \"meeting\", \"follows\": \"farewell\",", "arcs/road.json: anchors[1].follows names 'farewell'")]
     [InlineData("arcs/road.json", "\"id\": \"meeting\",", "\"id\": \"meeting\", \"follows\": \"meeting\",", "arcs/road.json: anchors[1].follows goes round in a circle")]
-    [InlineData("scenario.json", "\"endConditions\":", "\"fate\": { \"budget\": 1, \"odds\": { \"perPoint\": 2, \"limit\": 4, \"early\": { \"days\": 30, \"factor\": 1.5 } } }, \"endConditions\":", "arcs/muster.json: anchors[0].source is needed")]
+    [InlineData("scenario.json", "\"endConditions\":", "\"fate\": { \"budget\": 1, \"odds\": { \"perPoint\": 2, \"limit\": 4, \"early\": { \"days\": 30, \"factor\": 1.5 }, \"withdrawal\": { \"returns\": 0.5 } } }, \"endConditions\":", "arcs/muster.json: anchors[0].source is needed")]
     [InlineData("scenario.json", "\"armyAppears\"", "\"armyRemoved\"", "templates.armyAppears is needed, because of arcs/muster.json: anchors[0].effects[0].")]
     public void AnErrorNamesTheListedFileAndTheListsPlaceInIt(string file, string what, string with, string expected)
     {

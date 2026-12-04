@@ -1,25 +1,25 @@
 # The War of the Ring's places, for review
 
-**Status:** draft, waiting for your review (milestone 5, ticket 20). Nothing is imported until you've been through it. Ticket 24 then writes the recipe and the map from it.
+**Status:** reviewed by the user, who accepted every proposal in it as written on 4 December 2026 (milestone 5, ticket 20). Ticket 24 writes the recipe and the map from it.
 
 142 places in 32 regions, 3 of them edge places (Harad, Umbar, Rhûn), joined by 218 routes, with 19 dated journeys that set the travel days. All 28 of the slices' places keep their ids. 96 places take their spot from a name in ME-GIS, and the other 46 are added by hand. It holds names and facts only, in our own words, and no coordinates (design §13).
 
-**The quickest review:** answer the questions below, then skim the "Why it's here" column for places you'd drop and for any you miss. The routes, journeys and lists after that are for looking things up.
+**Reading it:** what the review decided comes first, then the places, with why each is there. The routes, journeys and lists after that are for looking things up.
 
-## Questions for you
+## What the review decided
 
-Each has a proposal. "Yes to all" is a complete answer.
+The user accepted each proposal as written, on 4 December 2026.
 
-| # | Question | Proposal | Otherwise |
-| --- | --- | --- | --- |
-| 1 | **May the terrain's name keep two paces apart?** A route takes everyone the same days, and the paces come from who travelled it in the books: hobbits on foot in Eriador, riders in Rohan. The import pools the pace by terrain | Yes. The slices' Rohan roads become `highway`, and Fangorn's paths `entwood`. In a trial import every slice route then keeps its days exactly | One `road` terrain for both. In the trial that cuts Hobbiton to Bree from 5.6 days to 2.0, and Bree to Weathertop from 6.4 to 2.3 |
-| 2 | **Do the Black Riders and Gandalf set the pace of the road from Isengard to the Shire?** Appendix B has both take five days from the Isen to Sarn Ford, and one more to Hobbiton | No, walking pace, 21.8 days to Sarn Ford. At the Riders' pace the trial's quickest way from Hobbiton to Rivendell ran by Tharbad, in 18 days against 27 by the East Road. So Gandalf can't come from Rohan to Bree in time on his own, and an anchor has to bring him (ticket 23) | Give companies a pace of their own, as armies have. That's the real cure, for Shadowfax, Asfaloth and the Riders alike, but it's an engine change that milestone 5's spec doesn't have |
-| 3 | **What about ways only some could take?** Boats on the Anduin and at sea, the Paths of the Dead, Moria's West-gate. The engine can't limit a route to those who may use it yet (that comes with the Moria arc). Worse, armies don't weigh a route's danger at all, so Rohan's quickest way to Pelargir is by the Paths of the Dead (6.2 days) | Keep them all, because Appendix B's people use them. There are boats only where the war has them: from Lórien to Amon Hen, from Umbar and Dol Amroth to the Anduin's mouths, and from there up to the Harlond. Tickets 26 and 27 check which armies take them | Leave the Paths, Moria and the ships out until that arc, and the journeys through them with them |
-| 4 | **Is the far north and west in?** Design §5's theatre is Eriador from the Shire to Rivendell. This adds the Grey Havens, the Tower Hills, Annúminas, Fornost and Mount Gundabad | Yes, as ordinary places: those who sail West leave from the Havens, and the northern Orcs need a home | Drop those five |
-| 5 | **Is Khand a fourth edge place?** Its men fight at the Pelennor | No. They muster at Harad | One more place, which makes the drawn map about a fifth wider |
-| 6 | **One place or two?** | One: Bombadil's house is in `old-forest` (as in the slice), Parth Galen in `amon-hen`, Harrowdale in `dunharrow`, the East-gate in `bridge-of-khazad-dum`, the Stairs in `shelobs-lair`, Amon Dîn in `grey-wood`. Two: `mount-doom` and `sammath-naur`, so the last day is a step of its own, and `celebdil` apart from `moria` | Say which to split or join |
-| 7 | **Are these layer names all right?** `Dunfearan` for Dunland, because the layer's "Dunland" label sits north of the Glanduin, in Hollin. `Dor Firnen` for the Undeeps: the layer marks it as a crossing of the Anduin in the right stretch, but I don't know the name from Tolkien. `Tol Brandir` for Amon Hen across the channel. And `Carach Angren`, which the layer counts as the role-playing game's, though it's Tolkien's own name for the Isenmouthe | Yes. No other place uses a name marked MERP | By hand along a road or a straight way |
-| 8 | **Are places only needed after the Ring's fate in?** Bywater and the Field of Cormallen | Yes, since the run plays on | Drop those two |
+| # | Question | Decided, 4 December 2026 |
+| --- | --- | --- |
+| 1 | **May the terrain's name keep two paces apart?** | Yes. The slices' Rohan roads become `highway` and Fangorn's paths `entwood`, so walkers and riders keep their own paces and every slice route keeps its days exactly |
+| 2 | **Do the Black Riders and Gandalf set the pace of the road from Isengard to the Shire?** | No, walking pace, 21.8 days to Sarn Ford, or the quickest way from Hobbiton to Rivendell would run by Tharbad. So Gandalf can't come from Rohan to Bree in time on his own, and the [cast](cast.md) sends him straight to Rivendell (its question 6) |
+| 3 | **What about ways only some could take?** | Keep them all, since Appendix B's people use them, with boats only where the war has them: from Lórien to Amon Hen, from Umbar and Dol Amroth to the Anduin's mouths, and from there up to the Harlond. Tickets 26 and 27 check which armies take them |
+| 4 | **Is the far north and west in?** | Yes, as ordinary places: the Grey Havens, the Tower Hills, Annúminas, Fornost and Mount Gundabad. Those who sail West leave from the Havens, and the northern Orcs need a home |
+| 5 | **Is Khand a fourth edge place?** | No, Khand has no place of its own. Its men count with the Easterlings, and the [armies](armies.md) muster them at `rhun` |
+| 6 | **One place or two?** | One: Bombadil's house is in `old-forest` (as in the slice), Parth Galen in `amon-hen`, Harrowdale in `dunharrow`, the East-gate in `bridge-of-khazad-dum`, the Stairs in `shelobs-lair`, Amon Dîn in `grey-wood`. Two: `mount-doom` and `sammath-naur`, so the last day is a step of its own, and `celebdil` apart from `moria` |
+| 7 | **Are these layer names all right?** | Yes: `Dunfearan` for Dunland, since the layer's "Dunland" label sits in Hollin, `Dor Firnen` for the Undeeps, `Tol Brandir` for Amon Hen across the channel, and `Carach Angren`, Tolkien's own name for the Isenmouthe, though the layer counts it as the role-playing game's. No other place uses a name marked MERP |
+| 8 | **Are places only needed after the Ring's fate in?** | Yes, Bywater and the Field of Cormallen, since the run plays on |
 
 ## How to read the tables
 
