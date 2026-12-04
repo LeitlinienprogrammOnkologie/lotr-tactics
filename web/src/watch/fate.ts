@@ -1,6 +1,7 @@
 // What Fate can do with her points, and the panel's and the cards' words for them and for the anchors (design §3, §11), as pure
 // functions. Which of the two prices a scenario has is in its snapshot: with `fate.odds`, whole points on hinges, and without,
-// percentage points on any anchor. Every chance, and what a withdrawal would return, is the core's.
+// percentage points on any anchor. Every chance, and what a withdrawal would return, is the core's. Which points the panel
+// offers (`canEverPlace`, `whyNotPlace`) is worked out here from the snapshot, so `npm run golden` holds it to the core's rules.
 import type { AnchorSnapshot, FateSnapshot, OddsSnapshot, PlacementSnapshot } from '../core/types.ts';
 import { isToCome, type AnchorGroup, type Follower, type Soon } from './anchors.ts';
 

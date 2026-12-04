@@ -15,12 +15,19 @@
 // A golden file is what the CLI prints: the chronicle, then, after a blank line, the CLI's own army and Fate reports,
 // which are not part of the chronicle. The check compares everything before that blank line. git may check the golden
 // files out with CRLF line endings; the CLI writes "\n", so they are compared with "\n", as the .NET tests compare them.
+//
+// Where the odds price Fate's points, the viewer works out from the snapshot which of a hinge's buttons are off, and why
+// (src/watch/fate.ts), beside the core's own rules for placing (FatePrice, FateAccount). So the check also holds the two to the
+// same answers on the golden runs: on each day of a fixture's run, and on the first day of a scenario from data/, whose runs are
+// long, the viewer must offer a point for or against an anchor exactly when the core takes it (fateDisagreements, below).
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
-import { loadCore } from '../src/core/core.ts';
+import { loadCore, type CoreRun, type ScenarioFiles } from '../src/core/core.ts';
 import type { AnchorSnapshot, FateSnapshot, RunSnapshot } from '../src/core/types.ts';
+import { isToCome } from '../src/watch/anchors.ts';
+import { canEverPlace, whyNotPlace } from '../src/watch/fate.ts';
 
 const web = fileURLToPath(new URL('..', import.meta.url));
 const repo = join(web, '..');
@@ -97,6 +104,84 @@ function snapshotDifferences(golden: NonNullable<GoldenRun['snapshot']>, snapsho
   return pairs.filter(([expected, actual]) => !isDeepStrictEqual(expected, actual)).map((pair) => pair.map((side) => JSON.stringify(side)));
 }
 
+/** Makes Fate's inputs that `golden` gives for `tick` in `run`, which stands on that tick. */
+function makeInputs(run: CoreRun, golden: GoldenRun, tick: number) {
+  for (const input of golden.fate.filter((i) => i.tick === tick)) {
+    if ('place' in input) {
+      run.place(input.place, input.shift);
+    } else {
+      run.withdraw(input.withdraw);
+    }
+  }
+}
+
+type Point = 1 | -1;
+
+/** Why the viewer has no button for `point` on the anchor `id` in `snapshot`, or null if it offers one (WarAnchors.tsx). */
+function whyTheViewerRefuses(snapshot: RunSnapshot, id: string, point: Point): string | null {
+  const anchor = snapshot.anchors.find((a) => a.id === id)!;
+  return canEverPlace(anchor, snapshot.fate) ? whyNotPlace(anchor, snapshot.fate, point) : 'no point can go there';
+}
+
+/** Why the core refuses `point` on the anchor `id`, which leaves `run` as it was, or null if it takes it. */
+function whyTheCoreRefuses(run: CoreRun, id: string, point: Point): string | null {
+  try {
+    run.place(id, point);
+    return null;
+  } catch (e) {
+    return (e instanceof Error ? e.message : String(e)).split('\n')[0];
+  }
+}
+
+/**
+ * Where the viewer and the core disagree on whether a point can go on an anchor, on the day `tick` of a run that `replay`
+ * brings there afresh each time it's called. For each direction, on a run of its own, every anchor but a hinge that has rolled
+ * or can no longer roll is tried in turn, a point at a time in that direction, and the other way after each, until a point in
+ * that direction is refused. So the points come up against the limit on one hinge, the other way standing there, and the
+ * budget running out over several. The viewer offers no buttons on the anchors left out, and the core would take a point there
+ * as too late. A point refused leaves the run as it was, so it can go on.
+ */
+function fateDisagreements(replay: () => CoreRun, tick: number): { tried: number; disagreements: string[] } {
+  let tried = 0;
+  const disagreements: string[] = [];
+  /** Whether the core takes `point`, or null if the viewer says otherwise. */
+  const tryPoint = (run: CoreRun, id: string, point: Point): boolean | null => {
+    tried++;
+    const viewer = whyTheViewerRefuses(run.snapshot(), id, point);
+    const core = whyTheCoreRefuses(run, id, point);
+    if ((viewer === null) === (core === null)) {
+      return core === null;
+    }
+
+    const said = (why: string | null, who: string) => (why === null ? `${who} offers it` : `${who} refuses it: ${why}`);
+    disagreements.push(`day ${tick}, ${point > 0 ? '+1' : '-1'} on ${id}: ${said(viewer, 'the viewer')}, but ${said(core, 'the core')}`);
+    return null;
+  };
+
+  for (const direction of [1, -1] as const) {
+    const run = replay();
+    try {
+      tries: for (const anchor of run.snapshot().anchors.filter((a) => isToCome(a) || !canEverPlace(a, run.snapshot().fate))) {
+        for (;;) {
+          const taken = tryPoint(run, anchor.id, direction);
+          const otherWay = taken === null ? null : tryPoint(run, anchor.id, -direction as Point);
+          if (taken === null || otherWay === null) {
+            break tries;
+          }
+
+          if (!taken || otherWay) {
+            break;
+          }
+        }
+      }
+    } finally {
+      run.end();
+    }
+  }
+
+  return { tried, disagreements };
+}
+
 let failed = 0;
 for (const { golden, name, scenario, read: readFile, arc } of runs) {
   const started = performance.now();
@@ -114,14 +199,7 @@ for (const { golden, name, scenario, read: readFile, arc } of runs) {
 
   read();
   while (endedBy === null) {
-    for (const input of golden.fate.filter((i) => i.tick === tick)) {
-      if ('place' in input) {
-        run.place(input.place, input.shift);
-      } else {
-        run.withdraw(input.withdraw);
-      }
-    }
-
+    makeInputs(run, golden, tick);
     if (tick === golden.snapshot?.tick) {
       pinned = run.snapshot();
     }
@@ -179,5 +257,57 @@ for (const { golden, name, scenario, read: readFile, arc } of runs) {
   console.log(`      core:   ${JSON.stringify(actualLines[line] ?? null)}`);
 }
 
+let disagreed = 0;
+for (const { golden, scenario, read: readFile, arc } of runs) {
+  if (arc !== undefined) {
+    continue; // The folder form plays the same run.
+  }
+
+  const started = performance.now();
+  const files: ScenarioFiles = await core.readScenarioFiles(scenario, readFile);
+  const run = core.start(scenario, files, golden.seed);
+  if (run.snapshot().fate.odds === undefined) {
+    run.end();
+    continue;
+  }
+
+  const everyDay = isFixture(golden.scenario);
+  let [tick, endedBy, tried, days] = [0, null as string | null, 0, 0];
+  const found: string[] = [];
+  while (endedBy === null && (everyDay || tick === 0)) {
+    makeInputs(run, golden, tick);
+    const day = tick;
+    const replay = () => {
+      const again = core.start(scenario, files, golden.seed);
+      for (let at = 0; ; ) {
+        makeInputs(again, golden, at);
+        if (at === day) {
+          return again;
+        }
+
+        ({ tick: at } = again.step(1));
+      }
+    };
+    const { tried: today, disagreements } = fateDisagreements(replay, day);
+    [tried, days] = [tried + today, days + 1];
+    found.push(...disagreements);
+    ({ tick, endedBy } = run.step(1));
+  }
+
+  run.end();
+  const ms = Math.round(performance.now() - started);
+  if (found.length === 0) {
+    console.log(`ok    Fate's buttons agree with the core on ${golden.file}: ${tried} points tried on ${days === 1 ? 'the first day' : `${days} days`}, ${ms} ms`);
+    continue;
+  }
+
+  disagreed++;
+  console.log(`FAIL  Fate's buttons disagree with the core on ${golden.file}`);
+  for (const disagreement of found.slice(0, 10)) {
+    console.log(`      ${disagreement}`);
+  }
+}
+
 console.log(failed === 0 ? `All ${runs.length} golden runs match.` : `${failed} of ${runs.length} golden runs differ.`);
-process.exit(failed === 0 ? 0 : 1);
+console.log(disagreed === 0 ? "Fate's buttons agree with the core." : `Fate's buttons disagree with the core on ${disagreed} golden runs.`);
+process.exit(failed === 0 && disagreed === 0 ? 0 : 1);
