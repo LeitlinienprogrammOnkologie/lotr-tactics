@@ -63,7 +63,7 @@
     "placeCaptured": "{date}: {army} take {place}, and it now belongs to {faction}.",
     "armyLeaderless": "{date}: {army} have lost {character}, and fight on without a leader."
   },
-  "detection": { "reach": 1 },
+  "detection": { "reach": 1, "newsAgainAfterDays": 7, "chronicled": "hostile" },
   "contests": { "steepness": 0.5 },
   "battles": {
     "armyDetectionBonus": 20, "armyCaution": 0.1, "leadershipBonus": 0.05, "leaderlessMoraleLoss": 20, "battleDanger": 1,

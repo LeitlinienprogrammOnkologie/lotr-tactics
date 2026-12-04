@@ -4,7 +4,7 @@
 
 **What to build:** Check the milestone's exit conditions, bring the docs in line with what was built, and close it (spec; design §15).
 
-**Blocked by:** 24, 25, 26, 27, 28, 29, 31
+**Blocked by:** 24, 25, 26, 27, 28, 29, 31, 32
 
 **Status:** ready-for-agent
 

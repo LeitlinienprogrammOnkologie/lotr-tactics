@@ -281,8 +281,9 @@ public sealed partial class Run
     /// the sightings. A company formed during the
     /// day, such as by a character leaving theirs, first travels the next day, and one whose members have all joined
     /// another company that travelled is gone. Every sighting renews its faction's beliefs, but the chronicle only has an
-    /// entry for one that is news to the faction (<see cref="BeliefList.Learn"/>), and only for the first company to
-    /// make it that day.
+    /// entry for one that is news to the faction (<see cref="BeliefList.Learn"/>, after the scenario's days unseen), and
+    /// only for the first company to make it that day, and in a scenario that writes only sightings of enemies, only for
+    /// a company hostile to the faction (<see cref="SightingNews"/>).
     /// </remarks>
     /// <exception cref="InvalidOperationException">The run is over.</exception>
     public void SimulateTick()
@@ -346,7 +347,7 @@ public sealed partial class Run
         _led.Follow();
         var (searches, armiesSaw, armySightings, detections) = Detection.OneTick(Now, _lookout, _parties);
         List<Sighting> sightings = [.. searches, .. armiesSaw];
-        var (news, armyNews) = _beliefs.Learn(sightings, armySightings);
+        var (news, armyNews) = _beliefs.Learn(sightings, armySightings, Scenario.SightingNews.NewsAgainAfterDays);
         _sighted.Take(sightings);
         int written = 0;
         foreach (var (after, firing) in travelling)
@@ -580,10 +581,17 @@ public sealed partial class Run
 
     /// <summary>
     /// Writes each detection among <paramref name="news"/>, known to the factions that made it. Their sightings follow each
-    /// other, in the scenario's faction order (<see cref="Detection.OneTick"/>).
+    /// other, in the scenario's faction order (<see cref="Detection.OneTick"/>). A scenario that writes only sightings of
+    /// enemies (<see cref="SightingNews.HostileOnly"/>) leaves out the others first, so a detection is written for the
+    /// factions it is hostile to, if any.
     /// </summary>
     private void WriteEachOnce(List<Sighting> news)
     {
+        if (Scenario.SightingNews.HostileOnly)
+        {
+            news = news.FindAll(IsOfAnEnemy);
+        }
+
         for (int next, i = 0; i < news.Count; i = next)
         {
             var first = news[i];
@@ -594,6 +602,13 @@ public sealed partial class Run
             Write(first, next == i + 1 ? _knowers.Only(first.Faction) : _knowers.Of([], news[i..next].ConvertAll(s => s.Faction)));
         }
     }
+
+    /// <summary>
+    /// Whether <paramref name="sighting"/> is of a company on a side hostile to the faction that made it, as the faction's
+    /// side and the company's members who act are now (<see cref="CharacterStates.ActingIn"/>).
+    /// </summary>
+    private bool IsOfAnEnemy(Sighting sighting) =>
+        _states.AreAnyHostile([_dispositions.SideOf(sighting.Faction)], _states.ActingIn(_companies.WithId(sighting.Company)!).Sides);
 
     private void Write(Sighting sighting, IReadOnlyList<string> knownTo) =>
         WriteWhere(

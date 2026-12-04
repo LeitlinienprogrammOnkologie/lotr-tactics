@@ -21,4 +21,15 @@ internal static class WarOfTheRing
 
     /// <summary>Sauron's side, hostile to the Free Peoples'.</summary>
     public static Side Shadow { get; } = Scenario.Sides.Declared.Single(s => s.Id == "shadow");
+
+    /// <summary>
+    /// The War with the text of scenario.json changed by <paramref name="edit"/>, for a case that needs a control: the same
+    /// war with one thing different. The files it lists, the map and the calendar are read as they are.
+    /// </summary>
+    public static Scenario With(Func<string, string> edit)
+    {
+        string path = Path.GetFullPath(ScenarioPath);
+        string text = edit(File.ReadAllText(path));
+        return ScenarioFile.Parse(path, file => Path.GetFullPath(file) == path ? text : File.ReadAllText(file));
+    }
 }

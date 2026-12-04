@@ -4,7 +4,7 @@
 
 **What to build:** The Road's arc meets its targets in the whole world, and the rest is reported, not tuned (P12; spec, "Verdicts and tuning").
 
-**Blocked by:** 18, 27
+**Blocked by:** 18, 27, 32
 
 **Status:** ready-for-agent
 

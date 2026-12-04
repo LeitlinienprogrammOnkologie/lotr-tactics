@@ -6,11 +6,11 @@
 
 **Blocked by:** 12, 19, 21, 24
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] The folder loads, with every faction, character and company as reviewed.
 - [x] Content tests check that every id is unique, every being is in one place, every goal leads somewhere, and that the data and the review document name the same people.
-- [ ] A run of a month plays without an error, and its Done section says what the cast does on its own.
+- [x] A run of a month plays without an error, and its Done section says what the cast does on its own.
 
 **Done (agent), 4 December 2026, but for the third box:**
 
@@ -54,3 +54,4 @@
   - 28: `data/scenarios/` isn't served yet. The scenario lists 18 files.
   - 29: without anchors the hobbits take the Brandywine Bridge, not the Old Forest, and reach Rivendell on 20 October. The sightings' answer changes what the chronicle of the Road reads like.
   - Anyone changing the cast: change `cast.md` and the data together. The tests read its tables (`## Factions`, `## Characters` with its `### <name> (`<id>`)` and `### In no faction` headings, `## Companies of two or more`), so a rewrite of the prose touches nothing.
+- **Closed with ticket 32, 4 December 2026.** The user chose settings, not a change of rule: the War sets `"detection": { "reach": 1, "newsAgainAfterDays": 7, "chronicled": "hostile" }`, so a company that stays where it was seen is news again only after a week unseen, and only sightings of enemies are written. Counted as above, from 23 September to 23 October 3018, the month in seeds 1 to 5 now has 4 to 6 sightings in 66 to 68 lines, in place of 84 to 109 of 146 to 171, every one of an enemy in the first four days: Gríma and Rohan's three at Edoras, and the hobbits and the Black Riders at Hobbiton. The year to 23 September 3019 has the same 4 to 6 in 68 to 70 lines, in place of 2,905 to 2,971 of 2,969 to 3,035. The cast does all the same as before, since every sighting still renews its faction's beliefs (`WarOfTheRingMonthTests`, ticket 32's Done section).

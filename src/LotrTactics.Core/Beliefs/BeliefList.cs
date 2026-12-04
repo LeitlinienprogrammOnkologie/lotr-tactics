@@ -41,17 +41,21 @@ internal sealed class BeliefList(IEnumerable<FactionBeliefs> beliefs, WorkCounte
     /// <summary>
     /// Teaches each faction its sightings of a day, all at once: <paramref name="ofCompanies"/>, then <paramref name="ofArmies"/>.
     /// </summary>
+    /// <param name="newsAgainAfterDays">
+    /// How many days unseen make a company that hasn't moved news again (<see cref="Scenarios.SightingNews.NewsAgainAfterDays"/>).
+    /// </param>
     /// <returns>
-    /// Those that are news to their faction (<see cref="FactionBeliefs.Learner.Learn(Sighting)"/>), only the first that day of the same
-    /// company or army, each list in its order.
+    /// Those that are news to their faction (<see cref="FactionBeliefs.Learner.Learn(Sighting, int)"/>), only the first that day of the
+    /// same company or army, each list in its order.
     /// </returns>
-    public (List<Sighting> OfCompanies, List<ArmySighting> OfArmies) Learn(List<Sighting> ofCompanies, List<ArmySighting> ofArmies)
+    public (List<Sighting> OfCompanies, List<ArmySighting> OfArmies) Learn(
+        List<Sighting> ofCompanies, List<ArmySighting> ofArmies, int newsAgainAfterDays)
     {
         var learners = new FactionBeliefs.Learner?[_beliefs.Length];
         var news = (OfCompanies: new List<Sighting>(), OfArmies: new List<ArmySighting>());
         foreach (var sighting in ofCompanies)
         {
-            if (LearnerOf(sighting.Faction).Learn(sighting))
+            if (LearnerOf(sighting.Faction).Learn(sighting, newsAgainAfterDays))
             {
                 news.OfCompanies.Add(sighting);
             }
