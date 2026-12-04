@@ -519,7 +519,7 @@ Every number below is a starting value. Batch runs will settle them.
 | Army caution (how much an army weighs believed stronger hostile armies against its goals) | 0.1: a host ten times as strong where an action leads costs it 0.9, in scenario data (`battles.armyCaution`) |
 | Leadership bonus in battle | 0.05: a side strikes 1 + 0.05 × its best leadership present as hard, in scenario data (`battles.leadershipBonus`) |
 | Morale lost when an army's leader is killed, subdued or gives up | 20, in scenario data (`battles.leaderlessMoraleLoss`) |
-| Battle danger (rating points against a character's prowess at a battle each day, times twice the enemy's share of the effective strength there, divided for the garrison's characters as its casualties are) | 2, in scenario data (`battles.battleDanger`); 1 in Helm's Deep, where at 2 Gandalf and Aragorn fell in too many runs |
+| Battle danger (rating points against a character's prowess at a battle each day, times twice the enemy's share of the effective strength there, divided for the garrison's characters as its casualties are) | 2, in scenario data (`battles.battleDanger`); 1 in Helm's Deep, where at 2 Gandalf and Aragorn fell in too many runs, and in the War of the Ring, which takes the later slices' battle values: with them its armies' trial battles come out as the review found them ([armies](war-of-the-ring/armies.md), ticket 26) |
 | Battle casualty rate | 0.1 of the enemy's strength scaled by morale, per round, in scenario data (`battles.casualtyRate`) |
 | Battle casualty noise | 0.2, each army's losses scaled by 1 + 0.2 × a normal draw (`battles.noise`) |
 | Morale lost for losing strength | 100 for the whole strength, in proportion for less (`battles.moraleLoss`) |
