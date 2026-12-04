@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using ImportProgram = LotrTactics.MapImport.Program;
 
 namespace LotrTactics.Tests.MapImport;
@@ -148,6 +149,7 @@ public class CalibrationTests
               , "uncalibrated": [
                 {
                   "travellers": "A courier in a hurry",
+                  "source": "The courier's tale",
                   "stops": [ { "place": "ashby", "date": "1 October 3018" }, { "place": "swift-bridge" }, { "place": "brindle", "date": "1 October 3018" } ],
                   "reason": "The tale says he flew, which no one else can."
                 }
@@ -170,12 +172,48 @@ public class CalibrationTests
             KingswayRoutes,
             kmPerDay: null,
             calibration: calibration[..calibration.LastIndexOf('}')] + """
-              , "uncalibrated": [ { "stops": [ { "place": "ashby", "date": "1 October 3018" }, { "place": "brindle", "date": "1 October 3018" } ] } ]
+              , "uncalibrated": [ { "source": "The courier's tale", "stops": [ { "place": "ashby", "date": "1 October 3018" }, { "place": "brindle", "date": "1 October 3018" } ] } ]
             }
             """);
 
         Assert.Equal(ImportProgram.ImportError, exit);
         Assert.Contains("'reason'", error, StringComparison.Ordinal);
+    }
+
+    /// <summary>The recipe records where each journey's dates come from (spec, "The map"; design §5).</summary>
+    [Fact]
+    public void ADatedJourneyMustNameItsSource()
+    {
+        using var gis = new ImportFixture();
+        string calibration = ImportFixture.Journey(("ashby", "23 September 3018"), ("swift-bridge", null), ("brindle", "26 September 3018"));
+
+        var (exit, _, error) = gis.Import(
+            Kingsway,
+            KingswayRoutes,
+            kmPerDay: null,
+            calibration: Regex.Replace(calibration, "\"source\": \"[^\"]*\", ", ""));
+
+        Assert.Equal(ImportProgram.ImportError, exit);
+        Assert.Contains("missing required properties including: 'source'", error, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AJourneyLeftUncalibratedMustNameItsSourceToo()
+    {
+        using var gis = new ImportFixture();
+        string calibration = ImportFixture.Journey(("ashby", "23 September 3018"), ("swift-bridge", null), ("brindle", "26 September 3018"));
+
+        var (exit, _, error) = gis.Import(
+            Kingsway,
+            KingswayRoutes,
+            kmPerDay: null,
+            calibration: calibration[..calibration.LastIndexOf('}')] + """
+              , "uncalibrated": [ { "stops": [ { "place": "ashby", "date": "1 October 3018" }, { "place": "brindle", "date": "1 October 3018" } ], "reason": "Too quick." } ]
+            }
+            """);
+
+        Assert.Equal(ImportProgram.ImportError, exit);
+        Assert.Contains("missing required properties including: 'source'", error, StringComparison.Ordinal);
     }
 
     private const string Lane = """{ "lane": 10 }""";

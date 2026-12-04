@@ -26,7 +26,7 @@ public sealed partial class Run
     private HashSet<string> FightBattles()
     {
         var atRisk = new HashSet<string>(StringComparer.Ordinal);
-        var perils = BattleRisk.OneTick(Now, _parties, atRisk);
+        var perils = BattleRisk.OneTick(Now, _companiesAndArmies, atRisk);
         var knowers = perils.Count == 0 ? [] : KnowersWhere(perils);
         var events = _battles.OneTick(Now);
         if (events.Count > 0 || perils.Count > 0)

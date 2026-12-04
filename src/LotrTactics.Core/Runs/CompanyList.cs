@@ -261,13 +261,7 @@ internal sealed class CompanyList(IEnumerable<Company> companies, Map map, WorkC
             return;
         }
 
-        _spots.Clear(_companies.Count);
-        for (int i = _companies.Count - 1; i >= 0; i--)
-        {
-            work.LookedAtOne();
-            _spots.AddFirst(i, _companies[i].Position);
-        }
-
+        _spots.FileAnew(_companies, static company => company.Position, work);
         _spotsFiled = true;
     }
 }

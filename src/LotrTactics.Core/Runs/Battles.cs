@@ -150,7 +150,7 @@ internal sealed class Battles
         var fronts = FrontsOf(present, now.Dispositions);
         var battle = ongoing ?? new Battle(
             place, 0, ImmutableSortedDictionary.Create<string, int>(StringComparer.Ordinal), ImmutableSortedSet.Create<string>(StringComparer.Ordinal));
-        battle = battle with { Factions = WithThoseThere(battle.Factions, place, present, fronts, now) };
+        battle = battle with { Factions = LeadFrontsAndAddFactionsThere(battle.Factions, place, present, fronts, now) };
         if (ongoing is null)
         {
             events.Add(new BattleBegan(battle));
@@ -209,10 +209,12 @@ internal sealed class Battles
     }
 
     /// <summary>
-    /// <paramref name="factions"/>, who know of the battle at <paramref name="place"/>, with those of the armies and of the
-    /// characters who act there. Gives each of <paramref name="fronts"/> the best leadership among those of its side.
+    /// Gives each of <paramref name="fronts"/> the best leadership among the characters of its side who act at
+    /// <paramref name="place"/>, and adds the factions of the armies and of the characters who act there to
+    /// <paramref name="factions"/>, who know of the battle there. One look at those there does both.
     /// </summary>
-    private static ImmutableSortedSet<string> WithThoseThere(
+    /// <returns><paramref name="factions"/> with those there.</returns>
+    private static ImmutableSortedSet<string> LeadFrontsAndAddFactionsThere(
         ImmutableSortedSet<string> factions, string place, List<Army> present, List<Front> fronts, TickContext now)
     {
         foreach (var army in present)
@@ -252,11 +254,10 @@ internal sealed class Battles
     /// <summary>
     /// Ends every battle that is no longer being fought because armies left it since the day's rounds, as when an anchor
     /// removes one side's last army there, or because a faction changed side or two sides made peace: no two hostile sides
-    /// have armies left at its place, each army on the side <paramref name="sides"/> gives it now, as hostile as they are
-    /// now.
+    /// have armies left at its place, each army on the side its faction is on now, as hostile as they are now.
     /// </summary>
     /// <returns>The battles that ended, in map order.</returns>
-    public List<BattleEvent> EndOver(ArmyList armies, FactionDispositions sides, Scenario scenario)
+    public List<BattleEvent> EndOver(TickContext now)
     {
         var events = new List<BattleEvent>();
         if (_ongoing.Count == 0)
@@ -264,9 +265,9 @@ internal sealed class Battles
             return events;
         }
 
-        foreach (string place in scenario.Map.InOrder(_ongoing.Select(b => b.Place)))
+        foreach (string place in now.Scenario.Map.InOrder(_ongoing.Select(b => b.Place)))
         {
-            if (At(place) is { } battle && !AreAtBattle(place, armies, sides))
+            if (At(place) is { } battle && !AreAtBattle(place, now.Armies, now.Dispositions))
             {
                 End(battle, events);
             }

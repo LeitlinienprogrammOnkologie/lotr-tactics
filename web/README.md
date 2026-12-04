@@ -157,7 +157,10 @@ npm run dev        # publishes the core, copies it and the data into public/, an
   chronicle are not compared: they are the CLI's, not the core's. Where the file gives the probability a hinge rolled at
   with Fate's points on it, that is compared to the last bit, and where it gives part of a snapshot, so is what the exports
   say of those anchors and of Fate on that tick. Each of the Ember War's runs is played twice, the second time from a folder
-  the check splits its scenario file into.
+  the check splits its scenario file into. Where the odds price Fate's points, it also holds the panel's buttons to the
+  core's rules: on each day of the Ember War's runs, and on the first day of the War's, points are tried one at a time on
+  every anchor, up to a hinge's limit and until the budget runs out, and `fate.ts` must offer each one exactly when the
+  core takes it.
 - `npm run smoke`: builds the page and drives it in headless Microsoft Edge or Chrome, whichever is installed
   (playwright-core, no browser download). It checks that the War of the Ring leads the scenario list, with the slices
   and the Ember War after it. It picks the road to Rivendell and plays a run to its end at 4× without stopping, places while it plays,

@@ -17,7 +17,7 @@ internal static partial class BatchProcesses
     /// <summary>
     /// The option of batch that makes it play a block of another process's batch and hand its runs over
     /// (<see cref="HandOver"/>), instead of printing a report. It names that process, and is only for this class to give,
-    /// so it is not in the usage.
+    /// so the usage says it is not for use by hand rather than offering it.
     /// </summary>
     public const string BlockOption = "--block-of";
 

@@ -59,7 +59,7 @@ public sealed partial class Run
     private readonly PlaceOwners _owners;
     private readonly FactionLeaders _leaders;
     private readonly Lookout _lookout;
-    private readonly Parties _parties;
+    private readonly CompaniesAndArmies _companiesAndArmies;
     private readonly RoutesWeighed _routes;
     private readonly RestingCompanies _resting;
     private readonly Knowers _knowers;
@@ -90,7 +90,7 @@ public sealed partial class Run
         _incidents = new IncidentDraws(scenario);
         _endingRule = new EndingRuleCheck(scenario, _states, _dispositions, _work);
         _lookout = new Lookout(scenario.Map, scenario.DetectionReach, _companies, _armies, _work);
-        _parties = new Parties(_companies, _armies, _states, _dispositions, _random);
+        _companiesAndArmies = new CompaniesAndArmies(_companies, _armies, _states, _dispositions, _random);
         _routes = new RoutesWeighed(scenario, _work);
         _knowers = new Knowers(scenario, _work);
         _resting = new RestingCompanies(_companies, _armies, _states, _goals, _anchors);
@@ -345,7 +345,7 @@ public sealed partial class Run
         var marches = MarchArmies(decisions);
         _delays.Clear();
         _led.Follow();
-        var (searches, armiesSaw, armySightings, detections) = Detection.OneTick(Now, _lookout, _parties);
+        var (searches, armiesSaw, armySightings, detections) = Detection.OneTick(Now, _lookout, _companiesAndArmies);
         List<Sighting> sightings = [.. searches, .. armiesSaw];
         var (news, armyNews) = _beliefs.Learn(sightings, armySightings, Scenario.SightingNews.NewsAgainAfterDays);
         _sighted.Take(sightings);
@@ -384,7 +384,7 @@ public sealed partial class Run
             Write(firing);
         }
 
-        foreach (var ended in _battles.EndOver(_armies, _dispositions, Scenario))
+        foreach (var ended in _battles.EndOver(Now))
         {
             Write(ended);
         }

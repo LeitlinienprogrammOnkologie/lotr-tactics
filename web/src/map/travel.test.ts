@@ -221,10 +221,18 @@ test("an army is followed as a company is: its foe is the nearest company or arm
   assert.equal(nearestFoe(company('walkers'), closer, map)?.id, 'dark-host');
 });
 
-test('what the viewer follows is found by its kind, and is gone once an army is lost to the war or a company has no one left', () => {
+test('what the viewer follows is found by its kind, with its snapshot, and is gone once an army is lost to the war or a company has no one left', () => {
   const run = { ...snapshot(), armies: [host('dark-host', 'dark', at('d'))] };
-  assert.deepEqual(followed(army('dark-host'), run), { kind: 'army', id: 'dark-host', name: 'The dark-host', position: at('d'), side: 'evil' });
-  assert.deepEqual(followed(company('guide'), run), { kind: 'company', id: 'guide', name: 'The guide', position: at('c'), side: 'good' });
+  const guide = run.companies.find((c) => c.id === 'guide');
+  assert.deepEqual(followed(army('dark-host'), run), {
+    kind: 'army',
+    id: 'dark-host',
+    name: 'The dark-host',
+    position: at('d'),
+    side: 'evil',
+    army: run.armies[0],
+  });
+  assert.deepEqual(followed(company('guide'), run), { kind: 'company', id: 'guide', name: 'The guide', position: at('c'), side: 'good', company: guide });
   // An army and a company may share an id: the kind tells them apart.
   assert.equal(followed(army('guide'), run), null);
   assert.equal(followed(army('lost'), run), null);

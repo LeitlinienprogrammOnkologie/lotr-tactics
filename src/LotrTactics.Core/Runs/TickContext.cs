@@ -52,18 +52,10 @@ internal sealed record TickContext(
         {
             var pulls = Lures.Pulls(this);
             var leaders = Leaders.WhereTheyAre(Companies);
-            return new DecisionContext(Scenario, Tick, Random, Beliefs.AsTheyStand, Routes, Work)
-            {
-                Acts = States.Acts,
-                FactionOf = States.FactionOf,
-                SideOf = Dispositions.SideOf,
-                AreHostile = Dispositions.AreHostile,
-                GoalsOf = pulls.Count == 0
-                    ? Goals.Of
-                    : character => pulls.TryGetValue(character, out var pulled) ? [.. Goals.Of(character), .. pulled] : Goals.Of(character),
-                WhereLeaderIs = faction => leaders[Scenario.IndexOfFaction(faction)],
-                Pulled = pulls.Keys,
-            };
+            return Deciding(
+                pulls.Count == 0 ? Goals.Of : character => GoalsWith(character, pulls.GetValueOrDefault(character)),
+                whereLeaderIs: faction => leaders[Scenario.IndexOfFaction(faction)],
+                pulled: pulls.Keys);
         }
     }
 
@@ -73,12 +65,26 @@ internal sealed record TickContext(
     /// for (<see cref="Lures.PullsOn"/>), and no goal to find a faction's leader bears on it, so where they are is left out.
     /// </summary>
     public DecisionContext DecisionsToFallUpon =>
+        Deciding(character => GoalsWith(character, Lures.PullsOn(character, this)), whereLeaderIs: _ => null, pulled: []);
+
+    /// <summary>
+    /// What a company may go on when it decides now, with the characters' goals that <paramref name="goalsOf"/> gives, where
+    /// each faction's leader is as <paramref name="whereLeaderIs"/> says, and those a lure pulls, <paramref name="pulled"/>.
+    /// </summary>
+    private DecisionContext Deciding(
+        Func<string, IReadOnlyList<Goal>> goalsOf, Func<string, LeaderWhereabouts?> whereLeaderIs, IReadOnlyCollection<string> pulled) =>
         new(Scenario, Tick, Random, Beliefs.AsTheyStand, Routes, Work)
         {
             Acts = States.Acts,
             FactionOf = States.FactionOf,
             SideOf = Dispositions.SideOf,
             AreHostile = Dispositions.AreHostile,
-            GoalsOf = character => Lures.PullsOn(character, this) is { } pulled ? [.. Goals.Of(character), .. pulled] : Goals.Of(character),
+            GoalsOf = goalsOf,
+            WhereLeaderIs = whereLeaderIs,
+            Pulled = pulled,
         };
+
+    /// <summary>The goals <paramref name="character"/> strives for: their own, then <paramref name="pulled"/>, those a lure gives them, if any.</summary>
+    private IReadOnlyList<Goal> GoalsWith(string character, List<Goal>? pulled) =>
+        pulled is null ? Goals.Of(character) : [.. Goals.Of(character), .. pulled];
 }

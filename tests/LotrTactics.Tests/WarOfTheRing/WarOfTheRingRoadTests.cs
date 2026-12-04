@@ -1,4 +1,5 @@
 using LotrTactics.Core.Calendars;
+using LotrTactics.Core.Maps;
 using LotrTactics.Core.Placements;
 using LotrTactics.Core.Runs;
 using LotrTactics.Tests.Runs;
@@ -12,19 +13,19 @@ namespace LotrTactics.Tests.WarOfTheRing;
 /// and which plans of three points move it most, is in docs/war-of-the-ring-tuning.md.
 /// </summary>
 /// <remarks>
-/// The arc's main outcome is that Frodo comes to Rivendell while no one of the Shadow's side holds the Ring, which is what
-/// <c>the-nine-go-home</c> needs, and it always fires. A run is played until that has happened, the war has its verdict, or
-/// the day the Company of the Ring set out from Rivendell, 25 December 3018 (App. B): no run in 4,000 came later than the
-/// middle of November, and none of them would have come at all if played on to its verdict.
+/// The outcome is the event itself: Frodo is at Rivendell, in a company there, and holds the Ring. The arc was tuned by
+/// <c>the-nine-go-home</c> firing, which needs only that he is there while no one of the Shadow's side holds the Ring, so it
+/// also fires when a companion carries it for him. That is not the same: over these seeds it fired on 7 to 20 of each
+/// thousand runs where the event never came about, and always with the Ring in other hands (whole-branch review of
+/// milestone 5). A run is played until he is there with the Ring, the war has its verdict, or the day the Company of the
+/// Ring set out from Rivendell, 25 December 3018 (App. B). In these runs he came with it on 17 November 3018 at the latest.
 /// </remarks>
 public class WarOfTheRingRoadTests
 {
-    private const string Arrived = "the-nine-go-home";
-
     private static readonly CalendarDate CompanySetsOut = WarOfTheRing.Scenario.Calendar.Parse("25 December 3018");
 
     private static readonly FateReach FrodoReachesRivendell = new(
-        WarOfTheRing.Scenario, ReachedRivendell, settled: run => ReachedRivendell(run) || run.Verdict is not null || run.Date >= CompanySetsOut);
+        WarOfTheRing.Scenario, WithTheRingAtRivendell, settled: run => WithTheRingAtRivendell(run) || run.Verdict is not null || run.Date >= CompanySetsOut);
 
     /// <summary>
     /// The plan that moved it furthest for Frodo of every way to spend three points on the four hinges that move it, when the
@@ -53,5 +54,7 @@ public class WarOfTheRingRoadTests
         Assert.All(AgainstFrodo.Value, s => Assert.InRange(s.Shift, -0.20, -0.10));
     }
 
-    private static bool ReachedRivendell(Run run) => run.AnchorRolls.Any(r => r.Anchor == Arrived && r.Fired);
+    private static bool WithTheRingAtRivendell(Run run) =>
+        run.HolderOf("one-ring") == "frodo"
+        && run.Companies.Any(company => company.Members.Contains("frodo") && company.Position is AtPlace { Place: "rivendell" });
 }

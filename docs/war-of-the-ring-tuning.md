@@ -9,7 +9,7 @@ The spec ("Verdicts and tuning") keeps the spirit of milestone 1's. On seeds 1 t
 - Without Fate, Frodo reaches Rivendell in 60–75% of runs.
 - 3 points spent well move that by 10 to 20 percentage points, for and against (ADR-0010).
 
-"Reaches Rivendell" is `the-nine-go-home` firing: Frodo is at Rivendell and no one on the Shadow's side holds the Ring. A run counts as settled once that anchor has fired, once the war has its verdict, or on 25 December 3018, when the Fellowship set out in Appendix B. In 2,000 runs no one arrives later than 16 November, so the date only stops the runs that will never arrive.
+"Reaches Rivendell" is the event itself: Frodo is at Rivendell, in a company there, and holds the Ring. The arc was tuned by `the-nine-go-home` firing, which needs only that Frodo is at Rivendell and no one on the Shadow's side holds the Ring, so it also fires when Sam, Merry, Pippin or Aragorn has the Ring and Frodo hasn't. The whole-branch review of milestone 5 found that the two differ on 7 to 20 of each thousand seeds, always that way, and moved the test to the event. The targets still hold. A run counts as settled once Frodo is there with the Ring, once the war has its verdict, or on 25 December 3018, when the Fellowship set out in Appendix B. In 2,000 runs no one arrives later than 17 November, so the date only stops the runs that will never arrive.
 
 `WarOfTheRingRoadTests` checks both with `FateReach`. The points it spends are the best plans found below: for Frodo, three against `weathertop`, and against him, three against `gildors-elves`, all placed on the first day.
 
@@ -17,9 +17,11 @@ The spec ("Verdicts and tuning") keeps the spirit of milestone 1's. On seeds 1 t
 
 | | Seeds 1–1,000 | Seeds 1,001–2,000 |
 | --- | --- | --- |
-| Frodo reaches Rivendell, without Fate | 65.3% | 65.3% |
-| With three points against `weathertop` (for him) | +13.9 | +13.6 |
-| With three points against `gildors-elves` (against him) | −17.0 | −17.5 |
+| Frodo reaches Rivendell with the Ring, without Fate | 64.3% | 63.6% |
+| With three points against `weathertop` (for him) | +14.2 | +14.5 |
+| With three points against `gildors-elves` (against him) | −17.3 | −17.8 |
+
+Counted by `the-nine-go-home`, as when the arc was tuned, they were 65.3% and 65.3%, +13.9 and +13.6, and −17.0 and −17.5. The tables below, and the anchors' review, were measured by the anchor, which counts a point or two more arrivals than the event and moves by much the same.
 
 Ticket 27 left it at 62.6% and 62.9%. Then three points for Frodo moved it at most 12.3 points, but three against him moved it 24 to 26 (against `strider-joins-at-bree`) and 20 to 21 (against `gildors-elves`), more than ADR-0010 asks.
 
@@ -146,6 +148,8 @@ Ticket 27 asked for two things to be looked at: names that start with "The" writ
 ## Speed
 
 `WarOfTheRingSpeedTests` times 1,000 runs of the war, each played to its verdict as `batch` plays them, against the reference batch, the road to Rivendell's 1,000 runs, timed in turns beside them. The limit is 50 times, the generated world's. They take 18 to 20 times as long: a run to its verdict takes 7.5 to 8.8 ms of CPU time, and the reference batch 0.41 to 0.44 s. The generated world's check, at 41 to 42 times, stays beside it.
+
+A run to its verdict isn't the generated world's half-year run: about a third are decided in November or December 3018, and the rest go on to about July 3019. So a report beside the check, `HalfYearRunsOfTheWarAsAMultipleOfTheReferenceBatch`, times 1,000 runs of the war each played for half a year, the generated world's 182 days, in the same way against the same reference batch. A run whose war has its verdict sooner plays on to the half year, and none of the runs timed ended before it. They take 15.7 to 16.7 times as long: 7.2 to 8.5 ms a run, with the reference batch at 0.45 to 0.52 s (milestone 5's whole-branch review, three times on one machine). It's found only with `LOTR_TACTICS_REPORT=1`, as the cost report is.
 
 ## The golden run
 

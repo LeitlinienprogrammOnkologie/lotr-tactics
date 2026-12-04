@@ -14,6 +14,7 @@
     "journeys": [
       {
         "travellers": "Frodo, Sam and Pippin, with Merry from Bucklebury Ferry and Strider from Bree",
+        "source": "Appendix B, 23, 26, 28 and 29 September, 6, 13 and 20 October 3018. Woodhall and Crickhollow are dated by the story.",
         "stops": [
           { "place": "hobbiton", "date": "23 September 3018", "event": "Frodo, Sam and Pippin set off from Bag End as night falls, the evening a Black Rider comes asking for Baggins." },
           { "place": "woodhall", "date": "24 September 3018", "event": "Riders on the road; the hobbits spend the night with Gildor's Elves in the woods above Woodhall. Dated by the story, not Appendix B." },
@@ -32,6 +33,7 @@
       },
       {
         "travellers": "Aragorn, Legolas and Gimli with Gandalf, from the edge of Fangorn to Edoras",
+        "source": "Appendix B, 1 and 2 March 3019.",
         "stops": [
           { "place": "edge-of-fangorn", "date": "1 March 3019", "event": "In the eaves of Fangorn the three hunters find Gandalf come back as the White Rider, and they ride with him for Edoras. Appendix B, 1 March." },
           { "place": "edoras", "date": "2 March 3019", "event": "Gandalf reaches Edoras and heals Théoden. Appendix B, 2 March." }
@@ -39,6 +41,7 @@
       },
       {
         "travellers": "Isengard's host of Orcs, Uruk-hai and Dunlendings",
+        "source": "Appendix B, 2 and 3 March 3019, with the host leaving Isengard on the 2nd as the story tells it.",
         "stops": [
           { "place": "isengard", "date": "2 March 3019", "event": "The host leaves Isengard on the night the Ents arrive, as Merry later tells it; Appendix B puts the second battle of the Fords of Isen, where Erkenbrand is beaten, on the same day. Dated by the story and Appendix B, 2 March." },
           { "place": "nan-curunir" },
@@ -50,6 +53,7 @@
       },
       {
         "travellers": "Théoden's riders from Edoras, setting out on 2 March. A journey of its own, so that it starts on 2 March rather than at the end of the ride from Fangorn.",
+        "source": "Appendix B, 2 and 3 March 3019.",
         "stops": [
           { "place": "edoras", "date": "2 March 3019", "event": "That afternoon the Rohirrim ride west from Edoras against Saruman. Appendix B, 2 March." },
           { "place": "westfold" },
@@ -59,6 +63,7 @@
       },
       {
         "travellers": "Théoden and Gandalf with their company, after the battle. Every route here is already calibrated, so this journey only checks that it arrives in time.",
+        "source": "Appendix B, 4 and 5 March 3019.",
         "stops": [
           { "place": "hornburg", "date": "4 March 3019", "event": "Théoden and Gandalf set out from Helm's Deep for Isengard in the afternoon. Appendix B, 4 March." },
           { "place": "helms-dike" },
@@ -70,6 +75,7 @@
       },
       {
         "travellers": "The Ents, roused at the Entmoot, marching on Isengard. The Westfold's journeys come first and are kept as they are; this one sets the pace through the forest.",
+        "source": "Appendix B, 2 March 3019.",
         "stops": [
           { "place": "derndingle", "date": "2 March 3019", "event": "The Entmoot, gathered in Derndingle since 30 February, ends in the afternoon, and the Ents march out for Isengard that same afternoon. Appendix B, 2 March." },
           { "place": "western-eaves" },
@@ -78,6 +84,7 @@
       },
       {
         "travellers": "Éomer riding home to Edoras with his éored. The route from the edge of Fangorn is already calibrated by Gandalf's ride, so this journey only checks that it arrives in time.",
+        "source": "Appendix B, 30 February 3019. That he is home on 1 March is from the story.",
         "stops": [
           { "place": "edge-of-fangorn", "date": "30 February 3019", "event": "Riding home from the slaughter of the orcs at the eaves of Fangorn, Éomer meets Aragorn, Legolas and Gimli on the plains. Appendix B, 30 February." },
           { "place": "edoras", "date": "1 March 3019", "event": "Éomer is back at Edoras by 1 March. Appendix B, 1 March." }
@@ -85,6 +92,7 @@
       },
       {
         "travellers": "The Company of the Ring, to Lórien",
+        "source": "Appendix B, 25 December 3018, and 8, 11 and 12, 13, 14, 15 and 17 January 3019.",
         "stops": [
           { "place": "rivendell", "date": "25 December 3018", "event": "The Company of the Ring leaves Rivendell at dusk and goes south by night. Appendix B, 25 December." },
           { "place": "hollin", "date": "8 January 3019", "event": "The Company comes to Hollin. Appendix B, 8 January." },
@@ -100,6 +108,7 @@
       },
       {
         "travellers": "The Company of the Ring, down the Anduin. A journey of its own, so that the month in Lórien isn't travel.",
+        "source": "Appendix B, 16, 23 and 25 February 3019.",
         "stops": [
           { "place": "egladil", "date": "16 February 3019", "event": "The Company leaves Lórien by boat. Appendix B, 16 February." },
           { "place": "undeeps" },
@@ -110,6 +119,7 @@
       },
       {
         "travellers": "Aragorn, Legolas and Gimli, after the Orcs",
+        "source": "Appendix B, 26, 27 and 30 February 3019.",
         "stops": [
           { "place": "amon-hen", "date": "26 February 3019", "event": "The Fellowship is broken, and Aragorn, Legolas and Gimli set out in the evening after the Orcs who took Merry and Pippin. Appendix B, 26 February." },
           { "place": "east-wall-of-rohan", "date": "27 February 3019", "event": "The three hunters come to the west-cliff at sunrise. Appendix B, 27 February." },
@@ -119,6 +129,7 @@
       },
       {
         "travellers": "The Rohirrim, to the Pelennor",
+        "source": "Appendix B, 10, 12, 13, 14 and 15 March 3019.",
         "stops": [
           { "place": "dunharrow", "date": "10 March 3019", "event": "On the day without dawn the Rohirrim ride out from Harrowdale for Gondor. Appendix B, 10 March." },
           { "place": "edoras" },
@@ -132,6 +143,7 @@
       },
       {
         "travellers": "The Host of the West, to Morgul Vale",
+        "source": "Appendix B, 18 and 19 March 3019.",
         "stops": [
           { "place": "minas-tirith", "date": "18 March 3019", "event": "The Host of the West marches out of Minas Tirith. Appendix B, 18 March." },
           { "place": "pelennor" },
@@ -143,6 +155,7 @@
       },
       {
         "travellers": "The Host of the West, from Morgul Vale to the Black Gate.",
+        "source": "Appendix B, 19, 23 and 24 March 3019.",
         "stops": [
           { "place": "minas-morgul", "date": "19 March 3019", "event": "The Host leaves the Morgul Vale and takes the road north. Appendix B, 19 March." },
           { "place": "cross-roads" },
@@ -152,6 +165,7 @@
       },
       {
         "travellers": "Frodo and Sam, to Cirith Ungol. The day they lie hidden before the Black Gate is folded into the way to Henneth Annûn.",
+        "source": "Appendix B, 26 and 29 February, and 2, 4, 7, 10, 12 and 13 March 3019.",
         "stops": [
           { "place": "amon-hen", "date": "26 February 3019", "event": "Frodo and Sam leave the Company and cross into the eastern Emyn Muil. Appendix B, 26 February." },
           { "place": "emyn-muil", "date": "29 February 3019", "event": "Frodo and Sam climb down out of the hills and meet Gollum. Appendix B, 29 February." },
@@ -166,6 +180,7 @@
       },
       {
         "travellers": "Frodo and Sam, to Sammath Naur. A journey of its own, so that Frodo's captivity isn't travel.",
+        "source": "Appendix B, 15, 16, 18, 22, 24 and 25 March 3019.",
         "stops": [
           { "place": "cirith-ungol", "date": "15 March 3019", "event": "Sam having found Frodo in the tower the day before, they escape and go north along the Morgai. Appendix B, 15 March." },
           { "place": "morgai", "date": "16 March 3019", "event": "Frodo looks out from the Morgai over the camps towards Mount Doom. Appendix B, 16 March." },
@@ -177,6 +192,7 @@
       },
       {
         "travellers": "Faramir, back to the city. The way by Cair Andros is from the story, and the stop at the Grey Wood stands for the road down the river's west bank.",
+        "source": "Appendix B, 9 and 10 March 3019. The way by Cair Andros is from the story.",
         "stops": [
           { "place": "henneth-annun", "date": "9 March 3019", "event": "Faramir leaves Henneth Annûn for the city. Appendix B, 9 March." },
           { "place": "cormallen" },
@@ -187,6 +203,7 @@
       },
       {
         "travellers": "Théoden, by the mountains",
+        "source": "Appendix B, 6 and 9 March 3019.",
         "stops": [
           { "place": "hornburg", "date": "6 March 3019", "event": "Théoden leaves the Hornburg for Harrowdale by the mountain roads. Appendix B, 6 March." },
           { "place": "dunharrow", "date": "9 March 3019", "event": "Théoden comes to Dunharrow. Appendix B, 9 March." }
@@ -194,6 +211,7 @@
       },
       {
         "travellers": "The Grey Company",
+        "source": "Appendix B, 8, 9, 10, 11 and 13 March 3019.",
         "stops": [
           { "place": "dunharrow", "date": "8 March 3019", "event": "Aragorn and the Grey Company take the Paths of the Dead at daybreak. Appendix B, 8 March." },
           { "place": "paths-of-the-dead" },
@@ -207,6 +225,7 @@
       },
       {
         "travellers": "The captured fleet",
+        "source": "Appendix B, 13 and 15 March 3019.",
         "stops": [
           { "place": "pelargir", "date": "13 March 3019", "event": "Aragorn takes the Corsairs' fleet at Pelargir and sets out up the Anduin. Appendix B, 13 March." },
           { "place": "harlond", "date": "15 March 3019", "event": "The black ships come to the Harlond in the midst of the battle, carrying Aragorn and the men of the south. Appendix B, 15 March." }
@@ -216,6 +235,7 @@
     "uncalibrated": [
       {
         "travellers": "Gríma, let go by Théoden, fleeing Edoras for Isengard",
+        "source": "Appendix B and the story, 2 March 3019, and the story, 5 March.",
         "stops": [
           { "place": "edoras", "date": "2 March 3019", "event": "Freed from Gríma's counsel, Théoden lets him go, and he rides away from Edoras. Appendix B and the story, 2 March." },
           { "place": "isengard", "date": "5 March 3019", "event": "Gríma comes to Isengard on the morning of 5 March and finds it in the Ents' hands. The story, 5 March." }
@@ -224,6 +244,7 @@
       },
       {
         "travellers": "The Black Riders, from the Fords of Isen to the Shire",
+        "source": "Appendix B, 18, 22 and 23 September 3018.",
         "stops": [
           { "place": "fords-of-isen", "date": "18 September 3018", "event": "The Black Riders cross the Fords of Isen. Appendix B, 18 September 3018." },
           { "place": "sarn-ford", "date": "22 September 3018", "event": "The Riders come to Sarn Ford at evening and drive off the Rangers who guard it. Appendix B, 22 September 3018." },
@@ -233,6 +254,7 @@
       },
       {
         "travellers": "Gandalf on Shadowfax, north and east from Rohan",
+        "source": "Appendix B, 24 and 27 to 30 September, and 3 October 3018.",
         "stops": [
           { "place": "fords-of-isen", "date": "24 September 3018", "event": "Gandalf crosses the Isen. Appendix B, 24 September 3018." },
           { "place": "tharbad", "date": "27 September 3018", "event": "Gandalf crosses the Greyflood. Appendix B, 27 September 3018." },
@@ -245,6 +267,7 @@
       },
       {
         "travellers": "Gandalf, from Weathertop to Rivendell by the Ettenmoors",
+        "source": "Appendix B, 3 and 18 October 3018. That he leaves Weathertop on the 4th is the place list's.",
         "stops": [
           { "place": "weathertop", "date": "4 October 3018", "event": "Gandalf, attacked on the hill the night before, leaves Weathertop for the wild. Appendix B dates the attack, on 3 October 3018, and the place list has him leave the next day." },
           { "place": "ettenmoors" },
@@ -254,6 +277,7 @@
       },
       {
         "travellers": "Glorfindel, riding out from Rivendell",
+        "source": "Appendix B, 9 and 11 October 3018.",
         "stops": [
           { "place": "rivendell", "date": "9 October 3018", "event": "Glorfindel rides out from Rivendell. Appendix B, 9 October 3018." },
           { "place": "last-bridge", "date": "11 October 3018", "event": "Glorfindel drives the Riders off the Bridge of Mitheithel. Appendix B, 11 October 3018." }
@@ -262,6 +286,7 @@
       },
       {
         "travellers": "Gandalf and Pippin on Shadowfax, to Minas Tirith",
+        "source": "Appendix B, 5 and 9 March 3019.",
         "stops": [
           { "place": "dol-baran", "date": "5 March 3019", "event": "A Nazgûl passes over the camp at Dol Baran, and Gandalf rides away with Pippin for Minas Tirith. Appendix B, 5 March 3019." },
           { "place": "minas-tirith", "date": "9 March 3019", "event": "Gandalf reaches Minas Tirith. Appendix B, 9 March 3019." }
@@ -270,6 +295,7 @@
       },
       {
         "travellers": "Éomer's éored, after the Orcs",
+        "source": "Appendix B, 27 and 28 February 3019.",
         "stops": [
           { "place": "aldburg", "date": "27 February 3019", "event": "Éomer sets out from the Eastfold about midnight against the king's orders. Appendix B, 27 February 3019." },
           { "place": "edge-of-fangorn", "date": "28 February 3019", "event": "Éomer overtakes the Orcs near the edge of Fangorn. Appendix B, 28 February 3019." }
@@ -278,6 +304,7 @@
       },
       {
         "travellers": "The Orcs who carried off Merry and Pippin",
+        "source": "Appendix B, 26 and 28 February 3019.",
         "stops": [
           { "place": "amon-hen", "date": "26 February 3019", "event": "Orcs seize Merry and Pippin at Parth Galen. Appendix B, 26 February 3019." },
           { "place": "edge-of-fangorn", "date": "28 February 3019", "event": "Éomer's riders overtake the Orcs near the edge of Fangorn. Appendix B, 28 February 3019." }
@@ -286,6 +313,7 @@
       },
       {
         "travellers": "The Grey Company, to Dunharrow",
+        "source": "Appendix B, 6 and 7 March 3019.",
         "stops": [
           { "place": "hornburg", "date": "6 March 3019", "event": "The Dúnedain overtake Aragorn in the early hours, and he sets out from the Hornburg. Appendix B, 6 March 3019." },
           { "place": "dunharrow", "date": "7 March 3019", "event": "Aragorn comes to Dunharrow at nightfall. Appendix B, 7 March 3019." }
@@ -294,6 +322,7 @@
       },
       {
         "travellers": "Gandalf and the Balrog",
+        "source": "Appendix B, 15 and 23 January 3019.",
         "stops": [
           { "place": "bridge-of-khazad-dum", "date": "15 January 3019", "event": "Gandalf falls from the Bridge with the Balrog. Appendix B, 15 January 3019." },
           { "place": "celebdil", "date": "23 January 3019", "event": "Gandalf pursues the Balrog to the peak of Celebdil. Appendix B, 23 January 3019." }
@@ -302,6 +331,7 @@
       },
       {
         "travellers": "Boromir, from Minas Tirith to Rivendell",
+        "source": "Appendix B, 4 July and 24 October 3018.",
         "stops": [
           { "place": "minas-tirith", "date": "4 July 3018", "event": "Boromir sets out from Minas Tirith. Appendix B, 4 July 3018." },
           { "place": "rivendell", "date": "24 October 3018", "event": "Boromir comes to Rivendell at night. Appendix B, 24 October 3018." }
@@ -310,6 +340,7 @@
       },
       {
         "travellers": "Shagrat, to the Dark Tower",
+        "source": "Appendix B and the story, 14 March 3019, and Appendix B, 17 March.",
         "stops": [
           { "place": "cirith-ungol", "date": "14 March 3019", "event": "Sam finds Frodo in the tower, and Shagrat gets away from it with Frodo's things. Appendix B and the story, 14 March 3019." },
           { "place": "barad-dur", "date": "17 March 3019", "event": "Shagrat brings Frodo's cloak, mail-shirt and sword to Barad-dûr. Appendix B, 17 March 3019." }
@@ -318,6 +349,7 @@
       },
       {
         "travellers": "Arwen, to the city, after the war",
+        "source": "Appendix B, 1 and 20 May, 14 June and 1 Lithe 3019.",
         "stops": [
           { "place": "rivendell", "date": "1 May 3019", "event": "Elrond and Arwen set out from Rivendell. Appendix B, 1 May 3019." },
           { "place": "caras-galadhon", "date": "20 May 3019", "event": "Elrond and Arwen come to Lórien. Appendix B, 20 May 3019." },
@@ -328,6 +360,7 @@
       },
       {
         "travellers": "The funeral escort of King Théoden",
+        "source": "Appendix B, 19 July and 7 August 3019.",
         "stops": [
           { "place": "minas-tirith", "date": "19 July 3019", "event": "The escort sets out from Minas Tirith with Théoden's body. Appendix B, 19 July 3019." },
           { "place": "edoras", "date": "7 August 3019", "event": "The escort comes to Edoras. Appendix B, 7 August 3019." }
@@ -336,6 +369,7 @@
       },
       {
         "travellers": "Gandalf and the hobbits, on their way home",
+        "source": "Appendix B, 5, 6, 28 and 30 October, and 1 and 2 November 3019.",
         "stops": [
           { "place": "rivendell", "date": "5 October 3019", "event": "Gandalf and the hobbits leave Rivendell. Appendix B, 5 October 3019." },
           { "place": "ford-of-bruinen", "date": "6 October 3019", "event": "They cross the Ford of Bruinen. Appendix B, 6 October 3019." },

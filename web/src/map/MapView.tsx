@@ -36,8 +36,10 @@ const CAMERA_LAG_MS = 450;
 /** How far in the camera may zoom when it follows, as a multiple of the zoom that shows the whole map. */
 const MAX_FOLLOW_ZOOM = 5;
 
-interface Token {
-  kind: 'company' | 'army';
+/** A company or an army as the map draws it, with its snapshot. */
+type Token = TokenAt & ({ kind: 'company'; company: CompanySnapshot } | { kind: 'army'; army: ArmySnapshot });
+
+interface TokenAt {
   id: string;
   key: string;
   position: PositionSnapshot;
@@ -45,8 +47,6 @@ interface Token {
   at: Point;
   /** The place it stands at, or null if it is on a route. */
   place: string | null;
-  company?: CompanySnapshot;
-  army?: ArmySnapshot;
 }
 
 /** The day being shown: the tokens before and after it, the way each went, and the trails of the days before. */
@@ -467,10 +467,10 @@ function Regions({ regions }: { regions: readonly RegionShown[] }) {
 /** The colour a token is drawn in: its army's faction's, or its company's first member's. */
 function colourOf(token: Token, snapshot: RunSnapshot, colours: Map<string, string>): string {
   if (token.kind === 'army') {
-    return colours.get(token.army!.faction) ?? NO_FACTION;
+    return colours.get(token.army.faction) ?? NO_FACTION;
   }
 
-  const first = snapshot.characters.find((c) => c.id === token.company!.members[0]);
+  const first = snapshot.characters.find((c) => c.id === token.company.members[0]);
   return first?.faction == null ? NO_FACTION : (colours.get(first.faction) ?? NO_FACTION);
 }
 
@@ -499,7 +499,7 @@ function Trails({ tokens, day, progress, snapshot, colours, view, focus }: DayPr
           return null;
         }
 
-        const side = token.kind === 'company' ? sideOfCompany(token.company!, snapshot) : sideOfArmy(token.army!, snapshot);
+        const side = token.kind === 'company' ? sideOfCompany(token.company, snapshot) : sideOfArmy(token.army, snapshot);
         const first = side === snapshot.sides[0]?.id;
         const followed = isFollowed(token, focus);
         return (
@@ -705,7 +705,7 @@ function sizeOf(token: Token): [number, number] {
     return [ARMY_WIDTH, ARMY_HEIGHT + 6];
   }
 
-  const n = token.company!.members.length;
+  const n = token.company.members.length;
   const columns = Math.min(n, PER_ROW);
   const rows = Math.ceil(n / PER_ROW);
   return [columns * (2 * CHARACTER_RADIUS + 3), rows * (2 * CHARACTER_RADIUS + 3)];
@@ -791,9 +791,9 @@ function Tokens({
               }}
             >
               {token.kind === 'army' ? (
-                <ArmyToken army={token.army!} colour={colours.get(token.army!.faction) ?? NO_FACTION} faction={factions.get(token.army!.faction)} followed={followed} />
+                <ArmyToken army={token.army} colour={colours.get(token.army.faction) ?? NO_FACTION} faction={factions.get(token.army.faction)} followed={followed} />
               ) : (
-                <CompanyToken company={token.company!} snapshot={snapshot} characters={characters} colours={colours} factions={factions} followed={followed} />
+                <CompanyToken company={token.company} snapshot={snapshot} characters={characters} colours={colours} factions={factions} followed={followed} />
               )}
             </g>
           </g>

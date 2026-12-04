@@ -37,7 +37,7 @@ internal sealed class ArmyList(IEnumerable<Army> armies, Map map, FactionDisposi
     /// How often an army has joined or gone, or one in the run taken or lost a leader or changed faction, so far. As long as it
     /// stays the same, each army keeps its index.
     /// </summary>
-    public int LeaderChanges { get; private set; }
+    public int ArmyOrLeaderChanges { get; private set; }
 
     /// <summary>The spots the armies are at, by their indexes.</summary>
     public Spots Spots
@@ -101,7 +101,7 @@ internal sealed class ArmyList(IEnumerable<Army> armies, Map map, FactionDisposi
             if (!string.Equals(before.Leader, value.Leader, StringComparison.Ordinal))
             {
                 _filed = false;
-                LeaderChanges++;
+                ArmyOrLeaderChanges++;
                 LeadersTaken += value.Leader is null ? 0 : 1;
             }
 
@@ -110,7 +110,7 @@ internal sealed class ArmyList(IEnumerable<Army> armies, Map map, FactionDisposi
             if (!string.Equals(before.Faction, value.Faction, StringComparison.Ordinal))
             {
                 _spotsFiled = false;
-                LeaderChanges++;
+                ArmyOrLeaderChanges++;
             }
             else if (_spotsFiled && !Spots.AreSame(before.Position, value.Position))
             {
@@ -125,7 +125,7 @@ internal sealed class ArmyList(IEnumerable<Army> armies, Map map, FactionDisposi
     public void Add(Army army)
     {
         _armies.Add(army);
-        LeaderChanges++;
+        ArmyOrLeaderChanges++;
         LeadersTaken += army.Leader is null ? 0 : 1;
         _filed = _spotsFiled = false;
     }
@@ -133,7 +133,7 @@ internal sealed class ArmyList(IEnumerable<Army> armies, Map map, FactionDisposi
     public void RemoveAt(int index)
     {
         _armies.RemoveAt(index);
-        LeaderChanges++;
+        ArmyOrLeaderChanges++;
         _filed = _spotsFiled = false;
     }
 
@@ -261,13 +261,7 @@ internal sealed class ArmyList(IEnumerable<Army> armies, Map map, FactionDisposi
             return;
         }
 
-        _spots.Clear(_armies.Count);
-        for (int i = _armies.Count - 1; i >= 0; i--)
-        {
-            work.LookedAtOne();
-            _spots.AddFirst(i, _armies[i].Position);
-        }
-
+        _spots.FileAnew(_armies, static army => army.Position, work);
         _places = _contested = null;
         Array.Clear(_sidesAt);
         _spotsFiled = true;

@@ -39,13 +39,8 @@ export function Hud({
       : `Making for ${placeName(position.to)}, ${near === '' ? 'nearly there' : `${near} away`}`;
   const closeness = foe === null ? 0 : Math.max(0, Math.min(1, 1 - foe.days / METER_DAYS));
   const danger = foe === null || foe.days > 3 ? 'calm' : foe.days > 1 ? 'near' : 'close';
-  const army = followed.kind === 'army' ? snapshot.armies.find((a) => a.id === followed.id) : undefined;
-  const members =
-    followed.kind === 'company'
-      ? (snapshot.companies.find((c) => c.id === followed.id)?.members ?? [])
-      : army?.leader == null
-        ? []
-        : [army.leader];
+  const army = followed.kind === 'army' ? followed.army : undefined;
+  const members = followed.kind === 'company' ? followed.company.members : followed.army.leader == null ? [] : [followed.army.leader];
   return (
     <div className="hud" data-testid="hud" data-kind={followed.kind}>
       <div className="hud-company">{followed.name}</div>

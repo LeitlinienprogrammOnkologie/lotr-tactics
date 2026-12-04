@@ -23,7 +23,8 @@ namespace LotrTactics.Tests.GeneratedWorlds;
 [Collection(MeasuredAloneCollection.Name)]
 public class WorldSpeedTests(ITestOutputHelper output)
 {
-    private const int HalfYear = 182;
+    /// <summary>The days a half-year run plays. The War of the Ring's half-year report plays as many (<see cref="WarOfTheRing.WarOfTheRingSpeedTests"/>).</summary>
+    internal const int HalfYear = 182;
 
     private const int BatchRuns = 1000;
 

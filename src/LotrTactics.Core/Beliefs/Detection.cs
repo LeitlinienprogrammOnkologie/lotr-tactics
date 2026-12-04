@@ -38,8 +38,8 @@ internal static class Detection
     /// scenario's faction order.
     /// </summary>
     /// <param name="lookout">Finds who is in sight.</param>
-    /// <param name="parties">What each of them searches for, and how well.</param>
-    public static DaysSightings OneTick(TickContext context, Lookout lookout, Parties parties)
+    /// <param name="companiesAndArmies">What each of them searches for, and how well.</param>
+    public static DaysSightings OneTick(TickContext context, Lookout lookout, CompaniesAndArmies companiesAndArmies)
     {
         var learners = new List<string>();
         var sightings = new DaysSightings([], [], [], []);
@@ -54,7 +54,7 @@ internal static class Detection
                 continue;
             }
 
-            var searcher = parties.At(i);
+            var searcher = companiesAndArmies.At(i);
             foreach (int other in inSight)
             {
                 if (other == i)
@@ -62,7 +62,7 @@ internal static class Detection
                     continue;
                 }
 
-                var target = parties.At(other);
+                var target = companiesAndArmies.At(other);
                 learners.Clear();
                 if (searcher.IsArmy || target.IsArmy)
                 {
@@ -83,7 +83,7 @@ internal static class Detection
     /// <param name="learners">An empty list, for the factions that would learn of the other.</param>
     /// <param name="sightings">Takes the sightings made.</param>
     /// <returns>Whether it spotted it, and has someone to tell.</returns>
-    private static bool Search(Party searcher, Party target, Company spotted, TickContext context, List<string> learners, DaysSightings sightings)
+    private static bool Search(CompanyOrArmy searcher, CompanyOrArmy target, Company spotted, TickContext context, List<string> learners, DaysSightings sightings)
     {
         foreach (string faction in searcher.Factions)
         {

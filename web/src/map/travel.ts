@@ -205,8 +205,14 @@ export interface Focus {
   id: string;
 }
 
-/** The company or army the viewer follows as it stands in a run: its name, where it is, and the side it is on now. */
-export interface Followed extends Focus {
+/**
+ * The company or army the viewer follows as it stands in a run: its name, where it is, the side it is on now, and its
+ * snapshot, so that no one has to find it again.
+ */
+export type Followed = FollowedAs & ({ kind: 'company'; company: CompanySnapshot } | { kind: 'army'; army: ArmySnapshot });
+
+interface FollowedAs {
+  id: string;
   name: string;
   position: PositionSnapshot;
   side: Side;
@@ -226,13 +232,13 @@ export function followed(focus: Focus | null, snapshot: RunSnapshot): Followed |
 
   if (focus.kind === 'army') {
     const army = snapshot.armies.find((a) => a.id === focus.id);
-    return army === undefined ? null : { kind: 'army', id: army.id, name: army.name, position: army.position, side: sideOfArmy(army, snapshot) };
+    return army === undefined ? null : { kind: 'army', id: army.id, name: army.name, position: army.position, side: sideOfArmy(army, snapshot), army };
   }
 
   const company = snapshot.companies.find((c) => c.id === focus.id && c.members.length > 0);
   return company === undefined
     ? null
-    : { kind: 'company', id: company.id, name: company.name, position: company.position, side: sideOfCompany(company, snapshot) };
+    : { kind: 'company', id: company.id, name: company.name, position: company.position, side: sideOfCompany(company, snapshot), company };
 }
 
 /**

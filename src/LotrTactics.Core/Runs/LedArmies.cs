@@ -57,7 +57,7 @@ internal sealed class LedArmies(ArmyList armies, CompanyList companies, Characte
 
     private void MakeSure()
     {
-        var now = (companies.MemberChanges, armies.LeaderChanges, states.Version);
+        var now = (companies.MemberChanges, armies.ArmyOrLeaderChanges, states.Version);
         if (_asOf == now)
         {
             return;
