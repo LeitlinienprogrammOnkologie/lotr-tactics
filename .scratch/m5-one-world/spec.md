@@ -1,6 +1,6 @@
 # Milestone 5: One world
 
-**Status:** ready-for-agent
+**Status:** done
 
 Accepted by the user on 3 December 2026, with all twelve of its proposals. They are settled, and "Decided in review" lists them. The tickets are in `issues/`: 01 to 12 for 5A, 13 to 19 for 5B and 20 to 30 for 5C.
 
@@ -343,11 +343,11 @@ Milestone 4's leftovers:
 
 ## Open for the user
 
-What building the milestone found and left for the user, since it changes a rule, a reviewed anchor or what the user accepted. Each says what it is, where it's recorded, and what I'd propose. Until the first is done, ticket 29, ticket 30 and this spec stay `ready-for-agent`.
+What building the milestone found and left for the user, since it changes a rule, a reviewed anchor or what the user accepted. Each says what it is, where it's recorded, and what I'd propose. The first is done, which closed ticket 29, ticket 30 and this spec. The other ten stay open, and none of them blocks the milestone.
 
 The milestone's close:
 
-1. **Reading the War's golden chronicle.** Ticket 29's last box asks that the user has read seed 1's chronicle, played on to the war's ending. Only the user can tick it. Recorded in ticket 29, and the run is `tests/LotrTactics.Tests/GoldenRuns/war-of-the-ring.seed-1.txt`. I'd propose reading it with items 6 to 10 in mind, as it shows several of them, then ticking the box and setting tickets 29 and 30 and this spec to `done`. A change the reading asks for becomes a ticket of its own, which pins the golden run again deliberately (design §15).
+1. **Done, 4 December 2026: the user read the War's golden chronicle and accepted it.** Ticket 29's last box asks that the user has read seed 1's chronicle, played on to the war's ending. Only the user can tick it. Recorded in ticket 29, and the run is `tests/LotrTactics.Tests/GoldenRuns/war-of-the-ring.seed-1.txt`. I'd propose reading it with items 6 to 10 in mind, as it shows several of them, then ticking the box and setting tickets 29 and 30 and this spec to `done`. A change the reading asks for becomes a ticket of its own, which pins the golden run again deliberately (design §15).
 
 Ticket 12's four, from 5A:
 

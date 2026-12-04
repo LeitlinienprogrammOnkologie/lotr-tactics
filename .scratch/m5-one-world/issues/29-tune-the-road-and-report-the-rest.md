@@ -6,15 +6,15 @@
 
 **Blocked by:** 18, 27, 32
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] Without Fate, Frodo reaches Rivendell in 60–75% of runs on both seed ranges.
 - [x] 3 points spent well move that by 10 to 20 percentage points, for and against, on both seed ranges.
 - [x] 1,000 runs to the verdict meet the whole world's speed check, as a multiple of the reference batch.
-- [ ] A golden run pins seed 1, and the user has read its chronicle.
+- [x] A golden run pins seed 1, and the user has read its chronicle.
 - [x] `docs/war-of-the-ring-tuning.md` records what was tried, how the war is decided without the missing arcs, and where runs wander or stall.
 
-**Done (agent), 4 December 2026**, all but the user's reading of the golden chronicle, so the status stays `ready-for-agent` until then:
+**Done (agent), 4 December 2026**, all but the user's reading of the golden chronicle, which came after (see the end):
 
 - **The Road, tuned** (`docs/war-of-the-ring-tuning.md` has the trials, every 3-point plan and why). Three chances changed in `anchors/the-road-to-rivendell.json`, and nothing else in the data: `gildors-elves` 75% → 85%, `strider-joins-at-bree` 85% → 95% and `glorfindel-clears-the-bridge` 95% → 75%.
   - Without Fate, Frodo reaches Rivendell with the Ring in 65.3% of seeds 1 to 1,000 and 65.3% of seeds 1,001 to 2,000 (62.6% and 62.9% before).
@@ -44,3 +44,5 @@
   - `dotnet test`: 2,434 passed, none skipped or failed (2,428 at the integration tip), the speed checks among them. Run alone, the War's speed check took 18.2 times the reference batch (20.1 the first time), and the generated world's 41.0 (42.1).
   - Web: `npm run golden` matches all 11 golden runs, the War's seed 1 among them. `npm run typecheck` is clean, and `npm test` passes 74 of 74.
   - `compare-slices.sh` with 100 seeds and batches of 1,000: 0 of 27 files differ from the baseline.
+
+**The user read the chronicle**, 4 December 2026, and accepted it. They asked whether it has random events: it has no incidents, since incidents on the War's map are milestone 6's (spec, "Out of Scope"), and chance shows only in which anchors roll. In seed 1 every chance anchor that could roll on the Road came out the likely way, and in Rohan the two battles at the Fords and Saruman's march rolled.

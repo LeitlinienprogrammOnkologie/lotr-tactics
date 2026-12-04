@@ -6,13 +6,13 @@
 
 **Blocked by:** 24, 25, 26, 27, 28, 29, 31, 32
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] Every exit check of 5A, 5B and 5C passes on the merged branch, with the slices unchanged.
 - [x] A code review checks 5C against the spec and ADR-0001, 0005 and 0008, and the content against the review documents. Its fixes are made or recorded as declined.
 - [x] The design, glossary and spec match what was built, with the spec's "Decided during implementation" section complete.
 - [x] Milestone 4's leftovers in the spec's further notes are done or moved, each with its reason.
-- [ ] Each ticket's status is `done`, and so is the spec's.
+- [x] Each ticket's status is `done`, and so is the spec's.
 
 **Done (agent), 4 December 2026, but for the last box**, on branch `m5-30`, from `m5-one-world` at 0df9f31, with tickets 24 to 29, 31 and 32 merged. "Close it" means merging onto `m5-one-world`, which is the merger's. `master` is the user's.
 
@@ -93,3 +93,5 @@
   - In `web/`: typecheck clean, `npm test` 92 passed, as before, `npm run golden` 11 of 11, with Fate's buttons agreeing with the core on all three runs it tries them on, and `npm run smoke` with all 60 checks ok and no long task. Its longest frame gap was Rohan and the Ents' 67 ms (50 ms above), under the limit of 100, on the slower machine.
   - `baseline/compare-slices.sh` with 500 seeds: 4,500 runs and 9 batches of 1,000 in 27 files, 0 of which differ from master before milestone 5.
   - The Ember War and the War against the CLI built before my changes: the Ember War's seeds 1 to 60, seeds 1 to 30 with Fate's inputs, and batches of 1,000, of 1,000 with Fate's inputs and of 300 with the aftermath; the War's seeds 1 to 3 and seed 7 with Fate's inputs, a batch of 200, and a batch of 100 from seed 1,001 with Fate's inputs in two processes. All the same to the byte. The War's golden run of seed 1 matches in .NET and in the browser.
+
+**Closed**, 4 December 2026: the user read the War's golden chronicle and accepted it, so ticket 29's last box is ticked, and 29, this ticket and the spec are `done`. The other ten items of the spec's "Open for the user" stay open there; none of them blocks the milestone.
