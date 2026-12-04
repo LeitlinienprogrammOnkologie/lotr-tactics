@@ -6,12 +6,46 @@
 
 **Blocked by:** 25
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] A scenario can say after how many days a sighting of a company that hasn't moved is news again. Left out, it's 1 day, as today.
-- [ ] A scenario can say whether the chronicle writes sightings of every company, or only of those hostile to the faction that saw them. Left out, it writes every company, as today.
-- [ ] The War of the Ring sets a week and hostile only.
-- [ ] Runs play the same with the settings or without: a batch of the War with them and without gives the same results to the byte, and only the chronicle differs.
-- [ ] The slices' output and every golden run are unchanged, and so are the browser's checks.
-- [ ] Ticket 25's month is run again. If its chronicle no longer floods, 25's third box is ticked and it's closed, with the new counts.
-- [ ] Design §16 and the spec's 5C "Decided during implementation" say so.
+- [x] A scenario can say after how many days a sighting of a company that hasn't moved is news again. Left out, it's 1 day, as today.
+- [x] A scenario can say whether the chronicle writes sightings of every company, or only of those hostile to the faction that saw them. Left out, it writes every company, as today.
+- [x] The War of the Ring sets a week and hostile only.
+- [x] Runs play the same with the settings or without: a batch of the War with them and without gives the same results to the byte, and only the chronicle differs.
+- [x] The slices' output and every golden run are unchanged, and so are the browser's checks.
+- [x] Ticket 25's month is run again. If its chronicle no longer floods, 25's third box is ticked and it's closed, with the new counts.
+- [x] Design §16 and the spec's 5C "Decided during implementation" say so.
+
+**Done (agent), 4 December 2026:**
+
+- **The data**, in `detection` beside `reach`, which `ScenarioFile.Detection.cs` documents:
+  - `"newsAgainAfterDays"`: a whole number, 0 or more, 1 if left out. How many days a faction goes without seeing a company before a sighting of it where the faction last saw it, at the same place or on the same route heading the same way, is news, and written, again. A company the faction has never seen, or saw somewhere else, is news at once, and a second sighting of a company on one day never is, as before. 0 writes the first sighting of a company every day.
+  - `"chronicled"`: `"all"` or `"hostile"`, `"all"` if left out. Whether the chronicle writes the news of every company, or only of a company on a side hostile to the faction that saw it.
+  - **Both are optional**, so the brief's "default" is what a scenario gets by leaving them out. That's the convention of the tuning sections that hold detection's other values (`battles.armyDetectionBonus`, and `sway`, `incidents.cooldown` and `endingRule` with them), each "X if left out" in design §16. `reach` stays needed inside `detection`, as it was, and a scenario without `detection` gets a reach of 0 and both defaults. So no slice, the Ember War and no test scenario needed a line.
+  - The errors: `detection.newsAgainAfterDays must be 0 or more, but is -1.` and `detection.chronicled must be "all" or "hostile", but is "friends".`, which is case-sensitive, as the other words in the data are. A `detection` with no `reach` is still the reader's own `missing required properties including: 'reach'`, and a number that isn't whole the reader's error at its path.
+- **Types and the rule.**
+  - `Scenarios.SightingNews` (`Default`, `NewsAgainAfterDays` 1, `HostileOnly` false), on `Scenario.SightingNews`.
+  - `FactionBeliefs.IsNews` takes the days: a sighting of a company is news if the faction never saw it, saw it last elsewhere, or saw it last more than that many days before. `BeliefList.Learn` passes the scenario's days. With 1 it's the old expression.
+  - With hostile only, `Run.WriteEachOnce` leaves out every sighting of a company none of whose members who act is on a side hostile to the faction's, as the encounter's test of enemies reads it (`CharacterStates.ActingIn(...).Sides`, design §9), before it groups one detection's sightings. So an entry is known only to the factions it's written for: a neutral riding with an enemy still learns where the company is, but the chronicle doesn't tell it.
+  - **Army sightings** were already only of enemies (`ArmyDetection`), and keep their day: the user's decision named companies, and with the army detection bonus an army in reach is seen every day, so it's news once. Sightings of companies by armies are sightings of companies, and follow both settings.
+- **Why runs play the same, by construction:** a sighting sets its faction's beliefs before anyone asks whether it's news, and both settings act only on the list of news `BeliefList.Learn` returns, which nothing but `WriteEachOnce` reads. Shown three ways:
+  - `WarOfTheRingMonthTests.WithoutItsSightingSettingsTheMonthPlaysTheSameAndOnlyItsChronicleTellsOfMoreSightings`, seeds 1 to 5: the War and the War with `"detection": { "reach": 1 }` give the same companies where they are, states, beliefs of every faction, sides and dispositions, the same chronicle but for sightings, and the sightings with the settings are among those without, in order. It failed when the control's reach was made 0.5 instead, so it can fail.
+  - `lotr-tactics batch` of 1,000 runs of the War with the settings and without: the same to the byte, before the merge of ticket 26 and after it.
+  - `lotr-tactics run` of seeds 1 to 100, each a whole year, before the merge: the same to the byte once sighting lines are taken out, and every sighting with the settings is among those without: 516 sightings in the hundred years, in place of 296,041.
+- **The War** sets `"detection": { "reach": 1, "newsAgainAfterDays": 7, "chronicled": "hostile" }`, the one line of `scenario.json` this ticket changed.
+  - **The counts**, from `lotr-tactics run`, counted as ticket 25 did, from 23 September to 23 October 3018 for the month. Seeds 1 to 5: the month has 4 to 6 sightings in 66 to 68 lines, in place of 84 to 109 of 146 to 171 (seed 1: 5 of 67, in place of 90 of 152). The year to 23 September 3019 has the same 4 to 6 in 68 to 70 lines, in place of 2,905 to 2,971 of 2,969 to 3,035. Seeds 1 to 3 together, as in ticket 25's trial, before the merge: 17 sightings in 260 lines of output, in place of 8,904 in 9,147.
+  - Every sighting left is of an enemy, in the first four days: Gríma and Rohan's three (Théoden, Éowyn and Háma) seeing each other at Edoras, and the hobbits and the Black Riders at Hobbiton or as the hobbits leave it. After that no enemy in sight goes a week unseen, so none is news again.
+- **Why the slices can't have moved:** the defaults are the old rule, `IsNews` with 1 day is the old expression, and with `HostileOnly` false `WriteEachOnce` is the old code. No slice or Ember War file changed.
+- **Tests.**
+  - `Beliefs/SightingsInTheChronicleTests` (16), on `EncounterScenario`, which gained a `detection` argument: a company that hasn't moved is written again only after 0, 1 and 3 days unseen, and after 1 when the scenario leaves it out, the expected days read from the faction's own beliefs, day by day, over 5 seeds; one seen somewhere new is written at once with a week; with `"hostile"`, the riders' and the walkers' sightings of each other are written when they're enemies, and not when on the same side or one is neutral, and with `"all"` or nothing they are, while the beliefs are set either way; a neutral riding with an enemy learns but the entry is known only to the hunters; and four load errors. Red before the code: the 0, 1 and 3 days (an unknown member), the error on -1, the four `"all"` and `"hostile"` rows of the side test and the `"hostile"` row of the neutral's. The test of a company seen somewhere new, the rows that leave the settings out, and the errors on `"chronicled"`, written with the code they check, passed at once.
+  - `WarOfTheRing/WarOfTheRingMonthTests` (+10): every sighting in the month's chronicle is known only to factions hostile to the company it tells of, and fewer than one line in ten is a sighting, which failed on the War's data before the line was added; and the month that plays the same, above. `WarOfTheRing.With(edit)` loads the War with its `scenario.json` changed, as `EmberWar.With` does.
+- **Docs.** Design §11 (which sightings are written, and that the settings change only the chronicle) and §16 (a row for both, with the War's week and hostile). The spec's 5C "Decided during implementation" gains an entry. `ScenarioFile.Detection.cs` documents the shape, and `Run.SimulateTick`'s remarks the entries.
+- **Wheel of Time check:** it survives. It says only how often a faction's sightings are told and of whom, and names nothing of any world. A war of many factions on one side, as the Last Battle would be, needs it as the War does.
+- **Expected files changed:** none. No golden run, `golden-runs.json` or tick-1 snapshot changed.
+- **Merge.** `m5-one-world` moved to ticket 26's merge (edb483b) while this was built, and merged without a conflict: 26 added `armies.json` to `files`, the army and battle templates and `battles` to `scenario.json`, around the detection line, and changed the month tests' comments, not their code. With 26's armies the War's chronicle is the same, line for line, and the counts above are the same: its armies hold their homes, and no army sighting is written in the month or the year.
+- **Checks**, after the merge: Release build with 0 warnings. `dotnet test`: 2,419 passed, none skipped or failed (2,381 at my base, 2,407 with this ticket's 26 before the merge, and ticket 26's 12). `baseline/compare-slices.sh` with 100 seeds and batches of 1,000, before the merge and after it: 900 runs and 9 batches, none differ. In `web/`: typecheck clean, `npm test` 74 passed, `npm run golden` all 10 golden runs match, and `npm run smoke` with every check ok ("The page works.").
+- **For later tickets:**
+  - 27: once anchors send the Nine hunting, a hunter who follows a company is written at each new place it's seen, and one that keeps a company in sight where it stands only once a week. With hostile only, friends meeting, such as Aragorn finding the hobbits at Bree, are no sightings in the chronicle: an anchor that makes such a meeting tells it in its own entry.
+  - 29: the slices' fixtures keep a day and every company, so the War's chronicle of the Road won't read like the Road slice's: it has no sightings of friends.
+  - 28: nothing the viewer reads changed. The snapshot doesn't carry the settings, as it doesn't carry the reach.
+  - 30: the spec's "Decided during implementation" has its entry.
