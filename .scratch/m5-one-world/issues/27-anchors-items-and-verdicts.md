@@ -4,7 +4,7 @@
 
 **What to build:** The reviewed anchors are scenario data, one file per arc, with the Ring's effects and the war's two verdicts (spec, "Anchors", "Verdicts and tuning").
 
-**Blocked by:** 23, 26
+**Blocked by:** 23, 26, 31
 
 **Status:** ready-for-agent
 
