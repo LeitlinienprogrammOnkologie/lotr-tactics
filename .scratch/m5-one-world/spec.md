@@ -208,7 +208,7 @@ All from design §3 and ADR-0010.
 
 ## Decided during implementation
 
-Where building the milestone settled something this spec left open, or chose differently from it. Each points to where it's recorded. 5C's come with its closing ticket.
+Where building the milestone settled something this spec left open, or chose differently from it. Each points to where it's recorded. 5C's come with its tickets, and its closing ticket completes them.
 
 ### 5A, an engine for one world
 
@@ -292,6 +292,10 @@ The CLI, the snapshot and the viewer:
 Reach:
 
 - **`FateReach` plays each seed with the placements and without**, and can stop a run once its outcome is settled. An arc's outcome in a whole war needs that, or every run is played to its ending (ticket 18).
+
+### 5C, the War of the Ring's world
+
+- **The four review documents were accepted as proposed.** On 4 December 2026 the user accepted every proposal in the places, the cast, the armies and the anchors (`docs/war-of-the-ring/`), as written. Each now says what was decided in place of its questions (tickets 20 to 23).
 
 ### Open question for the user: the half that a withdrawal returns
 

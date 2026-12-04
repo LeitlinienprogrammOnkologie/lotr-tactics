@@ -6,12 +6,12 @@
 
 **Blocked by:** 20, 21
 
-**Status:** ready-for-human
+**Status:** done
 
 - [x] Every army with its faction, strength, morale, pace, home and goal. Canon's numbers have their source, and estimates say so.
 - [x] Unroused forces, such as the Ents, the Huorns and the éoreds, hold their homes.
 - [x] Every owned place, with its owner and fortifications.
-- [ ] The user has reviewed it.
+- [x] The user has reviewed it.
 
 **Drafted (agent), 3 December 2026**, on branch `m5-22`. The document is ready for the user's review, so the last box and the status wait for it.
 
@@ -32,3 +32,10 @@
   - 23: orders in steps, since armies fight and take places only where they end a day. The Dunlendings are called by 24 February, and the Huorns a day after Saruman's host. No anchor can call a leader away from an army. Théodred's anchor must break the 1,700 men the slices didn't have. No army stands at `edoras` until Gríma is gone. Armies can't take prisoners, so none stands at `cirith-ungol`.
   - 25, 26: army names read as plurals. The order of the armies decides who takes a place.
   - 29: the armies cost next to nothing while they hold their homes.
+
+**Done (agent), 4 December 2026:** the user accepted every proposal in the document as written, so the last box is ticked and the ticket is done.
+
+- **The document** now reads as the decided plan that ticket 26 builds from. "Questions for you" became "What the review decided": each of the ten questions with the answer it now has, in a sentence or two, dated 4 December 2026. "If you answer the other lists differently" is gone, as every answer it weighed went the other way, and so are the lines on how to review it.
+- **One line of that table was about the plan as decided**, and moved into question 4's answer: the Variags of Khand count with the Easterlings, in `easterling-axemen` at `rhun`, though the place list first had them muster at Harad. The place list's question 5 now says so too.
+- The armies' and owned places' tables, which ticket 26's test reads, are unchanged.
+- The suite wasn't run, since nothing but documents changed.

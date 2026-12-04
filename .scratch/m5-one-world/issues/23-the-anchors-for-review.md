@@ -6,14 +6,14 @@
 
 **Blocked by:** 20, 21, 22
 
-**Status:** ready-for-human
+**Status:** done
 
 - [x] Every slice anchor, with its id, arc, source, preconditions, probability, effects, whether it's a hinge, and what it follows.
 - [x] Anchors that added an army the world now has from the start become orders that rewrite its goals.
 - [x] Gildor's Elves in the Shire, Bombadil in the Old Forest and the decoy beds at Bree, as hinges, with what each would change.
 - [x] What the slices assumed that the whole world doesn't give, and how each case is handled.
 - [x] In our own words, with no text quoted from the books.
-- [ ] The user has reviewed it.
+- [x] The user has reviewed it.
 
 **Drafted (agent), 3 December 2026**, on branch `m5-23`. The document is ready for the user's review, so the last box and the status wait for it.
 
@@ -38,3 +38,9 @@
   - 28: four of the Road's hinges roll between 24 and 29 September, so whoever plays Fate has to place on them on the first days.
   - 29: `gildors-elves`, `strider-joins-at-bree` and `weathertop` move the Road most. Orders that lead into a siege need a weight near 100: at 4 the éoreds turned back at Edoras.
   - 29, or a later arc: encounters kill one of the Nine now and then, 15 times in 100 wars (question 11).
+
+**Done (agent), 4 December 2026:** the user accepted every proposal in the document as written, so the last box is ticked and the ticket is done.
+
+- **The document** now reads as the decided plan that ticket 27 builds from. "Questions for you" became "What the review decided": each of the eleven questions with the answer it now has, in a sentence or two, dated 4 December 2026. "If you answer the other lists differently" is gone, with its lines on what happens if Théoden starts dominated, and so are the lines on how to review it and the Ring's "for you to change". The arcs' tables are unchanged.
+- **Ticket 31** makes the half that a withdrawal returns scenario data, as the spec proposed and the user accepted the same day. 27 writes it in the War of the Ring's `fate`, and waits for 31.
+- The suite wasn't run, since nothing but documents changed.
