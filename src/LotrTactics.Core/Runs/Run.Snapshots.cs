@@ -29,7 +29,9 @@ public sealed partial class Run
             new FateSnapshot(Fate.Budget, Fate.Free, Fate.Spent, Fate.Refunded, Fate.Locked)
             {
                 Lost = Fate.Lost,
-                Odds = Scenario.Fate.Price is OddsPrice odds ? new OddsSnapshot(odds.PerPoint, odds.Limit, odds.EarlyDays, odds.EarlyFactor) : null,
+                Odds = Scenario.Fate.Price is OddsPrice odds
+                    ? new OddsSnapshot(odds.PerPoint, odds.Limit, odds.EarlyDays, odds.EarlyFactor, odds.WithdrawalReturns)
+                    : null,
             },
             new IncidentsSnapshot(
                 _incidents.Spent,

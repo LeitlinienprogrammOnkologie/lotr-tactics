@@ -100,7 +100,10 @@ public sealed record PercentagePrice(decimal CostPer10Points) : FatePrice
 /// <param name="Limit">The most points that can stand on one hinge, for or against, before the early bonus. 1 or more.</param>
 /// <param name="EarlyDays">The days a placement must have stood when its hinge rolls to count as early. 1 or more.</param>
 /// <param name="EarlyFactor">How many times each point of an early placement counts. 1 or more, and 1 is no bonus.</param>
-public sealed record OddsPrice(double PerPoint, int Limit, int EarlyDays, double EarlyFactor) : FatePrice
+/// <param name="WithdrawalReturns">
+/// The share of the points placed on an earlier day that a withdrawal returns, rounded down over all of them together. 0 to 1.
+/// </param>
+public sealed record OddsPrice(double PerPoint, int Limit, int EarlyDays, double EarlyFactor, decimal WithdrawalReturns) : FatePrice
 {
     /// <inheritdoc/>
     public override decimal CostOf(int shift) => Math.Abs(shift);
@@ -139,8 +142,9 @@ public sealed record OddsPrice(double PerPoint, int Limit, int EarlyDays, double
         anchor.Hinge ? Moved(anchor, standing, _ => true) : null;
 
     /// <summary>
-    /// None of those placed on <paramref name="tick"/> itself, and of all the others together half, rounded up, since half
-    /// comes back, rounded down. Which of the others an odd point is lost from is only bookkeeping: it's the first.
+    /// None of those placed on <paramref name="tick"/> itself, and of all the others together what doesn't come back:
+    /// <see cref="WithdrawalReturns"/> of them comes back, rounded down. Which of the others loses a point to the rounding is
+    /// only bookkeeping: each, in order, loses what it adds to the loss of those before it.
     /// </summary>
     internal override IReadOnlyList<decimal> LostByWithdrawing(IReadOnlyList<Placement> standing, int tick)
     {
@@ -152,12 +156,18 @@ public sealed record OddsPrice(double PerPoint, int Limit, int EarlyDays, double
             {
                 decimal before = older;
                 older += CostOf(standing[i].Shift);
-                lost[i] = Math.Ceiling(older / 2) - Math.Ceiling(before / 2);
+                lost[i] = LostOf(older) - LostOf(before);
             }
         }
 
         return lost;
     }
+
+    /// <summary>
+    /// What a withdrawal loses of <paramref name="points"/> placed before its day, all taken back together. In decimal, so
+    /// that a share such as 0.57 of 100 points returns 57 and not 56.99999999999999 rounded down.
+    /// </summary>
+    private decimal LostOf(decimal points) => points - Math.Floor(points * WithdrawalReturns);
 
     /// <summary>
     /// The probability whose odds are the hinge's own, multiplied by <see cref="PerPoint"/> to the power of the summed

@@ -120,9 +120,22 @@ export function toComeText(group: AnchorGroup): string {
     : `${toCome.length} to come, ${hinges === 0 ? 'no hinge' : hinges === 1 ? '1 of them a hinge' : `${hinges} of them hinges`}`;
 }
 
-/** What a point does where the odds price them, and what it costs to take one back: a single point is lost whole. */
+/**
+ * What a point does where the odds price them, and what it costs to take them back: what the scenario's share of them doesn't
+ * return, rounded up, so with a half a single point is lost whole.
+ */
 export const priceText = (odds: OddsSnapshot) =>
   `A point ${odds.perPoint === 2 ? "doubles or halves a hinge's odds" : `multiplies or divides a hinge's odds by ${odds.perPoint}`}, ` +
   `and at most ${odds.limit} stand on one. ` +
   (hasBonus(odds) ? `Points that have stood for ${odds.earlyDays} days when it rolls count ${odds.earlyFactor} times. ` : '') +
-  'Taken back after the day they were placed, half of them are lost, rounded up.';
+  withdrawalText(odds.withdrawalReturns);
+
+/** What taking points back loses, where a withdrawal returns `returns` of those placed before its day. */
+function withdrawalText(returns: number): string {
+  if (returns === 1) {
+    return 'Taken back, they all come back.';
+  }
+
+  const lost = returns === 0 ? 'all of them are lost' : `${returns === 0.5 ? 'half' : percent(1 - returns)} of them are lost, rounded up`;
+  return `Taken back after the day they were placed, ${lost}.`;
+}

@@ -29,7 +29,7 @@ public class EmberWarFateTests
     [Fact]
     public void TheEmberWarPricesFatesPointsByTheOddsAndTheSmokeIsItsOneHinge()
     {
-        Assert.Equal(new FateRules(Budget: 12, new OddsPrice(PerPoint: 2, Limit: 4, EarlyDays: 5, EarlyFactor: 1.5)), Scenario.Fate);
+        Assert.Equal(new FateRules(Budget: 12, new OddsPrice(PerPoint: 2, Limit: 4, EarlyDays: 5, EarlyFactor: 1.5, WithdrawalReturns: 0.5m)), Scenario.Fate);
         Assert.Equal([(Smoke, 0.5, "a fire song of the horde")], Scenario.Anchors.Where(a => a.Hinge).Select(a => (a.Id, a.Probability, a.Source)));
         Assert.All(Scenario.Anchors.Where(a => !a.Hinge), a => Assert.Equal(1, a.Probability));
     }

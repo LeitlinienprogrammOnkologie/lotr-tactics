@@ -101,7 +101,7 @@
       ],
       "fate": {
         "budget": 12, "free": 10, "spent": 0, "refunded": 1, "locked": 0,
-        "odds": { "perPoint": 2, "limit": 4, "earlyDays": 5, "earlyFactor": 1.5 }
+        "odds": { "perPoint": 2, "limit": 4, "earlyDays": 5, "earlyFactor": 1.5, "withdrawalReturns": 0.5 }
       }
     }
   }

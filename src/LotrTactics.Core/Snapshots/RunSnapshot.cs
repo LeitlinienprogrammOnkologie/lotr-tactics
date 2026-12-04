@@ -224,9 +224,10 @@ public sealed record FateSnapshot(decimal Budget, decimal Free, decimal Spent, d
 
 /// <summary>
 /// The scenario's <see cref="Placements.OddsPrice"/>: what a point multiplies or divides a hinge's odds by, the most points that
-/// can stand on one hinge, and the days after which a placement counts as early, and how many times it counts then.
+/// can stand on one hinge, the days after which a placement counts as early, and how many times it counts then, and the share
+/// of the points placed before its day that a withdrawal returns, rounded down over all of them together.
 /// </summary>
-public sealed record OddsSnapshot(double PerPoint, int Limit, int EarlyDays, double EarlyFactor);
+public sealed record OddsSnapshot(double PerPoint, int Limit, int EarlyDays, double EarlyFactor, decimal WithdrawalReturns);
 
 /// <summary>
 /// The run's incident state (design §4.1): what decides which incidents can still happen.

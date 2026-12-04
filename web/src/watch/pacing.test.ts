@@ -88,7 +88,7 @@ test("the verdict is a turning point: the clock slows and stops for it, and it r
 });
 
 test("where Fate's points go only on hinges, she is warned of those alone, and the clock stops for the others once they roll", () => {
-  const odds = { perPoint: 2, limit: 4, earlyDays: 30, earlyFactor: 1.5 };
+  const odds = { perPoint: 2, limit: 4, earlyDays: 30, earlyFactor: 1.5, withdrawalReturns: 0.5 };
   const anchors = [{ ...anchor('beds', null), hinge: true }, anchor('raid', null)];
   const coming = [{ anchor: 'raid', inDays: 1 }, { anchor: 'beds', inDays: 1 }];
   const percentages = snapshot(anchors);

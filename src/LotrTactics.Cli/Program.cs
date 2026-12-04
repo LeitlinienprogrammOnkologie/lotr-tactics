@@ -37,7 +37,8 @@ public static partial class Program
                   anchor, such as some-anchor:-30@2. With "odds", it is whole fate points for or against a
                   hinge, such as some-hinge:+2@5. --withdraw takes back the placements on an anchor on a
                   tick, if it has not rolled yet. Percentage points come back in full. Of fate points on a
-                  hinge, those placed that day come back, and half of the rest, rounded down.
+                  hinge, those placed that day come back, and of the rest the share that the scenario's
+                  "fate.odds.withdrawal.returns" gives, rounded down.
                   A run with armies ends with each army's strength, morale and
                   place, or, for an army gone from the run, how it stood then and how, where and when it
                   left (only the faction's own armies in its view). Then each faction with a leader, or

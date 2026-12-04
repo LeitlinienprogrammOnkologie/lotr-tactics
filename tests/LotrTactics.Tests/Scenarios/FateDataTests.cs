@@ -9,7 +9,8 @@ namespace LotrTactics.Tests.Scenarios;
 /// </summary>
 public class FateDataTests
 {
-    private const string Odds = """{ "budget": 12, "odds": { "perPoint": 2, "limit": 4, "early": { "days": 30, "factor": 1.5 } } }""";
+    private const string Odds =
+        """{ "budget": 12, "odds": { "perPoint": 2, "limit": 4, "early": { "days": 30, "factor": 1.5 }, "withdrawal": { "returns": 0.5 } } }""";
 
     [Fact]
     public void TheScenarioSetsTheFateBudgetAndTheCostPer10PercentagePoints()
@@ -22,9 +23,24 @@ public class FateDataTests
     [Fact]
     public void TheScenarioCanPriceItsPointsByTheOddsInstead()
     {
-        var scenario = TestScenario.Load(WithFate(Odds));
+        var scenario = TestScenario.Load(WithFate(
+            """{ "budget": 12, "odds": { "perPoint": 2, "limit": 4, "early": { "days": 30, "factor": 1.5 }, "withdrawal": { "returns": 0.25 } } }"""));
 
-        Assert.Equal(new FateRules(Budget: 12, new OddsPrice(PerPoint: 2, Limit: 4, EarlyDays: 30, EarlyFactor: 1.5)), scenario.Fate);
+        Assert.Equal(
+            new FateRules(Budget: 12, new OddsPrice(PerPoint: 2, Limit: 4, EarlyDays: 30, EarlyFactor: 1.5, WithdrawalReturns: 0.25m)),
+            scenario.Fate);
+    }
+
+    /// <summary>A withdrawal after the day may return none of the points it takes back, or all of them, and so lose none.</summary>
+    [Theory]
+    [InlineData("0", 0)]
+    [InlineData("1", 1)]
+    [InlineData("0.75", 0.75)]
+    public void AWithdrawalCanReturnAnyShareFromNoneToAll(string returns, decimal share)
+    {
+        var scenario = TestScenario.Load(WithFate(Odds.Replace("\"returns\": 0.5", $"\"returns\": {returns}", StringComparison.Ordinal)));
+
+        Assert.Equal(share, Assert.IsType<OddsPrice>(scenario.Fate.Price).WithdrawalReturns);
     }
 
     [Fact]
@@ -39,14 +55,18 @@ public class FateDataTests
     [InlineData("""{ "budget": -1, "costPer10Points": 1 }""", "fate.budget", "0 or more")]
     [InlineData("""{ "budget": 12, "costPer10Points": 0 }""", "fate.costPer10Points", "more than 0")]
     [InlineData("""{ "budget": 12 }""", "fate", "either \"costPer10Points\" or \"odds\"")]
-    [InlineData("""{ "budget": 12, "costPer10Points": 1, "odds": { "perPoint": 2, "limit": 4, "early": { "days": 30, "factor": 1.5 } } }""", "fate", "not both")]
-    [InlineData("""{ "budget": 12.5, "odds": { "perPoint": 2, "limit": 4, "early": { "days": 30, "factor": 1.5 } } }""", "fate.budget", "whole number")]
-    [InlineData("""{ "budget": 12, "odds": { "perPoint": 1, "limit": 4, "early": { "days": 30, "factor": 1.5 } } }""", "fate.odds.perPoint", "more than 1")]
-    [InlineData("""{ "budget": 12, "odds": { "perPoint": 1e999, "limit": 4, "early": { "days": 30, "factor": 1.5 } } }""", "fate.odds.perPoint", "more than 1")]
-    [InlineData("""{ "budget": 12, "odds": { "perPoint": 2, "limit": 0, "early": { "days": 30, "factor": 1.5 } } }""", "fate.odds.limit", "1 or more")]
-    [InlineData("""{ "budget": 12, "odds": { "perPoint": 2, "limit": 4, "early": { "days": 0, "factor": 1.5 } } }""", "fate.odds.early.days", "1 or more")]
-    [InlineData("""{ "budget": 12, "odds": { "perPoint": 2, "limit": 4, "early": { "days": 30, "factor": 0.5 } } }""", "fate.odds.early.factor", "1 or more")]
-    [InlineData("""{ "budget": 12, "odds": { "perPoint": 2, "limit": 4, "early": { "days": 30, "factor": 1e999 } } }""", "fate.odds.early.factor", "1 or more")]
+    [InlineData("""{ "budget": 12, "costPer10Points": 1, "odds": { "perPoint": 2, "limit": 4, "early": { "days": 30, "factor": 1.5 }, "withdrawal": { "returns": 0.5 } } }""", "fate", "not both")]
+    [InlineData("""{ "budget": 12.5, "odds": { "perPoint": 2, "limit": 4, "early": { "days": 30, "factor": 1.5 }, "withdrawal": { "returns": 0.5 } } }""", "fate.budget", "whole number")]
+    [InlineData("""{ "budget": 12, "odds": { "perPoint": 1, "limit": 4, "early": { "days": 30, "factor": 1.5 }, "withdrawal": { "returns": 0.5 } } }""", "fate.odds.perPoint", "more than 1")]
+    [InlineData("""{ "budget": 12, "odds": { "perPoint": 1e999, "limit": 4, "early": { "days": 30, "factor": 1.5 }, "withdrawal": { "returns": 0.5 } } }""", "fate.odds.perPoint", "more than 1")]
+    [InlineData("""{ "budget": 12, "odds": { "perPoint": 2, "limit": 0, "early": { "days": 30, "factor": 1.5 }, "withdrawal": { "returns": 0.5 } } }""", "fate.odds.limit", "1 or more")]
+    [InlineData("""{ "budget": 12, "odds": { "perPoint": 2, "limit": 4, "early": { "days": 0, "factor": 1.5 }, "withdrawal": { "returns": 0.5 } } }""", "fate.odds.early.days", "1 or more")]
+    [InlineData("""{ "budget": 12, "odds": { "perPoint": 2, "limit": 4, "early": { "days": 30, "factor": 0.5 }, "withdrawal": { "returns": 0.5 } } }""", "fate.odds.early.factor", "1 or more")]
+    [InlineData("""{ "budget": 12, "odds": { "perPoint": 2, "limit": 4, "early": { "days": 30, "factor": 1e999 }, "withdrawal": { "returns": 0.5 } } }""", "fate.odds.early.factor", "1 or more")]
+    [InlineData("""{ "budget": 12, "odds": { "perPoint": 2, "limit": 4, "early": { "days": 30, "factor": 1.5 }, "withdrawal": { "returns": -0.1 } } }""", "fate.odds.withdrawal.returns", "from 0 to 1, but is -0.1")]
+    [InlineData("""{ "budget": 12, "odds": { "perPoint": 2, "limit": 4, "early": { "days": 30, "factor": 1.5 }, "withdrawal": { "returns": 1.01 } } }""", "fate.odds.withdrawal.returns", "from 0 to 1, but is 1.01")]
+    [InlineData("""{ "budget": 12, "odds": { "perPoint": 2, "limit": 4, "early": { "days": 30, "factor": 1.5 }, "withdrawal": { } } }""", "returns", "")]
+    [InlineData("""{ "budget": 12, "odds": { "perPoint": 2, "limit": 4, "early": { "days": 30, "factor": 1.5 } } }""", "withdrawal", "")]
     [InlineData("""{ "budget": 12, "odds": { "perPoint": 2, "limit": 4 } }""", "early", "")]
     [InlineData("""{ "budget": 12, "costPer10Points": 1, "regenerates": true }""", "regenerates", "")]
     public void WrongFateRulesAreRejected(string fate, string where, string problem)

@@ -20,7 +20,7 @@ public class HingeSnapshotTests
                 TestScenario.Json("23 September 3018", "30 October 3018"),
                 "\"endConditions\": [",
                 """
-                "fate": { "budget": 12, "odds": { "perPoint": 2, "limit": 4, "early": { "days": 10, "factor": 1.5 } } },
+                "fate": { "budget": 12, "odds": { "perPoint": 2, "limit": 4, "early": { "days": 10, "factor": 1.5 }, "withdrawal": { "returns": 0.5 } } },
                   "endConditions": [
                 """),
             (
@@ -127,8 +127,17 @@ public class HingeSnapshotTests
     public void FatesSnapshotHoldsTheOddsPriceAndSaysNothingOfItWithPercentagePoints()
     {
         var withPercentagePoints = Scenario with { Fate = new FateRules(Budget: 12, new PercentagePrice(CostPer10Points: 1)) };
+        var returningAQuarter = Scenario with
+        {
+            Fate = new FateRules(Budget: 12, new OddsPrice(PerPoint: 3, Limit: 2, EarlyDays: 5, EarlyFactor: 1, WithdrawalReturns: 0.25m)),
+        };
 
-        Assert.Equal(new OddsSnapshot(PerPoint: 2, Limit: 4, EarlyDays: 10, EarlyFactor: 1.5), Run.Start(Scenario, seed: 1).Snapshot().Fate.Odds);
+        Assert.Equal(
+            new OddsSnapshot(PerPoint: 2, Limit: 4, EarlyDays: 10, EarlyFactor: 1.5, WithdrawalReturns: 0.5m),
+            Run.Start(Scenario, seed: 1).Snapshot().Fate.Odds);
+        Assert.Equal(
+            new OddsSnapshot(PerPoint: 3, Limit: 2, EarlyDays: 5, EarlyFactor: 1, WithdrawalReturns: 0.25m),
+            Run.Start(returningAQuarter, seed: 1).Snapshot().Fate.Odds);
         Assert.Null(Run.Start(withPercentagePoints, seed: 1).Snapshot().Fate.Odds);
     }
 
@@ -145,7 +154,7 @@ public class HingeSnapshotTests
         Assert.Contains("\"hinge\":true,\"source\":\"a legend of the turn\",\"arc\":\"The road\",\"earlyProbability\":0.88", json, StringComparison.Ordinal);
         Assert.Contains(",\"withdrawal\":{\"returns\":1,\"loses\":1},\"opens\":30}", json, StringComparison.Ordinal);
         Assert.Contains("\"placements\":[],\"source\":\"a legend of the omen\",\"arc\":\"The road\",\"follows\":\"turn\",\"opens\":31}", json, StringComparison.Ordinal);
-        Assert.Contains("\"locked\":0,\"odds\":{\"perPoint\":2,\"limit\":4,\"earlyDays\":10,\"earlyFactor\":1.5}}", json, StringComparison.Ordinal);
+        Assert.Contains("\"locked\":0,\"odds\":{\"perPoint\":2,\"limit\":4,\"earlyDays\":10,\"earlyFactor\":1.5,\"withdrawalReturns\":0.5}}", json, StringComparison.Ordinal);
     }
 
     /// <param name="says">What it is: whether it's a hinge, what it follows, and its probability.</param>
