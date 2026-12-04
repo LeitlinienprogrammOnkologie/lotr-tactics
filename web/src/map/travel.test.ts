@@ -63,10 +63,12 @@ test('the travel days between two positions go the shortest way along the routes
   assert.equal(daysBetween(on('bc', 'b', 'c', 1, 4), on('bc', 'c', 'b', 1, 4), map), 2);
 });
 
-const character = (id: string, faction: string, state: CharacterSnapshot['state'] = 'active'): CharacterSnapshot => ({
+/** A character as the core's snapshot gives them: in a faction or none, and on `side`, their faction's or their own. */
+const character = (id: string, faction: string | null, side: string, state: CharacterSnapshot['state'] = 'active'): CharacterSnapshot => ({
   id,
   name: id,
   faction,
+  side,
   state,
   dominatedBy: null,
   will: 50,
@@ -93,10 +95,16 @@ const snapshot = (): RunSnapshot => ({
   ],
   hostility: [['good', 'evil']],
   factions: [
-    { id: 'free', name: 'Free', side: 'good', disposition: 100, dispositions: [], leader: null },
-    { id: 'dark', name: 'Dark', side: 'evil', disposition: -100, dispositions: [], leader: null },
+    { id: 'free', name: 'Free', side: 'good', dispositions: [], leader: null },
+    { id: 'dark', name: 'Dark', side: 'evil', dispositions: [], leader: null },
   ],
-  characters: [character('w1', 'free'), character('w2', 'free'), character('g', 'free'), character('h1', 'dark'), character('h2', 'dark')],
+  characters: [
+    character('w1', 'free', 'good'),
+    character('w2', 'free', 'good'),
+    character('g', 'free', 'good'),
+    character('h1', 'dark', 'evil'),
+    character('h2', 'dark', 'evil'),
+  ],
   anchors: [],
   fate: { budget: 0, free: 0, spent: 0, refunded: 0, locked: 0 },
   incidents: { spent: [], cooldowns: [], commonsMet: [], delays: [] },
@@ -110,14 +118,32 @@ test('the nearest foe is the closest company of the other side by travel days', 
   assert.equal(nearestFoe(company('near'), run, map)?.id, 'walkers');
 });
 
+/** `run` with the faction `id` on `side`, and its members with it, as the core's snapshot gives a member their faction's side. */
+const withSide = (run: RunSnapshot, id: string, side: string): RunSnapshot => ({
+  ...run,
+  factions: run.factions.map((f) => (f.id === id ? { ...f, side } : f)),
+  characters: run.characters.map((c) => (c.faction === id ? { ...c, side } : c)),
+});
+
 test("a company's side and its foes follow its faction's side as it changes during the run", () => {
   const run = snapshot();
-  const fallenBack = { ...run, factions: run.factions.map((f) => (f.id === 'dark' ? { ...f, side: 'neutral' as const, disposition: 20 } : f)) };
+  const fallenBack = withSide(run, 'dark', 'neutral');
   assert.equal(sideOfCompany(fallenBack.companies[2], fallenBack), 'neutral');
   assert.equal(nearestFoe(company('walkers'), fallenBack, map), null);
-  const turned = { ...run, factions: run.factions.map((f) => (f.id === 'free' ? { ...f, side: 'evil' as const, disposition: -60 } : f)) };
+  const turned = withSide(run, 'free', 'evil');
   assert.equal(sideOfCompany(turned.companies[0], turned), 'evil');
   assert.equal(nearestFoe(company('near'), turned, map), null);
+});
+
+test('a company whose first member who acts is in no faction is on that character\'s own side, as the snapshot gives it', () => {
+  // The guide is in no faction, on the good side of their own, as a wizard who serves no people is; then turned to evil.
+  const run = snapshot();
+  const wandering = { ...run, characters: run.characters.map((c) => (c.id === 'g' ? { ...c, faction: null } : c)) };
+  assert.equal(sideOfCompany(wandering.companies[1], wandering), 'good');
+  assert.equal(nearestFoe(company('guide'), wandering, map)?.id, 'near');
+  const turned = { ...wandering, characters: wandering.characters.map((c) => (c.id === 'g' ? { ...c, side: 'evil', state: 'corrupted' as const } : c)) };
+  assert.equal(sideOfCompany(turned.companies[1], turned), 'evil');
+  assert.equal(nearestFoe(company('guide'), turned, map)?.id, 'walkers');
 });
 
 test('the viewer follows the biggest company on the first side declared', () => {
@@ -140,11 +166,13 @@ const threeSides = (hostility: [string, string][]): RunSnapshot => {
     ],
     hostility,
     factions: [
-      { id: 'free', name: 'Free', side: 'crown', disposition: 100, dispositions: [], leader: null },
-      { id: 'allies', name: 'Allies', side: 'marches', disposition: 0, dispositions: [], leader: null },
-      { id: 'dark', name: 'Dark', side: 'ashen', disposition: -100, dispositions: [], leader: null },
+      { id: 'free', name: 'Free', side: 'crown', dispositions: [], leader: null },
+      { id: 'allies', name: 'Allies', side: 'marches', dispositions: [], leader: null },
+      { id: 'dark', name: 'Dark', side: 'ashen', dispositions: [], leader: null },
     ],
-    characters: run.characters.map((c) => (c.id === 'g' ? { ...c, faction: 'allies' } : c)),
+    characters: run.characters.map((c) =>
+      c.id === 'g' ? { ...c, faction: 'allies', side: 'marches' } : { ...c, side: c.faction === 'free' ? 'crown' : 'ashen' },
+    ),
   };
 };
 

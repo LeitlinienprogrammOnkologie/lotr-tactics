@@ -6,10 +6,9 @@ import type { CharacterSnapshot, RatingsSnapshot, RunSnapshot } from '../core/ty
 import type { MapData } from '../map/mapData.ts';
 import { initials } from '../map/initials.ts';
 import { portraits } from '../map/portraits.ts';
-import { sideText } from '../core/sides.ts';
 import { factionColours, NO_FACTION } from '../map/theme.ts';
 import { daysText } from '../map/travel.ts';
-import { dominatorOf, stateText } from './states.ts';
+import { allegianceText, dominatorOf, stateText } from './states.ts';
 
 /** The highest a rating goes (design §5: ratings run from 1 to 10). */
 const RATING_MAX = 10;
@@ -91,7 +90,7 @@ export function CharacterCard({
   const faction = character.faction === null ? null : (snapshot.factions.find((f) => f.id === character.faction) ?? null);
   const colour = faction === null ? NO_FACTION : (factionColours(snapshot.factions, snapshot.sides).get(faction.id) ?? NO_FACTION);
   const leads = snapshot.armies.filter((a) => a.leader === character.id);
-  const allegiance = faction === null ? 'In no faction' : `${faction.name}, ${sideText(snapshot, faction.side)}`;
+  const allegiance = allegianceText(character, snapshot);
   return (
     <div className={`card character-card state-${character.state}`} style={{ borderLeftColor: colour }} role="dialog" aria-label={character.name} data-testid="character-card">
       <div className="card-kicker">

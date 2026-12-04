@@ -96,27 +96,30 @@ public sealed record PlaceSnapshot(string Id, string? Owner, int Fortifications)
 public sealed record SideSnapshot(string Id, string Name);
 
 /// <summary>
-/// A faction, the id of the side it is on now, or "neutral", its disposition now toward the scenario's first side
-/// (<see cref="Runs.Run.DispositionOf(string)"/>), from -100 to +100, its dispositions now toward each of the scenario's
-/// sides, in declaration order (<see cref="Runs.Run.DispositionsOf"/>), and the id of its leader now
-/// (<see cref="Runs.Run.LeaderOf"/>), or null if it has none.
+/// A faction, the id of the side it is on now, or "neutral", its dispositions now toward each of the scenario's sides, in
+/// declaration order (<see cref="Runs.Run.DispositionsOf"/>), and the id of its leader now (<see cref="Runs.Run.LeaderOf"/>),
+/// or null if it has none. No one number stands for its leaning, since one stands for two dispositions only where two
+/// sides are hostile to each other (design §5).
 /// </summary>
 public sealed record FactionSnapshot(
-    string Id, string Name, string Side, int Disposition, IReadOnlyList<DispositionSnapshot> Dispositions, string? Leader);
+    string Id, string Name, string Side, IReadOnlyList<DispositionSnapshot> Dispositions, string? Leader);
 
 /// <summary>A disposition toward the side with the id <paramref name="Side"/>, from -100 to +100.</summary>
 public sealed record DispositionSnapshot(string Side, int Disposition);
 
 /// <summary>
-/// A character, the id of the faction they are in now, or null if they are in none, their state, the id of the
-/// character who dominates them (<see cref="Runs.Run.DominatorOf"/>), or null if no one does, their will and hope, their
-/// ratings, and the names of the items they hold now, in the scenario's order. A character who has switched side is in
-/// the first faction on the side they switched to (design §5). A dominated character is subdued.
+/// A character, the id of the faction they are in now, or null if they are in none, the id of the side they are on now,
+/// or "neutral" (<see cref="Runs.Run.SideOf"/>), their state, the id of the character who dominates them
+/// (<see cref="Runs.Run.DominatorOf"/>), or null if no one does, their will and hope, their ratings, and the names of the
+/// items they hold now, in the scenario's order. A character who has switched side is in the first faction on the side
+/// they switched to (design §5), and one in no faction is on a side of their own, so the side is told apart from the
+/// faction. A dominated character is subdued.
 /// </summary>
 public sealed record CharacterSnapshot(
     string Id,
     string Name,
     string? Faction,
+    string Side,
     CharacterState State,
     string? DominatedBy,
     double Will,

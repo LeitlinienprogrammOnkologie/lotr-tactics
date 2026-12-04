@@ -21,7 +21,7 @@ import { initials } from './initials.ts';
 import { portraits } from './portraits.ts';
 import { battlePlaces } from './battles.ts';
 import { factionColours, NO_FACTION } from './theme.ts';
-import { daysText, pathBetween, pointOf, sideOfCompany, type Focus, type Foe } from './travel.ts';
+import { daysText, pathBetween, pointOf, sideOfArmy, sideOfCompany, type Focus, type Foe } from './travel.ts';
 import { stateText } from '../watch/states.ts';
 import { crowded } from '../watch/factions.ts';
 
@@ -499,8 +499,8 @@ function Trails({ tokens, day, progress, snapshot, colours, view, focus }: DayPr
           return null;
         }
 
-        const side = token.kind === 'company' ? sideOfCompany(token.company!, snapshot) : snapshot.factions.find((f) => f.id === token.army!.faction)?.side;
-        const first = side !== undefined && side === snapshot.sides[0]?.id;
+        const side = token.kind === 'company' ? sideOfCompany(token.company!, snapshot) : sideOfArmy(token.army!, snapshot);
+        const first = side === snapshot.sides[0]?.id;
         const followed = isFollowed(token, focus);
         return (
           <path

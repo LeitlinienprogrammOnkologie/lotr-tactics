@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { CharacterSnapshot, RunSnapshot } from '../core/types.ts';
-import { describe, stateText } from './states.ts';
+import { allegianceText, describe, stateText } from './states.ts';
 
 const character = (id: string, name: string, state: CharacterSnapshot['state'] = 'active', dominatedBy: string | null = null): CharacterSnapshot => ({
   id,
   name,
   faction: null,
+  side: 'neutral',
   state,
   dominatedBy,
   will: 50,
@@ -43,4 +44,25 @@ test('a dominated character is "dominated by" their dominator, by name, and anyo
 test('a dominator the snapshot does not hold is named by their id', () => {
   const king = character('king', 'The king', 'subdued', 'counsellor');
   assert.equal(stateText(king, snapshot([king])), 'dominated by counsellor');
+});
+
+test('who a character stands with names their faction and the side they are on, and one in no faction their own side', () => {
+  const sides = [
+    { id: 'west', name: 'the West' },
+    { id: 'shadow', name: 'the Shadow' },
+  ];
+  const wizard = { ...character('wizard', 'The wizard'), side: 'west' };
+  const turned = { ...character('hermit', 'The hermit', 'corrupted'), side: 'shadow' };
+  const warden = { ...character('warden', 'The warden'), faction: 'realm', side: 'west' };
+  const run = {
+    ...snapshot([wizard, turned, warden, character('beast', 'The beast')]),
+    sides,
+    factions: [{ id: 'realm', name: 'The realm', side: 'west', dispositions: [], leader: null }],
+  };
+  assert.deepEqual(run.characters.map((c) => allegianceText(c, run)), [
+    'In no faction, the West side',
+    'In no faction, the Shadow side',
+    'The realm, the West side',
+    'In no faction, neutral',
+  ]);
 });

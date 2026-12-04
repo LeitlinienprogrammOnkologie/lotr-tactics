@@ -63,8 +63,6 @@ export interface FactionSnapshot {
   name: string;
   /** The id of the side it is on now, or `neutral` when it is on none. */
   side: Side;
-  /** Its disposition toward the first declared side now, from -100 to +100 (design §5). The viewer reads `dispositions`. */
-  disposition: number;
   /** Its disposition now toward each of the scenario's sides, in declaration order, each from -100 to +100. */
   dispositions: DispositionSnapshot[];
   /** The character id of its leader now, or null if it has none. */
@@ -90,6 +88,8 @@ export interface CharacterSnapshot {
   name: string;
   /** The faction they are in now, or null if they are in none. */
   faction: string | null;
+  /** The id of the side they are on now, or `neutral`: their faction's, or for one in no faction their own (design §5). */
+  side: Side;
   state: 'active' | 'corrupted' | 'subdued' | 'gaveUp' | 'killed';
   /** The character id of the one who dominates them now, or null if no one does. A dominated character is subdued. */
   dominatedBy: string | null;

@@ -155,7 +155,7 @@ public class RunSnapshotTests
     /// good side is <paramref name="disposition"/>, and toward the evil side its negative.
     /// </summary>
     private static FactionSnapshot TwoSided(string id, string name, string side, int disposition, string? leader) =>
-        new(id, name, side, disposition, [new DispositionSnapshot("good", disposition), new DispositionSnapshot("evil", -disposition)], leader);
+        new(id, name, side, [new DispositionSnapshot("good", disposition), new DispositionSnapshot("evil", -disposition)], leader);
 
     [Fact]
     public void ASnapshotHoldsEachFactionsLeaderAsTheLineOfSuccessionGoesOn()

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import type { FactionSnapshot, SideSnapshot } from '../core/types.ts';
 import { factionColours, NO_FACTION, sideColours } from './theme.ts';
 
-const faction = (id: string, side: string): FactionSnapshot => ({ id, name: id, side, disposition: 0, dispositions: [], leader: null });
+const faction = (id: string, side: string): FactionSnapshot => ({ id, name: id, side, dispositions: [], leader: null });
 const twoSides: SideSnapshot[] = [
   { id: 'good', name: 'good' },
   { id: 'evil', name: 'evil' },
