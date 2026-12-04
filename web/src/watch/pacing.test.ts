@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { AnchorSnapshot, ChronicleEntry, RunSnapshot, SideSnapshot } from '../core/types.ts';
-import { beatOf, DAY_MS, dayOf, holdMs, isTravel, severityOf, stopsFor, strongest, toneOf, withoutDate } from './pacing.ts';
+import { beatOf, DAY_MS, dayOf, holdMs, isTravel, momentOf, nextDayOf, severityOf, stopsFor, strongest, toneOf, withoutDate } from './pacing.ts';
 
 const entry = (kind: string, text = 'x'): ChronicleEntry => ({ tick: 4, date: '27 September 3018', text, knownTo: [], kind });
 const anchor = (id: string, rolledOn: number | null, fired = false): AnchorSnapshot => ({
@@ -51,6 +51,12 @@ test('travel is routine, a sighting worth noticing, and anchors, encounters and 
   );
 });
 
+test('a death with a destroyed item and an item back with its maker are turning points, and an army shaken with it worth noticing', () => {
+  const items = ['boundKilled', 'returnedToMaker', 'boundMoraleLost'];
+  assert.deepEqual(items.map(severityOf), [2, 2, 1]);
+  assert.deepEqual(items.map((kind) => toneOf(kind, goodAndEvil)), ['danger', 'danger', 'danger']);
+});
+
 test('a change of side, a domination ending and a succession are turning points, coloured by what they mean', () => {
   const politics = ['joins:good', 'joins:evil', 'fallsBackToNeutral', 'dominationEnds', 'succession'];
   assert.deepEqual(politics.map(severityOf), [2, 2, 2, 2, 2]);
@@ -71,6 +77,45 @@ test('a change of hostility is a turning point: sides falling out read as danger
   assert.equal(beatOf(snapshot([]), [entry('departure'), entry('becomeHostile')], 'd3').severity, 2);
   assert.equal(stopsFor(bargain, [], new Set(['bargain'])), true);
   assert.deepEqual(strongest(bargain.entries, 3).shown.map((e) => e.kind), ['anchor', 'becomeHostile', 'makePeace']);
+});
+
+test("the verdict is a turning point: the clock slows and stops for it, and it reads as the ending does", () => {
+  assert.equal(severityOf('verdict'), 2);
+  assert.equal(toneOf('verdict', threeSides), 'end');
+  const decided = beatOf(snapshot([]), [entry('departure'), entry('verdict')], 'd3');
+  assert.equal(decided.severity, 2);
+  assert.equal(stopsFor(decided, [], new Set()), true);
+});
+
+test("where Fate's points go only on hinges, she is warned of those alone, and the clock stops for the others once they roll", () => {
+  const odds = { perPoint: 2, limit: 4, earlyDays: 30, earlyFactor: 1.5, withdrawalReturns: 0.5 };
+  const anchors = [{ ...anchor('beds', null), hinge: true }, anchor('raid', null)];
+  const coming = [{ anchor: 'raid', inDays: 1 }, { anchor: 'beds', inDays: 1 }];
+  const percentages = snapshot(anchors);
+  const whole = { ...percentages, fate: { ...percentages.fate, odds } };
+  assert.deepEqual(momentOf(percentages, coming, new Set()).map((r) => r.anchor), ['raid', 'beds']);
+  assert.deepEqual(momentOf(whole, coming, new Set()).map((r) => r.anchor), ['beds']);
+
+  const warned = new Set(['beds']);
+  assert.equal(stopsFor(beatOf(snapshot([anchor('beds', 3)]), [], 'd3'), [], warned), false);
+  assert.equal(stopsFor(beatOf(snapshot([anchor('raid', 3)]), [], 'd3'), [], warned), true);
+});
+
+test('a day played on past the ending is a day like any other, but for Fate, who is closed', () => {
+  // The snapshot after a day played on keeps that day as its tick: the run is on no later day until it is played on again.
+  const after = { ...snapshot([anchor('ford', 4, true), anchor('weathertop', 2, true)], 'reached'), daysPlayedOn: 2 };
+  assert.equal(dayOf(after), 4);
+  assert.equal(nextDayOf(after), 5);
+  assert.equal(nextDayOf(snapshot([])), 4);
+  const quiet = beatOf({ ...after, anchors: [] }, [entry('departure')], 'the day before');
+  assert.deepEqual([quiet.severity, quiet.tick], [0, 4]);
+  // Its date is the snapshot's own, even when it brought no entry.
+  assert.equal(beatOf({ ...after, anchors: [] }, [], 'the day before').date, '27 September 3018');
+  const roll = beatOf(after, [entry('anchor')], 'the day before');
+  assert.deepEqual([roll.severity, roll.rolls.map((a) => a.id)], [2, ['ford']]);
+  const coming = [{ anchor: 'ford', inDays: 1 }, { anchor: 'shire', inDays: 2 }, { anchor: 'bree', inDays: 1 }];
+  assert.deepEqual(momentOf(snapshot([]), coming, new Set(['bree'])).map((r) => r.anchor), ['ford']);
+  assert.deepEqual(momentOf(after, coming, new Set()), []);
 });
 
 test('the clock slows and stops for a change of side, a domination ending and a succession as for other turning points', () => {

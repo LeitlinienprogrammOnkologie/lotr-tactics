@@ -1,0 +1,36 @@
+{
+  "characters": [
+    { "id": "frodo", "name": "Frodo", "faction": "shire",
+      "ratings": { "prowess": 3, "stealth": 7, "perception": 6, "leadership": 4, "persuasion": 5 },
+      "pools": { "will": 85, "hope": 80 },
+      "goals": [ { "kind": "reachPlace", "place": "rivendell", "weight": 1 } ],
+      "caution": { "dangerWeight": 0.1, "hunters": { "factions": ["mordor"], "weight": 2, "staleAfter": 2 } },
+      "routePreferences": [ { "route": "hobbiton-woodhall", "factor": 0.7 }, { "route": "woodhall-bucklebury-ferry", "factor": 0.7 }, { "route": "bucklebury-ferry-crickhollow", "factor": 0.7 }, { "route": "crickhollow-old-forest", "factor": 0.8 }, { "route": "old-forest-barrow-downs", "factor": 0.8 }, { "route": "barrow-downs-bree", "factor": 0.8 } ] },
+    { "id": "sam", "name": "Sam", "faction": "shire",
+      "ratings": { "prowess": 4, "stealth": 6, "perception": 5, "leadership": 3, "persuasion": 3 },
+      "pools": { "will": 90, "hope": 90 },
+      "goals": [ { "kind": "reachPlace", "place": "rivendell", "weight": 1 } ],
+      "caution": { "dangerWeight": 0.1, "hunters": { "factions": ["mordor"], "weight": 2, "staleAfter": 2 } },
+      "routePreferences": [ { "route": "hobbiton-woodhall", "factor": 0.7 }, { "route": "woodhall-bucklebury-ferry", "factor": 0.7 }, { "route": "bucklebury-ferry-crickhollow", "factor": 0.7 }, { "route": "crickhollow-old-forest", "factor": 0.8 }, { "route": "old-forest-barrow-downs", "factor": 0.8 }, { "route": "barrow-downs-bree", "factor": 0.8 } ] },
+    { "id": "merry", "name": "Merry", "faction": "shire",
+      "ratings": { "prowess": 4, "stealth": 7, "perception": 6, "leadership": 5, "persuasion": 5 },
+      "pools": { "will": 75, "hope": 85 },
+      "goals": [ { "kind": "reachPlace", "place": "rivendell", "weight": 1 } ],
+      "caution": { "dangerWeight": 0.1, "hunters": { "factions": ["mordor"], "weight": 2, "staleAfter": 2 } },
+      "routePreferences": [ { "route": "hobbiton-woodhall", "factor": 0.7 }, { "route": "woodhall-bucklebury-ferry", "factor": 0.7 }, { "route": "bucklebury-ferry-crickhollow", "factor": 0.7 }, { "route": "crickhollow-old-forest", "factor": 0.8 }, { "route": "old-forest-barrow-downs", "factor": 0.8 }, { "route": "barrow-downs-bree", "factor": 0.8 } ] },
+    { "id": "pippin", "name": "Pippin", "faction": "shire",
+      "ratings": { "prowess": 3, "stealth": 6, "perception": 5, "leadership": 2, "persuasion": 4 },
+      "pools": { "will": 70, "hope": 85 },
+      "goals": [ { "kind": "reachPlace", "place": "rivendell", "weight": 1 } ],
+      "caution": { "dangerWeight": 0.1, "hunters": { "factions": ["mordor"], "weight": 2, "staleAfter": 2 } },
+      "routePreferences": [ { "route": "hobbiton-woodhall", "factor": 0.7 }, { "route": "woodhall-bucklebury-ferry", "factor": 0.7 }, { "route": "bucklebury-ferry-crickhollow", "factor": 0.7 }, { "route": "crickhollow-old-forest", "factor": 0.8 }, { "route": "old-forest-barrow-downs", "factor": 0.8 }, { "route": "barrow-downs-bree", "factor": 0.8 } ] },
+    { "id": "paladin-took", "name": "Paladin Took", "faction": "shire",
+      "ratings": { "prowess": 3, "stealth": 4, "perception": 5, "leadership": 6, "persuasion": 5 },
+      "pools": { "will": 75, "hope": 80 },
+      "goals": [ { "kind": "holdPlace", "place": "tuckborough", "weight": 1 } ] }
+  ],
+  "companies": [
+    { "id": "hobbits", "name": "Frodo and his companions", "members": ["frodo", "sam", "merry", "pippin"], "at": "hobbiton" },
+    { "id": "paladin-took", "name": "Paladin Took", "members": ["paladin-took"], "at": "tuckborough" }
+  ]
+}

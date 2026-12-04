@@ -16,6 +16,18 @@ export interface RunSnapshot {
   anchors: AnchorSnapshot[];
   fate: FateSnapshot;
   incidents: IncidentsSnapshot;
+  /** What decided the war, for which side and when. Left out until something has, and always in a scenario without verdicts. */
+  verdict?: VerdictSnapshot;
+  /** How many days the run has been played on past its ending. Left out while it is none. */
+  daysPlayedOn?: number;
+}
+
+export interface VerdictSnapshot {
+  /** The id of the verdict condition that decided it, or of the ending, such as `crown-wins`. */
+  id: string;
+  /** The id of the side it was decided for, never `neutral`. */
+  side: Side;
+  tick: number;
 }
 
 export interface CompanySnapshot {
@@ -51,8 +63,6 @@ export interface FactionSnapshot {
   name: string;
   /** The id of the side it is on now, or `neutral` when it is on none. */
   side: Side;
-  /** Its disposition toward the first declared side now, from -100 to +100 (design §5). The viewer reads `dispositions`. */
-  disposition: number;
   /** Its disposition now toward each of the scenario's sides, in declaration order, each from -100 to +100. */
   dispositions: DispositionSnapshot[];
   /** The character id of its leader now, or null if it has none. */
@@ -78,6 +88,8 @@ export interface CharacterSnapshot {
   name: string;
   /** The faction they are in now, or null if they are in none. */
   faction: string | null;
+  /** The id of the side they are on now, or `neutral`: their faction's, or for one in no faction their own (design §5). */
+  side: Side;
   state: 'active' | 'corrupted' | 'subdued' | 'gaveUp' | 'killed';
   /** The character id of the one who dominates them now, or null if no one does. A dominated character is subdued. */
   dominatedBy: string | null;
@@ -102,8 +114,31 @@ export interface AnchorSnapshot {
   name: string;
   rolledOn: number | null;
   fired: boolean;
+  /** The chance it would roll at now, with the placements standing on it, or the one it rolled at. */
   probability: number;
   placements: PlacementSnapshot[];
+  /** Whether the story swings on it. Left out if not. Where points are priced by the odds, Fate can place only on these. */
+  hinge?: boolean;
+  /** Where the event comes from, in the scenario's own words. Left out if the scenario doesn't say. */
+  source?: string;
+  /** The name of the arc it belongs to. Left out in a scenario of a single file. */
+  arc?: string;
+  /** The id of the anchor it follows from, which need not be a hinge and may follow another itself. Left out if none. */
+  follows?: string;
+  /**
+   * The chance a hinge yet to roll would roll at once the early bonus counts for every point standing on it now, which is
+   * `probability` if it does already or none stands there. Only where points are priced by the odds.
+   */
+  earlyProbability?: number;
+  /** What withdrawing from it now would return and lose, with either price. Left out while no placement stands on it. */
+  withdrawal?: { returns: number; loses: number };
+  /**
+   * The first tick the scenario's dates let it roll on, its own or those of an anchor it needs to have fired. Left out once
+   * they do, and once it has rolled.
+   */
+  opens?: number;
+  /** Whether it has not rolled and never will, by its dates or by what the anchors it depends on did. Left out if not. */
+  passed?: boolean;
 }
 
 export interface PlacementSnapshot {
@@ -112,6 +147,8 @@ export interface PlacementSnapshot {
   cost: number;
   state: 'pending' | 'standing' | 'spent' | 'refunded' | 'locked' | 'tooLate' | 'overBudget';
   settledOn: number | null;
+  /** How much of its cost withdrawing it lost, if any. Only where points are priced by the odds. */
+  lost?: number;
 }
 
 export interface FateSnapshot {
@@ -120,6 +157,24 @@ export interface FateSnapshot {
   spent: number;
   refunded: number;
   locked: number;
+  /** The points withdrawals lost, if any. Only where points are priced by the odds. */
+  lost?: number;
+  /** The price, where points are priced by the odds. Without it, a placement shifts any anchor by percentage points. */
+  odds?: OddsSnapshot;
+}
+
+/** Points priced by the odds: a placement is a whole number of points on a hinge, for (+) or against (−), never both. */
+export interface OddsSnapshot {
+  /** What a point for a hinge multiplies its odds by, and one against divides them by. */
+  perPoint: number;
+  /** The most points that can stand on one hinge, for or against. */
+  limit: number;
+  /** The days a placement must have stood when its hinge rolls to count as early. */
+  earlyDays: number;
+  /** How many times each point of an early placement counts. */
+  earlyFactor: number;
+  /** The share, from 0 to 1, of the points placed before its day that a withdrawal returns, rounded down over all of them. */
+  withdrawalReturns: number;
 }
 
 /** What decides which incidents can still happen (design §4.1). */

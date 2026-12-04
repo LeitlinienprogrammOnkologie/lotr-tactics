@@ -6,6 +6,7 @@ namespace LotrTactics.Core.Runs;
 public sealed partial class Run
 {
     private readonly List<Capture> _captures = [];
+    private readonly Captures _takingPlaces;
 
     /// <summary>Every place that changed owner so far, in the order it happened.</summary>
     public IReadOnlyList<Capture> Captures => _captures;
@@ -16,7 +17,7 @@ public sealed partial class Run
     /// </summary>
     private void SettleCaptures()
     {
-        foreach (var capture in Runs.Captures.OneTick(_armies, _owners, _dispositions, Scenario, Tick))
+        foreach (var capture in _takingPlaces.OneTick(Tick))
         {
             _captures.Add(capture);
             List<string> owners = capture.From is { } from ? [from, capture.To] : [capture.To];

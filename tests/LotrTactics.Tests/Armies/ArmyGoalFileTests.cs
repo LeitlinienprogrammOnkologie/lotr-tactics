@@ -77,19 +77,62 @@ public class ArmyGoalFileTests
     [Fact]
     public void AnArmyAnAnchorAddsCannotCaptureAPlaceItsOwnSideOwns()
     {
-        string json = TestScenario.WithAnchors(
-            Valid().Replace(
-                "\"start\": \"{date}: the run starts.\",",
-                "\"start\": \"{date}: the run starts.\", \"armyAppears\": \"{date}: {army} appear at {place}.\", \"effectSkipped\": \"{date}: {anchor} passes {subject} by.\",",
-                StringComparison.Ordinal),
-            EffectScenario.Anchor(
-                "muster", $$"""{ "kind": "addArmy", "army": {{Army("reserve", "east", "coldwell", 300, Goal("capturePlace", "coldwell"))}} }"""));
+        string json = ValidWithAnchor($$"""{ "kind": "addArmy", "army": {{Army("reserve", "east", "coldwell", 300, Goal("capturePlace", "coldwell"))}} }""");
 
         var e = Assert.Throws<ScenarioException>(() => Load(json));
 
         Assert.Contains(
             "anchors[0].effects[0].army.goals[0].place names 'coldwell', which the army's own side owns already", e.Message, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void AnEdgePlaceCanBeHeldAndProtected()
+    {
+        var scenario = LoadWithEdge(Valid());
+
+        Assert.True(scenario.Map.Place("brookend").Edge);
+        Assert.Contains(new ProtectPlaceGoal("brookend", 0.5), scenario.Armies.Single().Goals);
+        Assert.Contains(new HoldPlaceGoal("brookend", 1), scenario.Character("scout").Goals);
+    }
+
+    [Theory]
+    [InlineData("\"protectPlace\", \"place\": \"brookend\"", "armies[0].goals[2].place")]
+    [InlineData("\"holdPlace\", \"place\": \"brookend\"", "characters[0].goals[2].place")]
+    public void NoArmyOrCharacterCanStriveToCaptureAnEdgePlace(string goal, string expectedLocation) =>
+        AssertEdgeCaptureRejected(TestScenario.Replace(Valid(), goal, "\"capturePlace\", \"place\": \"brookend\""), expectedLocation);
+
+    [Fact]
+    public void NoAnchorCanGiveAnArmyOrCharacterAGoalToCaptureAnEdgePlace()
+    {
+        string capture = Goal("capturePlace", "brookend");
+
+        AssertEdgeCaptureRejected(
+            ValidWithAnchor($$"""{ "kind": "addArmy", "army": {{Army("reserve", "east", "coldwell", 300, capture)}} }"""), "anchors[0].effects[0].army.goals[0].place");
+        AssertEdgeCaptureRejected(
+            ValidWithAnchor($$"""{ "kind": "rewriteArmyGoals", "army": "guard", "goals": [ {{capture}} ] }"""), "anchors[0].effects[0].goals[0].place");
+        AssertEdgeCaptureRejected(
+            ValidWithAnchor($$"""{ "kind": "rewriteGoals", "character": "scout", "goals": [ {{capture}} ] }"""), "anchors[0].effects[0].goals[0].place");
+    }
+
+    /// <summary>Checks that <paramref name="json"/> loads while Brookend is an ordinary place, and not once it is an edge place.</summary>
+    private static void AssertEdgeCaptureRejected(string json, string expectedLocation)
+    {
+        _ = Load(json);
+
+        var e = Assert.Throws<ScenarioException>(() => LoadWithEdge(json));
+
+        Assert.Contains("scenario.json", e.Message, StringComparison.Ordinal);
+        Assert.Contains($"{expectedLocation} names 'brookend', an edge place, which no army can capture.", e.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary><see cref="Valid"/> with an anchor that applies <paramref name="effect"/>, and the templates it needs.</summary>
+    private static string ValidWithAnchor(string effect) =>
+        TestScenario.WithAnchors(
+            Valid().Replace(
+                "\"start\": \"{date}: the run starts.\",",
+                "\"start\": \"{date}: the run starts.\", \"armyAppears\": \"{date}: {army} appear at {place}.\", \"effectSkipped\": \"{date}: {anchor} passes {subject} by.\",",
+                StringComparison.Ordinal),
+            EffectScenario.Anchor("muster", effect));
 
     /// <summary>
     /// The west's guard and the west's scout, each with a goal of each kind. The west owns Ashford and Dunmere, the east

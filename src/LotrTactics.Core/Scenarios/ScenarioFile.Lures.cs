@@ -20,13 +20,9 @@ public static partial class ScenarioFile
         : data.Range < 0 ? throw new FormatException($"{where}.range must be 0 or more, but is {data.Range}.")
         : new Lure(data.Strength, data.Range);
 
-    private static ScenarioTemplates WithLureTemplates(ScenarioTemplates templates, TemplatesData data, List<Item> items)
+    private static ScenarioTemplates WithLureTemplates(ScenarioTemplates templates, TemplatesData data, ScenarioList<Item> items)
     {
-        string? lures = items
-            .SelectMany((item, i) => item.Effects.Select((effect, n) => (Effect: effect, Where: $"items[{i}].effects[{n}]")))
-            .Where(e => e.Effect is Lure)
-            .Select(e => e.Where)
-            .FirstOrDefault();
+        string? lures = EffectsOf<Lure>(items).Select(e => e.Where).FirstOrDefault();
 
         return templates with
         {

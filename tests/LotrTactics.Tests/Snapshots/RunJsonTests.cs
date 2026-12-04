@@ -119,7 +119,9 @@ public class RunJsonTests
         var json = JsonNode.Parse(RunJson.Write(run.Snapshot()))!;
 
         var realm = json["factions"]![0]!;
-        Assert.Equal((80, "king", "good"), ((int?)realm["disposition"], (string?)realm["leader"], (string?)realm["side"]));
+        Assert.Equal(
+            ("good", 80, "king", "good"),
+            ((string?)realm["dispositions"]![0]!["side"], (int?)realm["dispositions"]![0]!["disposition"], (string?)realm["leader"], (string?)realm["side"]));
         Assert.Null(json["factions"]![1]!["leader"]);
         Assert.Equal("counsellor", (string?)json["characters"]![0]!["dominatedBy"]);
         Assert.Null(json["characters"]![1]!["dominatedBy"]);

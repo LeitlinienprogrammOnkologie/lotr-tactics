@@ -81,8 +81,9 @@ internal sealed class ImportFixture : IDisposable
 
     /// <summary>
     /// Writes a recipe with these places and routes (the inside of their JSON arrays) and runs the import tool on it.
-    /// <paramref name="kmPerDay"/> is the recipe's object of paces, or null to leave it out, and
-    /// <paramref name="calibration"/> its calibration object, if any.
+    /// <paramref name="kmPerDay"/> is the recipe's object of paces, or null to leave it out,
+    /// <paramref name="calibration"/> its calibration object, if any, and <paramref name="regions"/> the inside of its
+    /// array of regions, or null to leave it out.
     /// </summary>
     public (int Exit, string Output, string Error) Import(
         string places,
@@ -90,9 +91,10 @@ internal sealed class ImportFixture : IDisposable
         double maxSnapMetres = 1000,
         double joinMetres = 500,
         string? kmPerDay = DefaultKmPerDay,
-        string? calibration = null)
+        string? calibration = null,
+        string? regions = null)
     {
-        File.WriteAllText(RecipePath, Recipe(places, routes, maxSnapMetres, joinMetres, kmPerDay, calibration));
+        File.WriteAllText(RecipePath, Recipe(places, routes, maxSnapMetres, joinMetres, kmPerDay, calibration, regions));
         return Run(RecipePath);
     }
 
@@ -112,7 +114,7 @@ internal sealed class ImportFixture : IDisposable
         """;
 
     private static string JourneyJson(string travellers, (string Place, string? Date)[] stops) =>
-        $$"""{ "travellers": "{{travellers}}", "stops": [ {{string.Join(", ", stops.Select(s => s.Date is null
+        $$"""{ "travellers": "{{travellers}}", "source": "The tale of {{travellers}}", "stops": [ {{string.Join(", ", stops.Select(s => s.Date is null
             ? $$"""{ "place": "{{s.Place}}" }"""
             : $$"""{ "place": "{{s.Place}}", "date": "{{s.Date}}", "event": "Something happens at {{s.Place}}." }"""))}} ] }""";
 
@@ -141,7 +143,7 @@ internal sealed class ImportFixture : IDisposable
     public void Dispose() => _directory.Delete(recursive: true);
 
     private static string Recipe(
-        string places, string routes, double maxSnapMetres, double joinMetres, string? kmPerDay, string? calibration) =>
+        string places, string routes, double maxSnapMetres, double joinMetres, string? kmPerDay, string? calibration, string? regions) =>
         $$"""
         {
           "name": "Fixture map",
@@ -152,6 +154,7 @@ internal sealed class ImportFixture : IDisposable
           "joinMetres": {{joinMetres.ToString(CultureInfo.InvariantCulture)}},
           {{(kmPerDay is null ? "" : $"\"kmPerDay\": {kmPerDay},")}}
           {{(calibration is null ? "" : $"\"calibration\": {calibration},")}}
+          {{(regions is null ? "" : $"\"regions\": [ {regions} ],")}}
           "places": [ {{places}} ],
           "routes": [ {{routes}} ]
         }

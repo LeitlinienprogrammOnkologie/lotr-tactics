@@ -4,11 +4,13 @@ using LotrTactics.Core.Calendars;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Chronicles;
 using LotrTactics.Core.Contests;
+using LotrTactics.Core.Decisions;
 using LotrTactics.Core.Factions;
 using LotrTactics.Core.Incidents;
 using LotrTactics.Core.Items;
 using LotrTactics.Core.Maps;
 using LotrTactics.Core.Placements;
+using LotrTactics.Core.Verdicts;
 
 namespace LotrTactics.Core.Scenarios;
 
@@ -30,6 +32,9 @@ public sealed record Scenario(
     IReadOnlyList<Company> Companies,
     IReadOnlyList<Faction> Factions)
 {
+    /// <summary>What the scenario lists, by id: not part of its data, but made from it the first time something is looked for.</summary>
+    private ScenarioIndex.Memo _index;
+
     /// <summary>
     /// The sides the scenario declares, in declaration order, and which are hostile to which when a run starts
     /// (spec "Sides and hostility"). Every scenario declares its own; there are no default sides.
@@ -45,6 +50,9 @@ public sealed record Scenario(
     /// <summary>The items characters hold (design §5), and who holds each when a run starts.</summary>
     public IReadOnlyList<Item> Items { get; init; } = [];
 
+    /// <summary>What decides the war for a side (design §10), in the order each day checks them. None by default.</summary>
+    public IReadOnlyList<VerdictCondition> Verdicts { get; init; } = [];
+
     /// <summary>The ending rule's lengths and closing entries (design §10). The end conditions add to it.</summary>
     public EndingRule EndingRule { get; init; } = EndingRule.Default;
 
@@ -53,6 +61,9 @@ public sealed record Scenario(
     /// 0, a company sees only the companies at its own place or on its own route.
     /// </summary>
     public decimal DetectionReach { get; init; }
+
+    /// <summary>Which of the sightings of companies the chronicle writes (design §9, §11, §16). All that are news by default.</summary>
+    public SightingNews SightingNews { get; init; } = SightingNews.Default;
 
     /// <summary>How every contest in a run is settled: the logistic curve and its steepness (design §9, §16).</summary>
     public ContestCurve ContestCurve { get; init; } = ContestCurve.Default;
@@ -95,26 +106,24 @@ public sealed record Scenario(
 
     /// <summary>The army with id <paramref name="id"/> as the scenario fields it, as <see cref="FieldedArmy"/>, or null if it fields none.</summary>
     internal Army? FieldedArmyOrNull(string id) =>
-        FieldedArmies.FirstOrDefault(a => string.Equals(a.Id, id, StringComparison.Ordinal));
+        _index.Of(this).FieldedArmy(id);
 
     /// <exception cref="KeyNotFoundException">The scenario has no faction with this id.</exception>
     public Faction Faction(string id) =>
-        Factions.FirstOrDefault(f => string.Equals(f.Id, id, StringComparison.Ordinal))
-        ?? throw new KeyNotFoundException($"The scenario has no faction '{id}'.");
+        _index.Of(this).IndexOfFaction(id) is var i and >= 0
+            ? Factions[i]
+            : throw new KeyNotFoundException($"The scenario has no faction '{id}'.");
 
     /// <exception cref="KeyNotFoundException">The scenario has no character with this id.</exception>
     public Character Character(string id) =>
-        Characters.FirstOrDefault(c => string.Equals(c.Id, id, StringComparison.Ordinal))
-        ?? throw new KeyNotFoundException($"The scenario has no character '{id}'.");
+        _index.Of(this).Character(id) ?? throw new KeyNotFoundException($"The scenario has no character '{id}'.");
 
     /// <exception cref="KeyNotFoundException">The scenario has no item with this id.</exception>
     public Item Item(string id) =>
-        Items.FirstOrDefault(i => string.Equals(i.Id, id, StringComparison.Ordinal))
-        ?? throw new KeyNotFoundException($"The scenario has no item '{id}'.");
+        _index.Of(this).Item(id) ?? throw new KeyNotFoundException($"The scenario has no item '{id}'.");
 
     /// <summary>How strongly <paramref name="place"/> is built for defence: 0 for an open place (design §5).</summary>
-    public int FortificationsOf(string place) =>
-        Places.FirstOrDefault(p => string.Equals(p.Place, place, StringComparison.Ordinal))?.Fortifications ?? 0;
+    public int FortificationsOf(string place) => _index.Of(this).Place(place)?.Fortifications ?? 0;
 
     /// <summary>
     /// What <paramref name="place"/>'s fortifications divide its garrison's harm by: 1 plus the fortifications factor
@@ -122,18 +131,54 @@ public sealed record Scenario(
     /// </summary>
     internal double ProtectionAt(string place) => 1 + (Battles.FortificationsFactor * FortificationsOf(place));
 
-    /// <summary>The id of the faction <paramref name="character"/> is in, or null if they are factionless.</summary>
-    public string? FactionOf(string character) =>
-        Factions.FirstOrDefault(f => f.Members.Contains(character, StringComparer.Ordinal))?.Id;
+    /// <summary>The ids in <paramref name="characters"/>, each once, in the scenario's order of characters.</summary>
+    internal List<string> InCharacterOrder(IEnumerable<string> characters) =>
+        [.. characters.Select(IndexOfCharacter).Distinct().Order().Select(i => Characters[i].Id)];
 
-    public bool HasFaction(string id) => Factions.Any(f => string.Equals(f.Id, id, StringComparison.Ordinal));
+    /// <summary>Where the scenario lists <paramref name="character"/>, or -1 if it has no such character.</summary>
+    internal int IndexOfCharacter(string character) => _index.Of(this).IndexOfCharacter(character);
+
+    /// <summary>How <paramref name="character"/>, one of the scenario's, weighs routes without hunters near them.</summary>
+    internal RouteWeights RouteWeightsOf(string character)
+    {
+        var index = _index.Of(this);
+        return index.RouteWeightsOf(index.IndexOfCharacter(character));
+    }
+
+    /// <summary>The id of the faction <paramref name="character"/> is in, or null if they are factionless.</summary>
+    public string? FactionOf(string character) => _index.Of(this).FactionOf(character)?.Id;
+
+    public bool HasFaction(string id) => IndexOfFaction(id) >= 0;
+
+    /// <summary>Where the scenario lists the faction with the id <paramref name="id"/>, or -1 if it has none.</summary>
+    internal int IndexOfFaction(string id) => _index.Of(this).IndexOfFaction(id);
 
     /// <summary>
     /// The ids in <paramref name="factions"/>, each once, in the scenario's faction order: the order chronicle entries
     /// name the factions that know about them in.
     /// </summary>
-    internal List<string> InFactionOrder(IEnumerable<string> factions) =>
-        Factions.Select(f => f.Id).Where(f => factions.Contains(f, StringComparer.Ordinal)).ToList();
+    internal List<string> InFactionOrder(IEnumerable<string> factions)
+    {
+        var index = _index.Of(this);
+        var ordered = new List<int>();
+        foreach (string faction in factions)
+        {
+            // Each takes its place among the few already there, if it is one of the scenario's and not there yet.
+            int listedAt = index.IndexOfFaction(faction);
+            int at = ordered.Count;
+            while (at > 0 && ordered[at - 1] > listedAt)
+            {
+                at--;
+            }
+
+            if (listedAt >= 0 && (at == 0 || ordered[at - 1] != listedAt))
+            {
+                ordered.Insert(at, listedAt);
+            }
+        }
+
+        return ordered.ConvertAll(i => Factions[i].Id);
+    }
 
     /// <summary>
     /// The side <paramref name="character"/> starts on: their faction's, from its dispositions, or for a factionless
@@ -143,7 +188,7 @@ public sealed record Scenario(
     /// <exception cref="KeyNotFoundException">The scenario has no character with this id.</exception>
     public Side SideOf(string character)
     {
-        var faction = Factions.FirstOrDefault(f => f.Members.Contains(character, StringComparer.Ordinal));
+        var faction = _index.Of(this).FactionOf(character);
         return Sides.SideAt(faction?.Dispositions ?? Character(character).Dispositions);
     }
 
@@ -243,7 +288,7 @@ public sealed record ScenarioTemplates(
 
     /// <summary>
     /// A character giving up (design §5). Slots: <c>{date}</c> and <c>{character}</c>. Required when an anchor can make a
-    /// character give up.
+    /// character give up, or a hope can run out.
     /// </summary>
     public ChronicleTemplate? GaveUp { get; init; }
 
@@ -407,6 +452,25 @@ public sealed record ScenarioTemplates(
     /// <c>{otherSide}</c>, as for <see cref="BecomeHostile"/>. Required when an anchor can end two sides' hostility.
     /// </summary>
     public ChronicleTemplate? MakePeace { get; init; }
+
+    /// <summary>
+    /// A character killed because an item they were bound to was destroyed (design §5). Slots: <c>{date}</c>,
+    /// <c>{character}</c> and <c>{item}</c>. Required when a character is bound to an item.
+    /// </summary>
+    public ChronicleTemplate? BoundKilled { get; init; }
+
+    /// <summary>
+    /// An army losing morale because an item its faction was bound to was destroyed (design §5). Slots: <c>{date}</c>,
+    /// <c>{army}</c> and <c>{item}</c>. Required when a faction is bound to an item.
+    /// </summary>
+    public ChronicleTemplate? BoundMoraleLost { get; init; }
+
+    /// <summary>
+    /// An item's maker holding it again for the first time, so that their faction's armies gain strength and morale (design
+    /// §5). Slots: <c>{date}</c>, <c>{holder}</c> for the maker and <c>{item}</c>. Required when an item has a returned to
+    /// maker effect.
+    /// </summary>
+    public ChronicleTemplate? ReturnedToMaker { get; init; }
 }
 
 /// <summary>

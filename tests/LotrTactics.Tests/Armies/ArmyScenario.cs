@@ -131,6 +131,10 @@ internal static class ArmyScenario
     /// <summary>Loads <paramref name="json"/> beside <see cref="TestScenario.TravelMap"/>.</summary>
     public static Scenario Load(string json) => TestScenario.Load(json, TestScenario.TravelMap);
 
+    /// <summary>Loads <paramref name="json"/> beside <see cref="TestScenario.TravelMap"/> with Brookend as an edge place.</summary>
+    public static Scenario LoadWithEdge(string json) =>
+        TestScenario.Load(json, TestScenario.Replace(TestScenario.TravelMap, "\"name\": \"Brookend\"", "\"name\": \"Brookend\", \"edge\": true"));
+
     private static string DetectionSection(decimal? reach) =>
         reach is null ? "" : $"\"detection\": {{ \"reach\": {reach.Value.ToString(CultureInfo.InvariantCulture)} }},";
 

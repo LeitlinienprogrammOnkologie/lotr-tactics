@@ -13,7 +13,7 @@ namespace LotrTactics.Browser;
 
 /// <summary>
 /// What JavaScript can do with runs (ADR-0004): start one from a scenario's text and a seed, step it, let Fate place and
-/// withdraw on its current tick, and read its snapshot and the chronicle entries after a given one. Strings in and out,
+/// withdraw on its current tick, play it on after its ending, and read its snapshot and the chronicle entries after a given one. Strings in and out,
 /// JSON where they carry records. Each run is known to JavaScript by a number <see cref="Start"/> gives. A call the core
 /// rejects throws, and JavaScript gets an <c>Error</c> with the core's message.
 /// </summary>
@@ -48,6 +48,28 @@ public static partial class RunExports
     public static string Resolve(string scenario, string reference) => ScenarioFile.Resolve(scenario, reference);
 
     /// <summary>
+    /// The full paths of the files the scenario file <paramref name="scenario"/>, whose text is <paramref name="text"/>,
+    /// references (<see cref="ScenarioFile.References"/>): <c>{"files": ["/data/maps/westfold.json", ...]}</c>. With the
+    /// scenario file itself, they are all <see cref="Start"/> needs in its files, so the page reads a scenario in a folder
+    /// without listing the folder.
+    /// </summary>
+    [JSExport]
+    public static string References(string scenario, string text)
+    {
+        var references = ScenarioFile.References(scenario, text);
+        return Json(w =>
+        {
+            w.WriteStartArray("files");
+            foreach (string path in references)
+            {
+                w.WriteStringValue(path);
+            }
+
+            w.WriteEndArray();
+        });
+    }
+
+    /// <summary>
     /// Simulates up to <paramref name="ticks"/> ticks of the run, fewer if it ends first, and says where it stands:
     /// <c>{"tick": 3, "endedBy": null}</c>, with the id of its ending once it has one.
     /// </summary>
@@ -60,14 +82,25 @@ public static partial class RunExports
             run.SimulateTick();
         }
 
-        return Json(w =>
-        {
-            w.WriteNumber("tick", run.Tick);
-            w.WriteString("endedBy", run.EndedBy);
-        });
+        return Standing(run);
     }
 
-    /// <summary>Fate places on <paramref name="anchor"/> now (<see cref="Run.Place"/>): <c>{"anchor", "shift", "tick"}</c>.</summary>
+    /// <summary>
+    /// Plays the run on by a day after its ending (<see cref="Run.PlayOn"/>), and says where it stands, as
+    /// <see cref="Step"/> does.
+    /// </summary>
+    [JSExport]
+    public static string PlayOn(int number)
+    {
+        var run = RunNumbered(number);
+        run.PlayOn();
+        return Standing(run);
+    }
+
+    /// <summary>
+    /// Fate places on <paramref name="anchor"/> now (<see cref="Run.Place"/>), with <paramref name="shift"/> in percentage points
+    /// or in fate points, as the scenario's price says: <c>{"anchor", "shift", "tick"}</c>.
+    /// </summary>
     [JSExport]
     public static string Place(int number, string anchor, int shift)
     {
@@ -110,6 +143,13 @@ public static partial class RunExports
     /// <summary>Forgets the run, so its number names nothing.</summary>
     [JSExport]
     public static void End(int number) => Runs.Remove(number);
+
+    private static string Standing(Run run) =>
+        Json(w =>
+        {
+            w.WriteNumber("tick", run.Tick);
+            w.WriteString("endedBy", run.EndedBy);
+        });
 
     private static Run RunNumbered(int number) =>
         Runs.TryGetValue(number, out var run) ? run : throw new ArgumentException($"No run is numbered {number}.", nameof(number));

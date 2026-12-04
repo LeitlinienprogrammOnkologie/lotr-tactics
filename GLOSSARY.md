@@ -48,6 +48,10 @@ _Avoid_: Lore, the script, the story
 An event the scenario's author wrote, canonical where the scenario has a canon, that rolls only once, when its preconditions first arise in a run, then fires with a probability. Each records its source.
 _Avoid_: Scripted event, trigger, story beat
 
+**Arc**:
+A stretch of a scenario's story, such as the road to Rivendell, whose anchors are written and shown together. Each file of anchors names its arc.
+_Avoid_: Chapter, storyline, act
+
 **Hinge**:
 An anchor the story swings on, really in doubt, and the only kind Fate can place on in a scenario of a whole war. Other anchors follow from what came before.
 _Avoid_: Turning point (that's an event that decides the war's course), crux, key anchor, choice
@@ -80,6 +84,18 @@ _Avoid_: Player intervention, influence, cheat
 Fate points put on one anchor to make it more or less likely. It counts for more if it has stood long enough when the anchor rolls, and can be withdrawn until then, at a cost after the day it was made. On the slices it has no bonus and no cost.
 _Avoid_: Bet, wager, boost
 
+**Fate point**:
+What Fate spends. One is free until it's placed, and then stands until its anchor rolls, which spends it. A withdrawal returns it or loses it, and it's locked if the run ends first.
+_Avoid_: Token, charge
+
+**Fate price**:
+What a fate point does to an anchor, as the scenario chooses. With the odds price, a whole war's, it multiplies or divides a hinge's odds. With the percentage price, the slices', it shifts any anchor by percentage points.
+_Avoid_: Exchange rate, cost
+
+**Early bonus**:
+How many times a placement counts on a hinge, with the odds price, once it has stood for enough days when the hinge rolls.
+_Avoid_: Interest, foresight bonus
+
 **Weight of fate**:
 How much more a placement counts on a hinge that involves a character around whom fate gathers. Such a character doesn't bend anything by themselves.
 _Avoid_: Luck, destiny, plot armour
@@ -109,6 +125,10 @@ _Avoid_: Node, location, tile, hex
 **Route**:
 A way between two places, with its travel time, terrain and danger.
 _Avoid_: Edge, path, road, link
+
+**Terrain**:
+The kind of ground a route crosses, such as a road, a forest or the sea, named in the map's data. On a map calibrated to dated journeys it is also a pace, since every route of a terrain goes at the pace those journeys set for it, so travellers of different paces need terrains of different names. The viewer draws each as the way it makes.
+_Avoid_: Ground, surface, biome
 
 **Owner**:
 The faction a place belongs to. Armies of a side hostile to the owner's can take it from them.
@@ -271,8 +291,12 @@ When a holder whose will is spent refuses to give up or destroy an item.
 _Avoid_: Seize, possess
 
 **Bound**:
-Tied in existence to an item, so that destroying the item brings down the character or faction bound to it.
+Tied in existence to an item, so that destroying the item brings down the character or faction bound to it: the character is killed, and the faction's armies lose morale.
 _Avoid_: Linked, dependent
+
+**Maker**:
+The character who made an item. An item can give their faction's armies strength and morale when it is **returned to its maker**, and drain the hope of those hostile to them while they hold it. A maker who has held it from the start has not had it returned.
+_Avoid_: Creator, forger, master
 
 ### Knowledge
 
@@ -391,6 +415,10 @@ _Avoid_: Win condition, victory condition
 **Aftermath**:
 The part of a run after its verdict, played out under the same rules until the ending rule ends it.
 _Avoid_: Epilogue, overtime, mop-up
+
+**Playing on**:
+Simulating a run further after its ending, on request, with no ending checked again and Fate closed. How many days it's played on is an input of the run.
+_Avoid_: Continuing, overtime, sandbox mode
 
 **End condition**:
 An extra way a slice can end a run, on top of the ending rule. A scenario of a whole war has none.

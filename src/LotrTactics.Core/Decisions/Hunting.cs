@@ -1,4 +1,6 @@
+using System.Numerics;
 using LotrTactics.Core.Beliefs;
+using LotrTactics.Core.Maps;
 using LotrTactics.Core.Randomness;
 
 namespace LotrTactics.Core.Decisions;
@@ -79,29 +81,64 @@ internal static class Hunting
             return belief.Place;
         }
 
-        var area = SearchArea(staleAfter, searchWidening, belief, place, context);
-        var key = new DrawKey(Stream, EntityKey.Of(company), (ulong)context.Tick, EntityKey.Of(quarry));
-        return area[(int)(context.Random.Uniform(key) * area.Count)];
+        var map = context.Scenario.Map;
+        var area = belief is null
+            ? map.NearestTo(map.IndexOfPlace(place))
+            : Around(map.IndexOfPlace(belief.Place), (belief.AgeOn(context.Tick) - staleAfter) * searchWidening, map, context.Work);
+        var key = new DrawKey(Stream, context.Random.KeyOf(company), (ulong)context.Tick, context.Random.KeyOf(quarry));
+        int pick = (int)(context.Random.Uniform(key) * area.Length);
+        return map.Places[area.Length == map.Places.Count ? pick : InMapOrder(area, pick, map.Places.Count)].Id;
     }
 
-    /// <summary>
-    /// The places to search, in the map's order: those around a stale sighting, or with no sighting at all, every place
-    /// the hunters at <paramref name="place"/> can reach. Never empty: it holds the sighted place, or the hunters' own.
-    /// </summary>
-    private static List<string> SearchArea(int staleAfter, double searchWidening, PositionBelief? belief, string place, DecisionContext context)
+    /// <summary>The places within <paramref name="reach"/> travel days of the one with the index <paramref name="sighting"/>, itself first.</summary>
+    private static ReadOnlySpan<int> Around(int sighting, double reach, Map map, WorkCounter work)
     {
-        var map = context.Scenario.Map;
-        if (belief is null)
+        var nearest = map.NearestTo(sighting);
+        var days = map.DaysTo(sighting);
+        int within = 1;
+        int beyond = nearest.Length;
+        while (within < beyond)
         {
-            var reachable = map.TravelDaysTo(place);
-            return map.Places.Select(p => p.Id).Where(reachable.ContainsKey).ToList();
+            work.MeasuredPlace();
+            int middle = (within + beyond) / 2;
+            if ((double)days.From(nearest[middle])!.Value <= reach)
+            {
+                within = middle + 1;
+            }
+            else
+            {
+                beyond = middle;
+            }
         }
 
-        double reach = (belief.AgeOn(context.Tick) - staleAfter) * searchWidening;
-        var fromSighting = map.TravelDaysTo(belief.Place);
-        return map.Places
-            .Select(p => p.Id)
-            .Where(p => fromSighting.TryGetValue(p, out decimal days) && (double)days <= reach)
-            .ToList();
+        return nearest[..within];
+    }
+
+    /// <summary>The place that has <paramref name="before"/> of <paramref name="places"/> before it in the map's order, by its index.</summary>
+    /// <param name="count">How many places the map has.</param>
+    private static int InMapOrder(ReadOnlySpan<int> places, int before, int count)
+    {
+        // A bit for each place of the map, set for those among them, so that they need no sorting.
+        Span<ulong> among = stackalloc ulong[(count + 63) / 64];
+        among.Clear();
+        foreach (int place in places)
+        {
+            among[place / 64] |= 1UL << (place % 64);
+        }
+
+        int word = 0;
+        while (BitOperations.PopCount(among[word]) is var there && before >= there)
+        {
+            before -= there;
+            word++;
+        }
+
+        ulong left = among[word];
+        for (; before > 0; before--)
+        {
+            left &= left - 1;
+        }
+
+        return (word * 64) + BitOperations.TrailingZeroCount(left);
     }
 }

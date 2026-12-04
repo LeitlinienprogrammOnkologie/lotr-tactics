@@ -11,7 +11,8 @@ namespace LotrTactics.Tests.InventedWorld;
 /// small setting from no book, on its own map and its own calendar, the Lantern Count. Three sides: the Crown (the
 /// faction Vellmark) and the Marches (the Sorrin Marches) are allies against the Ashen Horde (the Cinderhorde), hostile
 /// to both. Quillmere starts neutral, leaning a little to both allies. Partway through, the captive Margrave's bargain
-/// turns the Marches against the Crown and makes peace between the Marches and the horde.
+/// turns the Marches against the Crown and makes peace between the Marches and the horde. Fate's points are priced by the
+/// odds, and the war's one hinge is the smoke at Scorchgate (<see cref="EmberWarFateTests"/>).
 /// </summary>
 /// <remarks>
 /// It proves the engine knows no setting and no fixed pair of sides. Each later generic mechanic adds a case to it.

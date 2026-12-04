@@ -17,6 +17,7 @@ namespace LotrTactics.Core.Scenarios;
 ///   "calendar": "../calendars/shire-reckoning.json",   // relative to the scenario file
 ///   "map": "../maps/....json",                          // optional, relative to the scenario file
 ///   "start": "23 September 3018",                       // a date on that calendar
+///   "files": [ "factions.json", ... ],                  // optional: more files with parts of the lists below, see ScenarioFile.ListedFiles.cs
 ///   "sides": [ ... ], "hostility": [ ... ],             // the sides and which are hostile: see ScenarioFile.Sides.cs
 ///   "templates": {
 ///     "start": "{date}: ...",
@@ -35,6 +36,7 @@ namespace LotrTactics.Core.Scenarios;
 ///   },
 ///   "characters": [ {
 ///     "id": "...", "name": "...",
+///     "faction": "faction-id",                          // optional: their main faction; see ScenarioFile.MainFactions.cs
 ///     "goals": [                                        // optional
 ///       { "kind": "reachPlace", "place": "...", "weight": 1 },
 ///       { "kind": "holdPlace", "place": "...", "weight": 1 },      // and "capturePlace" and "protectPlace": see ScenarioFile.PlaceGoals.cs
@@ -49,7 +51,8 @@ namespace LotrTactics.Core.Scenarios;
 ///     "dominatedBy": "character-id"                     // optional: starts the run dominated; see ScenarioFile.Domination.cs
 ///   } ],
 ///   "companies": [ { "id": "...", "name": "...", "members": [ "character-id", ... ], "at": "place-id" } ],
-///   "factions": [ { "id": "...", "name": "...", "members": [ "character-id", ... ], "disposition": -100 to 100,  // optional, 0 by default: toward the first side
+///   "factions": [ { "id": "...", "name": "...", "disposition": -100 to 100,  // optional, 0 by default: toward the first side
+///                   "members": [ "character-id", ... ], // only where no character names their "faction"; see ScenarioFile.MainFactions.cs
 ///                   "fixed": true } ],                 // optional, false by default: nothing in a run moves its disposition
 ///                                                       // and an optional "leader" and "succession": see ScenarioFile.Succession.cs
 ///                                                       // and an optional "resistance": see ScenarioFile.Envoys.cs
@@ -64,12 +67,13 @@ namespace LotrTactics.Core.Scenarios;
 ///   "places": [ ... ],                                  // optional: owners and fortifications, see ScenarioFile.Places.cs
 ///   "armies": [ ... ],                                  // optional, see ScenarioFile.Armies.cs
 ///   "anchors": [ ... ],                                 // optional, see ScenarioFile.Anchors.cs
-///   "fate": { "budget": 12, "costPer10Points": 1 },     // optional, see ScenarioFile.Fate.cs
-///   "detection": { "reach": 1 },                        // optional, see ScenarioFile.Detection.cs
+///   "fate": { "budget": 12, "costPer10Points": 1 },     // optional, or with "odds": see ScenarioFile.Fate.cs
+///   "detection": { "reach": 1, ... },                   // optional, see ScenarioFile.Detection.cs
 ///   "contests": { "steepness": 0.5 },                   // optional, see ScenarioFile.Contests.cs
 ///   "battles": { ... },                                 // optional, see ScenarioFile.Battles.cs
 ///   "sway": { ... },                                    // optional, see ScenarioFile.Sway.cs
 ///   "incidents": { "file": "../incidents/....json", "dailyChance": 0.15, "cooldown": 5 },  // optional, see ScenarioFile.Incidents.cs
+///   "verdicts": [ ... ],                                // optional: what decides the war for a side, see ScenarioFile.Verdicts.cs
 ///   "endingRule": { ... }                               // optional unless its runs can reach it, see ScenarioFile.EndingRule.cs
 /// }
 /// </code>
@@ -101,10 +105,26 @@ public static partial class ScenarioFile
     }
 
     /// <summary>
-    /// Reads the scenario file <paramref name="name"/>, and the calendar, map and incidents file it references, through
-    /// <paramref name="read"/>, which gives the text of the file at a path, or null if there is no such file. It is asked
-    /// for <paramref name="name"/> first, then for the calendar, the map and the incidents file, each at the full path
-    /// <see cref="Resolve"/> gives for its reference.
+    /// The full paths of the files the scenario file <paramref name="name"/>, whose text is <paramref name="text"/>,
+    /// references, in the order <see cref="Parse"/> reads them after it: its calendar, its map, the files it lists
+    /// (ScenarioFile.ListedFiles.cs) and its incidents file. They reference no files themselves, so a reader that has these
+    /// and the scenario's own text has everything, without listing a folder.
+    /// </summary>
+    /// <exception cref="ScenarioException">The scenario file is no JSON, or not of a scenario's shape.</exception>
+    public static IReadOnlyList<string> References(string name, string text)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        ArgumentNullException.ThrowIfNull(text);
+
+        var data = DataFile.Parse(name, text, "scenario", Context.ScenarioData);
+        string?[] references = [data.Calendar, data.Map, .. data.Files ?? [], data.Incidents?.File];
+        return [.. references.OfType<string>().Select(reference => Resolve(name, reference))];
+    }
+
+    /// <summary>
+    /// Reads the scenario file <paramref name="name"/>, and the files it references, through <paramref name="read"/>, which
+    /// gives the text of the file at a path, or null if there is no such file. It is asked for <paramref name="name"/> first,
+    /// then for each of its <see cref="References"/>, in order.
     /// </summary>
     /// <exception cref="ScenarioException">The file, or a file it references, is missing or invalid.</exception>
     public static Scenario Parse(string name, Func<string, string?> read)
@@ -117,23 +137,25 @@ public static partial class ScenarioFile
         var map = data.Map is { } mapFile ? MapFile.Read(Resolve(name, mapFile), read) : Map.Empty;
         try
         {
+            data = WithListedFiles(name, data, read);
             var sides = SidesOf(data.Sides, data.Hostility);
             var incidents = ReadIncidents(name, data.Incidents, read, map, sides);
             var characters = Characters(data.Characters ?? [], map, [.. (data.Factions ?? []).Select(f => f.Id)], sides);
             var companies = Companies(data.Companies ?? [], characters, map);
-            var factions = Factions(data.Factions ?? [], characters, sides);
+            var factions = Factions(data.Factions ?? [], data.Characters ?? [], characters, sides);
             CheckOwnDispositions(data.Characters ?? [], factions);
             CheckDominators(characters, companies, factions, sides);
             var templates = WithEncounterTemplates(
                 Templates(data.Templates, companies.Count > 0, factions.Count > 0), data.Templates, HasSides(characters, factions, sides));
             templates = WithDominationTemplate(templates, data.Templates, characters);
-            var items = Items(data.Items ?? [], characters, sides);
+            var items = Items(data.Items ?? [], characters, map, sides);
             CheckHuntedItems(characters, items);
             templates = WithItemTemplates(templates, data.Templates, items.Count > 0);
             templates = WithWillTemplates(templates, data.Templates, characters, items);
             CheckSpentWillsNameASide(characters, items);
             templates = WithWornTemplate(templates, data.Templates, items);
             CheckSignalledFactions(items, factions);
+            CheckBound(items, factions);
             templates = WithLureTemplates(templates, data.Templates, items);
             factions = WithBelievedHolders(factions, data.Factions ?? [], items, characters);
             factions = WithLeaders(factions, data.Factions ?? [], characters);
@@ -143,6 +165,7 @@ public static partial class ScenarioFile
             var anchors = Anchors(data.Anchors ?? [], calendar, characters, map, items, factions, sides);
             CheckSwayGoals(characters, anchors, factions);
             templates = WithAnchorTemplates(templates, data.Templates, anchors);
+            CheckGaveUpTemplate(templates, characters, items, anchors);
             templates = WithHostilityTemplates(templates, data.Templates, anchors);
             string? movedBy = WhatMovesADisposition(characters, anchors, factions);
             templates = WithJoinTemplates(templates, data.Templates, data.Sides!, sides, movedBy);
@@ -150,8 +173,8 @@ public static partial class ScenarioFile
             CheckEncounterTemplates(templates, onSidesBy);
             List<string> factionIds = [.. factions.Select(f => f.Id)];
             var places = Places(data.Places ?? [], factionIds, map);
-            var armies = Armies(data.Armies ?? [], factionIds, [.. characters.Select(c => c.Id)], companies.Select(c => c.Id), map);
-            CheckArmyEffects(anchors, armies, companies.Select(c => c.Id));
+            var armies = Armies(data.Armies ?? [], factionIds, [.. characters.Select(c => c.Id)], companies, map);
+            CheckArmyEffects(anchors, armies, companies);
             CheckCaptureGoals(characters, armies, anchors, places, factions, sides, movedBy);
             CheckArmyPreconditions(anchors, armies);
             CheckArmyLeaders(anchors, armies, characters, companies, factions, sides, movedBy);
@@ -163,6 +186,9 @@ public static partial class ScenarioFile
             templates = WithArmyEffectTemplates(templates, data.Templates, anchors);
             templates = WithLeaderTemplate(templates, data.Templates, anchors, armies);
             templates = WithCaptureTemplate(templates, data.Templates, armies.Count > 0 || AddsArmies(anchors));
+            templates = WithBoundTemplates(templates, data.Templates, items);
+            templates = WithReturnedTemplate(templates, data.Templates, items);
+            // Where each element is written is the loader's alone, so the scenario gets plain lists.
             var scenario = new Scenario(
                 data.Name,
                 calendar,
@@ -170,23 +196,25 @@ public static partial class ScenarioFile
                 templates,
                 EndConditions(data.EndConditions ?? [], calendar, characters, map, items, new(factions, places, armies, anchors, sides)),
                 map,
-                characters,
-                companies,
-                factions)
+                characters.ToList(),
+                companies.ToList(),
+                factions.ToList())
             {
                 Sides = sides,
-                Anchors = anchors,
-                Fate = Fate(data.Fate),
-                Items = items,
+                Anchors = anchors.ToList(),
+                Fate = Fate(data.Fate, anchors),
+                Items = items.ToList(),
                 DetectionReach = DetectionReach(data.Detection),
+                SightingNews = SightingNews(data.Detection),
                 ContestCurve = ContestCurve(data.Contests),
                 Battles = Battles(data.Battles),
                 Sway = Sway(data.Sway),
                 Places = places,
-                Armies = armies,
+                Armies = armies.ToList(),
                 Incidents = IncidentRulesOf(data.Incidents, incidents),
             };
-            return scenario with { EndingRule = EndingRule(data.EndingRule, data.Sides!, scenario, onSidesBy) };
+            scenario = scenario with { EndingRule = EndingRule(data.EndingRule, data.Sides!, scenario, onSidesBy) };
+            return scenario with { Verdicts = Verdicts(data.Verdicts ?? [], scenario) };
         }
         catch (FormatException e)
         {
@@ -214,21 +242,22 @@ public static partial class ScenarioFile
             : null;
     }
 
-    private static List<Faction> Factions(IReadOnlyList<FactionData> data, List<Character> characters, Sides sides)
+    /// <param name="characterData">The scenario's characters as they are written, who may name their factions (ScenarioFile.MainFactions.cs).</param>
+    private static ScenarioList<Faction> Factions(
+        ScenarioList<FactionData> data, ScenarioList<CharacterData> characterData, List<Character> characters, Sides sides)
     {
+        CheckMainFactions(data, characterData);
         var factions = new List<Faction>();
-        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var seen = new SeenIds();
         var factionOf = new Dictionary<string, string>(StringComparer.Ordinal);
         for (int i = 0; i < data.Count; i++)
         {
-            string where = $"factions[{i}]";
+            string where = data.WhereIs(i);
             var faction = data[i];
-            if (UniqueIds.Problem(faction.Id, where, seen.Add) is { } problem)
-            {
-                throw new FormatException(problem);
-            }
+            seen.Add(faction.Id, where);
 
-            foreach (string member in faction.Members)
+            var members = faction.Members ?? CharactersNaming(faction.Id, characterData);
+            foreach (string member in members)
             {
                 _ = CharacterIn(characters, member, $"{where}.members");
                 if (!factionOf.TryAdd(member, faction.Id))
@@ -237,30 +266,27 @@ public static partial class ScenarioFile
                 }
             }
 
-            factions.Add(new Faction(faction.Id, faction.Name, faction.Members)
+            factions.Add(new Faction(faction.Id, faction.Name, members)
             {
                 Dispositions = DispositionsOf(faction.Disposition, faction.Dispositions, sides, where),
                 Fixed = faction.Fixed,
             });
         }
 
-        return factions;
+        return data.As(factions);
     }
 
     /// <param name="factions">The ids of every faction in the scenario.</param>
-    private static List<Character> Characters(IReadOnlyList<CharacterData> data, Map map, IReadOnlyList<string> factions, Sides sides)
+    private static ScenarioList<Character> Characters(ScenarioList<CharacterData> data, Map map, IReadOnlyList<string> factions, Sides sides)
     {
         var ids = data.Select(c => c.Id).ToList();
         var characters = new List<Character>();
-        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var seen = new SeenIds();
         for (int i = 0; i < data.Count; i++)
         {
-            string where = $"characters[{i}]";
+            string where = data.WhereIs(i);
             var character = data[i];
-            if (UniqueIds.Problem(character.Id, where, seen.Add) is { } problem)
-            {
-                throw new FormatException(problem);
-            }
+            seen.Add(character.Id, where);
 
             var goals = (character.Goals ?? []).Select((goal, g) => ToGoal(goal, $"{where}.goals[{g}]", character.Id, ids, map)).ToList();
             characters.Add(new Character(character.Id, character.Name, goals, ToRatings(character.Ratings, $"{where}.ratings"))
@@ -273,7 +299,7 @@ public static partial class ScenarioFile
             });
         }
 
-        return characters;
+        return data.As(characters);
     }
 
     private static Ratings ToRatings(RatingsData? data, string where)
@@ -309,7 +335,7 @@ public static partial class ScenarioFile
         {
             ReachPlaceGoalData reach => new ReachPlaceGoal(PlaceOn(map, reach.Place, $"{where}.place"), reach.Weight),
             HoldPlaceGoalData hold => new HoldPlaceGoal(PlaceOn(map, hold.Place, $"{where}.place"), hold.Weight),
-            CapturePlaceGoalData capture => new CapturePlaceGoal(PlaceOn(map, capture.Place, $"{where}.place"), capture.Weight),
+            CapturePlaceGoalData capture => new CapturePlaceGoal(CapturablePlaceOn(map, capture.Place, $"{where}.place"), capture.Weight),
             ProtectPlaceGoalData protect => new ProtectPlaceGoal(PlaceOn(map, protect.Place, $"{where}.place"), protect.Weight),
             HuntGoalData hunt => ToHuntGoal(hunt, where, owner, characters),
             SwayFactionGoalData sway => new SwayFactionGoal(sway.Faction, sway.Weight),
@@ -350,19 +376,16 @@ public static partial class ScenarioFile
             : new HuntGoal(hunt.Character!, hunt.StaleAfter, hunt.SearchWidening, hunt.Weight);
     }
 
-    private static List<Company> Companies(IReadOnlyList<CompanyData> data, List<Character> characters, Map map)
+    private static ScenarioList<Company> Companies(ScenarioList<CompanyData> data, ScenarioList<Character> characters, Map map)
     {
         var companies = new List<Company>();
-        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var seen = new SeenIds();
         var companyOf = new Dictionary<string, string>(StringComparer.Ordinal);
         for (int i = 0; i < data.Count; i++)
         {
-            string where = $"companies[{i}]";
+            string where = data.WhereIs(i);
             var company = data[i];
-            if (UniqueIds.Problem(company.Id, where, seen.Add) is { } problem)
-            {
-                throw new FormatException(problem);
-            }
+            seen.Add(company.Id, where);
 
             if (company.Members.Count == 0)
             {
@@ -386,15 +409,15 @@ public static partial class ScenarioFile
             companies.Add(new Company(company.Id, company.Name, company.Members, at));
         }
 
-        foreach (var character in characters)
+        for (int i = 0; i < characters.Count; i++)
         {
-            if (!companyOf.ContainsKey(character.Id))
+            if (!companyOf.ContainsKey(characters[i].Id))
             {
-                throw new FormatException($"The character '{character.Id}' is in no company. A character travelling alone is a company of one.");
+                throw new FormatException($"{characters.InFile(i)}The character '{characters[i].Id}' is in no company. A character travelling alone is a company of one.");
             }
         }
 
-        return companies;
+        return data.As(companies);
     }
 
     /// <param name="war">The factions, places, armies and anchors the end conditions on the war refer to.</param>
@@ -465,20 +488,22 @@ public static partial class ScenarioFile
         IReadOnlyList<IReadOnlyList<string>>? Hostility = null,
         IReadOnlyList<EndConditionData>? EndConditions = null,
         string? Map = null,
-        IReadOnlyList<CharacterData>? Characters = null,
-        IReadOnlyList<CompanyData>? Companies = null,
-        IReadOnlyList<FactionData>? Factions = null,
-        IReadOnlyList<AnchorData>? Anchors = null,
+        ScenarioList<CharacterData>? Characters = null,
+        ScenarioList<CompanyData>? Companies = null,
+        ScenarioList<FactionData>? Factions = null,
+        ScenarioList<AnchorData>? Anchors = null,
         FateData? Fate = null,
-        IReadOnlyList<ItemData>? Items = null,
+        ScenarioList<ItemData>? Items = null,
         EndingRuleData? EndingRule = null,
         DetectionData? Detection = null,
         ContestsData? Contests = null,
-        IReadOnlyList<PlaceData>? Places = null,
-        IReadOnlyList<ArmyData>? Armies = null,
+        ScenarioList<PlaceData>? Places = null,
+        ScenarioList<ArmyData>? Armies = null,
         BattlesData? Battles = null,
         SwayData? Sway = null,
-        IncidentsSectionData? Incidents = null);
+        IncidentsSectionData? Incidents = null,
+        IReadOnlyList<string>? Files = null,
+        IReadOnlyList<VerdictData>? Verdicts = null);
 
     private sealed record TemplatesData(
         string Start,
@@ -519,10 +544,13 @@ public static partial class ScenarioFile
         string? PlaceCaptured = null,
         string? FallsBackToNeutral = null,
         string? BecomeHostile = null,
-        string? MakePeace = null);
+        string? MakePeace = null,
+        string? BoundKilled = null,
+        string? BoundMoraleLost = null,
+        string? ReturnedToMaker = null);
 
     private sealed record FactionData(
-        string Id, string Name, IReadOnlyList<string> Members, int? Disposition = null, FactionBeliefsData? Beliefs = null,
+        string Id, string Name, IReadOnlyList<string>? Members = null, int? Disposition = null, FactionBeliefsData? Beliefs = null,
         string? Leader = null, IReadOnlyList<string>? Succession = null, bool Fixed = false, int? Resistance = null,
         IReadOnlyList<string>? Cares = null, IReadOnlyDictionary<string, int>? Dispositions = null);
 
@@ -536,7 +564,8 @@ public static partial class ScenarioFile
         int? Disposition = null,
         PoolsData? Pools = null,
         string? DominatedBy = null,
-        IReadOnlyDictionary<string, int>? Dispositions = null);
+        IReadOnlyDictionary<string, int>? Dispositions = null,
+        string? Faction = null);
 
     private sealed record RatingsData(int? Prowess = null, int? Stealth = null, int? Perception = null, int? Leadership = null, int? Persuasion = null);
 
@@ -576,8 +605,10 @@ public static partial class ScenarioFile
 
     /// <summary>
     /// The source-generated metadata for reading a scenario file, used with <see cref="DataFile.NewOptions"/>. It reaches
-    /// every record the scenario data holds, the kinds of each polymorphic record included, from <see cref="ScenarioData"/>.
+    /// every record the scenario data holds, the kinds of each polymorphic record included, from <see cref="ScenarioData"/>,
+    /// and reads a file it lists as a <see cref="ListedFileData"/>.
     /// </summary>
     [JsonSerializable(typeof(ScenarioData))]
+    [JsonSerializable(typeof(ListedFileData))]
     private sealed partial class ScenarioJson : JsonSerializerContext;
 }

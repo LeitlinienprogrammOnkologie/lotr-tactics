@@ -3,16 +3,20 @@
 // the left, to the first, on the right, marked where a faction joins a side (±60) and where one on a side falls back to
 // neutral (inside ±30). Otherwise it is a small bar for each side, in the order they are declared, marked at +60 and +30.
 // A bar is filled from the middle, in the colour of the side the faction is on, and grey on the others' bars. The needles
-// glide as the dispositions move from day to day.
+// glide as the dispositions move from day to day. A run of more factions than the panel shows whole, such as the War of
+// the Ring's, has each on a line, grouped by side.
 import type { CSSProperties } from 'react';
-import { sideText } from '../core/sides.ts';
+import { NEUTRAL, sideText } from '../core/sides.ts';
 import type { FactionSnapshot, RunSnapshot } from '../core/types.ts';
 import { factionColours, NO_FACTION, sideColours } from '../map/theme.ts';
 import {
   barPosition,
+  crowded,
   DISPOSITION_LIMIT,
+  factionGroups,
   FALLS_BACK_INSIDE,
   JOINS_SIDE_AT,
+  leaderNote,
   leaderText,
   leaningOf,
   marks,
@@ -32,17 +36,27 @@ export function FactionPanel({ snapshot }: { snapshot: RunSnapshot }) {
   const colours = factionColours(snapshot.factions, snapshot.sides);
   const sides = sideColours(snapshot.sides);
   const leanings = snapshot.factions.map((faction) => leaningOf(faction, snapshot));
+  const key = leanings.every((leaning) => leaning.kind === 'between') ? (
+    <p className="muted factions-key">
+      A faction joins a side at ±{JOINS_SIDE_AT}, and falls back to neutral inside ±{FALLS_BACK_INSIDE}.
+    </p>
+  ) : (
+    <p className="muted factions-key">
+      A faction joins a side at +{JOINS_SIDE_AT} toward it, and falls back to neutral inside +{FALLS_BACK_INSIDE}.
+    </p>
+  );
+  if (crowded(snapshot)) {
+    return (
+      <>
+        {key}
+        <FactionLines snapshot={snapshot} colours={colours} sides={sides} />
+      </>
+    );
+  }
+
   return (
     <>
-      {leanings.every((leaning) => leaning.kind === 'between') ? (
-        <p className="muted factions-key">
-          A faction joins a side at ±{JOINS_SIDE_AT}, and falls back to neutral inside ±{FALLS_BACK_INSIDE}.
-        </p>
-      ) : (
-        <p className="muted factions-key">
-          A faction joins a side at +{JOINS_SIDE_AT} toward it, and falls back to neutral inside +{FALLS_BACK_INSIDE}.
-        </p>
-      )}
+      {key}
       <ul className="factions" data-testid="factions">
         {snapshot.factions.map((faction, i) => {
           const leaning = leanings[i];
@@ -76,6 +90,54 @@ export function FactionPanel({ snapshot }: { snapshot: RunSnapshot }) {
         })}
       </ul>
     </>
+  );
+}
+
+/**
+ * A run of more factions than the panel shows whole: each faction on a line, its leader told below it only when they
+ * are not active, grouped under its side, which folds, in a list of its own height that scrolls.
+ */
+function FactionLines({ snapshot, colours, sides }: { snapshot: RunSnapshot; colours: ReadonlyMap<string, string>; sides: ReadonlyMap<string, string> }) {
+  return (
+    <div className="factions crowded" data-testid="factions">
+      {factionGroups(snapshot).map(({ side, factions }) => (
+        <details key={side?.id ?? NEUTRAL} className="faction-group" data-side={side?.id ?? NEUTRAL} open style={inColour(side && sides.get(side.id))}>
+          <summary>
+            {side === undefined ? 'Neutral' : side.name} <span className="muted">{factions.length}</span>
+          </summary>
+          <ul>
+            {factions.map((faction) => {
+              const leaning = leaningOf(faction, snapshot);
+              const note = leaderNote(faction, snapshot);
+              const zone = leaning.kind === 'between' ? ` zone-${zoneOf(leaning.disposition)}` : '';
+              return (
+                <li key={faction.id} className={`faction line${zone}`} data-faction={faction.id} title={leaderText(faction, snapshot)} style={inColour(sides.get(faction.side))}>
+                  <span className="swatch" style={{ background: colours.get(faction.id) ?? NO_FACTION }} aria-hidden="true" />
+                  <span className="faction-name">{faction.name}</span>
+                  {leaning.kind === 'between' ? (
+                    <>
+                      <Bar
+                        className="between"
+                        label={`${faction.name}'s disposition`}
+                        valueText={`${signed(leaning.disposition)}, ${sideText(snapshot, faction.side)}`}
+                        disposition={leaning.disposition}
+                        marks={marks.map((mark) => ({ ...mark, side: mark.disposition > 0 ? leaning.first : leaning.second }))}
+                      />
+                      <span className="disposition" title={`Disposition, from −${DISPOSITION_LIMIT} (${leaning.second.name}) to +${DISPOSITION_LIMIT} (${leaning.first.name})`}>
+                        {signed(leaning.disposition)}
+                      </span>
+                    </>
+                  ) : (
+                    <SideBars faction={faction} bars={leaning.bars} sides={sides} />
+                  )}
+                  {note !== null && <span className="faction-leader muted">{note}</span>}
+                </li>
+              );
+            })}
+          </ul>
+        </details>
+      ))}
+    </div>
   );
 }
 

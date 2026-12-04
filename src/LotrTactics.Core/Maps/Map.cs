@@ -2,7 +2,15 @@ namespace LotrTactics.Core.Maps;
 
 /// <summary>A named location on the map.</summary>
 /// <param name="Description">What the place is, for a viewer to show; null if the map gives none.</param>
-public sealed record Place(string Id, string Name, string? Description = null);
+/// <param name="Region">The id of the region the place belongs to; null if the map declares no regions.</param>
+/// <param name="Edge">
+/// Whether this is an edge place, standing for a land beyond the theatre (design §5): an ordinary place, except that no
+/// army can capture it.
+/// </param>
+public sealed record Place(string Id, string Name, string? Description = null, string? Region = null, bool Edge = false);
+
+/// <summary>A named group of places on the map (design §5), such as a forest or a range of hills. Nothing in a run reads it yet.</summary>
+public sealed record Region(string Id, string Name);
 
 /// <summary>
 /// A way between two places, travelled in either direction. A company spends <paramref name="TravelDays"/> days of
@@ -28,17 +36,42 @@ public sealed record Route(string Id, string PlaceA, string PlaceB, decimal Trav
 /// place and route comes from map data (ADR-0005). Places and routes keep the order the data lists them in, which
 /// is the order every decision considers them in.
 /// </summary>
+/// <remarks>
+/// How many travel days it is to a place from every other is worked out once for a map, the first time anyone asks, and
+/// read from then on. It is a pure function of the map, which never changes, so it is the same whoever asks first, even two
+/// threads at once. No run counts it as its work, or a run's counts would depend on which runs came before it.
+/// </remarks>
 public sealed class Map
 {
     private readonly Dictionary<string, Place> _places = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Route> _routes = new(StringComparer.Ordinal);
     private readonly Dictionary<string, List<Route>> _routesFrom = new(StringComparer.Ordinal);
 
+    /// <summary>The index of each place in the order the map lists them.</summary>
+    private readonly Dictionary<string, int> _placeIndexes = new(StringComparer.Ordinal);
+
+    /// <summary>The index of each route in the order the map lists them.</summary>
+    private readonly Dictionary<string, int> _routeIndexes = new(StringComparer.Ordinal);
+
+    /// <summary>For each place, by index, the routes from it in the map's order, each with the place it leads to, by index.</summary>
+    private readonly (int Route, int Place)[][] _waysFrom;
+
+    /// <summary>
+    /// For each place, by index, the travel days to it from each place in the map's order, or
+    /// <see cref="CostsToPlace.Unreachable"/>; null until someone asks (<see cref="DaysTo(int, decimal)"/>).
+    /// </summary>
+    private readonly decimal[]?[] _daysTo;
+
+    /// <summary>The indexes of the places with a way to each place, from the nearest, once they have been worked out.</summary>
+    private readonly int[]?[] _nearestTo;
+
     /// <exception cref="ArgumentException">
-    /// An id is empty or used twice, a route leads to a place the map lacks or back to where it starts, or a route's
-    /// travel days, terrain or danger are out of range.
+    /// An id is empty or used twice, a place names no region though the map declares some, or one the map lacks, a route
+    /// leads to a place the map lacks or back to where it starts, or a route's travel days, terrain or danger are out of
+    /// range.
     /// </exception>
-    public Map(string name, IReadOnlyList<Place> places, IReadOnlyList<Route> routes)
+    /// <param name="regions">The regions the places are grouped into; null or empty if the map declares none.</param>
+    public Map(string name, IReadOnlyList<Place> places, IReadOnlyList<Route> routes, IReadOnlyList<Region>? regions = null)
     {
         ArgumentNullException.ThrowIfNull(places);
         ArgumentNullException.ThrowIfNull(routes);
@@ -46,6 +79,16 @@ public sealed class Map
         Name = name;
         Places = places;
         Routes = routes;
+        Regions = regions ?? [];
+
+        var regionIds = new HashSet<string>(StringComparer.Ordinal);
+        for (int i = 0; i < Regions.Count; i++)
+        {
+            if (UniqueIds.Problem(Regions[i].Id, $"regions[{i}]", regionIds.Add) is { } problem)
+            {
+                throw new ArgumentException(problem, nameof(regions));
+            }
+        }
 
         for (int i = 0; i < places.Count; i++)
         {
@@ -55,8 +98,16 @@ public sealed class Map
                 throw new ArgumentException(problem, nameof(places));
             }
 
+            if (RegionProblem(place, regionIds) is { } regionProblem)
+            {
+                throw new ArgumentException($"places[{i}].region {regionProblem}.", nameof(places));
+            }
+
             _routesFrom.Add(place.Id, []);
+            _placeIndexes.Add(place.Id, i);
         }
+
+        var waysFrom = places.Select(_ => new List<(int Route, int Place)>()).ToArray();
 
         for (int i = 0; i < routes.Count; i++)
         {
@@ -97,8 +148,27 @@ public sealed class Map
 
             _routesFrom[route.PlaceA].Add(route);
             _routesFrom[route.PlaceB].Add(route);
+            _routeIndexes.Add(route.Id, i);
+            var (a, b) = (_placeIndexes[route.PlaceA], _placeIndexes[route.PlaceB]);
+            waysFrom[a].Add((i, b));
+            waysFrom[b].Add((i, a));
         }
+
+        _waysFrom = [.. waysFrom.Select(ways => ways.ToArray())];
+
+        _daysTo = new decimal[places.Count][];
+        _nearestTo = new int[places.Count][];
     }
+
+    /// <summary>
+    /// What is wrong with the region <paramref name="place"/> names, or null if nothing is: on a map with regions, every
+    /// place names exactly one of them, and on a map without, none does.
+    /// </summary>
+    private string? RegionProblem(Place place, HashSet<string> regionIds) =>
+        place.Region is not { } region ? Regions.Count > 0 ? "must be present, because the map declares regions" : null
+        : Regions.Count == 0 ? $"names '{region}', but the map declares no regions"
+        : !regionIds.Contains(region) ? $"names '{region}', which is not one of the map's regions ({string.Join(", ", Regions.Select(r => $"'{r.Id}'"))})"
+        : null;
 
     /// <summary>A map with no places, for scenarios that need none.</summary>
     public static Map Empty { get; } = new("No map", [], []);
@@ -108,6 +178,9 @@ public sealed class Map
     public IReadOnlyList<Place> Places { get; }
 
     public IReadOnlyList<Route> Routes { get; }
+
+    /// <summary>The regions the places are grouped into, in the order the data lists them; empty if the map declares none.</summary>
+    public IReadOnlyList<Region> Regions { get; }
 
     public bool HasPlace(string id) => _places.ContainsKey(id);
 
@@ -129,39 +202,96 @@ public sealed class Map
     /// <paramref name="place"/> cannot be reached are left out.
     /// </summary>
     /// <exception cref="KeyNotFoundException">The map has no place with this id.</exception>
-    public IReadOnlyDictionary<string, decimal> TravelDaysTo(string place) => CostsTo(place, route => route.TravelDays);
+    public IReadOnlyDictionary<string, decimal> TravelDaysTo(string place)
+    {
+        var days = DaysTo(place);
+        return Enumerable.Range(0, Places.Count)
+            .Where(p => days.From(p) is not null)
+            .ToDictionary(p => Places[p].Id, p => days.From(p)!.Value, StringComparer.Ordinal);
+    }
 
     /// <summary>
-    /// The least cost of getting from each place to <paramref name="place"/> along the map's routes, where taking a
-    /// route costs <paramref name="routeCost"/> of it, which must be 0 or more. Places from which
-    /// <paramref name="place"/> cannot be reached are left out.
+    /// The fewest days from each place to <paramref name="place"/> along the map's routes for someone who takes
+    /// <paramref name="pace"/> days for each travel day, such as an army at its march pace (<see cref="Armies.Army.MarchPace"/>).
     /// </summary>
     /// <exception cref="KeyNotFoundException">The map has no place with this id.</exception>
-    internal IReadOnlyDictionary<string, decimal> CostsTo(string place, Func<Route, decimal> routeCost)
-    {
-        var costs = new Dictionary<string, decimal>(StringComparer.Ordinal) { [place] = 0 };
-        var done = new HashSet<string>(StringComparer.Ordinal);
-        var frontier = new PriorityQueue<string, decimal>();
-        frontier.Enqueue(place, 0);
-        while (frontier.TryDequeue(out string? here, out decimal soFar))
-        {
-            if (!done.Add(here))
-            {
-                continue;
-            }
+    internal CostsToPlace DaysTo(string place, decimal pace = 1) => DaysTo(IndexOfPlace(place), pace);
 
-            foreach (var route in RoutesFrom(here))
-            {
-                string there = route.OtherEnd(here);
-                decimal viaHere = soFar + routeCost(route);
-                if (!costs.TryGetValue(there, out decimal known) || viaHere < known)
-                {
-                    costs[there] = viaHere;
-                    frontier.Enqueue(there, viaHere);
-                }
-            }
+    /// <summary>As <see cref="DaysTo(string, decimal)"/>, for the place with the index <paramref name="place"/> in the map's order.</summary>
+    internal CostsToPlace DaysTo(int place, decimal pace = 1)
+    {
+        if (Volatile.Read(ref _daysTo[place]) is not { } days)
+        {
+            days = SearchDaysTo(place);
+            Volatile.Write(ref _daysTo[place], days);
         }
 
-        return costs;
+        return new CostsToPlace(days, pace);
     }
+
+    /// <summary>
+    /// The places with a way to the one with the index <paramref name="place"/>, itself first, from the nearest to the
+    /// furthest in travel days: their indexes in the map's order, which also decides between two as far.
+    /// </summary>
+    internal ReadOnlySpan<int> NearestTo(int place)
+    {
+        if (Volatile.Read(ref _nearestTo[place]) is not { } nearest)
+        {
+            var days = DaysTo(place);
+            nearest = [.. Enumerable.Range(0, Places.Count).Where(p => days.From(p) is not null).OrderBy(p => days.From(p))];
+            Volatile.Write(ref _nearestTo[place], nearest);
+        }
+
+        return nearest;
+    }
+
+    /// <summary>
+    /// The fewest travel days to the place with the index <paramref name="place"/> from each place, in the map's order, with
+    /// <see cref="CostsToPlace.Unreachable"/> where there is no way.
+    /// </summary>
+    private decimal[] SearchDaysTo(int place)
+    {
+        // The map keeps what it finds for every run on it, so no run counts the search.
+        var ways = new CheapestWays(this, place, (route, _, _) => Routes[route].TravelDays, new WorkCounter());
+        decimal[] days = new decimal[Places.Count];
+        for (int i = 0; i < days.Length; i++)
+        {
+            days[i] = ways.From(i);
+        }
+
+        return days;
+    }
+
+    /// <summary>The index of <paramref name="place"/> in the order the map lists its places.</summary>
+    /// <exception cref="KeyNotFoundException">The map has no place with this id.</exception>
+    internal int IndexOfPlace(string place) =>
+        _placeIndexes.TryGetValue(place, out int index) ? index : throw new KeyNotFoundException($"The map has no place '{place}'.");
+
+    /// <summary>The ids in <paramref name="places"/>, each once, in the order the map lists its places.</summary>
+    /// <exception cref="KeyNotFoundException">The map has no place with one of these ids.</exception>
+    internal List<string> InOrder(IEnumerable<string> places) =>
+        [.. places.Select(IndexOfPlace).Distinct().Order().Select(i => Places[i].Id)];
+
+    /// <summary>The index of <paramref name="route"/> in the order the map lists its routes.</summary>
+    /// <exception cref="KeyNotFoundException">The map has no route with this id.</exception>
+    internal int IndexOfRoute(string route) =>
+        _routeIndexes.TryGetValue(route, out int index) ? index : throw new KeyNotFoundException($"The map has no route '{route}'.");
+
+    /// <summary>
+    /// The spot <paramref name="position"/> is at: the index of the place, or for a route, its index after those of the places.
+    /// </summary>
+    /// <exception cref="KeyNotFoundException">The map has no such place or route.</exception>
+    internal int SpotOf(Position position) =>
+        position switch
+        {
+            AtPlace at => IndexOfPlace(at.Place),
+            OnRoute on => SpotOfRoute(IndexOfRoute(on.Route)),
+            _ => throw new NotSupportedException($"A {position.GetType().Name} is no spot yet."),
+        };
+
+    /// <summary>The spot of the route with the index <paramref name="route"/> (<see cref="SpotOf"/>).</summary>
+    internal int SpotOfRoute(int route) => Places.Count + route;
+
+    /// <summary>The routes from the place at index <paramref name="place"/>, in the map's order, each with the place it leads to, all by index.</summary>
+    internal ReadOnlySpan<(int Route, int Place)> WaysFrom(int place) => _waysFrom[place];
 }

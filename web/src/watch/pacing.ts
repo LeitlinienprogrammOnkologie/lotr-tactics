@@ -3,6 +3,7 @@
 // The slowest speeds follow the grand-strategy games (about 2 s a day at their slowest), and the default lets the
 // road to Rivendell play in about a minute rather than eight seconds.
 import type { AnchorSnapshot, ChronicleEntry, RunSnapshot, SideSnapshot } from '../core/types.ts';
+import { canEverPlace } from './fate.ts';
 
 /** How long a quiet day lasts at 1×, in milliseconds. */
 export const DAY_MS = 1500;
@@ -18,7 +19,7 @@ export const speeds = [
 /** How much an event matters to someone watching: 0 routine, 1 worth noticing, 2 a turning point. */
 export type Severity = 0 | 1 | 2;
 
-/** The feel of an event, which colours it: routine travel, danger, Fate's work, hope, or the end. */
+/** The feel of an event, which colours it: routine travel, danger, Fate's work, hope, or the war's verdict and the end. */
 export type Tone = 'routine' | 'danger' | 'fate' | 'hope' | 'end';
 
 /** Movement: folded away in the chronicle's key events, and never a reason to slow down. */
@@ -32,6 +33,7 @@ const noticed = new Set([
   'armyRemoved',
   'armyRetreats',
   'armyLeaderless',
+  'boundMoraleLost',
   'battleEnds',
   'lureAttempt',
   'claim',
@@ -39,6 +41,7 @@ const noticed = new Set([
 ]);
 const turning = new Set([
   'anchor',
+  'verdict',
   'ending',
   'encounterAtPlace',
   'encounterOnRoute',
@@ -55,6 +58,9 @@ const turning = new Set([
   'armyRouts',
   'killedInBattle',
   'takenInBattle',
+  // An item destroyed with a character bound to it, and one back in its maker's hands.
+  'boundKilled',
+  'returnedToMaker',
   'placeCaptured',
   // The politics: a faction changing side, two sides falling out or making peace, a dominated character going free, and
   // a faction's leader succeeded. A faction joining a side is any kind `joins:<side id>` (isJoining).
@@ -85,7 +91,7 @@ export function toneOf(kind: string, sides: readonly SideSnapshot[]): Tone {
     return 'fate';
   }
 
-  if (kind === 'ending') {
+  if (kind === 'ending' || kind === 'verdict') {
     return 'end';
   }
 
@@ -106,21 +112,45 @@ export interface Beat {
 }
 
 /**
- * The day a step simulated, given the snapshot after it. A step lives one day: its entries and rolls carry that day's
- * tick and date, and then the run moves on to the next day, unless the run ended on it.
+ * The day a run lives next, if it does: its tick, or once it has ended, the one after it, since it then stays on the last
+ * day it lived: the one it ended on, or the last it was played on to.
  */
-export const dayOf = (after: RunSnapshot) => (after.endedBy !== null ? after.tick : after.tick - 1);
+export const nextDayOf = (run: Pick<RunSnapshot, 'tick' | 'endedBy'>) => (run.endedBy !== null ? run.tick + 1 : run.tick);
+
+/**
+ * The day a step simulated, given the snapshot after it. A step lives one day: its entries and rolls carry that day's
+ * tick and date, and then the run moves on to the next day, unless the run has ended.
+ */
+export const dayOf = (after: RunSnapshot) => nextDayOf(after) - 1;
+
+/** Whether the day that led to `after` is the one the run ended on, and not one it was played on to since. */
+const endedThen = (after: RunSnapshot) => after.endedBy !== null && (after.daysPlayedOn ?? 0) === 0;
 
 /**
  * The beat of the day a step simulated, from the snapshot after it, its entries, and `date`, the date of that day (the
- * snapshot before's): an anchor rolling is a turning point whether or not it fired.
+ * snapshot before's, which a run that has ended keeps in the one after too): an anchor rolling is a turning point whether
+ * or not it fired.
  */
 export function beatOf(after: RunSnapshot, entries: readonly ChronicleEntry[], date: string): Beat {
   const tick = dayOf(after);
   const rolls = after.anchors.filter((a) => a.rolledOn === tick);
   const shown = entries.filter((e) => severityOf(e.kind) > 0);
-  const severity = Math.max(rolls.length > 0 ? 2 : 0, after.endedBy !== null ? 2 : 0, ...shown.map((e) => severityOf(e.kind))) as Severity;
-  return { tick, date: entries[0]?.date ?? date, severity, rolls, entries: shown };
+  const severity = Math.max(rolls.length > 0 ? 2 : 0, endedThen(after) ? 2 : 0, ...shown.map((e) => severityOf(e.kind))) as Severity;
+  return { tick, date: after.endedBy !== null ? after.date : (entries[0]?.date ?? date), severity, rolls, entries: shown };
+}
+
+/**
+ * The anchors Fate is to be warned of now, since she can still shift them: those of `rolls`, the coming ones, that roll
+ * with the next step, unless she was `warned` already. Where the odds price her points, that's hinges alone. None once the
+ * run has ended, since she is closed then.
+ */
+export function momentOf<Roll extends { anchor: string; inDays: number }>(
+  run: Pick<RunSnapshot, 'endedBy' | 'anchors' | 'fate'>,
+  rolls: readonly Roll[],
+  warned: ReadonlySet<string>,
+): Roll[] {
+  const closed = new Set(run.anchors.filter((a) => !canEverPlace(a, run.fate)).map((a) => a.id));
+  return run.endedBy !== null ? [] : rolls.filter((r) => r.inDays === 1 && !warned.has(r.anchor) && !closed.has(r.anchor));
 }
 
 /** The entries a card has room for: the strongest first, as many as `room`, and how many more there are. */

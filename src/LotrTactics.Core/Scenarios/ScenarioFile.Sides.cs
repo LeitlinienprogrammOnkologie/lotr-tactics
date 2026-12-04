@@ -156,7 +156,7 @@ public static partial class ScenarioFile
     }
 
     /// <summary>Only a factionless character carries dispositions of their own (design §5).</summary>
-    private static void CheckOwnDispositions(IReadOnlyList<CharacterData> characters, List<Faction> factions)
+    private static void CheckOwnDispositions(ScenarioList<CharacterData> characters, List<Faction> factions)
     {
         for (int i = 0; i < characters.Count; i++)
         {
@@ -166,7 +166,7 @@ public static partial class ScenarioFile
             {
                 string field = character.Disposition is not null ? "disposition" : "dispositions";
                 throw new FormatException(
-                    $"characters[{i}].{field} is only for a character in no faction, but '{character.Id}' shares the dispositions of the faction '{faction.Id}'.");
+                    $"{characters.WhereIs(i)}.{field} is only for a character in no faction, but '{character.Id}' shares the dispositions of the faction '{faction.Id}'.");
             }
         }
     }

@@ -1,0 +1,80 @@
+{
+  "arc": "The Ents",
+  "anchors": [
+    { "id": "felling-at-the-eaves", "name": "Saruman's Orcs fell the western eaves", "probability": 1,
+      "source": "TT III.4",
+      "preconditions": [
+        { "kind": "atPlace", "characters": ["treebeard", "merry", "pippin"], "place": "derndingle" },
+        { "kind": "armyAt", "army": "tree-fellers", "place": "isengard" }
+      ],
+      "effects": [
+        { "kind": "rewriteArmyGoals", "army": "tree-fellers", "goals": [ { "kind": "holdPlace", "place": "western-eaves", "weight": 4 } ] }
+      ],
+      "template": "{date}: Saruman sends Orcs out of Isengard with axes to the western eaves of Fangorn, to cut wood for his furnaces, and the Ents gathered at Derndingle hear the trees cry out." },
+    { "id": "entmoot-turns-away", "name": "The Entmoot turns away from war", "probability": 0.02, "hinge": true,
+      "source": "No basis in the books, a long shot",
+      "preconditions": [
+        { "kind": "atPlace", "characters": ["treebeard", "merry", "pippin"], "place": "derndingle" },
+        { "kind": "onSide", "faction": "fangorn", "side": "neutral" },
+        { "kind": "dateWindow", "from": "1 March 3019" }
+      ],
+      "effects": [
+        { "kind": "shiftDisposition", "faction": "fangorn", "awayFrom": "free-peoples", "by": 40 }
+      ],
+      "template": "{date}: The Entmoot drags on and grows cold. Old Ents who have not stirred in an age say that Isengard is no business of theirs, and one by one they wander home to their own woods. Fangorn's anger sinks back into sleep." },
+    { "id": "ents-march", "name": "The Ents march on Isengard", "probability": 0.99,
+      "source": "App. B, 2 March; TT III.4", "follows": "entmoot-turns-away",
+      "preconditions": [
+        { "kind": "onSide", "faction": "fangorn", "side": "free-peoples" },
+        { "kind": "atPlace", "characters": ["treebeard"], "place": "derndingle" },
+        { "kind": "dateWindow", "from": "2 March 3019" }
+      ],
+      "effects": [
+        { "kind": "rewriteArmyGoals", "army": "ents", "goals": [ { "kind": "capturePlace", "place": "isengard", "weight": 4 } ] },
+        { "kind": "leaveCompany", "character": "treebeard" },
+        { "kind": "leaveCompany", "character": "merry" },
+        { "kind": "joinCompany", "character": "pippin", "companyOf": "merry" }
+      ],
+      "template": "{date}: The Entmoot has ended, and the Ents have made up their minds at last. Treebeard leads them out of Derndingle with a great booming cry, and they stride west on Isengard faster than any hobbit can follow. Merry and Pippin are left to come after them as best they can." },
+    { "id": "ents-break-isengard", "name": "The Ents break Isengard", "probability": 0.99,
+      "source": "App. B, 2 and 3 March; TT III.9", "follows": "ents-march",
+      "preconditions": [
+        { "kind": "fired", "anchor": "sarumans-host-marches" },
+        { "kind": "armyAt", "army": "ents", "place": "isengard" },
+        { "kind": "battleAt", "place": "isengard" }
+      ],
+      "effects": [
+        { "kind": "removeArmy", "army": "isengard-garrison" },
+        { "kind": "removeArmy", "army": "tree-fellers" },
+        { "kind": "removeArmy", "army": "ugluks-band" },
+        { "kind": "rewriteGoals", "character": "treebeard", "goals": [ { "kind": "holdPlace", "place": "isengard", "weight": 1 } ] }
+      ],
+      "template": "{date}: The Ents fall on Isengard in their wrath. They break its walls as roots break stone, and let in the river to drown its pits and forges. The Orcs left to guard it are crushed or flee to their deaths, and those who were felling trees at the forest's eaves were trodden down as the Ents passed. Of all Saruman's strength nothing is left standing in Isengard but the tower of Orthanc, which even the Ents cannot break, and Treebeard sets a watch about it." },
+    { "id": "huorns-gather", "name": "The Huorns gather at the mouth of the Deeping-coomb", "probability": 0.99,
+      "source": "TT III.7, III.9", "follows": "ents-march",
+      "preconditions": [
+        { "kind": "fired", "anchor": "ents-march" },
+        { "kind": "fired", "anchor": "sarumans-host-marches" },
+        { "kind": "onSide", "faction": "fangorn", "side": "free-peoples" }
+      ],
+      "effects": [
+        { "kind": "rewriteArmyGoals", "army": "huorns", "goals": [ { "kind": "holdPlace", "place": "helms-dike", "weight": 4 } ] }
+      ],
+      "template": "{date}: Behind the marching Ents a dark wood stirs where no wind blows. The Huorns of Fangorn, angry at Saruman's axes, go south through the night after his host, to stand across the mouth of the Deeping-coomb." },
+    { "id": "huorns-swallow-the-host", "name": "The Huorns swallow the broken host", "probability": 0.99,
+      "source": "TT III.7, III.8", "follows": "dawn-at-the-hornburg",
+      "preconditions": [
+        { "kind": "fired", "anchor": "huorns-gather" },
+        { "kind": "fired", "anchor": "dawn-at-the-hornburg" },
+        { "kind": "battleAt", "place": "hornburg" },
+        { "kind": "armyAt", "army": "huorns", "place": "helms-dike" }
+      ],
+      "effects": [
+        { "kind": "removeArmy", "army": "uruk-hai" },
+        { "kind": "removeArmy", "army": "dunlendings" },
+        { "kind": "rewriteGoals", "character": "theoden", "goals": [ { "kind": "reachPlace", "place": "isengard", "weight": 1 } ] },
+        { "kind": "rewriteGoals", "character": "gandalf", "goals": [ { "kind": "reachPlace", "place": "isengard", "weight": 1 } ] }
+      ],
+      "template": "{date}: The defenders ride out of the Hornburg, and the host breaks between them and the men on the ridge. The Uruk-hai flee down the coomb into the strange wood, and none of them ever come out of it, for the Huorns are waiting there. The Dunlendings, left alone on the field, throw down their weapons and beg for their lives. With Isengard's host gone, the king and Gandalf make ready to ride to Isengard." }
+  ]
+}

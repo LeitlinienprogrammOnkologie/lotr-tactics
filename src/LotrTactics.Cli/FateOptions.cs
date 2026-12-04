@@ -6,8 +6,10 @@ namespace LotrTactics.Cli;
 /// <summary>
 /// Fate's options (design §3), which a command that runs a scenario can take any number of times:
 /// <c>--place &lt;anchor&gt;:&lt;shift&gt;[@&lt;tick&gt;]</c>, such as <c>--place some-anchor:-30@2</c>, and
-/// <c>--withdraw &lt;anchor&gt;@&lt;tick&gt;</c>. The shift is in percentage points with its sign, and a placement's
-/// tick defaults to 0. <see cref="Format"/> writes a placement back the same way.
+/// <c>--withdraw &lt;anchor&gt;@&lt;tick&gt;</c>. The shift has its sign, and is in percentage points or in whole fate points,
+/// as the scenario's price says (<see cref="Placement"/>). The options are read before the scenario is, so here it's only a
+/// number, and the core refuses what the price doesn't allow. A placement's tick defaults to 0. <see cref="Format"/> writes a
+/// placement back the same way.
 /// </summary>
 internal static class FateOptions
 {
@@ -47,7 +49,8 @@ internal static class FateOptions
 
     private static string Expected(string option) =>
         option == Place
-            ? "<anchor>:<shift>[@<tick>], with the shift in percentage points and its sign, such as some-anchor:-30@2"
+            ? "<anchor>:<shift>[@<tick>], with the shift's sign, in percentage points, such as some-anchor:-30@2, " +
+                "or in fate points where the scenario prices them by the odds, such as some-hinge:+2@5"
             : "<anchor>@<tick>, such as some-anchor@3";
 
     private static Placement? ParsePlacement(string value)

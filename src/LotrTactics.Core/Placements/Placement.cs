@@ -8,13 +8,19 @@ namespace LotrTactics.Core.Placements;
 public abstract record FateInput(string Anchor, int Tick);
 
 /// <summary>
-/// Fate points put on <paramref name="Anchor"/> to shift its probability by <paramref name="Shift"/> percentage points,
-/// up (positive) or down (negative). It applies if and when the anchor rolls, as long as it was made before then.
+/// Fate points put on <paramref name="Anchor"/> to make it more or less likely. It applies if and when the anchor rolls, as
+/// long as it was made before then.
 /// </summary>
+/// <param name="Shift">
+/// How far, up (positive) or down (negative): in percentage points with a <see cref="PercentagePrice"/>, and in whole fate
+/// points for or against a hinge with an <see cref="OddsPrice"/>.
+/// </param>
 public sealed record Placement(string Anchor, int Shift, int Tick) : FateInput(Anchor, Tick);
 
 /// <summary>
 /// Takes back every placement standing on <paramref name="Anchor"/>. If the anchor has not rolled yet, their points are
-/// refunded. If it has, they were spent on the roll and the withdrawal changes nothing.
+/// refunded: all of them with a <see cref="PercentagePrice"/>, and with an <see cref="OddsPrice"/> those placed that day and
+/// its <see cref="OddsPrice.WithdrawalReturns"/> of the rest, rounded down over all of the rest together. If it has rolled,
+/// they were spent on the roll and the withdrawal changes nothing.
 /// </summary>
 public sealed record Withdrawal(string Anchor, int Tick) : FateInput(Anchor, Tick);

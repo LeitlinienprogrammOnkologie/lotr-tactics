@@ -63,6 +63,48 @@ public class SidesSnapshotTests
             factions.Select(f => (f.Id, f.Side, f.Dispositions.Select(d => (d.Side, d.Disposition)).ToList())));
     }
 
+    /// <summary>
+    /// A faction's leaning is its dispositions toward each side, and no one number toward the first side, which stands for
+    /// both only where two sides are hostile to each other (milestone 4's leftover, closed by milestone 5's ticket 30).
+    /// </summary>
+    [Fact]
+    public void ASnapshotGivesAFactionsLeaningOnlyAsItsDispositionTowardEachSide()
+    {
+        var run = Run.Start(SwayScenario.Load(ThreeSideScenario.Json()), seed: 1);
+
+        var factions = System.Text.Json.Nodes.JsonNode.Parse(RunJson.Write(run.Snapshot()))!["factions"]!.AsArray();
+
+        Assert.All(factions, f => Assert.Equal(["id", "name", "side", "dispositions", "leader"], f!.AsObject().Select(p => p.Key)));
+    }
+
+    /// <summary>
+    /// Each character's side now (<see cref="Run.SideOf"/>): their faction's, or for one in no faction their own, so a viewer
+    /// can tell what side a character in no faction is on. In the Ember War, Pell the lampwright is in no faction and
+    /// neutral until the Cinder Lamp spends his will and turns him to the Ashen Horde (milestone 4's leftover, closed by
+    /// milestone 5's ticket 30).
+    /// </summary>
+    [Fact]
+    public void ASnapshotHoldsEachCharactersSideNowAndThatOfOneInNoFactionTurnedByAnItem()
+    {
+        var start = Run.Start(InventedWorld.EmberWar.Scenario, seed: 1);
+        var turned = InventedWorld.EmberWar.PlayUntil(r => r.StateOf("pell") == Core.Characters.CharacterState.Corrupted);
+
+        Assert.Equal((null, "neutral"), Pell(start.Snapshot()));
+        Assert.Equal((null, "ashen"), Pell(turned.Snapshot()));
+        Assert.All(
+            [start, turned],
+            run => Assert.Equal(
+                run.Scenario.Characters.Select(c => (c.Id, run.SideOf(c.Id).Id)),
+                run.Snapshot().Characters.Select(c => (c.Id, c.Side))));
+        Assert.Equal(
+            "ashen",
+            System.Text.Json.Nodes.JsonNode.Parse(RunJson.Write(turned.Snapshot()))!["characters"]!.AsArray()
+                .Single(c => c!["id"]!.GetValue<string>() == "pell")!["side"]!.GetValue<string>());
+
+        static (string? Faction, string Side) Pell(RunSnapshot snapshot) =>
+            snapshot.Characters.Where(c => c.Id == "pell").Select(c => (c.Faction, c.Side)).Single();
+    }
+
     [Fact]
     public void ASnapshotWithManySidesReadsBackAsItWasWritten()
     {

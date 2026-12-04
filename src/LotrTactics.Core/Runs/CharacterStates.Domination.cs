@@ -19,12 +19,26 @@ internal sealed partial class CharacterStates
         return _dominators.GetValueOrDefault(character);
     }
 
+    /// <summary>Whether a member of <paramref name="company"/> is dominated now.</summary>
+    public bool IsAnyDominatedIn(Company company)
+    {
+        for (int i = 0; _dominators.Count > 0 && i < company.Members.Count; i++)
+        {
+            if (_dominators.ContainsKey(company.Members[i]))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>
     /// Leaves the dominated members of the company with the id <paramref name="company"/>, which is about to move on from
     /// where it stands, behind there, each as a company of one named after them (<see cref="CompanyChanges.Leave"/>), in
     /// the order the company lists them, since a dominated character stays where they are.
     /// </summary>
-    public void LeaveDominatedBehind(List<Company> companies, string company)
+    public void LeaveDominatedBehind(CompanyList companies, string company)
     {
         foreach (string member in companies.WithId(company)!.Members.Where(_dominators.ContainsKey).ToList())
         {
@@ -41,6 +55,7 @@ internal sealed partial class CharacterStates
             {
                 _standings[character.Id] = _standings[character.Id] with { State = CharacterState.Subdued };
                 _dominators.Add(character.Id, dominator);
+                NoteSubdued(character.Id, CharacterState.Subdued);
             }
         }
     }

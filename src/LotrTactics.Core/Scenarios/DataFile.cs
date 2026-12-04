@@ -31,6 +31,7 @@ internal static class DataFile
 
     /// <summary>The text of the file at <paramref name="path"/>, or null if there is no such file.</summary>
     /// <remarks>The only file access in the core, for the <c>Load</c> methods that read data from paths.</remarks>
+    /// <exception cref="ScenarioException">The path can't be read, as when it names a folder.</exception>
     public static string? ReadFile(string path)
     {
         try
@@ -40,6 +41,10 @@ internal static class DataFile
         catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException)
         {
             return null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            throw new ScenarioException($"Could not read the file '{path}': {e.Message}", e);
         }
     }
 

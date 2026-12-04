@@ -46,3 +46,9 @@ The golden runs have to give the same chronicle in the browser as natively, so t
 `batch` may share its seeds out over several processes of the CLI. The core stays single-threaded, parallel loops stay banned, and each run stays a pure function of its inputs. The seeds are shared out in a fixed way and the results combined in seed order, so the report is the same to the byte with any number of processes, and a test checks it.
 
 It's an option, not how speed is judged: the whole world's speed check times one process, so a slow core can't hide behind more of them. Threads inside the core were rejected again, since they would put the order of work, and so determinism, at risk in every rule.
+
+## Amendment (December 2026): how far a run is played on is an input
+
+A run that has ended can be played on, day by day, when the person watching asks ([ADR-0003](0003-run-until-one-side-falls.md), amended). How many days it was played on is an input of the run, as Fate's are: the run is a pure function of (scenario, seed, fate inputs, days played on, engine version), and those replay it exactly. So a save of a run that was played on holds that number too. It needs no more than a number, since Fate is closed after the ending and nothing else acts on a run.
+
+The alternative, a run that simply keeps stepping after its ending, was rejected. The CLI, batches and golden runs rely on an ended run staying as it was, and a caller that steps too far by mistake should be told.

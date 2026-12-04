@@ -29,9 +29,11 @@ public sealed partial class Run
     /// <summary>Every item destroyed so far, in the order it happened.</summary>
     public IReadOnlyList<ItemDestruction> ItemDestructions => _items.Destructions;
 
+    /// <summary>Every time an item came back to its maker for the first time so far, in the order it happened.</summary>
+    public IReadOnlyList<ItemReturn> ItemReturns => _items.Returns;
+
     /// <summary>Whether the item <paramref name="condition"/> names is held by a character on its side now. A destroyed item is not.</summary>
-    private bool IsHeldBy(HeldByEndCondition condition) =>
-        !IsDestroyed(condition.Item) && SideOf(HolderOf(condition.Item)) == condition.Side;
+    private bool IsHeldBy(HeldByEndCondition condition) => _items.IsHeldOn(condition.Item, condition.Side, _states);
 
     /// <summary>Writes the closing entry of a run that ended with an item held on one side. Every faction knows it.</summary>
     private void WriteEnd(HeldByEndCondition condition) =>
@@ -61,6 +63,45 @@ public sealed partial class Run
 
         return beliefs;
     }
+
+    /// <summary>
+    /// Writes a character dying with an item they were bound to, followed by what a companion took up from them, known to
+    /// <paramref name="knowers"/>, who know the item was destroyed, and to the factions of those who travelled with them.
+    /// </summary>
+    private void Write(BoundKilled killed, List<string> knowers)
+    {
+        var knownTo = Scenario.InFactionOrder([.. knowers, .. killed.KnownTo]);
+        Write(
+            Scenario.Templates.BoundKilled!,
+            knownTo,
+            (ChronicleSlots.Character, Scenario.Character(killed.Change.Character).Name),
+            (ChronicleSlots.Item, Scenario.Item(killed.Item).Name));
+        foreach (var transfer in killed.Taken)
+        {
+            Write(transfer, knownTo);
+        }
+    }
+
+    /// <summary>
+    /// Writes an army losing morale with an item its faction was bound to, known to <paramref name="knowers"/>, who know the
+    /// item was destroyed, and to the army's faction.
+    /// </summary>
+    private void Write(BoundMoraleLost lost, List<string> knowers) =>
+        Write(
+            Scenario.Templates.BoundMoraleLost!,
+            Scenario.InFactionOrder([.. knowers, lost.Army.Faction]),
+            (ChronicleSlots.Army, lost.Army.Name),
+            (ChronicleSlots.Item, Scenario.Item(lost.Item).Name));
+
+    /// <summary>
+    /// Writes an item's return to its maker, known as it says. What their faction's armies gain has no entry of its own.
+    /// </summary>
+    private void Write(ItemReturned returned) =>
+        Write(
+            Scenario.Templates.ReturnedToMaker!,
+            [.. returned.KnownTo],
+            (ChronicleSlots.Holder, Scenario.Character(returned.Return.Maker).Name),
+            (ChronicleSlots.Item, Scenario.Item(returned.Return.Item).Name));
 
     /// <summary>Writes an item changing hands, and teaches the factions that know about it who holds the item now.</summary>
     /// <param name="knownTo">The factions that know about it, in the scenario's faction order.</param>

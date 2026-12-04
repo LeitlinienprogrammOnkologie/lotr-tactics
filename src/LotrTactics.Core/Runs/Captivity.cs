@@ -1,5 +1,4 @@
 using LotrTactics.Core.Armies;
-using LotrTactics.Core.Beliefs;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Maps;
 using LotrTactics.Core.Contests;
@@ -51,9 +50,10 @@ internal static class Captivity
     {
         var (scenario, states, companies, tick) = (context.Scenario, context.States, context.Companies, context.Tick);
         var escapes = new List<Escape>();
-        foreach (var character in scenario.Characters.Where(c => states.DominatorOf(c.Id) is null))
+        foreach (var character in states.Subdued.Where(c => states.DominatorOf(c) is null).Select(scenario.Character))
         {
-            if (states.Of(character.Id) != CharacterState.Subdued || states.Since(character.Id) >= tick
+            context.Work.CheckedCharacter();
+            if (states.Since(character.Id) >= tick
                 || companies.CompanyOf(character.Id) is not { } holding)
             {
                 continue;
@@ -62,7 +62,7 @@ internal static class Captivity
             var side = states.SideOf(character.Id);
             if (HoldingArmy(character.Id, holding, context) is { } army)
             {
-                var armyKey = new DrawKey(Stream, EntityKey.Of(character.Id), (ulong)tick, EntityKey.Of(army.Id));
+                var armyKey = new DrawKey(Stream, context.Random.KeyOf(character.Id), (ulong)tick, context.Random.KeyOf(army.Id));
                 if (Guards(army, holding, context) && context.Dispositions.AreHostile(context.Dispositions.SideOf(army), side)
                     && !scenario.ContestCurve.Succeeds(context.Random, armyKey, character.Ratings.Stealth, Ratings.Unrated))
                 {
@@ -75,15 +75,15 @@ internal static class Captivity
             }
 
             bool IsCaptor(string member) => states.Acts(member) && states.AreHostile(states.SideOf(member), side);
-            var key = new DrawKey(Stream, EntityKey.Of(character.Id), (ulong)tick, EntityKey.Of(holding.Id));
+            var key = new DrawKey(Stream, context.Random.KeyOf(character.Id), (ulong)tick, context.Random.KeyOf(holding.Id));
             if (holding.Members.Any(IsCaptor)
-                && !scenario.ContestCurve.Succeeds(context.Random, key, character.Ratings.Stealth, ActingMembers.Best(holding, scenario, IsCaptor, r => r.Perception)))
+                && !scenario.ContestCurve.Succeeds(context.Random, key, character.Ratings.Stealth, states.BestPerception(holding, IsCaptor)))
             {
                 continue;
             }
 
             var change = states.Change(character.Id, states.Freed(character.Id), tick, companies, holding.Id)!;
-            escapes.Add(new Escape(change, holding.Name, Detection.FactionsOf(holding, scenario, states)));
+            escapes.Add(new Escape(change, holding.Name, states.FactionsOf(holding)));
         }
 
         return escapes;
@@ -100,7 +100,8 @@ internal static class Captivity
 
     /// <summary>Whether <paramref name="army"/> is in the run and stands where <paramref name="holding"/>, its captive's company, does.</summary>
     private static bool Guards(Army army, Company holding, TickContext context) =>
-        context.Armies.Find(a => string.Equals(a.Id, army.Id, StringComparison.Ordinal)) is { Position: AtPlace at }
+        context.Armies.IndexWithId(army.Id) is var i and >= 0
+        && context.Armies[i].Position is AtPlace at
         && holding.Position is AtPlace here
         && string.Equals(at.Place, here.Place, StringComparison.Ordinal);
 

@@ -1,4 +1,4 @@
-using System.Text;
+using System.Runtime.CompilerServices;
 
 namespace LotrTactics.Core.Chronicles;
 
@@ -8,9 +8,9 @@ namespace LotrTactics.Core.Chronicles;
 /// </summary>
 public sealed class ChronicleTemplate
 {
-    private readonly IReadOnlyList<Part> _parts;
+    private readonly Part[] _parts;
 
-    private ChronicleTemplate(string text, IReadOnlyList<Part> parts)
+    private ChronicleTemplate(string text, Part[] parts)
     {
         Text = text;
         _parts = parts;
@@ -63,10 +63,10 @@ public sealed class ChronicleTemplate
             }
 
             string slot = text[(open + 1)..close];
-            if (!availableSlots.Contains(slot, StringComparer.Ordinal))
+            if (availableSlots.FirstOrDefault(s => string.Equals(s, slot, StringComparison.Ordinal)) is not { } available)
             {
-                string available = string.Join(", ", availableSlots.Select(s => $"{{{s}}}"));
-                throw new FormatException($"The template \"{text}\" uses the slot {{{slot}}}, but only {available} can be filled here.");
+                string others = string.Join(", ", availableSlots.Select(s => $"{{{s}}}"));
+                throw new FormatException($"The template \"{text}\" uses the slot {{{slot}}}, but only {others} can be filled here.");
             }
 
             if (open > position)
@@ -74,23 +74,61 @@ public sealed class ChronicleTemplate
                 parts.Add(new Part(text[position..open], IsSlot: false));
             }
 
-            parts.Add(new Part(slot, IsSlot: true));
+            parts.Add(new Part(available, IsSlot: true));
             position = close + 1;
         }
 
-        return new ChronicleTemplate(text, parts);
+        return new ChronicleTemplate(text, [.. parts]);
     }
 
     /// <exception cref="ArgumentException">A slot the template uses has no value.</exception>
     public string Render(params ReadOnlySpan<(string Slot, string Value)> values)
     {
-        var text = new StringBuilder();
+        var text = new DefaultInterpolatedStringHandler(0, 0, provider: null, stackalloc char[256]);
         foreach (var part in _parts)
         {
-            text.Append(part.IsSlot ? ValueOf(part.Text, values) : part.Text);
+            text.AppendLiteral(part.IsSlot ? ValueOf(part.Text, values) : part.Text);
         }
 
-        return text.ToString();
+        return text.ToStringAndClear();
+    }
+
+    /// <summary>
+    /// Puts into <paramref name="filled"/> what fills each slot the template uses, in the order it uses them, except
+    /// <see cref="ChronicleSlots.Date"/>, for <see cref="Render(string, in SlotValues)"/> to render later.
+    /// </summary>
+    /// <returns>Whether there was room for them.</returns>
+    /// <exception cref="ArgumentException">A slot the template uses has no value.</exception>
+    internal bool TryFill(ReadOnlySpan<(string Slot, string Value)> values, ref SlotValues filled)
+    {
+        int i = 0;
+        foreach (var part in _parts)
+        {
+            if (part is { IsSlot: true, IsDate: false })
+            {
+                if (i == SlotValues.Room)
+                {
+                    return false;
+                }
+
+                filled[i++] = ValueOf(part.Text, values);
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>Renders the template with <paramref name="date"/> and the values <see cref="TryFill"/> found for it.</summary>
+    internal string Render(string date, in SlotValues values)
+    {
+        var text = new DefaultInterpolatedStringHandler(0, 0, provider: null, stackalloc char[256]);
+        int i = 0;
+        foreach (var part in _parts)
+        {
+            text.AppendLiteral(!part.IsSlot ? part.Text : part.IsDate ? date : values[i++]!);
+        }
+
+        return text.ToStringAndClear();
     }
 
     private static string ValueOf(string slot, ReadOnlySpan<(string Slot, string Value)> values)
@@ -106,5 +144,19 @@ public sealed class ChronicleTemplate
         throw new ArgumentException($"No value was given for the slot {{{slot}}}.", nameof(values));
     }
 
-    private sealed record Part(string Text, bool IsSlot);
+    private readonly record struct Part(string Text, bool IsSlot)
+    {
+        public bool IsDate { get; } = IsSlot && string.Equals(Text, ChronicleSlots.Date, StringComparison.Ordinal);
+    }
+}
+
+/// <summary>What fills a template's slots, for those that use no more than there is room for, as nearly all do.</summary>
+[InlineArray(Room)]
+internal struct SlotValues
+{
+    public const int Room = 4;
+
+#pragma warning disable IDE0044, IDE0051 // The runtime lays out the array from it.
+    private string? _first;
+#pragma warning restore IDE0044, IDE0051
 }

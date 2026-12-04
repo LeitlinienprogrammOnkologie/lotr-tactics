@@ -2,7 +2,7 @@
 // next (so it can glide along the routes and leave a trail), and how many travel days lie between two positions, which
 // is how close a hunt is.
 import { areHostile, NEUTRAL } from '../core/sides.ts';
-import type { CompanySnapshot, PositionSnapshot, RunSnapshot, Side } from '../core/types.ts';
+import type { ArmySnapshot, CompanySnapshot, PositionSnapshot, RunSnapshot, Side } from '../core/types.ts';
 import { lineFrom, subLine, type Point } from './geometry.ts';
 import type { MapData, MapRoute } from './mapData.ts';
 
@@ -155,7 +155,11 @@ export function daysToPlaces(position: PositionSnapshot, map: MapData): Map<stri
 
 /** The travel days between two positions by the shortest way along the routes: Infinity if none joins them. */
 export function daysBetween(a: PositionSnapshot, b: PositionSnapshot, map: MapData): number {
-  const fromA = daysToPlaces(a, map);
+  return daysFrom(a, daysToPlaces(a, map), b);
+}
+
+/** The travel days from `a`, whose travel days to every place are `fromA`, to `b`. */
+function daysFrom(a: PositionSnapshot, fromA: ReadonlyMap<string, number>, b: PositionSnapshot): number {
   let best = Math.min(...exits(b).map(([place, d]) => (fromA.get(place) ?? Infinity) + d));
   if (a.kind === 'onRoute' && b.kind === 'onRoute' && a.route === b.route) {
     const aAlong = a.from === b.from ? a.daysTravelled : a.routeDays - a.daysTravelled;
@@ -171,13 +175,15 @@ export function daysText(days: number, near = 'upon them'): string {
   return halves < 0.5 ? near : `${halves} ${halves === 1 ? 'day' : 'days'}`;
 }
 
-/** The side a company is on: that of its first member still in play, or neutral if none is or they are in no faction. */
+/**
+ * The side a company is on: that of its first member still in play, as the snapshot gives it, their faction's or, for one
+ * in no faction, their own; or neutral if none is in play.
+ */
 export function sideOfCompany(company: CompanySnapshot, snapshot: RunSnapshot): Side {
-  const sides = new Map(snapshot.factions.map((f) => [f.id, f.side]));
   for (const id of company.members) {
     const character = snapshot.characters.find((c) => c.id === id);
     if (character !== undefined && (character.state === 'active' || character.state === 'corrupted')) {
-      return character.faction === null ? NEUTRAL : (sides.get(character.faction) ?? NEUTRAL);
+      return character.side;
     }
   }
 
@@ -193,26 +199,74 @@ export interface Foe {
   position: PositionSnapshot;
 }
 
+/** What the viewer follows: a company or an army, by its id, which a company and an army may share. */
+export interface Focus {
+  kind: 'company' | 'army';
+  id: string;
+}
+
 /**
- * The nearest company or army to `company` of a side hostile to its own now, by travel days, or null if none can reach
- * it. A neutral company has no foes.
+ * The company or army the viewer follows as it stands in a run: its name, where it is, the side it is on now, and its
+ * snapshot, so that no one has to find it again.
  */
-export function nearestFoe(company: CompanySnapshot, snapshot: RunSnapshot, map: MapData): Foe | null {
-  const side = sideOfCompany(company, snapshot);
-  const hostile = (other: Side) => areHostile(snapshot, side, other);
-  const sides = new Map(snapshot.factions.map((f) => [f.id, f.side]));
+export type Followed = FollowedAs & ({ kind: 'company'; company: CompanySnapshot } | { kind: 'army'; army: ArmySnapshot });
+
+interface FollowedAs {
+  id: string;
+  name: string;
+  position: PositionSnapshot;
+  side: Side;
+}
+
+/** The side an army is on: its faction's, now. */
+export const sideOfArmy = (army: ArmySnapshot, snapshot: RunSnapshot): Side => snapshot.factions.find((f) => f.id === army.faction)?.side ?? NEUTRAL;
+
+/**
+ * The company or army `focus` names in `snapshot`, or null if there is none to follow: an army lost to the war is no
+ * longer in the run, and a company with no one left in it is nowhere.
+ */
+export function followed(focus: Focus | null, snapshot: RunSnapshot): Followed | null {
+  if (focus === null) {
+    return null;
+  }
+
+  if (focus.kind === 'army') {
+    const army = snapshot.armies.find((a) => a.id === focus.id);
+    return army === undefined ? null : { kind: 'army', id: army.id, name: army.name, position: army.position, side: sideOfArmy(army, snapshot), army };
+  }
+
+  const company = snapshot.companies.find((c) => c.id === focus.id && c.members.length > 0);
+  return company === undefined
+    ? null
+    : { kind: 'company', id: company.id, name: company.name, position: company.position, side: sideOfCompany(company, snapshot), company };
+}
+
+/**
+ * The nearest company or army to the one `focus` names, of a side hostile to its own now, by travel days, or null if none
+ * can reach it, or there is none to follow. A neutral company or army has no foes.
+ */
+export function nearestFoe(focus: Focus, snapshot: RunSnapshot, map: MapData): Foe | null {
+  const self = followed(focus, snapshot);
+  if (self === null) {
+    return null;
+  }
+
+  const hostile = (other: Side) => areHostile(snapshot, self.side, other);
+  const isSelf = (kind: Focus['kind'], id: string) => kind === self.kind && id === self.id;
   const candidates: Omit<Foe, 'days'>[] = [
     ...snapshot.companies
-      .filter((c) => c.id !== company.id && c.members.length > 0 && hostile(sideOfCompany(c, snapshot)))
+      .filter((c) => !isSelf('company', c.id) && c.members.length > 0 && hostile(sideOfCompany(c, snapshot)))
       .map((c) => ({ kind: 'company' as const, id: c.id, name: c.name, position: c.position })),
     ...snapshot.armies
-      .filter((a) => hostile(sides.get(a.faction) ?? NEUTRAL))
+      .filter((a) => !isSelf('army', a.id) && hostile(sideOfArmy(a, snapshot)))
       .map((a) => ({ kind: 'army' as const, id: a.id, name: a.name, position: a.position })),
   ];
 
+  // The ways from where it stands are searched once for all the candidates.
+  const fromSelf = daysToPlaces(self.position, map);
   let best: Foe | null = null;
   for (const candidate of candidates) {
-    const days = daysBetween(company.position, candidate.position, map);
+    const days = daysFrom(self.position, fromSelf, candidate.position);
     if (Number.isFinite(days) && (best === null || days < best.days)) {
       best = { ...candidate, days };
     }
@@ -222,13 +276,14 @@ export function nearestFoe(company: CompanySnapshot, snapshot: RunSnapshot, map:
 }
 
 /**
- * The company the viewer follows unless the person picks another: the biggest company on the first side the scenario
- * declares, or the biggest of all if none is on it. Null if there are no companies with members.
+ * The company the viewer follows unless the person picks another company or an army: the biggest company on the first
+ * side the scenario declares, or the biggest of all if none is on it. Null if there are no companies with members.
  */
-export function defaultFocus(snapshot: RunSnapshot): string | null {
+export function defaultFocus(snapshot: RunSnapshot): Focus | null {
   const companies = snapshot.companies.filter((c) => c.members.length > 0);
   const first = snapshot.sides[0]?.id;
   const onFirst = companies.filter((c) => first !== undefined && sideOfCompany(c, snapshot) === first);
   const pool = onFirst.length > 0 ? onFirst : companies;
-  return pool.reduce<CompanySnapshot | null>((best, c) => (best === null || c.members.length > best.members.length ? c : best), null)?.id ?? null;
+  const biggest = pool.reduce<CompanySnapshot | null>((best, c) => (best === null || c.members.length > best.members.length ? c : best), null);
+  return biggest === null ? null : { kind: 'company', id: biggest.id };
 }

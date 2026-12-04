@@ -1,0 +1,108 @@
+{
+  "name": "The War of the Ring",
+  "calendar": "../../calendars/shire-reckoning.json",
+  "map": "../../maps/war-of-the-ring.json",
+  "start": "23 September 3018",
+  "files": [
+    "factions.json",
+    "characters/shire.json",
+    "characters/dunedain.json",
+    "characters/rivendell.json",
+    "characters/lindon.json",
+    "characters/lorien.json",
+    "characters/woodland-realm.json",
+    "characters/beornings.json",
+    "characters/erebor.json",
+    "characters/dale.json",
+    "characters/fangorn.json",
+    "characters/rohan.json",
+    "characters/druedain.json",
+    "characters/gondor.json",
+    "characters/the-dead.json",
+    "characters/isengard.json",
+    "characters/mordor.json",
+    "characters/in-no-faction.json",
+    "armies.json",
+    "items.json",
+    "anchors/the-road-to-rivendell.json",
+    "anchors/the-ring-taken.json",
+    "anchors/the-war-in-rohan.json",
+    "anchors/the-ents.json"
+  ],
+  "sides": [
+    { "id": "free-peoples", "name": "the Free Peoples",
+      "templates": {
+        "joins": "{date}: {faction} will stand aside no longer, and takes up arms with the Free Peoples.",
+        "wins": "{date}: No one is left in Middle-earth to serve the Shadow, and the Free Peoples have outlasted it." } },
+    { "id": "shadow", "name": "the Shadow",
+      "templates": {
+        "joins": "{date}: {faction} turns its face to the East, and goes over to the Shadow.",
+        "wins": "{date}: No one is left in Middle-earth to stand against the Shadow, and darkness falls over the West." } }
+  ],
+  "hostility": [ ["free-peoples", "shadow"] ],
+  "templates": {
+    "start": "{date}: The chronicle opens on the evening Frodo leaves Bag End with the Ring. Black Riders are already in the Shire asking after Baggins, their captain waits at Sarn Ford, Gandalf rides north from Rohan, and all over Middle-earth the peoples hold their own lands and wait.",
+    "departure": "{date}: {company} set out from {from}, making for {to}.",
+    "arrival": "{date}: {place} is reached by {company}.",
+    "sightingAtPlace": "{date}: Word comes from {searcher} of {company} at {place}.",
+    "sightingOnRoute": "{date}: Word comes from {searcher} of {company} on the way from {from} to {to}.",
+    "encounterAtPlace": "{date}: At {place}, {searcher} set upon {company}.",
+    "encounterOnRoute": "{date}: On the way from {from} to {to}, {searcher} set upon {company}.",
+    "subdued": "{date}: {character} is overpowered and held captive by {company}.",
+    "killed": "{date}: {character} is slain by {company}.",
+    "escape": "{date}: {character} slips out of the hands of {company}, and is free again.",
+    "succession": "{date}: The rule of {faction} passes to {character}.",
+    "fallsBackToNeutral": "{date}: {faction} draws back from the war, and will stand with no one.",
+    "armyDeparture": "{date}: {army} march out of {from} towards {to}.",
+    "armyArrival": "{date}: {army} come to {place}.",
+    "armySightingAtPlace": "{date}: {army}, some {strength} strong, are seen at {place}, and word of them goes back from {searcher}.",
+    "armySightingOnRoute": "{date}: {army}, some {strength} strong, are seen on the way from {from} to {to}, and word of them goes back from {searcher}.",
+    "battleBegins": "{date}: Battle is joined at {place}.",
+    "siegeBegins": "{date}: The enemy closes about {place}, and the siege begins.",
+    "battleEnds": "{date}: The fighting at {place} is over after {days} day(s). The Free Peoples have lost {losses:free-peoples}, and the Shadow {losses:shadow}.",
+    "armyDestroyed": "{date}: {army} are cut down to the last at {place}.",
+    "armyRetreats": "{date}: {army} give way and fall back from {from} towards {to}.",
+    "armyRouts": "{date}: {army} break at {place} and scatter in flight.",
+    "killedInBattle": "{date}: {army} cut down {character} in the fighting at {place}.",
+    "takenInBattle": "{date}: {army} overpower {character} at {place} and drag the prisoner off alive.",
+    "placeCaptured": "{date}: {army} take {place}, and it now belongs to {faction}.",
+    "armyLeaderless": "{date}: {army} have lost {character}, and fight on without a leader.",
+    "armyRemoved": "{date}: {army} are lost to the war, and will fight no more.",
+    "itemTaken": "{date}: {holder} takes {item} from {character}.",
+    "corrupted": "{date}: The will of {character} is spent, and {character} turns against old friends.",
+    "claim": "{date}: {holder} claims {item} as his own and will not part with it.",
+    "worn": "{date}: {holder} slips {item} onto his finger and fades from sight.",
+    "lureAttempt": "{date}: {character}, in the grip of {item}, tries to take it from {holder}.",
+    "gaveUp": "{date}: {character} has no hope left, and gives up the struggle.",
+    "restored": "{date}: {character} takes heart again, and is ready to act.",
+    "boundKilled": "{date}: With {item} gone, {character} fades like smoke in the wind, for his life was bound to it.",
+    "boundMoraleLost": "{date}: The will that drove {army} is gone with {item}, and they falter.",
+    "returnedToMaker": "{date}: {holder} has {item} again, and the shadow over the world grows deeper.",
+    "effectSkipped": "{date}: {anchor}, but {subject} can play no part in it."
+  },
+  "detection": { "reach": 1, "newsAgainAfterDays": 7, "chronicled": "hostile" },
+  "contests": { "steepness": 0.5 },
+  "battles": {
+    "armyDetectionBonus": 20, "armyCaution": 0.1, "leadershipBonus": 0.05, "leaderlessMoraleLoss": 20, "battleDanger": 1,
+    "casualtyRate": 0.1, "noise": 0.2, "moraleLoss": 100, "fortificationsFactor": 0.5, "breakThreshold": 30, "routThreshold": 10
+  },
+  "sway": { "leaderPull": 1, "envoyShift": 15, "harmShift": 1 },
+  "fate": {
+    "budget": 12,
+    "odds": { "perPoint": 2, "limit": 4, "early": { "days": 30, "factor": 1.5 }, "withdrawal": { "returns": 0.5 } }
+  },
+  "verdicts": [
+    { "id": "the-ring-destroyed", "side": "free-peoples",
+      "conditions": [ { "kind": "itemDestruction", "item": "one-ring", "destroyed": true } ],
+      "template": "{date}: The One Ring is unmade in the fire where it was forged. The Dark Lord's power is broken for good, and the war is won for the Free Peoples." },
+    { "id": "the-ring-back-with-sauron", "side": "shadow",
+      "conditions": [ { "kind": "heldBy", "item": "one-ring", "character": "sauron", "held": true } ],
+      "template": "{date}: The One Ring is back on the hand that made it, and no strength left in the West can stand against the Shadow now. The war is lost for the Free Peoples." }
+  ],
+  "endingRule": {
+    "templates": {
+      "draw": "{date}: No one is left standing on either side, and the war ends with no one to win it.",
+      "undecided": "{date}: A year goes by in which no one is taken, slain or turned, and the chronicle leaves the war undecided."
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "characters": [
+    { "id": "aragorn", "name": "Aragorn", "faction": "dunedain",
+      "ratings": { "prowess": 9, "stealth": 8, "perception": 8, "leadership": 9, "persuasion": 7 },
+      "pools": { "will": 90, "hope": 90 },
+      "goals": [ { "kind": "reachPlace", "place": "bree", "weight": 1 } ],
+      "caution": { "dangerWeight": 0.05, "hunters": { "factions": ["mordor"], "weight": 2, "staleAfter": 2 } },
+      "routePreferences": [ { "route": "bree-midgewater-marshes", "factor": 0.8 }, { "route": "midgewater-marshes-weathertop", "factor": 0.8 }, { "route": "last-bridge-trollshaws", "factor": 0.85 }, { "route": "trollshaws-ford-of-bruinen", "factor": 0.85 } ] },
+    { "id": "halbarad", "name": "Halbarad", "faction": "dunedain",
+      "ratings": { "prowess": 7, "stealth": 7, "perception": 7, "leadership": 7, "persuasion": 4 },
+      "pools": { "will": 90, "hope": 75 },
+      "goals": [ { "kind": "holdPlace", "place": "the-angle", "weight": 1 } ] }
+  ],
+  "companies": [
+    { "id": "aragorn", "name": "Aragorn", "members": ["aragorn"], "at": "bree" },
+    { "id": "halbarad", "name": "Halbarad", "members": ["halbarad"], "at": "the-angle" }
+  ]
+}

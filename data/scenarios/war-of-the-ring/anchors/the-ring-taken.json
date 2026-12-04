@@ -1,0 +1,125 @@
+{
+  "arc": "The Ring taken",
+  "anchors": [
+    { "id": "frodo-turned", "name": "Frodo goes to Mordor", "probability": 1,
+      "source": "What if: what the Ring does to one who keeps it (FR I.2)",
+      "preconditions": [
+        { "kind": "heldBy", "item": "one-ring", "character": "frodo", "held": true },
+        { "kind": "heldBy", "item": "one-ring", "side": "shadow", "held": true }
+      ],
+      "effects": [
+        { "kind": "rewriteGoals", "character": "frodo", "goals": [ { "kind": "reachPlace", "place": "barad-dur", "weight": 1 } ] }
+      ],
+      "template": "{date}: The Ring has mastered Frodo. He thinks no more of Rivendell or of the Shire, only of the land where it was made, and he turns his steps towards Barad-dûr." },
+    { "id": "the-ring-comes-to-barad-dur-witch-king", "name": "The Ring comes to Barad-dûr with the Witch-king", "probability": 1,
+      "source": "What if: what Gandalf feared most (FR I.2)",
+      "preconditions": [
+        { "kind": "heldBy", "item": "one-ring", "character": "witch-king", "held": true },
+        { "kind": "heldBy", "item": "one-ring", "side": "shadow", "held": true },
+        { "kind": "atPlace", "characters": ["witch-king"], "place": "barad-dur" }
+      ],
+      "effects": [
+        { "kind": "transferItem", "item": "one-ring", "to": "sauron", "byForce": true }
+      ],
+      "template": "{date}: The Witch-king rides into Barad-dûr with the Ring and lays it in the hand that made it. Sauron has the One Ring again, and his strength is whole." },
+    { "id": "the-ring-comes-to-barad-dur-black-rider-1", "name": "The Ring comes to Barad-dûr with Khamûl", "probability": 1,
+      "source": "What if: what Gandalf feared most (FR I.2)",
+      "preconditions": [
+        { "kind": "heldBy", "item": "one-ring", "character": "black-rider-1", "held": true },
+        { "kind": "heldBy", "item": "one-ring", "side": "shadow", "held": true },
+        { "kind": "atPlace", "characters": ["black-rider-1"], "place": "barad-dur" }
+      ],
+      "effects": [
+        { "kind": "transferItem", "item": "one-ring", "to": "sauron", "byForce": true }
+      ],
+      "template": "{date}: Khamûl rides into Barad-dûr with the Ring and lays it in the hand that made it. Sauron has the One Ring again, and his strength is whole." },
+    { "id": "the-ring-comes-to-barad-dur-black-rider-2", "name": "The Ring comes to Barad-dûr with the second Black Rider", "probability": 1,
+      "source": "What if: what Gandalf feared most (FR I.2)",
+      "preconditions": [
+        { "kind": "heldBy", "item": "one-ring", "character": "black-rider-2", "held": true },
+        { "kind": "heldBy", "item": "one-ring", "side": "shadow", "held": true },
+        { "kind": "atPlace", "characters": ["black-rider-2"], "place": "barad-dur" }
+      ],
+      "effects": [
+        { "kind": "transferItem", "item": "one-ring", "to": "sauron", "byForce": true }
+      ],
+      "template": "{date}: The second Black Rider rides into Barad-dûr with the Ring and lays it in the hand that made it. Sauron has the One Ring again, and his strength is whole." },
+    { "id": "the-ring-comes-to-barad-dur-black-rider-3", "name": "The Ring comes to Barad-dûr with the third Black Rider", "probability": 1,
+      "source": "What if: what Gandalf feared most (FR I.2)",
+      "preconditions": [
+        { "kind": "heldBy", "item": "one-ring", "character": "black-rider-3", "held": true },
+        { "kind": "heldBy", "item": "one-ring", "side": "shadow", "held": true },
+        { "kind": "atPlace", "characters": ["black-rider-3"], "place": "barad-dur" }
+      ],
+      "effects": [
+        { "kind": "transferItem", "item": "one-ring", "to": "sauron", "byForce": true }
+      ],
+      "template": "{date}: The third Black Rider rides into Barad-dûr with the Ring and lays it in the hand that made it. Sauron has the One Ring again, and his strength is whole." },
+    { "id": "the-ring-comes-to-barad-dur-black-rider-4", "name": "The Ring comes to Barad-dûr with the fourth Black Rider", "probability": 1,
+      "source": "What if: what Gandalf feared most (FR I.2)",
+      "preconditions": [
+        { "kind": "heldBy", "item": "one-ring", "character": "black-rider-4", "held": true },
+        { "kind": "heldBy", "item": "one-ring", "side": "shadow", "held": true },
+        { "kind": "atPlace", "characters": ["black-rider-4"], "place": "barad-dur" }
+      ],
+      "effects": [
+        { "kind": "transferItem", "item": "one-ring", "to": "sauron", "byForce": true }
+      ],
+      "template": "{date}: The fourth Black Rider rides into Barad-dûr with the Ring and lays it in the hand that made it. Sauron has the One Ring again, and his strength is whole." },
+    { "id": "the-ring-comes-to-barad-dur-black-rider-5", "name": "The Ring comes to Barad-dûr with the fifth Black Rider", "probability": 1,
+      "source": "What if: what Gandalf feared most (FR I.2)",
+      "preconditions": [
+        { "kind": "heldBy", "item": "one-ring", "character": "black-rider-5", "held": true },
+        { "kind": "heldBy", "item": "one-ring", "side": "shadow", "held": true },
+        { "kind": "atPlace", "characters": ["black-rider-5"], "place": "barad-dur" }
+      ],
+      "effects": [
+        { "kind": "transferItem", "item": "one-ring", "to": "sauron", "byForce": true }
+      ],
+      "template": "{date}: The fifth Black Rider rides into Barad-dûr with the Ring and lays it in the hand that made it. Sauron has the One Ring again, and his strength is whole." },
+    { "id": "the-ring-comes-to-barad-dur-black-rider-6", "name": "The Ring comes to Barad-dûr with the sixth Black Rider", "probability": 1,
+      "source": "What if: what Gandalf feared most (FR I.2)",
+      "preconditions": [
+        { "kind": "heldBy", "item": "one-ring", "character": "black-rider-6", "held": true },
+        { "kind": "heldBy", "item": "one-ring", "side": "shadow", "held": true },
+        { "kind": "atPlace", "characters": ["black-rider-6"], "place": "barad-dur" }
+      ],
+      "effects": [
+        { "kind": "transferItem", "item": "one-ring", "to": "sauron", "byForce": true }
+      ],
+      "template": "{date}: The sixth Black Rider rides into Barad-dûr with the Ring and lays it in the hand that made it. Sauron has the One Ring again, and his strength is whole." },
+    { "id": "the-ring-comes-to-barad-dur-black-rider-7", "name": "The Ring comes to Barad-dûr with the seventh Black Rider", "probability": 1,
+      "source": "What if: what Gandalf feared most (FR I.2)",
+      "preconditions": [
+        { "kind": "heldBy", "item": "one-ring", "character": "black-rider-7", "held": true },
+        { "kind": "heldBy", "item": "one-ring", "side": "shadow", "held": true },
+        { "kind": "atPlace", "characters": ["black-rider-7"], "place": "barad-dur" }
+      ],
+      "effects": [
+        { "kind": "transferItem", "item": "one-ring", "to": "sauron", "byForce": true }
+      ],
+      "template": "{date}: The seventh Black Rider rides into Barad-dûr with the Ring and lays it in the hand that made it. Sauron has the One Ring again, and his strength is whole." },
+    { "id": "the-ring-comes-to-barad-dur-black-rider-8", "name": "The Ring comes to Barad-dûr with the eighth Black Rider", "probability": 1,
+      "source": "What if: what Gandalf feared most (FR I.2)",
+      "preconditions": [
+        { "kind": "heldBy", "item": "one-ring", "character": "black-rider-8", "held": true },
+        { "kind": "heldBy", "item": "one-ring", "side": "shadow", "held": true },
+        { "kind": "atPlace", "characters": ["black-rider-8"], "place": "barad-dur" }
+      ],
+      "effects": [
+        { "kind": "transferItem", "item": "one-ring", "to": "sauron", "byForce": true }
+      ],
+      "template": "{date}: The eighth Black Rider rides into Barad-dûr with the Ring and lays it in the hand that made it. Sauron has the One Ring again, and his strength is whole." },
+    { "id": "the-ring-comes-to-barad-dur-frodo", "name": "The Ring comes to Barad-dûr with Frodo", "probability": 1,
+      "source": "What if: what Gandalf feared most (FR I.2)",
+      "preconditions": [
+        { "kind": "heldBy", "item": "one-ring", "character": "frodo", "held": true },
+        { "kind": "heldBy", "item": "one-ring", "side": "shadow", "held": true },
+        { "kind": "atPlace", "characters": ["frodo"], "place": "barad-dur" }
+      ],
+      "effects": [
+        { "kind": "transferItem", "item": "one-ring", "to": "sauron", "byForce": true }
+      ],
+      "template": "{date}: Frodo comes into Barad-dûr with the Ring, and it is taken from him by the hand that made it. Sauron has the One Ring again, and his strength is whole." }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "characters": [
+    { "id": "dain", "name": "Dáin Ironfoot", "faction": "erebor",
+      "ratings": { "prowess": 8, "stealth": 2, "perception": 6, "leadership": 8, "persuasion": 6 },
+      "pools": { "will": 90, "hope": 85 },
+      "goals": [ { "kind": "holdPlace", "place": "erebor", "weight": 1 } ] },
+    { "id": "thorin-stonehelm", "name": "Thorin Stonehelm", "faction": "erebor",
+      "ratings": { "prowess": 7, "stealth": 3, "perception": 6, "leadership": 7, "persuasion": 5 },
+      "pools": { "will": 90, "hope": 80 },
+      "goals": [ { "kind": "holdPlace", "place": "erebor", "weight": 1 } ] },
+    { "id": "gimli", "name": "Gimli", "faction": "erebor",
+      "ratings": { "prowess": 8, "stealth": 4, "perception": 6, "leadership": 5, "persuasion": 4 },
+      "pools": { "will": 90, "hope": 90 },
+      "goals": [ { "kind": "reachPlace", "place": "rivendell", "weight": 1 } ],
+      "caution": { "dangerWeight": 0.1 },
+      "routePreferences": [ { "route": "high-pass-old-ford", "factor": 0.9 }, { "route": "rivendell-high-pass", "factor": 0.9 } ] }
+  ],
+  "companies": [
+    { "id": "dain", "name": "Dáin Ironfoot", "members": ["dain"], "at": "erebor" },
+    { "id": "thorin-stonehelm", "name": "Thorin Stonehelm", "members": ["thorin-stonehelm"], "at": "erebor" },
+    { "id": "gimli", "name": "Gimli", "members": ["gimli"], "at": "erebor" }
+  ]
+}

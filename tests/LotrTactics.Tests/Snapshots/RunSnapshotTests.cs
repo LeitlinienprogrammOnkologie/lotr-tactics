@@ -155,7 +155,7 @@ public class RunSnapshotTests
     /// good side is <paramref name="disposition"/>, and toward the evil side its negative.
     /// </summary>
     private static FactionSnapshot TwoSided(string id, string name, string side, int disposition, string? leader) =>
-        new(id, name, side, disposition, [new DispositionSnapshot("good", disposition), new DispositionSnapshot("evil", -disposition)], leader);
+        new(id, name, side, [new DispositionSnapshot("good", disposition), new DispositionSnapshot("evil", -disposition)], leader);
 
     [Fact]
     public void ASnapshotHoldsEachFactionsLeaderAsTheLineOfSuccessionGoesOn()
@@ -299,16 +299,26 @@ public class RunSnapshotTests
                     RolledOn: null,
                     Fired: false,
                     Probability: 0.45,
-                    [new PlacementSnapshot(Shift: -50, Tick: 1, Cost: 5, PlacementState.Standing, SettledOn: null)]),
-                // Fate's 10 points come on the fourth day, so they do not count yet.
+                    [new PlacementSnapshot(Shift: -50, Tick: 1, Cost: 5, PlacementState.Standing, SettledOn: null)])
+                {
+                    Withdrawal = new WithdrawalSnapshot(Returns: 5, Loses: 0),
+                },
+                // Fate's 10 points come on the fourth day, so they do not count yet. It can't roll before 4 March, the third day.
                 new(
                     "dawn-at-the-hornburg",
                     NameOf("dawn-at-the-hornburg"),
                     RolledOn: null,
                     Fired: false,
                     Probability: 0.95,
-                    [new PlacementSnapshot(Shift: +10, Tick: 3, Cost: 1, PlacementState.Pending, SettledOn: null)]),
-                new("huorns-swallow-the-host", "The Huorns swallow the broken host", RolledOn: null, Fired: false, Probability: 0.95, []),
+                    [new PlacementSnapshot(Shift: +10, Tick: 3, Cost: 1, PlacementState.Pending, SettledOn: null)])
+                {
+                    Opens = 2,
+                },
+                // Nor can the host be swallowed before the dawn has come.
+                new("huorns-swallow-the-host", "The Huorns swallow the broken host", RolledOn: null, Fired: false, Probability: 0.95, [])
+                {
+                    Opens = 2,
+                },
                 // Fate's 30 points were taken back this morning, so it would roll at its own 2%.
                 new(
                     "hornburg-stormed",

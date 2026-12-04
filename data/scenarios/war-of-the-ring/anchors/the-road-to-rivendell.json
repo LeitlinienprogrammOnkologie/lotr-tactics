@@ -1,0 +1,234 @@
+{
+  "arc": "The road to Rivendell",
+  "anchors": [
+    { "id": "gildors-elves", "name": "Gildor's Elves in the Shire", "probability": 0.85, "hinge": true,
+      "source": "FR I.3; the word to Elrond, FR I.12",
+      "preconditions": [
+        { "kind": "atPlace", "characters": ["frodo"], "place": "woodhall" },
+        { "kind": "dateWindow", "to": "27 September 3018" }
+      ],
+      "effects": [
+        { "kind": "adjustPool", "character": "frodo", "pool": "hope", "by": 10 },
+        { "kind": "adjustPool", "character": "sam", "pool": "hope", "by": 10 },
+        { "kind": "adjustPool", "character": "merry", "pool": "hope", "by": 10 },
+        { "kind": "adjustPool", "character": "pippin", "pool": "hope", "by": 10 },
+        { "kind": "rewriteGoals", "character": "gildor", "goals": [ { "kind": "reachPlace", "place": "rivendell", "weight": 1 } ] }
+      ],
+      "template": "{date}: In the woods beyond Woodhall the hobbits fall in with Gildor and a band of High Elves walking west, and the Black Rider sniffing along their trail draws off before them. The Elves feed the travellers and give them heart for the road, and Gildor sets out to carry word of Frodo to Rivendell." },
+    { "id": "rider-at-woodhall", "name": "The Black Rider finds the trail", "probability": 1,
+      "source": "What if: the Rider who turned away when the Elves came (FR I.3)", "follows": "gildors-elves",
+      "preconditions": [
+        { "kind": "atPlace", "characters": ["frodo"], "place": "woodhall" },
+        { "kind": "dateWindow", "to": "27 September 3018" },
+        { "kind": "notFired", "anchor": "gildors-elves" }
+      ],
+      "effects": [
+        { "kind": "rewriteGoals", "character": "gildor", "goals": [ { "kind": "reachPlace", "place": "rivendell", "weight": 1 } ] },
+        { "kind": "plantBelief", "faction": "mordor", "characters": ["frodo"] },
+        { "kind": "moveCharacter", "character": "black-rider-1", "place": "woodhall" },
+        { "kind": "rewriteGoals", "character": "black-rider-1", "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 2.5, "weight": 1 }, { "kind": "reachPlace", "place": "barad-dur", "weight": 0.1 } ] },
+        { "kind": "rewriteGoals", "character": "black-rider-2", "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 2.5, "weight": 1 }, { "kind": "reachPlace", "place": "barad-dur", "weight": 0.1 } ] },
+        { "kind": "rewriteGoals", "character": "black-rider-3", "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 2.5, "weight": 1 }, { "kind": "reachPlace", "place": "barad-dur", "weight": 0.1 } ] },
+        { "kind": "rewriteGoals", "character": "black-rider-4", "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 2.5, "weight": 1 }, { "kind": "reachPlace", "place": "barad-dur", "weight": 0.1 } ] }
+      ],
+      "template": "{date}: No Elves come by Woodhall to turn him away, and a Black Rider finds the hobbits' trail there. His three fellows in the Shire ride to join the hunt. Gildor goes east to Rivendell all the same, with no word of Frodo to bring." },
+    { "id": "black-riders-in-the-shire", "name": "The Black Riders in the Shire", "probability": 0.98,
+      "source": "App. B, 22 and 23 September; FR I.3 to I.5",
+      "preconditions": [
+        { "kind": "atPlace", "characters": ["frodo"], "place": "crickhollow" },
+        { "kind": "dateWindow", "to": "1 October 3018" }
+      ],
+      "effects": [
+        { "kind": "plantBelief", "faction": "shire", "characters": ["black-rider-1", "black-rider-2", "black-rider-3", "black-rider-4"], "place": "brandywine-bridge" },
+        { "kind": "plantBelief", "faction": "dunedain", "characters": ["black-rider-1", "black-rider-2", "black-rider-3", "black-rider-4"], "place": "brandywine-bridge" },
+        { "kind": "plantBelief", "faction": "mordor", "characters": ["frodo"], "place": "crickhollow" },
+        { "kind": "rewriteGoals", "character": "black-rider-1", "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 2.5, "weight": 1 }, { "kind": "reachPlace", "place": "barad-dur", "weight": 0.1 } ] },
+        { "kind": "rewriteGoals", "character": "black-rider-2", "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 2.5, "weight": 1 }, { "kind": "reachPlace", "place": "barad-dur", "weight": 0.1 } ] },
+        { "kind": "rewriteGoals", "character": "black-rider-3", "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 2.5, "weight": 1 }, { "kind": "reachPlace", "place": "barad-dur", "weight": 0.1 } ] },
+        { "kind": "rewriteGoals", "character": "black-rider-4", "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 2.5, "weight": 1 }, { "kind": "reachPlace", "place": "barad-dur", "weight": 0.1 } ] },
+        { "kind": "rewriteGoals", "character": "witch-king", "goals": [ { "kind": "reachPlace", "place": "weathertop", "weight": 1 } ] },
+        { "kind": "rewriteGoals", "character": "black-rider-5", "goals": [ { "kind": "reachPlace", "place": "weathertop", "weight": 1 } ] },
+        { "kind": "rewriteGoals", "character": "black-rider-6", "goals": [ { "kind": "reachPlace", "place": "weathertop", "weight": 1 } ] },
+        { "kind": "rewriteGoals", "character": "black-rider-7", "goals": [ { "kind": "reachPlace", "place": "weathertop", "weight": 1 } ] },
+        { "kind": "rewriteGoals", "character": "black-rider-8", "goals": [ { "kind": "reachPlace", "place": "weathertop", "weight": 1 } ] }
+      ],
+      "template": "{date}: At Crickhollow the hobbits hear that Black Riders have been asking after Baggins all over the Shire and now keep watch on the road by the Brandywine Bridge. In Hobbiton the riders learn that Frodo has moved to Buckland, and four of them ride east after him, while their captain and the four with him leave the south of the Shire for the hills of Weathertop, to wait where the Road runs east." },
+    { "id": "tom-bombadil", "name": "Tom Bombadil in the Old Forest", "probability": 0.85, "hinge": true,
+      "source": "App. B, 26 and 28 September; FR I.6 to I.8",
+      "preconditions": [
+        { "kind": "atPlace", "characters": ["frodo", "tom-bombadil"], "place": "old-forest" }
+      ],
+      "effects": [
+        { "kind": "adjustPool", "character": "frodo", "pool": "hope", "by": 10 },
+        { "kind": "adjustPool", "character": "sam", "pool": "hope", "by": 10 },
+        { "kind": "adjustPool", "character": "merry", "pool": "hope", "by": 10 },
+        { "kind": "adjustPool", "character": "pippin", "pool": "hope", "by": 10 },
+        { "kind": "plantBelief", "faction": "mordor", "characters": ["frodo"], "place": "crickhollow" }
+      ],
+      "template": "{date}: Lost in the Old Forest, the hobbits are freed from the grip of an old willow by Tom Bombadil, who takes them to his house for two nights and later sings away the Wight that seizes them in a barrow on the Downs. They go on in better heart, with blades from the barrow at their sides, and the Riders lose their trail at Crickhollow." },
+    { "id": "old-man-willow", "name": "The Old Forest keeps two of them", "probability": 1,
+      "source": "What if: the willow with no one to sing to it (FR I.6)", "follows": "tom-bombadil",
+      "preconditions": [
+        { "kind": "atPlace", "characters": ["frodo"], "place": "old-forest" },
+        { "kind": "notFired", "anchor": "tom-bombadil" }
+      ],
+      "effects": [
+        { "kind": "changeState", "character": "merry", "state": "killed", "byCompanyOf": "old-man-willow" },
+        { "kind": "changeState", "character": "pippin", "state": "killed", "byCompanyOf": "old-man-willow" },
+        { "kind": "adjustPool", "character": "frodo", "pool": "hope", "by": -30 },
+        { "kind": "adjustPool", "character": "sam", "pool": "hope", "by": -20 }
+      ],
+      "template": "{date}: No one comes along the Withywindle to sing the old willow to sleep. It closes on Merry and Pippin and does not let them go, and Frodo and Sam stumble out of the Old Forest without them, sick with grief." },
+    { "id": "strider-joins-at-bree", "name": "Strider joins the hobbits at Bree", "probability": 0.95, "hinge": true,
+      "source": "App. B, 29 September; FR I.9, I.10",
+      "preconditions": [
+        { "kind": "atPlace", "characters": ["frodo", "aragorn"], "place": "bree" }
+      ],
+      "effects": [
+        { "kind": "joinCompany", "character": "aragorn", "companyOf": "frodo" },
+        { "kind": "rewriteGoals", "character": "aragorn", "goals": [ { "kind": "reachPlace", "place": "rivendell", "weight": 4 } ] }
+      ],
+      "template": "{date}: A Ranger called Strider, who has been keeping watch at Bree for Frodo, offers to guide the hobbits east, and they take him into their company." },
+    { "id": "decoy-beds", "name": "The decoy beds at Bree", "probability": 0.75, "hinge": true,
+      "source": "App. B, 30 September; FR I.10, I.11",
+      "preconditions": [
+        { "kind": "atPlace", "characters": ["frodo", "aragorn"], "place": "bree" },
+        { "kind": "fired", "anchor": "strider-joins-at-bree" },
+        { "kind": "fired", "anchor": "black-riders-in-the-shire" },
+        { "kind": "heldBy", "item": "one-ring", "side": "shadow", "held": false }
+      ],
+      "effects": [],
+      "template": "{date}: On Strider's advice the hobbits do not sleep in the rooms made ready for them at the inn. In the night the beds there are slashed by unseen hands, and the Riders find only bolsters, and still do not know where Frodo lies." },
+    { "id": "raid-on-the-inn", "name": "The raid on the inn", "probability": 1,
+      "source": "What if: the raid finds the right beds (FR I.11)", "follows": "decoy-beds",
+      "preconditions": [
+        { "kind": "atPlace", "characters": ["frodo"], "place": "bree" },
+        { "kind": "fired", "anchor": "black-riders-in-the-shire" },
+        { "kind": "notFired", "anchor": "decoy-beds" },
+        { "kind": "heldBy", "item": "one-ring", "side": "shadow", "held": false }
+      ],
+      "effects": [
+        { "kind": "plantBelief", "faction": "mordor", "characters": ["frodo"] },
+        { "kind": "moveCharacter", "character": "black-rider-2", "place": "bree" },
+        { "kind": "joinCompany", "character": "black-rider-3", "companyOf": "black-rider-2" }
+      ],
+      "template": "{date}: In the dark hours two of the Black Riders break into the inn at Bree and find the room where the hobbits sleep. Frodo gets away, but now the Enemy knows where he is, and the two riders stay in Bree to watch the road." },
+    { "id": "weathertop", "name": "The attack below Weathertop", "probability": 0.75, "hinge": true,
+      "source": "App. B, 6 October; FR I.11",
+      "preconditions": [
+        { "kind": "atPlace", "characters": ["frodo"], "place": "weathertop" },
+        { "kind": "heldBy", "item": "one-ring", "side": "shadow", "held": false }
+      ],
+      "effects": [
+        { "kind": "adjustPool", "character": "frodo", "pool": "will", "by": -30, "corruptsTo": "shadow" },
+        { "kind": "plantBelief", "faction": "mordor", "characters": ["frodo"] },
+        { "kind": "rewriteGoals", "character": "black-rider-1", "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 2.5, "weight": 1 }, { "kind": "reachPlace", "place": "barad-dur", "weight": 0.1 } ] },
+        { "kind": "rewriteGoals", "character": "black-rider-2", "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 2.5, "weight": 1 }, { "kind": "reachPlace", "place": "barad-dur", "weight": 0.1 } ] },
+        { "kind": "rewriteGoals", "character": "black-rider-3", "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 2.5, "weight": 1 }, { "kind": "reachPlace", "place": "barad-dur", "weight": 0.1 } ] },
+        { "kind": "rewriteGoals", "character": "black-rider-4", "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 2.5, "weight": 1 }, { "kind": "reachPlace", "place": "barad-dur", "weight": 0.1 } ] },
+        { "kind": "rewriteGoals", "character": "witch-king", "goals": [ { "kind": "reachPlace", "place": "last-bridge", "weight": 1 } ] },
+        { "kind": "rewriteGoals", "character": "black-rider-5", "goals": [ { "kind": "reachPlace", "place": "last-bridge", "weight": 1 } ] },
+        { "kind": "rewriteGoals", "character": "black-rider-6", "goals": [ { "kind": "reachPlace", "place": "last-bridge", "weight": 1 } ] },
+        { "kind": "rewriteGoals", "character": "black-rider-7", "goals": [ { "kind": "reachPlace", "place": "last-bridge", "weight": 1 } ] },
+        { "kind": "rewriteGoals", "character": "black-rider-8", "goals": [ { "kind": "reachPlace", "place": "last-bridge", "weight": 1 } ] }
+      ],
+      "template": "{date}: In the night, riders of the Nine come upon the camp in the dell below Weathertop. Before they are driven off, one of them stabs Frodo with a cursed blade, and a cold creeps from the wound into his will. Now the Enemy knows where the Ring-bearer is. The four ride to the hunt, and their captain goes ahead with the rest to hold the Last Bridge." },
+    { "id": "glorfindel-clears-the-bridge", "name": "Glorfindel clears the Last Bridge", "probability": 0.75,
+      "source": "App. B, 11 October; FR I.12", "follows": "gildors-elves",
+      "preconditions": [
+        { "kind": "dateWindow", "from": "11 October 3018" },
+        { "kind": "fired", "anchor": "gildors-elves" },
+        { "kind": "fired", "anchor": "weathertop" },
+        { "kind": "atPlace", "characters": ["glorfindel"], "place": "rivendell" },
+        { "kind": "heldBy", "item": "one-ring", "side": "shadow", "held": false }
+      ],
+      "effects": [
+        { "kind": "rewriteGoals", "character": "witch-king", "goals": [ { "kind": "reachPlace", "place": "weathertop", "weight": 1 } ] },
+        { "kind": "rewriteGoals", "character": "black-rider-5", "goals": [ { "kind": "reachPlace", "place": "weathertop", "weight": 1 } ] },
+        { "kind": "rewriteGoals", "character": "black-rider-6", "goals": [ { "kind": "reachPlace", "place": "weathertop", "weight": 1 } ] },
+        { "kind": "rewriteGoals", "character": "black-rider-7", "goals": [ { "kind": "reachPlace", "place": "weathertop", "weight": 1 } ] },
+        { "kind": "rewriteGoals", "character": "black-rider-8", "goals": [ { "kind": "reachPlace", "place": "weathertop", "weight": 1 } ] }
+      ],
+      "template": "{date}: Sent out from Rivendell on the word that Gildor brought, Glorfindel rides to the Last Bridge and drives off the riders of the Nine who hold it. They draw back west towards Weathertop, and the bridge is open again." },
+    { "id": "the-bridge-is-held", "name": "The Riders hold the Last Bridge", "probability": 1,
+      "source": "What if: the Riders he drove off are still there (FR I.12)", "follows": "gildors-elves",
+      "preconditions": [
+        { "kind": "dateWindow", "from": "11 October 3018" },
+        { "kind": "fired", "anchor": "weathertop" },
+        { "kind": "notFired", "anchor": "glorfindel-clears-the-bridge" },
+        { "kind": "heldBy", "item": "one-ring", "side": "shadow", "held": false }
+      ],
+      "effects": [
+        { "kind": "plantBelief", "faction": "mordor", "characters": ["frodo"] },
+        { "kind": "rewriteGoals", "character": "witch-king", "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 2.5, "weight": 1 }, { "kind": "reachPlace", "place": "barad-dur", "weight": 0.1 } ] },
+        { "kind": "rewriteGoals", "character": "black-rider-5", "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 2.5, "weight": 1 }, { "kind": "reachPlace", "place": "barad-dur", "weight": 0.1 } ] },
+        { "kind": "rewriteGoals", "character": "black-rider-6", "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 2.5, "weight": 1 }, { "kind": "reachPlace", "place": "barad-dur", "weight": 0.1 } ] },
+        { "kind": "rewriteGoals", "character": "black-rider-7", "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 2.5, "weight": 1 }, { "kind": "reachPlace", "place": "barad-dur", "weight": 0.1 } ] },
+        { "kind": "rewriteGoals", "character": "black-rider-8", "goals": [ { "kind": "hunt", "item": "one-ring", "staleAfter": 2, "searchWidening": 2.5, "weight": 1 }, { "kind": "reachPlace", "place": "barad-dur", "weight": 0.1 } ] }
+      ],
+      "template": "{date}: No Elf-lord comes to the Last Bridge. The riders of the Nine who hold it learn where the hobbits are on the Road behind them, and turn back to hunt them down." },
+    { "id": "glorfindels-ride", "name": "Glorfindel's ride", "probability": 0.95,
+      "source": "App. B, 9 and 18 October; FR I.12", "follows": "gildors-elves",
+      "preconditions": [
+        { "kind": "atPlace", "characters": ["frodo"], "place": "last-bridge" },
+        { "kind": "dateWindow", "from": "11 October 3018" },
+        { "kind": "fired", "anchor": "gildors-elves" }
+      ],
+      "effects": [
+        { "kind": "joinCompany", "character": "glorfindel", "companyOf": "frodo" }
+      ],
+      "template": "{date}: Glorfindel, an Elf-lord whom Elrond has sent out along the Road to look for Frodo, meets the company at the Last Bridge and rides on with them towards Rivendell." },
+    { "id": "ford-of-bruinen", "name": "The flood at the Ford of Bruinen", "probability": 0.95,
+      "source": "App. B, 20 October; FR I.12", "follows": "glorfindels-ride",
+      "preconditions": [
+        { "kind": "atPlace", "characters": ["frodo", "glorfindel"], "place": "ford-of-bruinen" },
+        { "kind": "fired", "anchor": "weathertop" },
+        { "kind": "heldBy", "item": "one-ring", "side": "shadow", "held": false }
+      ],
+      "effects": [
+        { "kind": "moveCharacter", "character": "frodo", "place": "rivendell" }
+      ],
+      "template": "{date}: At the Ford of Bruinen Glorfindel sets Frodo on his own white horse, which bears him over the water. When the Enemy's riders come into the river behind him, it rises against them in a flood and sweeps them away, and the Elves carry the fainting Frodo on to Rivendell." },
+    { "id": "the-nine-at-the-ford", "name": "The Nine overtake Frodo at the Ford", "probability": 0.02, "hinge": true,
+      "source": "No basis in the books, a long shot. The danger is in FR I.12",
+      "preconditions": [
+        { "kind": "atPlace", "characters": ["frodo"], "place": "ford-of-bruinen" },
+        { "kind": "fired", "anchor": "weathertop" },
+        { "kind": "notFired", "anchor": "ford-of-bruinen" },
+        { "kind": "heldBy", "item": "one-ring", "side": "shadow", "held": false }
+      ],
+      "effects": [
+        { "kind": "adjustPool", "character": "frodo", "pool": "will", "by": -60, "corruptsTo": "shadow" }
+      ],
+      "template": "{date}: The Nine overtake Frodo at the Ford of Bruinen, and no flood comes to stop them. Their lord bids him halt, and the cursed wound from Weathertop bends Frodo's will to the command." },
+    { "id": "the-nine-go-home", "name": "The Nine go back to Mordor", "probability": 1,
+      "source": "FR II.3",
+      "preconditions": [
+        { "kind": "atPlace", "characters": ["frodo"], "place": "rivendell" },
+        { "kind": "heldBy", "item": "one-ring", "side": "shadow", "held": false }
+      ],
+      "effects": [
+        { "kind": "rewriteGoals", "character": "witch-king", "goals": [ { "kind": "reachPlace", "place": "minas-morgul", "weight": 1 } ] },
+        { "kind": "rewriteGoals", "character": "black-rider-1", "goals": [ { "kind": "reachPlace", "place": "minas-morgul", "weight": 1 } ] },
+        { "kind": "rewriteGoals", "character": "black-rider-2", "goals": [ { "kind": "reachPlace", "place": "minas-morgul", "weight": 1 } ] },
+        { "kind": "rewriteGoals", "character": "black-rider-3", "goals": [ { "kind": "reachPlace", "place": "minas-morgul", "weight": 1 } ] },
+        { "kind": "rewriteGoals", "character": "black-rider-4", "goals": [ { "kind": "reachPlace", "place": "minas-morgul", "weight": 1 } ] },
+        { "kind": "rewriteGoals", "character": "black-rider-5", "goals": [ { "kind": "reachPlace", "place": "minas-morgul", "weight": 1 } ] },
+        { "kind": "rewriteGoals", "character": "black-rider-6", "goals": [ { "kind": "reachPlace", "place": "minas-morgul", "weight": 1 } ] },
+        { "kind": "rewriteGoals", "character": "black-rider-7", "goals": [ { "kind": "reachPlace", "place": "minas-morgul", "weight": 1 } ] },
+        { "kind": "rewriteGoals", "character": "black-rider-8", "goals": [ { "kind": "reachPlace", "place": "minas-morgul", "weight": 1 } ] }
+      ],
+      "template": "{date}: Frodo is safe in Rivendell, and the Ring is out of the reach of the Nine. They give up the hunt and ride back to Minas Morgul, to wait for their master's next command." },
+    { "id": "frodo-healed", "name": "Elrond heals Frodo", "probability": 1,
+      "source": "App. B, 24 October; FR II.1", "follows": "weathertop",
+      "preconditions": [
+        { "kind": "atPlace", "characters": ["frodo", "elrond"], "place": "rivendell" },
+        { "kind": "dateWindow", "from": "24 October 3018" },
+        { "kind": "fired", "anchor": "weathertop" }
+      ],
+      "effects": [
+        { "kind": "adjustPool", "character": "frodo", "pool": "will", "by": 20 }
+      ],
+      "template": "{date}: In Rivendell Elrond draws out the splinter of the cursed blade that was working its way towards Frodo's heart. Frodo wakes, weak but himself again, though the cold of the wound never quite leaves him." }
+  ]
+}

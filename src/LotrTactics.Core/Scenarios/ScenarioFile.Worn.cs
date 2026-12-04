@@ -31,9 +31,9 @@ public static partial class ScenarioFile
             data.SignalledBonus >= 0 ? data.SignalledBonus : throw new FormatException($"{where}.signalledBonus must be 0 or more, but is {data.SignalledBonus}."));
 
     /// <summary>Checks that every faction a worn effect sends its signal to is one of the scenario's factions.</summary>
-    private static void CheckSignalledFactions(List<Item> items, List<Faction> factions)
+    private static void CheckSignalledFactions(ScenarioList<Item> items, List<Faction> factions)
     {
-        foreach (var (worn, where) in WornEffects(items))
+        foreach (var (worn, where) in EffectsOf<Worn>(items))
         {
             if (!factions.Exists(f => string.Equals(f.Id, worn.SignalTo, StringComparison.Ordinal)))
             {
@@ -42,9 +42,9 @@ public static partial class ScenarioFile
         }
     }
 
-    private static ScenarioTemplates WithWornTemplate(ScenarioTemplates templates, TemplatesData data, List<Item> items)
+    private static ScenarioTemplates WithWornTemplate(ScenarioTemplates templates, TemplatesData data, ScenarioList<Item> items)
     {
-        string? worn = WornEffects(items).Select(w => w.Where).FirstOrDefault();
+        string? worn = EffectsOf<Worn>(items).Select(w => w.Where).FirstOrDefault();
         return templates with
         {
             Worn = data.Worn is { } text
@@ -53,12 +53,6 @@ public static partial class ScenarioFile
                 : null,
         };
     }
-
-    /// <summary>Every worn effect of <paramref name="items"/>, with where it is in the file.</summary>
-    private static IEnumerable<(Worn Effect, string Where)> WornEffects(List<Item> items) =>
-        items.SelectMany((item, i) => item.Effects.Select((effect, n) => (Effect: effect, Where: $"items[{i}].effects[{n}]")))
-            .Where(e => e.Effect is Worn)
-            .Select(e => ((Worn)e.Effect, e.Where));
 
     private sealed record WornData(double StealthBonus, double ExtraDrain, string SignalTo, double SignalledBonus = 0) : ItemEffectData;
 }

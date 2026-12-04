@@ -29,6 +29,9 @@
     "itemTaken": "{date}: {holder} takes {item} from {character}.",
     "corrupted": "{date}: {character} can hold out no longer, and is turned.",
     "gaveUp": "{date}: {character} gives up the struggle.",
+    "boundKilled": "{date}: The fire goes out of {character} with {item}, and leaves no life in him.",
+    "boundMoraleLost": "{date}: {army} feel the cold where {item} burned, and lose heart.",
+    "returnedToMaker": "{date}: {holder} has {item} again, and it burns as on the day it was made.",
     "restored": "{date}: {character} takes heart again.",
     "succession": "{date}: The rule of {faction} passes to {character}.",
     "fallsBackToNeutral": "{date}: {faction} draws back from the war, and will stand with no one.",
@@ -54,47 +57,43 @@
   },
   "factions": [
     { "id": "vellmark", "name": "Vellmark", "dispositions": { "crown": 100 },
-      "members": ["isaveth", "dorrin", "tamsin"],
       "leader": "isaveth", "succession": ["dorrin"], "resistance": 7,
       "cares": ["vellhaven", "brannock-ford"] },
     { "id": "sorrin", "name": "the Sorrin Marches", "dispositions": { "marches": 100 },
-      "members": ["aldric", "edda"],
       "leader": "aldric", "resistance": 7,
       "cares": ["sorrin-keep"] },
     { "id": "cinderhorde", "name": "the Cinderhorde", "dispositions": { "ashen": 100 }, "fixed": true,
-      "members": ["vosk"],
       "leader": "vosk" },
     { "id": "quillmere", "name": "Quillmere", "dispositions": { "crown": 20, "marches": 10 },
-      "members": ["wenna"],
       "leader": "wenna", "resistance": 5,
       "cares": ["quillmere", "reedmarsh"] }
   ],
   "characters": [
-    { "id": "isaveth", "name": "Queen Isaveth",
+    { "id": "isaveth", "name": "Queen Isaveth", "faction": "vellmark",
       "ratings": { "prowess": 5, "stealth": 3, "perception": 6, "leadership": 9, "persuasion": 8 },
       "pools": { "will": 90, "hope": 85 },
       "goals": [ { "kind": "holdPlace", "place": "vellhaven", "weight": 1 } ] },
-    { "id": "dorrin", "name": "Captain Dorrin",
+    { "id": "dorrin", "name": "Captain Dorrin", "faction": "vellmark",
       "ratings": { "prowess": 8, "stealth": 4, "perception": 7, "leadership": 8, "persuasion": 4 },
       "pools": { "will": 85, "hope": 80 },
       "goals": [ { "kind": "holdPlace", "place": "brannock-ford", "weight": 1 } ] },
-    { "id": "tamsin", "name": "Tamsin Reed",
+    { "id": "tamsin", "name": "Tamsin Reed", "faction": "vellmark",
       "ratings": { "prowess": 3, "stealth": 6, "perception": 6, "leadership": 4, "persuasion": 8 },
       "pools": { "will": 80, "hope": 85 },
       "goals": [ { "kind": "swayFaction", "faction": "quillmere", "weight": 1 } ] },
-    { "id": "aldric", "name": "Margrave Aldric",
+    { "id": "aldric", "name": "Margrave Aldric", "faction": "sorrin",
       "ratings": { "prowess": 6, "stealth": 1, "perception": 5, "leadership": 7, "persuasion": 6 },
       "pools": { "will": 60, "hope": 70 },
       "goals": [ { "kind": "holdPlace", "place": "sorrin-keep", "weight": 1 } ] },
-    { "id": "edda", "name": "Edda Marl",
+    { "id": "edda", "name": "Edda Marl", "faction": "sorrin",
       "ratings": { "prowess": 4, "stealth": 2, "perception": 5, "leadership": 3, "persuasion": 3 },
       "pools": { "will": 70, "hope": 75 },
       "goals": [ { "kind": "holdPlace", "place": "quillmere", "weight": 1 } ] },
-    { "id": "vosk", "name": "Vosk the Kindler",
+    { "id": "vosk", "name": "Vosk the Kindler", "faction": "cinderhorde",
       "ratings": { "prowess": 8, "stealth": 4, "perception": 7, "leadership": 8, "persuasion": 5 },
       "pools": { "will": 95, "hope": 90 },
       "goals": [ { "kind": "holdPlace", "place": "scorchgate", "weight": 1 } ] },
-    { "id": "wenna", "name": "Elder Wenna",
+    { "id": "wenna", "name": "Elder Wenna", "faction": "quillmere",
       "ratings": { "prowess": 3, "stealth": 5, "perception": 9, "leadership": 6, "persuasion": 5 },
       "pools": { "will": 80, "hope": 70 },
       "goals": [ { "kind": "holdPlace", "place": "quillmere", "weight": 1 } ] },
@@ -113,8 +112,11 @@
     { "id": "pells-company", "name": "Pell", "members": ["pell"], "at": "quillmere" }
   ],
   "items": [
-    { "id": "cinder-lamp", "name": "the Cinder Lamp", "holder": "pell", "corruptsTo": "ashen",
-      "effects": [ { "kind": "drain", "perDay": 5 } ] }
+    { "id": "cinder-lamp", "name": "the Cinder Lamp", "holder": "pell", "maker": "vosk", "corruptsTo": "ashen",
+      "effects": [
+        { "kind": "bound", "characters": ["pell"], "factions": ["cinderhorde"], "moraleLoss": 5 },
+        { "kind": "returnedToMaker", "strengthBy": 250, "moraleBy": 10, "hopeDrainPerDay": 3 },
+        { "kind": "drain", "perDay": 5 }, { "kind": "restrictedDestruction", "place": "quillmere" } ] }
   ],
   "places": [
     { "place": "vellhaven", "owner": "vellmark", "fortifications": 3 },
@@ -143,6 +145,7 @@
     {
       "id": "margrave-seized",
       "name": "The Margrave is carried off",
+      "source": "the ballad of the stolen Margrave",
       "probability": 1,
       "preconditions": [ { "kind": "dateWindow", "to": "1 Sowing 412" } ],
       "effects": [
@@ -153,6 +156,7 @@
     {
       "id": "allies-march",
       "name": "The allies march on Scorchgate",
+      "source": "the muster rolls of the Vell guard",
       "probability": 1,
       "preconditions": [ { "kind": "dateWindow", "from": "2 Sowing 412" } ],
       "effects": [
@@ -162,8 +166,24 @@
       "template": "{date}: The Queen and the Margrave's people send their soldiers against Scorchgate, to take the pass and win the Margrave back."
     },
     {
+      "id": "the-smoke-at-scorchgate",
+      "name": "The smoke at Scorchgate",
+      "hinge": true,
+      "source": "a fire song of the horde",
+      "probability": 0.5,
+      "preconditions": [
+        { "kind": "dateWindow", "from": "8 Sowing 412" },
+        { "kind": "battleAt", "place": "scorchgate" }
+      ],
+      "effects": [
+        { "kind": "adjustArmy", "army": "vell-guard", "moraleBy": -30 }
+      ],
+      "template": "{date}: The Kindler sets light to the old ash pits under Scorchgate, and the wind rolls the smoke down the pass over the Vell guard, who choke and curse and begin to look behind them."
+    },
+    {
       "id": "the-margraves-bargain",
       "name": "The Margrave's bargain",
+      "source": "the ballad of the stolen Margrave",
       "probability": 1,
       "preconditions": [ { "kind": "placeOwned", "place": "scorchgate", "faction": "sorrin" } ],
       "effects": [
@@ -175,13 +195,30 @@
       "template": "{date}: In the Kindler's camp the captive Margrave strikes a bargain: his freedom, and the pass for his own, for turning his spears against the Queen."
     },
     {
+      "id": "word-of-the-bargain",
+      "name": "Word of the bargain reaches Edda Marl",
+      "follows": "the-margraves-bargain",
+      "source": "Tamsin Reed's letters to the Queen",
+      "probability": 1,
+      "preconditions": [
+        { "kind": "fired", "anchor": "the-margraves-bargain" },
+        { "kind": "atPlace", "characters": ["edda"], "place": "quillmere" }
+      ],
+      "effects": [
+        { "kind": "adjustPool", "character": "edda", "pool": "hope", "by": -45 }
+      ],
+      "template": "{date}: Edda Marl, who came to Quillmere as the Queen's friend, hears what her lord has sold, and the heart goes out of her."
+    },
+    {
       "id": "quillmere-rises",
       "name": "Quillmere seizes the lampwright",
+      "source": "what the elders of Quillmere tell",
       "probability": 1,
       "preconditions": [
         { "kind": "placeOwned", "place": "scorchgate", "faction": "vellmark" },
         { "kind": "onSide", "faction": "quillmere", "side": "crown" },
-        { "kind": "atPlace", "characters": ["wenna", "pell"], "place": "quillmere" }
+        { "kind": "atPlace", "characters": ["wenna", "pell"], "place": "quillmere" },
+        { "kind": "heldBy", "item": "cinder-lamp", "side": "ashen", "held": true }
       ],
       "effects": [
         { "kind": "changeState", "character": "pell", "state": "subdued", "byCompanyOf": "wenna" },
@@ -190,8 +227,22 @@
       "template": "{date}: Hearing that Scorchgate is the Queen's again, the fisherfolk of Quillmere seize the lampwright who went over to the horde, lock him in a boathouse on the lake, and sink the Cinder Lamp in the deepest water."
     },
     {
+      "id": "the-lamp-goes-out",
+      "name": "The Cinder Lamp goes out",
+      "follows": "quillmere-rises",
+      "source": "what the elders of Quillmere tell",
+      "probability": 1,
+      "preconditions": [ { "kind": "itemDestruction", "item": "cinder-lamp", "destroyed": true } ],
+      "effects": [
+        { "kind": "adjustPool", "character": "wenna", "pool": "hope", "by": 20 }
+      ],
+      "template": "{date}: The red glow under the lake at Quillmere fades and goes out, and for the first time that spring the elders sleep with their shutters open."
+    },
+    {
       "id": "the-margrave-yields",
       "name": "The Margrave yields",
+      "follows": "the-margraves-bargain",
+      "source": "the ballad of the stolen Margrave",
       "probability": 1,
       "preconditions": [
         { "kind": "fired", "anchor": "the-margraves-bargain" },
@@ -199,14 +250,15 @@
       ],
       "effects": [
         { "kind": "changeState", "character": "aldric", "state": "gaveUp", "permanent": true },
-        { "kind": "changeState", "character": "edda", "state": "gaveUp", "permanent": true },
+        { "kind": "adjustPool", "character": "edda", "pool": "hope", "by": -30 },
         { "kind": "rewriteArmyGoals", "army": "vell-guard", "goals": [ { "kind": "capturePlace", "place": "cinderwaste", "weight": 1 } ] }
       ],
-      "template": "{date}: With Scorchgate lost to the Queen, the Margrave's bargain is worth nothing. He gives up his title and rides away into exile, Edda Marl leaves Quillmere to follow him, and the Vell guard go on into the Cinderwaste."
+      "template": "{date}: With Scorchgate lost to the Queen, the Margrave's bargain is worth nothing. He gives up his title and rides away into exile, leaving Edda Marl at Quillmere with no lord to speak for, and the Vell guard go on into the Cinderwaste."
     },
     {
       "id": "the-kindler-falls",
       "name": "The Kindler falls",
+      "source": "a legend of the Crown",
       "probability": 1,
       "preconditions": [
         { "kind": "battleAt", "place": "cinderwaste" },
@@ -216,6 +268,23 @@
         { "kind": "changeState", "character": "vosk", "state": "killed", "byCompanyOf": "dorrin" }
       ],
       "template": "{date}: Among the smoking vents Captain Dorrin meets the Kindler blade to blade, and the Kindler falls."
+    }
+  ],
+  "verdicts": [
+    {
+      "id": "horde-broken",
+      "side": "crown",
+      "conditions": [
+        { "kind": "itemDestruction", "item": "cinder-lamp", "destroyed": true },
+        { "kind": "placeOwned", "place": "cinderwaste", "side": "crown" }
+      ],
+      "template": "{date}: With the Cinder Lamp under the lake and the Cinderwaste in the Queen's hands, the horde has lost its fire and its hearth, and from the coast to the pass they say that the war is won."
+    },
+    {
+      "id": "lighthouse-dark",
+      "side": "ashen",
+      "conditions": [ { "kind": "placeOwned", "place": "vellhaven", "side": "ashen" } ],
+      "template": "{date}: The Queen's lighthouse at Vellhaven is put out, and all along the dark coast they say that the horde has won the war."
     }
   ],
   "detection": { "reach": 1 },
@@ -238,7 +307,7 @@
     "envoyShift": 10,
     "harmShift": 5
   },
-  "fate": { "budget": 12, "costPer10Points": 1 },
+  "fate": { "budget": 12, "odds": { "perPoint": 2, "limit": 4, "early": { "days": 5, "factor": 1.5 }, "withdrawal": { "returns": 0.5 } } },
   "endingRule": {
     "lastStandDays": 2,
     "stallDays": 30,

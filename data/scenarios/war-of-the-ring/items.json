@@ -1,0 +1,14 @@
+{
+  "items": [
+    { "id": "one-ring", "name": "the One Ring", "holder": "frodo", "maker": "sauron", "corruptsTo": "shadow",
+      "effects": [
+        { "kind": "drain", "perDay": 0.3 },
+        { "kind": "claim", "willAtMost": 0 },
+        { "kind": "worn", "stealthBonus": 5, "extraDrain": 5, "signalTo": "mordor", "signalledBonus": 5 },
+        { "kind": "lure", "strength": 4, "range": 1 },
+        { "kind": "restrictedDestruction", "place": "sammath-naur" },
+        { "kind": "bound", "characters": ["sauron", "witch-king", "black-rider-1", "black-rider-2", "black-rider-3", "black-rider-4", "black-rider-5", "black-rider-6", "black-rider-7", "black-rider-8"], "factions": ["mordor"], "moraleLoss": 60 },
+        { "kind": "returnedToMaker", "moraleBy": 10, "hopeDrainPerDay": 1 }
+      ] }
+  ]
+}

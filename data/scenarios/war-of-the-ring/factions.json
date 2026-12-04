@@ -1,0 +1,26 @@
+{
+  "factions": [
+    { "id": "shire", "name": "The Shire", "disposition": 100, "fixed": true, "leader": "paladin-took", "succession": ["pippin"] },
+    { "id": "bree", "name": "Bree", "disposition": 40, "resistance": 4, "cares": ["bree"] },
+    { "id": "dunedain", "name": "The Dúnedain of the North", "disposition": 100, "fixed": true, "leader": "aragorn", "succession": ["halbarad"] },
+    { "id": "rivendell", "name": "Rivendell", "disposition": 100, "fixed": true, "leader": "elrond", "succession": ["elladan", "elrohir"] },
+    { "id": "lindon", "name": "Lindon", "disposition": 100, "fixed": true, "leader": "cirdan" },
+    { "id": "lorien", "name": "Lórien", "disposition": 100, "fixed": true, "leader": "galadriel", "succession": ["celeborn"] },
+    { "id": "woodland-realm", "name": "The Woodland Realm", "disposition": 100, "fixed": true, "leader": "thranduil", "succession": ["legolas"] },
+    { "id": "beornings", "name": "The Beornings", "disposition": 50, "leader": "grimbeorn", "resistance": 6, "cares": ["beorns-house", "old-ford"] },
+    { "id": "erebor", "name": "Erebor", "disposition": 80, "leader": "dain", "succession": ["thorin-stonehelm"], "resistance": 8, "cares": ["erebor", "dale"] },
+    { "id": "dale", "name": "Dale", "disposition": 65, "leader": "brand", "succession": ["bard"], "resistance": 5, "cares": ["dale", "esgaroth"] },
+    { "id": "fangorn", "name": "Fangorn", "disposition": 42, "leader": "treebeard", "succession": ["quickbeam"], "resistance": 9, "cares": ["edge-of-fangorn", "derndingle", "western-eaves"] },
+    { "id": "rohan", "name": "Rohan", "disposition": 80, "leader": "theoden", "succession": ["theodred", "eomer", "eowyn"], "resistance": 5, "cares": ["edoras", "westfold", "helms-dike", "hornburg", "helms-deep", "fords-of-isen", "aldburg", "dunharrow"] },
+    { "id": "druedain", "name": "The Drúedain", "disposition": 35, "leader": "ghan-buri-ghan", "resistance": 7, "cares": ["druadan-forest"] },
+    { "id": "gondor", "name": "Gondor", "disposition": 100, "leader": "denethor", "succession": ["boromir", "faramir", "imrahil"], "resistance": 8, "cares": ["minas-tirith", "osgiliath", "henneth-annun", "pelargir", "lossarnach", "dol-amroth"] },
+    { "id": "the-dead", "name": "The Dead of Dunharrow", "disposition": 0, "leader": "king-of-the-dead", "resistance": 10 },
+    { "id": "dunland", "name": "Dunland", "disposition": -65, "resistance": 4, "cares": ["dunland"] },
+    { "id": "isengard", "name": "Isengard", "disposition": -100, "fixed": true, "leader": "saruman" },
+    { "id": "mordor", "name": "Mordor", "disposition": -100, "fixed": true, "leader": "sauron", "succession": ["witch-king", "black-rider-1", "mouth-of-sauron"],
+      "beliefs": { "holders": [ { "item": "one-ring", "holder": "frodo" } ] } },
+    { "id": "harad", "name": "The Haradrim", "disposition": -80, "resistance": 5 },
+    { "id": "rhun", "name": "The Easterlings", "disposition": -80, "resistance": 5 },
+    { "id": "umbar", "name": "The Corsairs of Umbar", "disposition": -80, "resistance": 5 }
+  ]
+}

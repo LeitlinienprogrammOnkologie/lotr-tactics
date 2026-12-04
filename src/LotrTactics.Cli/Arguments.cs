@@ -7,9 +7,13 @@ namespace LotrTactics.Cli;
 /// <param name="Read">Reads the value, and says whether it was what the option needs.</param>
 internal sealed record Option(string Needs, Func<string, bool> Read);
 
+/// <summary>An option of a command that takes no value, such as <c>--aftermath</c>.</summary>
+/// <param name="Set">Notes that it was given.</param>
+internal sealed record Flag(Action Set);
+
 /// <summary>
 /// Reads the arguments of a command that runs a scenario: one scenario file, Fate's options (<see cref="FateOptions"/>),
-/// and the command's own options, each followed by its value, in any order.
+/// and the command's own options, each followed by its value, and flags, in any order.
 /// </summary>
 internal static class Arguments
 {
@@ -17,13 +21,15 @@ internal static class Arguments
     /// <param name="options">The command's own options, by name.</param>
     /// <param name="fate">Where Fate's placements and withdrawals go, in the order they are given.</param>
     /// <param name="scenarioPath">The scenario file, once they have been read.</param>
+    /// <param name="flags">The command's own flags, by name, if it has any.</param>
     /// <returns>Null if the arguments were read, or what is wrong with them.</returns>
     public static string? Read(
         string command,
         IReadOnlyList<string> args,
         IReadOnlyDictionary<string, Option> options,
         List<FateInput> fate,
-        out string? scenarioPath)
+        out string? scenarioPath,
+        IReadOnlyDictionary<string, Flag>? flags = null)
     {
         scenarioPath = null;
         for (int i = 0; i < args.Count; i++)
@@ -43,6 +49,10 @@ internal static class Arguments
                 }
 
                 i++;
+            }
+            else if (flags is not null && flags.TryGetValue(args[i], out var flag))
+            {
+                flag.Set();
             }
             else if (args[i].StartsWith('-'))
             {

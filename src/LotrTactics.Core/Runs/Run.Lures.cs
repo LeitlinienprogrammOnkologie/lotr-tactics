@@ -20,10 +20,8 @@ public sealed partial class Run
     public IReadOnlyList<AcquireItemGoal> LureGoalsOf(string character)
     {
         _ = Scenario.Character(character);
-        return [.. Pulls().Where(p => string.Equals(p.Character, character, StringComparison.Ordinal)).Select(p => p.Goal)];
+        return _work.Uncounted(() => Lures.Pulls(Now)).TryGetValue(character, out var pulls) ? [.. pulls.Cast<AcquireItemGoal>()] : [];
     }
-
-    private List<Pull> Pulls() => Lures.Pulls(Now);
 
     /// <summary>
     /// Settles the day's attempts to take an item from a companion (<see cref="Lures.Attempts"/>), and writes each one,

@@ -14,6 +14,7 @@
     "journeys": [
       {
         "travellers": "Aragorn, Legolas and Gimli with Gandalf, from the edge of Fangorn to Edoras",
+        "source": "Appendix B, 1 and 2 March 3019.",
         "stops": [
           { "place": "edge-of-fangorn", "date": "1 March 3019", "event": "In the eaves of Fangorn the three hunters find Gandalf come back as the White Rider, and they ride with him for Edoras. Appendix B, 1 March." },
           { "place": "edoras", "date": "2 March 3019", "event": "Gandalf reaches Edoras and heals Théoden. Appendix B, 2 March." }
@@ -21,6 +22,7 @@
       },
       {
         "travellers": "Isengard's host of Orcs, Uruk-hai and Dunlendings",
+        "source": "Appendix B, 2 and 3 March 3019, with the host leaving Isengard on the 2nd as the story tells it.",
         "stops": [
           { "place": "isengard", "date": "2 March 3019", "event": "The host leaves Isengard on the night the Ents arrive, as Merry later tells it; Appendix B puts the second battle of the Fords of Isen, where Erkenbrand is beaten, on the same day. Dated by the story and Appendix B, 2 March." },
           { "place": "nan-curunir" },
@@ -32,6 +34,7 @@
       },
       {
         "travellers": "Théoden's riders from Edoras, setting out on the day the scenario starts. A journey of its own, so that it starts on 2 March rather than at the end of the ride from Fangorn.",
+        "source": "Appendix B, 2 and 3 March 3019.",
         "stops": [
           { "place": "edoras", "date": "2 March 3019", "event": "That afternoon the Rohirrim ride west from Edoras against Saruman. Appendix B, 2 March." },
           { "place": "westfold" },
@@ -41,6 +44,7 @@
       },
       {
         "travellers": "Théoden and Gandalf with their company, after the battle. Every route here is already calibrated, so this journey only checks that it arrives in time.",
+        "source": "Appendix B, 4 and 5 March 3019.",
         "stops": [
           { "place": "hornburg", "date": "4 March 3019", "event": "Théoden and Gandalf set out from Helm's Deep for Isengard in the afternoon. Appendix B, 4 March." },
           { "place": "helms-dike" },

@@ -7,8 +7,9 @@
 // lookahead is what the run will do unless Fate changes something, and when Fate does, the lookahead is played again
 // from the start. The page learns from it only which anchors are about to roll and how much the coming days matter.
 import { loadCore, type Core, type CoreRun, type ScenarioFiles } from './core.ts';
-import { LOOKAHEAD_DAYS, type Ahead, type Request, type Response } from './protocol.ts';
-import { severityOf, type Severity } from '../watch/pacing.ts';
+import { LOOKAHEAD_DAYS, scenarioPath, type Ahead, type Request, type Response } from './protocol.ts';
+import { nextDayOf, severityOf, type Severity } from '../watch/pacing.ts';
+import { mapData, readPositions } from '../map/mapData.ts';
 
 const origin = self.location.origin;
 const core = loadCore(new URL('/_framework/dotnet.js', origin).href);
@@ -27,13 +28,16 @@ interface Input {
 }
 
 let run: CoreRun | null = null;
-let tick = 0;
+/** The day the run lives next: its tick, or the one after it once the run is over. */
+let day = 0;
+/** Whether the run has been played on past its ending. */
+let playedOn = false;
 let seen = 0;
 let started: Started | null = null;
 let inputs: Input[] = [];
 
 /** The lookahead, or null when it could not be played and the page goes without it. */
-let lookahead: { run: CoreRun; tick: number; ended: boolean; seen: number; severity: Map<number, Severity> } | null = null;
+let lookahead: { run: CoreRun; day: number; ended: boolean; seen: number; severity: Map<number, Severity> } | null = null;
 
 const post = (response: Response) => self.postMessage(response);
 
@@ -63,7 +67,7 @@ function replayLookahead(loaded: Core) {
   }
 
   try {
-    lookahead = { run: loaded.start(started.scenario, started.files, started.seed), tick: 0, ended: false, seen: 0, severity: new Map() };
+    lookahead = { run: loaded.start(started.scenario, started.files, started.seed), day: 0, ended: false, seen: 0, severity: new Map() };
     advanceLookahead();
   } catch {
     lookahead?.run.end();
@@ -77,13 +81,14 @@ function advanceLookahead() {
     return;
   }
 
-  while (!ahead.ended && ahead.tick < tick + LOOKAHEAD_DAYS) {
-    for (const input of inputs.filter((i) => i.tick === ahead.tick)) {
+  // It looks past the ending only once the run has been played on past it.
+  while ((!ahead.ended || playedOn) && ahead.day < day + LOOKAHEAD_DAYS) {
+    for (const input of inputs.filter((i) => !ahead.ended && i.tick === ahead.day)) {
       apply(ahead.run, input);
     }
 
-    const result = ahead.run.step(1);
-    ahead.tick = result.tick;
+    const result = ahead.ended ? ahead.run.playOn() : ahead.run.step(1);
+    ahead.day = nextDayOf(result);
     ahead.ended = result.endedBy !== null;
     const page = ahead.run.chronicleAfter(ahead.seen);
     ahead.seen = page.seen;
@@ -100,14 +105,14 @@ function aheadOf(): Ahead {
 
   try {
     advanceLookahead();
-    // A step lives the day the run is on (its tick) and rolls with it, so the next step's rolls carry the run's tick.
+    // The next step lives the next day and rolls with it, so its rolls carry that day's tick.
     const rolls = lookahead.run
       .snapshot()
-      .anchors.filter((a) => a.rolledOn !== null && a.rolledOn >= tick)
-      .map((a) => ({ anchor: a.id, inDays: a.rolledOn! - tick + 1 }));
+      .anchors.filter((a) => a.rolledOn !== null && a.rolledOn >= day)
+      .map((a) => ({ anchor: a.id, inDays: a.rolledOn! - day + 1 }));
     let severity: Severity = rolls.length > 0 ? 2 : 0;
-    for (let day = tick; day < tick + LOOKAHEAD_DAYS; day++) {
-      severity = Math.max(severity, lookahead.severity.get(day) ?? 0) as Severity;
+    for (let coming = day; coming < day + LOOKAHEAD_DAYS; coming++) {
+      severity = Math.max(severity, lookahead.severity.get(coming) ?? 0) as Severity;
     }
 
     return { rolls, severity };
@@ -124,10 +129,10 @@ function update(isStart = false) {
   }
 
   const snapshot = run.snapshot();
-  tick = snapshot.tick;
+  day = nextDayOf(snapshot);
   const page = run.chronicleAfter(seen);
   seen = page.seen;
-  const ahead = snapshot.endedBy === null ? aheadOf() : { rolls: [], severity: 0 as Severity };
+  const ahead = snapshot.endedBy === null || playedOn ? aheadOf() : { rolls: [], severity: 0 as Severity };
   post({ kind: 'update', started: isStart, snapshot, entries: page.entries, ahead });
 }
 
@@ -137,16 +142,17 @@ async function handle(request: Request) {
     case 'start': {
       run?.end();
       run = null;
-      const scenario = `/data/scenarios/${request.scenario}.json`;
+      const scenario = scenarioPath(request.scenario);
       const files = await loaded.readScenarioFiles(scenario, read);
       run = loaded.start(scenario, files, request.seed);
       started = { scenario, files, seed: request.seed };
       inputs = [];
       seen = 0;
-      tick = 0;
+      day = 0;
+      playedOn = false;
       const map = loaded.mapOf(scenario, files[scenario]);
       if (map !== null) {
-        post({ kind: 'map', path: map, json: files[map] });
+        post({ kind: 'map', map: mapData(files[map], await readPositions(map)) });
       }
 
       replayLookahead(loaded);
@@ -157,10 +163,18 @@ async function handle(request: Request) {
       run?.step(1);
       update();
       break;
+    case 'playOn':
+      if (run !== null) {
+        run.playOn();
+        playedOn = true;
+      }
+
+      update();
+      break;
     case 'place':
       if (run !== null) {
         run.place(request.anchor, request.shift);
-        inputs.push({ tick, anchor: request.anchor, shift: request.shift });
+        inputs.push({ tick: day, anchor: request.anchor, shift: request.shift });
         replayLookahead(loaded);
       }
 
@@ -169,7 +183,7 @@ async function handle(request: Request) {
     case 'withdraw':
       if (run !== null) {
         run.withdraw(request.anchor);
-        inputs.push({ tick, anchor: request.anchor, shift: null });
+        inputs.push({ tick: day, anchor: request.anchor, shift: null });
         replayLookahead(loaded);
       }
 

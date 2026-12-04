@@ -1,6 +1,7 @@
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Factions;
 using LotrTactics.Core.Items;
+using LotrTactics.Core.Maps;
 using LotrTactics.Core.Scenarios;
 
 namespace LotrTactics.Core.Runs;
@@ -10,7 +11,8 @@ namespace LotrTactics.Core.Runs;
 /// holder who has claimed the item refuses, and <see cref="Take"/>, by force, which a claim does not stop. Every item
 /// starts with the holder the scenario gives it. Whatever passes an item on (captors taking it, an anchor, later the
 /// lure of an item) goes through one of them, so claims and the record of transfers are kept in one place. An anchor can
-/// also destroy an item (<see cref="Destroy"/>), after which no one holds it.
+/// also destroy an item (<see cref="Destroy"/>), after which no one holds it. An item that comes back to its maker is
+/// recorded once (<see cref="Return"/>).
 /// </summary>
 internal sealed class ItemHolders
 {
@@ -21,6 +23,7 @@ internal sealed class ItemHolders
     private readonly HashSet<string> _claimed = new(StringComparer.Ordinal);
     private readonly List<ItemDestruction> _destructions = [];
     private readonly List<ItemWorn> _wearings = [];
+    private readonly List<ItemReturn> _returns = [];
 
     public ItemHolders(Scenario scenario)
     {
@@ -30,6 +33,9 @@ internal sealed class ItemHolders
             _holders.Add(item.Id, item.Holder);
         }
     }
+
+    /// <summary>Who holds an item, in the scenario's order of items, whether it is destroyed or not.</summary>
+    public IEnumerable<string> Holders => _holders.Values;
 
     /// <summary>Every transfer so far, in the order they happened.</summary>
     public IReadOnlyList<ItemTransfer> Transfers => _transfers;
@@ -82,6 +88,31 @@ internal sealed class ItemHolders
         _wearings.Exists(w => w.Tick == tick && string.Equals(w.Item, item, StringComparison.Ordinal)
             && string.Equals(w.Holder, HolderOf(item), StringComparison.Ordinal));
 
+    /// <summary>Every time an item came back to its maker for the first time so far, in the order it happened.</summary>
+    public IReadOnlyList<ItemReturn> Returns => _returns;
+
+    /// <summary>
+    /// Whether <paramref name="item"/> has come back to <paramref name="maker"/>: they hold it now, and it passed to them
+    /// during the run, so that they have not simply held it since the start.
+    /// </summary>
+    public bool HasComeBackTo(string item, string maker) =>
+        IsHeldBy(item, maker)
+        && _transfers.Exists(t => string.Equals(t.Item, item, StringComparison.Ordinal) && string.Equals(t.To, maker, StringComparison.Ordinal));
+
+    /// <summary><paramref name="item"/>, held by its maker, has come back to them on <paramref name="tick"/> (design §5).</summary>
+    /// <returns>The return, or null if it had come back to them before.</returns>
+    public ItemReturn? Return(string item, int tick)
+    {
+        if (_returns.Exists(r => string.Equals(r.Item, item, StringComparison.Ordinal)))
+        {
+            return null;
+        }
+
+        var comesBack = new ItemReturn(tick, item, HolderOf(item));
+        _returns.Add(comesBack);
+        return comesBack;
+    }
+
     /// <summary>
     /// The id of the character who holds <paramref name="item"/> now, or who held it last if it has been destroyed
     /// (<see cref="IsDestroyed"/>).
@@ -93,20 +124,35 @@ internal sealed class ItemHolders
     /// <summary>Whether <paramref name="item"/> has been destroyed: no one holds it, and it never changes hands again.</summary>
     public bool IsDestroyed(string item) => _destructions.Exists(d => string.Equals(d.Item, item, StringComparison.Ordinal));
 
+    /// <summary>Whether <paramref name="character"/> holds <paramref name="item"/> now. A destroyed item is held by no one.</summary>
+    /// <exception cref="KeyNotFoundException">The scenario has no item with this id.</exception>
+    public bool IsHeldBy(string item, string character) =>
+        string.Equals(HolderOf(item), character, StringComparison.Ordinal) && !IsDestroyed(item);
+
+    /// <summary>
+    /// Whether <paramref name="item"/> is held by a character on <paramref name="side"/> now, the side they are on as
+    /// <paramref name="states"/> stand. A destroyed item is not.
+    /// </summary>
+    /// <exception cref="KeyNotFoundException">The scenario has no item with this id.</exception>
+    public bool IsHeldOn(string item, Side side, CharacterStates states) => states.SideOf(HolderOf(item)) == side && !IsDestroyed(item);
+
     /// <summary>The ids of the items <paramref name="character"/> holds now, in the scenario's order. Destroyed items are held by no one.</summary>
-    public List<string> HeldBy(string character) =>
-        _scenario.Items.Select(i => i.Id)
-            .Where(i => string.Equals(_holders[i], character, StringComparison.Ordinal) && !IsDestroyed(i))
-            .ToList();
+    public List<string> HeldBy(string character) => _scenario.Items.Select(i => i.Id).Where(i => IsHeldBy(i, character)).ToList();
 
     /// <summary>
     /// <paramref name="item"/> is destroyed on <paramref name="tick"/> (design §4). Like a hand-over, the holder refuses if
-    /// they have claimed it, unless it is done <paramref name="byForce"/>.
+    /// they have claimed it, unless it is done <paramref name="byForce"/>. An item with restricted destruction
+    /// (<see cref="RestrictedDestruction"/>) can be destroyed only at its place, by force or not: its holder's company
+    /// stands there, whatever state they are in. On a route they are at no place, and a killed holder is nowhere.
     /// </summary>
-    /// <returns>The destruction, or null if the item has been destroyed already or the holder refuses.</returns>
-    public ItemDestruction? Destroy(string item, int tick, bool byForce)
+    /// <param name="companies">The companies as they stand.</param>
+    /// <returns>
+    /// The destruction, or null if the item has been destroyed already, the holder refuses, or it is not where it can be
+    /// destroyed.
+    /// </returns>
+    public ItemDestruction? Destroy(string item, int tick, bool byForce, CompanyList companies)
     {
-        if (IsDestroyed(item) || (IsClaimed(item) && !byForce))
+        if (IsDestroyed(item) || (IsClaimed(item) && !byForce) || !IsWhereItCanBeDestroyed(item, companies))
         {
             return null;
         }
@@ -116,6 +162,10 @@ internal sealed class ItemHolders
         _claimed.Remove(item);
         return destruction;
     }
+
+    private bool IsWhereItCanBeDestroyed(string item, CompanyList companies) =>
+        _scenario.Item(item).Effects.OfType<RestrictedDestruction>()
+            .All(r => companies.CompanyOf(HolderOf(item))?.Position == new AtPlace(r.Place));
 
     /// <summary>
     /// The holder of <paramref name="item"/> hands it to <paramref name="to"/> on <paramref name="tick"/> of their own
@@ -162,7 +212,7 @@ internal sealed class ItemHolders
     /// <param name="companies">The companies as they stand once the change is applied.</param>
     /// <returns>The transfers, in the scenario's order of items.</returns>
     public List<ItemTransfer> TakeFrom(
-        StateChange change, IReadOnlyList<string> companions, IReadOnlyList<Company> companies, CharacterStates states, int tick)
+        StateChange change, IReadOnlyList<string> companions, CompanyList companies, CharacterStates states, int tick)
     {
         if (change.To is not (CharacterState.Subdued or CharacterState.Killed))
         {

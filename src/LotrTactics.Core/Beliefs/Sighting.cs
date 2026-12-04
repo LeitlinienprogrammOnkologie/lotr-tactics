@@ -17,4 +17,9 @@ public sealed record Sighting(
     IReadOnlyList<string> Members,
     Position Position,
     int Tick,
-    CalendarDate Date);
+    CalendarDate Date)
+{
+    /// <summary>Whether another faction gained <paramref name="other"/> when this one was, as its searcher spotted the company.</summary>
+    internal bool IsOfTheSameDetectionAs(Sighting other) =>
+        string.Equals(Searcher, other.Searcher, StringComparison.Ordinal) && string.Equals(Company, other.Company, StringComparison.Ordinal);
+}

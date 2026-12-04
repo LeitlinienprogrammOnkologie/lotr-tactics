@@ -16,6 +16,7 @@ namespace LotrTactics.Core.Scenarios;
 ///   "id": "...",
 ///   "name": "...",
 ///   "probability": 0.8,                              // the base probability, from 0 to 1
+///   "hinge": true, "source": "...", "follows": "anchor-id",   // optional, see ScenarioFile.Hinges.cs
 ///   "preconditions": [                               // optional: all must hold for the anchor to roll
 ///     { "kind": "atPlace", "characters": [ "character-id", ... ], "place": "place-id" },
 ///     { "kind": "dateWindow", "from": "28 September 3018", "to": "5 October 3018" },   // inclusive; either may be left out
@@ -25,7 +26,8 @@ namespace LotrTactics.Core.Scenarios;
 ///     { "kind": "placeOwned", "place": "place-id", "faction": "faction-id" },            // or "side": a side's id or "neutral"
 ///     { "kind": "armyAt", "army": "army-id", "place": "place-id" },                      // a scenario army or one an anchor adds
 ///     { "kind": "onSide", "faction": "faction-id", "side": "side-id" },                  // or "neutral": the faction's side now
-///     { "kind": "hostility", "sides": ["side-id", "side-id"], "hostile": true }          // or false: whether the two are hostile now
+///     { "kind": "hostility", "sides": ["side-id", "side-id"], "hostile": true },         // or false: whether the two are hostile now
+///     { "kind": "itemDestruction", ... }, { "kind": "heldBy", ... }                      // see ScenarioFile.ItemPreconditions.cs
 ///   ],
 ///   "effects": [                                     // optional: applied in order when it fires
 ///     { "kind": "moveCharacter", "character": "character-id", "place": "place-id" },
@@ -40,22 +42,15 @@ namespace LotrTactics.Core.Scenarios;
 /// </summary>
 public static partial class ScenarioFile
 {
-    private static List<Anchor> Anchors(
-        IReadOnlyList<AnchorData> data, Calendar calendar, List<Character> characters, Map map, List<Item> items, List<Faction> factions, Sides sides)
+    private static ScenarioList<Anchor> Anchors(
+        ScenarioList<AnchorData> data, Calendar calendar, List<Character> characters, Map map, List<Item> items, List<Faction> factions, Sides sides)
     {
-        var ids = new HashSet<string>(StringComparer.Ordinal);
-        for (int i = 0; i < data.Count; i++)
-        {
-            if (UniqueIds.Problem(data[i].Id, $"anchors[{i}]", ids.Add) is { } problem)
-            {
-                throw new FormatException(problem);
-            }
-        }
-
+        new SeenIds().AddAll(data, a => a.Id);
+        var ids = data.Select(a => a.Id).ToHashSet(StringComparer.Ordinal);
         var anchors = new List<Anchor>();
         for (int i = 0; i < data.Count; i++)
         {
-            string where = $"anchors[{i}]";
+            string where = data.WhereIs(i);
             var anchor = data[i];
             if (anchor.Probability is not (>= 0 and <= 1))
             {
@@ -63,7 +58,7 @@ public static partial class ScenarioFile
             }
 
             var preconditions = (anchor.Preconditions ?? [])
-                .Select((p, n) => Precondition(p, $"{where}.preconditions[{n}]", anchor.Id, ids, calendar, characters, map, factions, sides))
+                .Select((p, n) => Precondition(p, $"{where}.preconditions[{n}]", anchor.Id, ids, calendar, characters, map, items, factions, sides))
                 .ToList();
             var effects = (anchor.Effects ?? [])
                 .Select((e, n) => Effect(e, $"{where}.effects[{n}]", characters, map, items, factions, sides))
@@ -74,22 +69,31 @@ public static partial class ScenarioFile
                 anchor.Probability,
                 preconditions,
                 effects,
-                At($"{where}.template", () => ChronicleTemplate.Parse(anchor.Template, ChronicleSlots.Date).As("anchor"))));
+                At($"{where}.template", () => ChronicleTemplate.Parse(anchor.Template, ChronicleSlots.Date).As("anchor")))
+            {
+                Arc = data.ArcOf(i),
+                Hinge = anchor.Hinge,
+                Source = anchor.Source,
+                Follows = anchor.Follows,
+            });
         }
 
-        return anchors;
+        var made = data.As(anchors);
+        CheckFollows(made);
+        return made;
     }
 
-    /// <param name="self">The id of the anchor the precondition belongs to.</param>
+    /// <param name="self">The id of the anchor the precondition belongs to, or null for a verdict's condition.</param>
     /// <param name="anchors">The ids of all the scenario's anchors.</param>
     private static AnchorPrecondition Precondition(
         PreconditionData data,
         string where,
-        string self,
+        string? self,
         HashSet<string> anchors,
         Calendar calendar,
         List<Character> characters,
         Map map,
+        List<Item> items,
         List<Faction> factions,
         Sides sides) =>
         data switch
@@ -107,6 +111,8 @@ public static partial class ScenarioFile
             ArmyAtData army => new ArmyAt(army.Army, PlaceOn(map, army.Place, $"{where}.place")),
             OnSideData onSide => OnSideOf(onSide, where, factions, sides),
             HostilityData hostility => SidesHostileOf(hostility, where, sides),
+            ItemDestructionData destruction => ItemDestroyedOf(destruction, where, items),
+            HeldByData heldBy => HeldByOf(heldBy, where, characters, items, sides),
             _ => throw new FormatException($"{where} has a kind this version cannot read."),
         };
 
@@ -132,7 +138,7 @@ public static partial class ScenarioFile
         return new DateWindow(from, to);
     }
 
-    private static string OtherAnchor(HashSet<string> anchors, string self, string anchor, string where)
+    private static string OtherAnchor(HashSet<string> anchors, string? self, string anchor, string where)
     {
         if (string.Equals(anchor, self, StringComparison.Ordinal))
         {
@@ -178,7 +184,10 @@ public static partial class ScenarioFile
         double Probability,
         string Template,
         IReadOnlyList<PreconditionData>? Preconditions = null,
-        IReadOnlyList<EffectData>? Effects = null);
+        IReadOnlyList<EffectData>? Effects = null,
+        bool Hinge = false,
+        string? Source = null,
+        string? Follows = null);
 
     [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
     [JsonDerivedType(typeof(AtPlaceData), "atPlace")]
@@ -190,6 +199,8 @@ public static partial class ScenarioFile
     [JsonDerivedType(typeof(ArmyAtData), "armyAt")]
     [JsonDerivedType(typeof(OnSideData), "onSide")]
     [JsonDerivedType(typeof(HostilityData), "hostility")]
+    [JsonDerivedType(typeof(ItemDestructionData), "itemDestruction")]
+    [JsonDerivedType(typeof(HeldByData), "heldBy")]
     private abstract record PreconditionData;
 
     private sealed record AtPlaceData(IReadOnlyList<string> Characters, string Place) : PreconditionData;

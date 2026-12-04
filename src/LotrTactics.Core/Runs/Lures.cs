@@ -9,9 +9,6 @@ using LotrTactics.Core.Scenarios;
 
 namespace LotrTactics.Core.Runs;
 
-/// <summary><paramref name="Character"/> feels an item's lure, which gives them <paramref name="Goal"/>.</summary>
-internal sealed record Pull(string Character, AcquireItemGoal Goal);
-
 /// <summary>A character tried to take an item from a companion, and took it with <paramref name="Transfer"/> or failed.</summary>
 /// <param name="KnownTo">
 /// The factions of the active characters in their company, in the scenario's faction order: those who travel with them
@@ -64,70 +61,59 @@ internal static class Lures
     {
         var (scenario, companies, items, tick) = (context.Scenario, context.Companies, context.Items, context.Tick);
         var attempts = new List<TakingAttempt>();
-        var pulls = Pulls(context);
         foreach (var item in scenario.Items)
         {
-            var lured = pulls.Where(p => string.Equals(p.Goal.Item, item.Id, StringComparison.Ordinal)).GroupBy(p => p.Character, StringComparer.Ordinal);
-            foreach (var pull in lured)
+            foreach (var (character, pull) in PullsOnCompanions(item, context))
             {
-                string character = pull.Key;
                 string holder = items.HolderOf(item.Id);
-                var company = companies.CompanyOf(character)!;
-                if (string.Equals(character, holder, StringComparison.Ordinal) || !company.Has(holder))
-                {
-                    continue;
-                }
-
                 int prowess = scenario.Character(character).Ratings.Prowess;
                 int holdersProwess = scenario.Character(holder).Ratings.Prowess;
-                double taking = pull.Sum(p => p.Goal.Weight) * scenario.ContestCurve.Chance(prowess, holdersProwess);
+                double taking = pull * scenario.ContestCurve.Chance(prowess, holdersProwess);
                 double keepingFaith = context.Goals.Of(character).Sum(g => g.Weight);
                 if (!(taking > keepingFaith))
                 {
                     continue;
                 }
 
-                var key = new DrawKey(Stream, EntityKey.Of(character), (ulong)tick, EntityKey.Of(item.Id));
+                var key = new DrawKey(Stream, context.Random.KeyOf(character), (ulong)tick, context.Random.KeyOf(item.Id));
                 var transfer = scenario.ContestCurve.Succeeds(context.Random, key, prowess, holdersProwess) ? items.Take(item.Id, character, tick) : null;
                 attempts.Add(new TakingAttempt(
                     new LureAttempt(tick, item.Id, character, holder, Took: transfer is not null),
                     transfer,
-                    Detection.FactionsOf(company, scenario, context.States)));
+                    context.States.FactionsOf(companies.CompanyOf(character)!)));
             }
         }
 
         return attempts;
     }
 
-    /// <summary>The pulls the lures of the items put on characters as things stand now.</summary>
-    /// <returns>The pulls in the scenario's order of items, then of each item's lures, then of characters.</returns>
-    public static List<Pull> Pulls(TickContext context)
+    /// <summary>
+    /// The goals the lures of the items give characters as things stand now, for each character who feels a pull: in the
+    /// scenario's order of items, then of each item's lures.
+    /// </summary>
+    public static Dictionary<string, List<Goal>> Pulls(TickContext context)
     {
-        var (scenario, companies, states, pools, items) = (context.Scenario, context.Companies, context.States, context.Pools, context.Items);
-        var pulls = new List<Pull>();
-        foreach (var item in scenario.Items)
+        var pulls = new Dictionary<string, List<Goal>>(StringComparer.Ordinal);
+        foreach (var item in context.Scenario.Items)
         {
-            string holder = items.HolderOf(item.Id);
-            if (items.IsDestroyed(item.Id) || companies.CompanyOf(holder) is not { } held)
+            if (CompanyLuringWith(item, context) is not { } held)
             {
                 continue;
             }
 
+            string holder = context.Items.HolderOf(item.Id);
             foreach (var lure in item.Effects.OfType<Lure>())
             {
-                foreach (string character in scenario.Characters.Select(c => c.Id))
+                foreach (string character in context.Companies.Within(lure.Range, held.Position).SelectMany(c => c.Members))
                 {
-                    double pull = lure.PullOn(pools.Of(character).Will);
-                    if (pull <= 0 || string.Equals(character, holder, StringComparison.Ordinal) || !states.Acts(character))
+                    if (!string.Equals(character, holder, StringComparison.Ordinal) && PullOn(character, lure, context) is var pull and > 0)
                     {
-                        continue;
-                    }
+                        if (!pulls.TryGetValue(character, out var goals))
+                        {
+                            pulls.Add(character, goals = []);
+                        }
 
-                    var company = companies.CompanyOf(character)!;
-                    if (string.Equals(company.Id, held.Id, StringComparison.Ordinal)
-                        || TravelDays(company.Position, held.Position, scenario.Map) <= lure.Range)
-                    {
-                        pulls.Add(new Pull(character, new AcquireItemGoal(item.Id, pull)));
+                        goals.Add(new AcquireItemGoal(item.Id, pull));
                     }
                 }
             }
@@ -136,40 +122,71 @@ internal static class Lures
         return pulls;
     }
 
-    /// <summary>The fewest travel days between two positions along the map's routes, or null if no way joins them.</summary>
-    private static decimal? TravelDays(Position from, Position to, Map map)
+    /// <summary>The goals that <see cref="Pulls"/> gives <paramref name="character"/>, or null if it gives them none.</summary>
+    public static List<Goal>? PullsOn(string character, TickContext context)
     {
-        decimal? best = from is OnRoute a && to is OnRoute b && string.Equals(a.Route, b.Route, StringComparison.Ordinal)
-            ? Math.Abs(DaysFromFirstEnd(a, map) - DaysFromFirstEnd(b, map))
-            : null;
-        foreach (var (toPlace, toDays) in Ends(to, map))
+        List<Goal>? pulls = null;
+        foreach (var item in context.Scenario.Items)
         {
-            var daysTo = map.TravelDaysTo(toPlace);
-            foreach (var (fromPlace, fromDays) in Ends(from, map))
+            if (CompanyLuringWith(item, context) is not { } held
+                || string.Equals(character, context.Items.HolderOf(item.Id), StringComparison.Ordinal)
+                || context.Companies.CompanyOf(character) is not { } company)
             {
-                if (daysTo.TryGetValue(fromPlace, out decimal between) && !(best <= fromDays + between + toDays))
+                continue;
+            }
+
+            foreach (var lure in item.Effects.OfType<Lure>())
+            {
+                if (context.Scenario.Map.TravelDaysBetween(company.Position, held.Position) <= lure.Range && PullOn(character, lure, context) is var pull and > 0)
                 {
-                    best = fromDays + between + toDays;
+                    (pulls ??= []).Add(new AcquireItemGoal(item.Id, pull));
                 }
             }
         }
 
-        return best;
+        return pulls;
     }
 
-    /// <summary>The places a position is at or between, each with the travel days from the position to it.</summary>
-    private static List<(string Place, decimal Days)> Ends(Position position, Map map) =>
-        position switch
-        {
-            AtPlace at => [(at.Place, 0)],
-            OnRoute on => [(on.From, on.DaysTravelled), (on.To, map.Route(on.Route).TravelDays - on.DaysTravelled)],
-            _ => throw new NotSupportedException($"The lure cannot reach across a {position.GetType().Name} yet."),
-        };
-
-    /// <summary>How many travel days along its route <paramref name="on"/> is from the route's first end.</summary>
-    private static decimal DaysFromFirstEnd(OnRoute on, Map map)
+    /// <summary>The holder's companions who feel a pull of <paramref name="item"/>'s lures, in the scenario's order of characters, each with all they feel.</summary>
+    private static List<(string Character, double Pull)> PullsOnCompanions(Item item, TickContext context)
     {
-        var route = map.Route(on.Route);
-        return string.Equals(on.From, route.PlaceA, StringComparison.Ordinal) ? on.DaysTravelled : route.TravelDays - on.DaysTravelled;
+        var pulls = new List<(string Character, double Pull)>();
+        if (CompanyLuringWith(item, context) is not { Members.Count: > 1 } held)
+        {
+            return pulls;
+        }
+
+        string holder = context.Items.HolderOf(item.Id);
+        var lures = item.Effects.OfType<Lure>().ToList();
+        foreach (string companion in held.Members)
+        {
+            if (!string.Equals(companion, holder, StringComparison.Ordinal) && lures.Sum(lure => PullOn(companion, lure, context)) is var pull and > 0)
+            {
+                pulls.Add((companion, pull));
+            }
+        }
+
+        pulls.Sort((a, b) => context.Scenario.IndexOfCharacter(a.Character).CompareTo(context.Scenario.IndexOfCharacter(b.Character)));
+        return pulls;
+    }
+
+    /// <summary>
+    /// The company <paramref name="item"/>'s holder is in, around whom it lures, or null if it lures no one: it is destroyed, or
+    /// its holder is killed and in no company.
+    /// </summary>
+    private static Company? CompanyLuringWith(Item item, TickContext context) =>
+        context.Items.IsDestroyed(item.Id) ? null : context.Companies.CompanyOf(context.Items.HolderOf(item.Id));
+
+    /// <summary>The pull of <paramref name="lure"/> on <paramref name="character"/>, who is within its range: none on one who doesn't act.</summary>
+    private static double PullOn(string character, Lure lure, TickContext context)
+    {
+        double pull = lure.PullOn(context.Pools.Of(character).Will);
+        if (pull <= 0 || !context.States.Acts(character))
+        {
+            return 0;
+        }
+
+        context.Work.WeighedLure();
+        return pull;
     }
 }

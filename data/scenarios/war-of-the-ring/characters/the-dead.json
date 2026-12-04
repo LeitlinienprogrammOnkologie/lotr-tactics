@@ -1,0 +1,11 @@
+{
+  "characters": [
+    { "id": "king-of-the-dead", "name": "The King of the Dead", "faction": "the-dead",
+      "ratings": { "prowess": 7, "stealth": 8, "perception": 7, "leadership": 8, "persuasion": 2 },
+      "pools": { "will": 100, "hope": 100 },
+      "goals": [ { "kind": "holdPlace", "place": "erech", "weight": 1 } ] }
+  ],
+  "companies": [
+    { "id": "king-of-the-dead", "name": "The King of the Dead", "members": ["king-of-the-dead"], "at": "erech" }
+  ]
+}

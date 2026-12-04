@@ -21,9 +21,10 @@ public static partial class ScenarioFile
     /// <paramref name="factions"/> with the places <paramref name="data"/> says each cares about: places on the map, each
     /// named once.
     /// </summary>
-    private static List<Faction> WithCares(List<Faction> factions, IReadOnlyList<FactionData> data, Map map)
+    private static ScenarioList<Faction> WithCares(ScenarioList<Faction> factions, IReadOnlyList<FactionData> data, Map map)
     {
-        return [.. factions.Select((faction, i) => data[i].Cares is { } cares ? faction with { Cares = Places(cares, $"factions[{i}].cares") } : faction)];
+        return factions.As(
+            factions.Select((faction, i) => data[i].Cares is { } cares ? faction with { Cares = Places(cares, $"{factions.WhereIs(i)}.cares") } : faction));
 
         List<string> Places(IReadOnlyList<string> cares, string where)
         {

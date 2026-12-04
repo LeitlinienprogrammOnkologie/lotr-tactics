@@ -1,0 +1,11 @@
+{
+  "characters": [
+    { "id": "grimbeorn", "name": "Grimbeorn", "faction": "beornings",
+      "ratings": { "prowess": 9, "stealth": 4, "perception": 7, "leadership": 7, "persuasion": 4 },
+      "pools": { "will": 90, "hope": 85 },
+      "goals": [ { "kind": "holdPlace", "place": "beorns-house", "weight": 1 } ] }
+  ],
+  "companies": [
+    { "id": "grimbeorn", "name": "Grimbeorn", "members": ["grimbeorn"], "at": "beorns-house" }
+  ]
+}

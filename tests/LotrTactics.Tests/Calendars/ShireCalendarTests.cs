@@ -71,6 +71,19 @@ public class ShireCalendarTests
     }
 
     [Theory]
+    [InlineData("23 September 3018", "23 September 3018", 0)]
+    [InlineData("23 September 3018", "2 October 3018", 9)]
+    [InlineData("23 September 3018", "1 March 3019", 160)]
+    [InlineData("1 June 3018", "1 July 3018", 33)]
+    [InlineData("1 June 3020", "1 July 3020", 34)]
+    [InlineData("2 Yule 3018", "2 Yule 3021", 1096)]
+    public void TheDaysBetweenTwoDatesCountTheExtraDaysAndLeapYearsBetweenThemAndAreNegativeBackwards(string from, string to, int days)
+    {
+        Assert.Equal(days, Shire.DaysBetween(Shire.Parse(from), Shire.Parse(to)));
+        Assert.Equal(-days, Shire.DaysBetween(Shire.Parse(to), Shire.Parse(from)));
+    }
+
+    [Theory]
     [InlineData("31 September 3018")]
     [InlineData("0 October 3018")]
     [InlineData("Overlithe 3018")]

@@ -1,6 +1,7 @@
 // A smoke check of the page in a headless browser: Microsoft Edge or Google Chrome as installed, driven by
-// playwright-core (no browser download). Run `npm run smoke`, which builds the page first. It serves dist/, starts a
-// Road to Rivendell run, plays it at 4× without stopping at turning points, places on Strider joining at Bree while it
+// playwright-core (no browser download). Run `npm run smoke`, which builds the page first. It serves dist/, and checks
+// that the War of the Ring leads the scenario list and is picked first, with the slices and the Ember War after it. It
+// picks the Road to Rivendell, starts a run, plays it at 4× without stopping at turning points, places on Strider joining at Bree while it
 // plays, and waits for the end. It checks that the map drew the scenario's places and the run's tokens, that the
 // hobbits' company moved on it, that the run opened with a card describing Hobbiton, that picking Weathertop describes
 // it, that the portraits were drawn, that the cast lists every character and Frodo's card shows his stats and the Ring,
@@ -26,8 +27,23 @@
 // each faction leans on a bar for each side, in the order the sides are declared, that Quillmere's dispositions moved
 // until it joined the Crown, that the Crown and the Marches becoming hostile, and the Marches and the Ashen Horde making
 // peace, were laid over the map on a card, and that the map marked no battle where the two allies stood alone together
-// at Scorchgate, and one there once they had fallen out.
-import { chromium, type Browser } from 'playwright-core';
+// at Scorchgate, and one there once they had fallen out. It also checks that the war's verdict had a card of its own and
+// that the run went on past it to its ending, whose summary names it. Then it takes the offer to play on, and checks that
+// the days go on after the ending, which stands, with the page as responsive as before. That Fate is closed then is the
+// core's tests' to check: on this seed every anchor has rolled by the ending, so the page has no button left to look at.
+// The Ember War prices Fate's points by the odds, so on day 0 the check also reads Fate's panel: every anchor is there, as
+// one group since none has an arc, those that follow from another are folded under it without buttons, and the smoke at
+// Scorchgate, the only hinge, alone has any. It places a point against the smoke there, reads both its chances and what a
+// withdrawal would return, takes the point back and places it again. While the run plays, the card for Fate's moment may
+// offer no other anchor. The smoke doesn't come to pass on this seed with or without the point, so the war goes as ever.
+//
+// Then it starts the War of the Ring, seed 1, the whole world: with its positions file the real map, without it one laid
+// out from the travel days. On day 0 it checks that the map drew its places and armies, that region names show when the
+// map is fitted and not up close, that the Galadhrim can be followed, with their strength and morale in the HUD, that the
+// faction panel holds the 21 factions in a third of the page's height, and that the map's legend is folded. Then it
+// follows the hobbits again and plays the opening weeks at 4×, with the page as responsive as before: four of them, to a
+// day from 28 to 34, as the check reads the status only every so often.
+import { chromium, type Browser, type Locator } from 'playwright-core';
 import { preview } from 'vite';
 
 const MAX_FRAME_GAP_MS = 100;
@@ -114,10 +130,11 @@ try {
   };
 
   /**
-   * Plays the run that has been started to its end, watching the page's responsiveness, and returns what `w.look`, set on
-   * the page beforehand, saw on each day: it is called on every animation frame with what it last returned for that day.
+   * Plays the run with the button `play` until its status matches `until`, watching the page's responsiveness, and returns
+   * what `w.look`, set on the page beforehand, saw on each day: it is called on every animation frame with what it last
+   * returned for that day.
    */
-  const playToEnd = async <Seen>() => {
+  const playUntil = async <Seen>(play: Locator, until: RegExp) => {
     await page.evaluate(() => {
       const w = window as unknown as Watched;
       w.longTasks = [];
@@ -125,8 +142,8 @@ try {
       w.days = {};
       w.watching = true;
     });
-    await page.getByRole('button', { name: 'Play' }).click();
-    await page.getByTestId('status').filter({ hasText: 'Ended by' }).waitFor({ timeout: 90_000 });
+    await play.click();
+    await page.getByTestId('status').filter({ hasText: until }).waitFor({ timeout: 90_000 });
     const { longTasks, maxFrameGap, days } = await page.evaluate(() => {
       const w = window as unknown as Watched;
       w.watching = false;
@@ -143,6 +160,9 @@ try {
     };
   };
 
+  /** Plays the run that has been started to its end (`playUntil`). */
+  const playToEnd = <Seen>() => playUntil<Seen>(page.getByRole('button', { name: 'Play', exact: true }), /Ended by/);
+
   const checkResponsive = ({ longTasks, maxFrameGap }: { longTasks: number[]; maxFrameGap: number }) => {
     check(longTasks.length === 0, `no long task on the page while it played (${longTasks.map(Math.round).join(', ') || 'none'})`);
     check(maxFrameGap < MAX_FRAME_GAP_MS, `animation frames kept coming (longest gap ${Math.round(maxFrameGap)} ms, under ${MAX_FRAME_GAP_MS})`);
@@ -150,6 +170,13 @@ try {
 
   await page.goto(url);
   await page.getByRole('button', { name: 'Start' }).waitFor({ timeout: 30_000 });
+  const offeredInOrder = await page.getByLabel('Scenario').locator('option').evaluateAll((options) => options.map((o) => (o as HTMLOptionElement).value));
+  const pickedFirst = await page.getByLabel('Scenario').inputValue();
+  check(
+    offeredInOrder.join(' ') === 'war-of-the-ring road-to-rivendell helms-deep rohan-and-the-ents the-ember-war' && pickedFirst === 'war-of-the-ring',
+    `the War of the Ring leads the scenario list and is picked first, with the slices and the Ember War after it (${offeredInOrder.join(', ')})`,
+  );
+  await page.getByLabel('Scenario').selectOption('road-to-rivendell');
   await page.getByRole('button', { name: 'Start' }).click();
   await page.getByTestId('status').waitFor();
   await page.locator('[data-token="hobbits"]').waitFor();
@@ -338,20 +365,52 @@ try {
     }),
   );
   const oneBar = await page.locator('.disposition-bar.between').count();
+
+  // Fate's panel there: what it lists and where it has buttons, and then a point on its only hinge.
+  const war = page.locator('.fate-section .war');
+  const listed = await war.locator('[data-anchor]').evaluateAll((anchors) =>
+    anchors.map((a) => ({
+      id: (a as HTMLElement).dataset.anchor,
+      under: a.parentElement?.closest<HTMLElement>('[data-anchor]')?.dataset.anchor ?? null,
+      folded: a.closest('details:not([open])') !== null,
+      buttons: [...a.querySelectorAll('button')].map((b) => b.textContent).join(', '),
+    })),
+  );
+  const arcs = await war.locator('.arc').count();
+  const smoke = war.locator('[data-anchor="the-smoke-at-scorchgate"]');
+  const smokeSays = (await smoke.textContent()) ?? '';
+  const against = smoke.getByRole('button', { name: '−1 less likely' });
+  const withdraw = smoke.getByRole('button', { name: /^Withdraw/ });
+  const points = page.locator('.fate-section').getByTestId('fate');
+  await against.click();
+  await smoke.getByTestId('chances').waitFor();
+  const chances = (await smoke.getByTestId('chances').textContent()) ?? '';
+  const otherWay = await smoke.getByRole('button', { name: '+1 more likely' }).isDisabled();
+  const offersBack = (await withdraw.textContent()) ?? '';
+  const pointsPlaced = (await points.textContent()) ?? '';
+  await withdraw.click();
+  await points.filter({ hasText: '12 of 12 fate points free' }).waitFor();
+  await against.click();
+  await points.filter({ hasText: '11 of 12 fate points free' }).waitFor();
+
   await page.evaluate(() => {
     (window as unknown as Watched).look = (before) => {
-      // A card can go before its day does, so what the day's cards have said is kept.
-      const said = (before as { cards: string } | undefined)?.cards ?? '';
-      const now = [...document.querySelectorAll('[data-testid="card"]')].map((c) => c.textContent ?? '').join(' ');
+      // A card can go before its day does, so what the day's cards have said, and the anchors Fate's moment offered, are kept.
+      const { cards: said, offered } = (before as { cards: string; offered: string[] } | undefined) ?? { cards: '', offered: [] };
+      const moment = [...document.querySelectorAll('[aria-label="Fate\'s moment"] .roll-name')].map((n) => n.textContent ?? '');
+      const now = [...document.querySelectorAll('[data-testid="card"], [data-testid="verdict-card"]')].map((c) => c.textContent ?? '').join(' ');
       const quillmere = document.querySelector('[data-faction="quillmere"]');
       return {
         quillmere: `${[...(quillmere?.querySelectorAll('.disposition') ?? [])].map((d) => d.textContent).join(' ')} ${quillmere?.querySelector('.faction-side')?.textContent}`,
         battle: document.querySelector('[data-place="scorchgate"] .battle') !== null,
         cards: said.includes(now) ? said : `${said} ${now}`,
+        offered: [...new Set([...offered, ...moment])],
       };
     };
   });
-  const ember = await playToEnd<{ quillmere: string; battle: boolean; cards: string }>();
+  const ember = await playToEnd<{ quillmere: string; battle: boolean; cards: string; offered: string[] }>();
+  const smokePlacements = (await smoke.getByTestId('placements').textContent()) ?? '';
+  const momentsOffered = ember.days.flatMap((d) => d.offered.map((name) => `${name} on day ${d.day}`));
   const joinedCrown = ember.days.findIndex((d) => d.quillmere.endsWith('the Crown side'));
   const fellOut = ember.days.findIndex((d) => /the Crown and the Marches are friends no longer/.test(d.cards));
   const besieged = ember.days.findIndex((d) => d.battle);
@@ -380,8 +439,104 @@ try {
     besieged > 0 && allied > besieged && fought === fellOut && fought === allied + 1,
     `the map marked no battle where the allies stood together at Scorchgate (day ${ember.days[allied]?.day}), and one once they had fallen out (day ${ember.days[fought]?.day})`,
   );
+  check(
+    arcs === 0 &&
+      listed.length === 9 &&
+      listed
+        .filter((a) => a.under !== null)
+        .map((a) => `${a.id} under ${a.under}`)
+        .sort()
+        .join() === 'the-lamp-goes-out under quillmere-rises,the-margrave-yields under the-margraves-bargain,word-of-the-bargain under the-margraves-bargain' &&
+      listed.every((a) => a.folded === (a.under !== null)),
+    `Fate's panel lists every anchor of the Ember War on day 0 in one group, with those that follow from another folded under it (${listed.length})`,
+  );
+  check(
+    listed
+      .filter((a) => a.buttons !== '')
+      .map((a) => `${a.id}: ${a.buttons}`)
+      .join() === 'the-smoke-at-scorchgate: −1 less likely, +1 more likely, Withdraw' && /50%Not before day 7 · a fire song of the horde/.test(smokeSays),
+    `only its hinge has buttons, for a point against it and one for it, and it says its source (${smokeSays})`,
+  );
+  check(
+    chances === '33.3% now, 26.1% once every point on it counts as early, from day 5' &&
+      otherWay &&
+      offersBack === 'Withdraw: returns 1' &&
+      pointsPlaced.trim() === '11 of 12 fate points free',
+    `with a point against it, it says both chances and what a withdrawal would return, and takes none for it (${chances}; ${offersBack}; ${pointsPlaced.trim()})`,
+  );
+  check(
+    smokePlacements === '-1 on day 0 · refunded, -1 on day 0 · spent',
+    `the point was taken back in full on its day, placed again, and spent when the smoke rolled (${smokePlacements})`,
+  );
+  check(
+    momentsOffered.length === 1 && momentsOffered[0].startsWith('The smoke at Scorchgate on day '),
+    `the card for Fate's moment offered the hinge and no other anchor (${momentsOffered.join(', ') || 'none'})`,
+  );
   check(ember.status.includes('Ended by crown-wins.'), 'the Ember War played to its end');
   checkResponsive(ember);
+
+  // Its verdict, some days before its ending, and then the days after that, which the page plays only when asked to.
+  const verdictCard = ember.days.map((d) => /The war is decided · day (\d+) · .*For the Crown side/.exec(d.cards)).find((m) => m !== null);
+  const verdictOn = Number(verdictCard?.[1]);
+  const endedOn = ember.days[ember.days.length - 1].day;
+  const summed = (await page.getByTestId('summary-verdict').textContent()) ?? '';
+  check(
+    verdictOn > 0 && verdictOn < endedOn && summed === `The war was decided for the Crown side, by horde-broken on day ${verdictOn}.`,
+    `the war's verdict had a card of its own (on day ${verdictOn}), and the run went on past it to its ending (on day ${endedOn}), whose summary names it`,
+  );
+  const laterDays = new RegExp(`^Day (${[4, 5, 6, 7, 8, 9].map((n) => endedOn + n).join('|')}) `);
+  const after = await playUntil(page.getByTestId('summary').getByRole('button', { name: 'Play on' }), laterDays);
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await page.getByTestId('status').filter({ hasText: /· paused$/ }).waitFor();
+  const endings = await page.getByTestId('chronicle').locator('li.tone-end').count();
+  console.log(`      ${after.status} ${endings} entries for its verdict and its ending.`);
+  check(
+    laterDays.test(after.status) && after.status.endsWith(`· Ended by crown-wins on day ${endedOn} · playing on…`) && endings === 2,
+    'asked to, the run played on past its ending, which stands, and nothing ended or decided it again',
+  );
+  checkResponsive(after);
+
+  // The War of the Ring, seed 1: the whole world on day 0, an army followed, then the opening weeks played at 4×.
+  await startRun('war-of-the-ring', '1', '23 September 3018', 'hobbiton');
+  const warPlaces = await page.locator('[data-place]').count();
+  const warArmies = await page.locator('[data-token][data-kind="army"]').count();
+  const regionsFollowing = await page.locator('[data-region]').count();
+  await page.getByRole('button', { name: 'Fit' }).click();
+  await page.locator('[data-region]').first().waitFor();
+  const regionsFitted = await page.locator('[data-region]').allTextContents();
+  const legendFolded = await page.getByTestId('legend').evaluate((legend) => legend instanceof HTMLDetailsElement && !legend.open);
+  const factionLines = await page.locator('[data-faction]').count();
+  const factionsHeight = (await page.getByTestId('factions').boundingBox())?.height ?? Infinity;
+  const viewportHeight = page.viewportSize()?.height ?? 0;
+  await page.locator('[data-token="galadhrim"]').dispatchEvent('pointerdown');
+  await page.getByTestId('hud-army').waitFor();
+  const armyHud = (await page.getByTestId('hud').innerText()).replace(/\s+/g, ' ').trim();
+  const armyFollowed = await page.locator('[data-token="galadhrim"] .army-frame.followed').count();
+  await page.locator('[data-token="hobbits"]').dispatchEvent('pointerdown');
+  await page.locator('[data-testid="hud"][data-kind="company"]').waitFor();
+  await page.getByRole('button', { name: 'Follow' }).click();
+  console.log(`      The War on day 0: ${warPlaces} places, ${warArmies} armies, regions at Fit: ${regionsFitted.join(', ')}.`);
+  check(warPlaces >= 100 && warArmies >= 20, `the map drew the whole world's places and armies (${warPlaces} places, ${warArmies} armies)`);
+  check(regionsFollowing === 0 && regionsFitted.length >= 5, `region names show when zoomed out, and not up close (${regionsFitted.length} at Fit)`);
+  check(
+    /^The Galadhrim .*Lórien · strength 3,000 · morale \d+/.test(armyHud) && armyFollowed === 1,
+    `an army can be followed as a company can, and the HUD tells its strength and morale (${armyHud})`,
+  );
+  check(
+    factionLines === 21 && factionsHeight <= viewportHeight * 0.35 && legendFolded,
+    `the faction panel holds the War's ${factionLines} factions in ${Math.round(factionsHeight)} px of ${viewportHeight}, and the map's legend is folded`,
+  );
+  const stopAtTurningPoints = page.getByRole('checkbox', { name: 'Stop at turning points' });
+  if (await stopAtTurningPoints.isChecked()) {
+    await stopAtTurningPoints.uncheck();
+  }
+
+  const hobbitsAtDayZero = await hobbitsAt();
+  const firstWeeks = await playUntil(page.getByRole('button', { name: 'Play', exact: true }), /^Day (2[89]|3[0-4]) /);
+  await page.getByRole('button', { name: 'Pause' }).click();
+  console.log(`      ${firstWeeks.status}; longest frame gap ${Math.round(firstWeeks.maxFrameGap)} ms.`);
+  check((await hobbitsAt()) !== hobbitsAtDayZero, 'the War played its opening weeks, and the hobbits moved on the map');
+  checkResponsive(firstWeeks);
 } finally {
   await browser.close();
   await server.close();

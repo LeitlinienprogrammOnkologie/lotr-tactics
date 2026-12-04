@@ -30,4 +30,16 @@ public sealed record Army(
     /// killed, subdued, give up or switch side, the army goes on without a leader (design §9).
     /// </summary>
     public string? Leader { get; init; }
+
+    /// <summary>
+    /// The army with its strength and morale moved outside a battle, as by an anchor: its strength never below 0, and its
+    /// morale from <see cref="LowestMorale"/> to <see cref="HighestMorale"/>. Morale this takes below the break threshold
+    /// breaks the army only after the next round it fights, since armies break in battle alone (design §9).
+    /// </summary>
+    public Army Adjust(int strengthBy, double moraleBy) =>
+        this with
+        {
+            Strength = Math.Max(0, Strength + strengthBy),
+            Morale = Math.Clamp(Morale + moraleBy, LowestMorale, HighestMorale),
+        };
 }

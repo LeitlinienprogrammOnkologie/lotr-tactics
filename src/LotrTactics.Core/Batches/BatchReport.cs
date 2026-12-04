@@ -20,6 +20,16 @@ public sealed record BatchReport(
 {
     private const string ColumnGap = "   ";
 
+    /// <summary>The runs stopped at their verdicts, which have no ending, or null if none was.</summary>
+    public StoppedTally? Stopped { get; init; }
+
+    /// <summary>
+    /// Every verdict condition of the scenario, in scenario order, with the number of runs it decided, then the endings that
+    /// gave a verdict themselves (design §10), in the order the seeds first met them, and last the runs with no verdict. Empty
+    /// when the scenario lists no verdicts.
+    /// </summary>
+    public IReadOnlyList<VerdictTally> Verdicts { get; init; } = [];
+
     /// <summary>
     /// Every place on the scenario's map, in map order, with the number of runs in which it changed owner at least once.
     /// Empty when the scenario fields no army, neither from the start nor by an anchor.
@@ -55,7 +65,8 @@ public sealed record BatchReport(
 
     /// <summary>
     /// The report as text: a line naming the scenario and the seeds, then a table of the anchors and a table of the
-    /// endings, for a scenario with armies, a table of the places captured and a table of the armies broken, for a
+    /// endings, whose last row is the runs stopped at their verdicts, if any was, for a scenario with verdict conditions, a
+    /// table of the verdicts, for a scenario with armies, a table of the places captured and a table of the armies broken, for a
     /// scenario where a faction has a leader or moves, a table of the sides, with a column for each of the scenario's
     /// sides, headed by its name, then one for neutral, and last, for a scenario with incidents, a table of the incidents. Each count is followed by its share of the batch's runs. Every line ends in "\n" on every
     /// platform.
@@ -75,7 +86,19 @@ public sealed record BatchReport(
         AppendTable(
             text,
             ["Ending", "Runs", "First seed"],
-            Endings.Select(e => new[] { e.Ending, Share(e.Runs), Seed(e.FirstSeed) }));
+            [
+                .. Endings.Select(e => new[] { e.Ending, Share(e.Runs), Seed(e.FirstSeed) }),
+                .. Stopped is { } stopped ? (string[][])[["stopped at its verdict", Share(stopped.Runs), Seed(stopped.FirstSeed)]] : [],
+            ]);
+        if (Verdicts.Count > 0)
+        {
+            text.Append('\n');
+            AppendTable(
+                text,
+                ["Verdict", "Runs", "First seed", "Side"],
+                Verdicts.Select(v => new[] { v.Verdict ?? "none", Share(v.Runs), Seed(v.FirstSeed), v.Side?.Name ?? "" }));
+        }
+
         if (Captures.Count > 0)
         {
             text.Append('\n');
@@ -203,3 +226,16 @@ public sealed record IncidentTally(string Incident, string Name, int Runs, ulong
 /// </param>
 /// <param name="FirstSeed">The lowest seed in the batch whose run ended this way, to replay it; null if none did.</param>
 public sealed record EndingTally(string Ending, int Runs, ulong? FirstSeed);
+
+/// <summary>How many runs of a batch got one verdict (design §10), or none.</summary>
+/// <param name="Verdict">
+/// What decided the war, as <c>Verdict.Id</c> gives it: the id of a verdict condition, or of the ending that left one side
+/// standing, such as "west-wins". Null for the runs with no verdict.
+/// </param>
+/// <param name="Side">The side the war was decided for, or null for the runs with no verdict.</param>
+/// <param name="FirstSeed">The lowest seed in the batch whose run got this verdict, or none, to replay it; null if no run did.</param>
+public sealed record VerdictTally(string? Verdict, Side? Side, int Runs, ulong? FirstSeed);
+
+/// <summary>How many runs of a batch were stopped at their verdict (design §10), before anything ended them.</summary>
+/// <param name="FirstSeed">The lowest seed in the batch whose run was, to replay it.</param>
+public sealed record StoppedTally(int Runs, ulong FirstSeed);

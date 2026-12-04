@@ -1,9 +1,7 @@
-using LotrTactics.Core.Armies;
 using LotrTactics.Core.Beliefs;
 using LotrTactics.Core.Calendars;
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Decisions;
-using LotrTactics.Core.Maps;
 using LotrTactics.Core.Randomness;
 using LotrTactics.Core.Scenarios;
 
@@ -22,22 +20,26 @@ namespace LotrTactics.Core.Runs;
 /// <param name="Battles">The battles being fought now.</param>
 /// <param name="Dispositions">Each faction's disposition and side now.</param>
 /// <param name="Leaders">Who leads each faction now.</param>
+/// <param name="Routes">What the map's routes cost each character, kept from one decision to the next.</param>
+/// <param name="Work">Counts the work the tick takes. No rule reads it.</param>
 internal sealed record TickContext(
     Scenario Scenario,
     int Tick,
     CalendarDate Date,
     KeyedRandom Random,
-    List<Company> Companies,
+    CompanyList Companies,
     CharacterStates States,
     ItemHolders Items,
     CharacterPools Pools,
     CharacterGoals Goals,
-    List<FactionBeliefs> Beliefs,
-    List<Army> Armies,
+    BeliefList Beliefs,
+    ArmyList Armies,
     PlaceOwners Owners,
     Battles Battles,
     FactionDispositions Dispositions,
-    FactionLeaders Leaders)
+    FactionLeaders Leaders,
+    RoutesWeighed Routes,
+    WorkCounter Work)
 {
     /// <summary>
     /// What a company may go on when it decides now: the scenario, what each faction believes now, the side each faction
@@ -49,40 +51,40 @@ internal sealed record TickContext(
         get
         {
             var pulls = Lures.Pulls(this);
-            var leaders = WhereLeadersAre();
-            return new DecisionContext(Scenario, Tick, Random, [.. Beliefs])
-            {
-                Acts = States.Acts,
-                FactionOf = States.FactionOf,
-                SideOf = Dispositions.SideOf,
-                AreHostile = Dispositions.AreHostile,
-                GoalsOf = character =>
-                    [.. Goals.Of(character), .. pulls.Where(p => string.Equals(p.Character, character, StringComparison.Ordinal)).Select(p => p.Goal)],
-                WhereLeaderIs = faction => leaders.GetValueOrDefault(faction),
-            };
+            var leaders = Leaders.WhereTheyAre(Companies);
+            return Deciding(
+                pulls.Count == 0 ? Goals.Of : character => GoalsWith(character, pulls.GetValueOrDefault(character)),
+                whereLeaderIs: faction => leaders[Scenario.IndexOfFaction(faction)],
+                pulled: pulls.Keys);
         }
     }
 
     /// <summary>
-    /// Where the leader of each faction that has one is now, by faction id: at the place their company is at, or making
-    /// for the place at the end of the route it is on. A leader in no company, killed this tick, is nowhere.
+    /// As <see cref="Decisions"/>, for a company that decides whether to fall upon another it has met
+    /// (<see cref="CompanyDecisions.FallsUpon"/>). Few do, so the pull of lures is worked out for those whose goals are asked
+    /// for (<see cref="Lures.PullsOn"/>), and no goal to find a faction's leader bears on it, so where they are is left out.
     /// </summary>
-    private Dictionary<string, LeaderWhereabouts> WhereLeadersAre()
-    {
-        var whereabouts = new Dictionary<string, LeaderWhereabouts>(StringComparer.Ordinal);
-        foreach (var faction in Scenario.Factions)
-        {
-            if (Leaders.Of(faction.Id) is { } leader && Companies.CompanyOf(leader) is { } company)
-            {
-                whereabouts[faction.Id] = new LeaderWhereabouts(leader, company.Position switch
-                {
-                    AtPlace at => at.Place,
-                    OnRoute on => on.To,
-                    _ => throw new NotSupportedException($"A company at a {company.Position.GetType().Name} has no place to make for."),
-                });
-            }
-        }
+    public DecisionContext DecisionsToFallUpon =>
+        Deciding(character => GoalsWith(character, Lures.PullsOn(character, this)), whereLeaderIs: _ => null, pulled: []);
 
-        return whereabouts;
-    }
+    /// <summary>
+    /// What a company may go on when it decides now, with the characters' goals that <paramref name="goalsOf"/> gives, where
+    /// each faction's leader is as <paramref name="whereLeaderIs"/> says, and those a lure pulls, <paramref name="pulled"/>.
+    /// </summary>
+    private DecisionContext Deciding(
+        Func<string, IReadOnlyList<Goal>> goalsOf, Func<string, LeaderWhereabouts?> whereLeaderIs, IReadOnlyCollection<string> pulled) =>
+        new(Scenario, Tick, Random, Beliefs.AsTheyStand, Routes, Work)
+        {
+            Acts = States.Acts,
+            FactionOf = States.FactionOf,
+            SideOf = Dispositions.SideOf,
+            AreHostile = Dispositions.AreHostile,
+            GoalsOf = goalsOf,
+            WhereLeaderIs = whereLeaderIs,
+            Pulled = pulled,
+        };
+
+    /// <summary>The goals <paramref name="character"/> strives for: their own, then <paramref name="pulled"/>, those a lure gives them, if any.</summary>
+    private IReadOnlyList<Goal> GoalsWith(string character, List<Goal>? pulled) =>
+        pulled is null ? Goals.Of(character) : [.. Goals.Of(character), .. pulled];
 }

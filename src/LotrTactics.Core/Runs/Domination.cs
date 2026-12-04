@@ -28,7 +28,7 @@ internal static class Domination
     /// <summary>
     /// Frees, in the scenario's order, every dominated character whose dominator isn't at their place at the end of the
     /// day, for whatever reason: gone on their way or moved off, killed, or taken. The dominator is at the place as an
-    /// anchor's presence test sees it (<see cref="Whereabouts.IsAt(string, string, IReadOnlyList{Company}, Func{string, bool})"/>):
+    /// anchor's presence test sees it (<see cref="Whereabouts.IsAt(string, string, CompanyList, Func{string, bool})"/>):
     /// their company stands there, and they act. So a dominator who is subdued, has given up or is killed holds no one,
     /// even where they stand.
     /// </summary>
@@ -37,15 +37,16 @@ internal static class Domination
     {
         var (states, companies) = (context.States, context.Companies);
         var freeings = new List<Freeing>();
-        foreach (var character in context.Scenario.Characters)
+        foreach (string character in states.Subdued)
         {
-            if (states.DominatorOf(character.Id) is not { } dominator
-                || (companies.CompanyOf(character.Id)?.Position is AtPlace at && Whereabouts.IsAt(dominator, at.Place, companies, states.Acts)))
+            context.Work.CheckedCharacter();
+            if (states.DominatorOf(character) is not { } dominator
+                || (companies.CompanyOf(character)?.Position is AtPlace at && Whereabouts.IsAt(dominator, at.Place, companies, states.Acts)))
             {
                 continue;
             }
 
-            freeings.Add(Free(character.Id, context.Tick, companies, states));
+            freeings.Add(Free(character, context.Tick, companies, states));
         }
 
         return freeings;
@@ -56,7 +57,7 @@ internal static class Domination
     /// company they are in (<see cref="CharacterStates.Change"/>). A dominated character always stands at a place, since
     /// they stay where they are.
     /// </summary>
-    public static Freeing Free(string character, int tick, List<Company> companies, CharacterStates states)
+    public static Freeing Free(string character, int tick, CompanyList companies, CharacterStates states)
     {
         string dominator = states.DominatorOf(character)!;
         string place = ((AtPlace)companies.CompanyOf(character)!.Position).Place;

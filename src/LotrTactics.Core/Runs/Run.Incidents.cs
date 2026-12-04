@@ -43,9 +43,10 @@ public sealed partial class Run
 
         foreach (string id in _companies.Select(c => c.Id).ToList())
         {
-            if (_companies.WithId(id) is { } company && company.Members.Any(_states.Acts) && !MarchesWithAnArmy(company))
+            int index = _companies.IndexWithId(id);
+            if (index >= 0 && _companies[index] is var company && company.Members.Any(_states.Acts) && !_led.HasMarching(index))
             {
-                var subject = new IncidentSubject(company.Id, company.Name, company.Position, KnowersOf(company, []))
+                var subject = new IncidentSubject(company.Id, company.Name, company.Position, _states.FactionsOf(company))
                 {
                     Sides = [.. company.Members.Where(_states.Acts).Select(_states.SideOf).Distinct()],
                     CameTo = cameTo.GetValueOrDefault(company.Id),
@@ -107,7 +108,7 @@ public sealed partial class Run
 
                 break;
             case AdjustArmyBy adjust when meeting.Subject.Kind == SubjectKind.Army:
-                int army = _armies.FindIndex(a => string.Equals(a.Id, meeting.Subject.Id, StringComparison.Ordinal));
+                int army = _armies.IndexWithId(meeting.Subject.Id);
                 _armies[army] = adjust.Applied(_armies[army], Scenario.Battles.BreakThreshold);
                 break;
             case Delay delay:

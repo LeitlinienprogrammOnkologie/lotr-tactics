@@ -60,7 +60,7 @@ internal sealed class IncidentDraws
     public Incident? Draw(IncidentSubject subject, KeyedRandom random, int tick)
     {
         var rules = _scenario.Incidents;
-        if (random.Uniform(Key(subject, tick, ChanceDraw)) >= rules.DailyChance)
+        if (random.Uniform(Key(random, subject, tick, ChanceDraw)) >= rules.DailyChance)
         {
             return null;
         }
@@ -73,7 +73,7 @@ internal sealed class IncidentDraws
             return null;
         }
 
-        var incident = ByWeight(fitting, random.Uniform(Key(subject, tick, PickDraw)));
+        var incident = ByWeight(fitting, random.Uniform(Key(random, subject, tick, PickDraw)));
         if (incident.Place is not null)
         {
             _spent.Add(incident.Id);
@@ -90,7 +90,7 @@ internal sealed class IncidentDraws
 
     /// <summary>One of <paramref name="members"/>, drawn for an effect of the incident <paramref name="subject"/> met on <paramref name="tick"/>.</summary>
     public T PickMember<T>(IReadOnlyList<T> members, IncidentSubject subject, KeyedRandom random, int tick) =>
-        members[Math.Min(members.Count - 1, (int)(random.Uniform(Key(subject, tick, MemberDraw)) * members.Count))];
+        members[Math.Min(members.Count - 1, (int)(random.Uniform(Key(random, subject, tick, MemberDraw)) * members.Count))];
 
     /// <summary>Whether the common incident <paramref name="incident"/> happened too recently to happen on <paramref name="tick"/>.</summary>
     private bool Resting(Incident incident, int tick) =>
@@ -112,6 +112,6 @@ internal sealed class IncidentDraws
         return incidents[^1];
     }
 
-    private static DrawKey Key(IncidentSubject subject, int tick, ulong index) =>
-        new(Stream, EntityKey.Of(subject.Id), (ulong)tick, index);
+    private static DrawKey Key(KeyedRandom random, IncidentSubject subject, int tick, ulong index) =>
+        new(Stream, random.KeyOf(subject.Id), (ulong)tick, index);
 }

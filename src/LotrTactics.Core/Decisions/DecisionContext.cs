@@ -11,8 +11,14 @@ namespace LotrTactics.Core.Decisions;
 /// other company, so a decision can only learn where others are through its faction's beliefs.
 /// </summary>
 /// <param name="Beliefs">What each faction believes at the start of the tick, in the scenario's faction order.</param>
-internal sealed record DecisionContext(Scenario Scenario, int Tick, KeyedRandom Random, IReadOnlyList<FactionBeliefs> Beliefs)
+/// <param name="Routes">What the map's routes cost each character, kept from one decision of the run to the next.</param>
+/// <param name="Work">Counts the work deciding takes. No decision reads it.</param>
+internal sealed record DecisionContext(
+    Scenario Scenario, int Tick, KeyedRandom Random, IReadOnlyList<FactionBeliefs> Beliefs, RoutesWeighed Routes, WorkCounter Work)
 {
+    /// <summary>Where the goals of the company that is deciding lead (<see cref="CompanyDecisions"/>). Each one clears it first.</summary>
+    public List<Aim> Aims { get; } = [];
+
     /// <summary>
     /// Whether a character acts (<see cref="Characters.StateRules.Acts"/>), as at the start of the tick. Only their goals
     /// count, and a company none of whose members act stays where it is. Everyone acts unless the run says otherwise.
@@ -24,6 +30,9 @@ internal sealed record DecisionContext(Scenario Scenario, int Tick, KeyedRandom 
     /// says otherwise, as when an anchor has rewritten them.
     /// </summary>
     public Func<string, IReadOnlyList<Goal>> GoalsOf { get; init; } = character => Scenario.Character(character).Goals;
+
+    /// <summary>The characters whom the lure of an item gives goals beside their own, as at the start of the tick.</summary>
+    public IReadOnlyCollection<string> Pulled { get; init; } = [];
 
     /// <summary>
     /// The faction a character is in, as at the start of the tick: the one the scenario puts them in, unless the run says

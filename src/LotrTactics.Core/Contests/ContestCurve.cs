@@ -17,8 +17,10 @@ public sealed record ContestCurve(double Steepness)
 
     /// <summary>The chance that <paramref name="rating"/> beats <paramref name="opposing"/>, from 0 to 1.</summary>
     /// <param name="modifiers">Rating points added to the difference, such as a bonus for terrain or a worn item.</param>
-    public double Chance(int rating, int opposing, double modifiers = 0) =>
-        1 / (1 + Maths.Exp(-Steepness * (rating - opposing + modifiers)));
+    public double Chance(int rating, int opposing, double modifiers = 0) => ChanceAt(rating - opposing + modifiers);
+
+    /// <summary>The chance with <paramref name="difference"/> between the ratings, modifiers among them.</summary>
+    internal double ChanceAt(double difference) => 1 / (1 + Maths.Exp(-Steepness * difference));
 
     /// <summary>
     /// Settles a contest with the draw at <paramref name="key"/>: it succeeds when that draw falls under its
@@ -27,6 +29,6 @@ public sealed record ContestCurve(double Steepness)
     public bool Succeeds(KeyedRandom random, in DrawKey key, int rating, int opposing, double modifiers = 0)
     {
         ArgumentNullException.ThrowIfNull(random);
-        return random.Uniform(key) < Chance(rating, opposing, modifiers);
+        return random.Uniform(key) < random.ChanceAt(rating - opposing + modifiers, this);
     }
 }

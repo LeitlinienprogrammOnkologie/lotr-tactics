@@ -83,7 +83,7 @@ internal static class HelmsDeep
     private static Scenario Settling(Scenario scenario, (string Anchor, bool Fires)[] settled) =>
         scenario with
         {
-            Fate = settled.Length == 0 ? scenario.Fate : new FateRules(Budget: 1000, CostPer10Points: 1),
+            Fate = settled.Length == 0 ? scenario.Fate : new FateRules(Budget: 1000, new PercentagePrice(CostPer10Points: 1)),
             Incidents = IncidentRules.None,
         };
 

@@ -1,0 +1,16 @@
+{
+  "characters": [
+    { "id": "galadriel", "name": "Galadriel", "faction": "lorien",
+      "ratings": { "prowess": 8, "stealth": 6, "perception": 10, "leadership": 9, "persuasion": 10 },
+      "pools": { "will": 95, "hope": 75 },
+      "goals": [ { "kind": "holdPlace", "place": "caras-galadhon", "weight": 1 } ] },
+    { "id": "celeborn", "name": "Celeborn", "faction": "lorien",
+      "ratings": { "prowess": 8, "stealth": 5, "perception": 8, "leadership": 8, "persuasion": 7 },
+      "pools": { "will": 95, "hope": 80 },
+      "goals": [ { "kind": "holdPlace", "place": "caras-galadhon", "weight": 1 } ] }
+  ],
+  "companies": [
+    { "id": "galadriel", "name": "Galadriel", "members": ["galadriel"], "at": "caras-galadhon" },
+    { "id": "celeborn", "name": "Celeborn", "members": ["celeborn"], "at": "caras-galadhon" }
+  ]
+}

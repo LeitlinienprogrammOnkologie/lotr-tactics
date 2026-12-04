@@ -1,6 +1,11 @@
 using LotrTactics.Core.Characters;
 using LotrTactics.Core.Factions;
+using LotrTactics.Core.Items;
 using LotrTactics.Core.Runs;
+using LotrTactics.Core.Verdicts;
+using LotrTactics.Tests.Items;
+using LotrTactics.Tests.Runs;
+using LotrTactics.Tests.Scenarios;
 using static LotrTactics.Tests.InventedWorld.EmberWar;
 
 namespace LotrTactics.Tests.InventedWorld;
@@ -129,9 +134,40 @@ public class EmberWarTests
     }
 
     [Fact]
+    public void EddaMarlsHopeRunsOutAndSheGivesUpWhereSheStandsTheDayTheMargraveYields()
+    {
+        // Her hope of 75 falls by 45 the day her lord turns on the Queen, and by 30 the day he yields. The anchor changes
+        // only the Margrave's state, and he leaves for good. She gives up because her hope is spent, so she could be restored.
+        var dayOfTheBargain = PlayDays(BargainTick() + 1);
+        var run = PlayUntil(r => r.StateOf("edda") == CharacterState.GaveUp);
+
+        Assert.Equal((CharacterState.Active, 30), (dayOfTheBargain.StateOf("edda"), dayOfTheBargain.PoolsOf("edda").Hope));
+        Assert.Equal(0, run.PoolsOf("edda").Hope);
+        Assert.Equal(
+            [
+                new StateChange(run.Tick - 1, "aldric", CharacterState.Active, CharacterState.GaveUp, Permanent: true),
+                new StateChange(run.Tick - 1, "edda", CharacterState.Active, CharacterState.GaveUp),
+            ],
+            run.StateChanges.TakeLast(2));
+        Assert.Equal(["edda"], run.Companies.Single(c => c.Members.Contains("edda")).Members);
+    }
+
+    [Fact]
+    public void WithSomeHopeLeftEddaMarlStaysInTheWarAndTheMarchesDoNotFall()
+    {
+        // The control: the same war, where the Margrave's yielding costs her 10 less.
+        var scenario = With(json => ItemScenario.Replace(json, "\"pool\": \"hope\", \"by\": -30", "\"pool\": \"hope\", \"by\": -20"));
+        var run = PlayUntil(r => r.Tick > 18, scenario: scenario);
+
+        Assert.Equal((CharacterState.Active, 10), (run.StateOf("edda"), run.PoolsOf("edda").Hope));
+        Assert.Equal((CharacterState.GaveUp, false), (run.StateOf("aldric"), run.IsOver));
+        Assert.Null(run.LastStandOf("marches"));
+    }
+
+    [Fact]
     public void TheCrownIsTheLastSideStandingAndWins()
     {
-        // The Margrave and Edda Marl give up and leave the war, so the Marches fall once their last stand of two days
+        // The Margrave leaves the war and Edda Marl gives up, so the Marches fall once their last stand of two days
         // closes, while the horde still stands and the war goes on. Then the Kindler is slain and the lampwright held, the
         // horde falls in its turn, and the Crown, the one side left, wins.
         var run = Play();
@@ -144,6 +180,227 @@ public class EmberWarTests
         Assert.Null(run.LastStandOf("crown"));
         Assert.Equal("19 Sowing 412: No one is left to stand against the Crown, and the Queen's lighthouse burns over a quiet country.", run.Chronicle.Entries[^1].Text);
     }
+
+    [Fact]
+    public void TheCinderLampIsSunkInTheLakeAtQuillmereWhereAloneItCanBeDestroyedAndTheEldersTakeHeart()
+    {
+        // The elders take the lamp from Pell at Quillmere, the one place it can be destroyed, and sink it. The anchor on
+        // its having been destroyed, next in the list, sees that the same evening, and Elder Wenna's hope rises from 70.
+        var run = PlayUntil(r => r.IsDestroyed("cinder-lamp"));
+
+        Assert.Equal([new ItemDestruction(13, "cinder-lamp", "wenna")], run.ItemDestructions);
+        Assert.Equal((13, true), run.AnchorRolls.Where(r => r.Anchor == "the-lamp-goes-out").Select(r => (r.Tick, r.Fired)).Single());
+        Assert.Equal(90, run.PoolsOf("wenna").Hope);
+    }
+
+    [Fact]
+    public void WereTheCinderwasteTheOnePlaceToDestroyTheLampItWouldOutlastTheWar()
+    {
+        // The control: the same war with a lamp only the Cinderwaste's fires can destroy. The elders seize Pell and take the
+        // lamp as before, but they can't destroy it at Quillmere, and the anchor on its destruction never rolls.
+        var run = Run.Complete(WithALampOnlyTheCinderwasteCanDestroy(), seed: 1);
+
+        Assert.Equal((13, "quillmere-rises", "cinder-lamp"), run.SkippedEffects.Select(s => (s.Tick, s.Anchor, s.Subject)).Single());
+        Assert.Contains(
+            "14 Sowing 412: Quillmere seizes the lampwright, but the Cinder Lamp can play no part in it.", run.Chronicle.Entries.Select(e => e.Text));
+        Assert.Equal((false, "wenna"), (run.IsDestroyed("cinder-lamp"), run.HolderOf("cinder-lamp")));
+        Assert.DoesNotContain("the-lamp-goes-out", run.AnchorRolls.Select(r => r.Anchor));
+    }
+
+    [Fact]
+    public void QuillmereSeizesTheLampwrightOnlyBecauseTheLampIsHeldForTheHorde()
+    {
+        // The control: a lamp that hardly drains him leaves Pell neutral, so it is held on no side but that of the neutral,
+        // and the fisherfolk leave him alone on the day they would have seized him.
+        var scenario = With(json => json.Replace("\"perDay\": 5", "\"perDay\": 0.1", StringComparison.Ordinal));
+        var run = PlayUntil(r => r.Tick == 14, scenario: scenario);
+
+        Assert.Equal((Vellmark, Crown), (run.OwnerOf("scorchgate"), run.SideOfFaction(Quillmere)));
+        Assert.Equal((Side.Neutral, "pell"), (run.SideOf("pell"), run.HolderOf("cinder-lamp")));
+        Assert.DoesNotContain("quillmere-rises", run.AnchorRolls.Select(r => r.Anchor));
+        Assert.Contains("quillmere-rises", PlayDays(14).AnchorRolls.Select(r => r.Anchor));
+    }
+
+    [Fact]
+    public void PellWhoTendedTheLampDiesAsItIsSunkAndTheHordeLosesHeart()
+    {
+        // The lamp's data binds Pell the lampwright and the Cinderhorde to it. The elders have just seized him, and no one
+        // kills him but the lamp's going out. The control is the same war without the bond.
+        var run = PlayUntil(r => r.IsDestroyed("cinder-lamp"));
+        var unbound = PlayUntil(
+            r => r.IsDestroyed("cinder-lamp"),
+            scenario: With(json => ItemScenario.Replace(
+                json, """{ "kind": "bound", "characters": ["pell"], "factions": ["cinderhorde"], "moraleLoss": 5 },""", "")));
+
+        Assert.Equal(new StateChange(13, "pell", CharacterState.Subdued, CharacterState.Killed, Permanent: true), run.StateChanges.Last(c => c.Character == "pell"));
+        Assert.Equal(CharacterState.Subdued, unbound.StateOf("pell"));
+        Assert.Equal(
+            unbound.Armies.Select(a => (a.Id, a.Faction == Cinderhorde ? a.Morale - 5 : a.Morale)),
+            run.Armies.Select(a => (a.Id, a.Morale)));
+        Assert.Equal(
+            [
+                "14 Sowing 412: The fire goes out of Pell the lampwright with the Cinder Lamp, and leaves no life in him.",
+                "14 Sowing 412: the Ashen Host feel the cold where the Cinder Lamp burned, and lose heart.",
+                "14 Sowing 412: the cinder raiders feel the cold where the Cinder Lamp burned, and lose heart.",
+            ],
+            run.Chronicle.Entries.Where(e => e.Kind is "boundKilled" or "boundMoraleLost").Select(e => e.Text));
+    }
+
+    [Fact]
+    public void WereTheKindlerBoundToTheLampHeWouldFallWithItFarAwayAndNotToCaptainDorrin()
+    {
+        // The same war, where Vosk, who made the lamp, is bound to it too. He is in the Cinderwaste when it is sunk at
+        // Quillmere, and the anchor on his fall never rolls.
+        var run = Run.Complete(
+            With(json => ItemScenario.Replace(json, "\"characters\": [\"pell\"]", "\"characters\": [\"pell\", \"vosk\"]")), seed: 1);
+
+        Assert.Equal([(13, "vosk"), (13, "pell")], run.StateChanges.Where(c => c.To == CharacterState.Killed).Select(c => (c.Tick, c.Character)));
+        Assert.DoesNotContain("the-kindler-falls", run.AnchorRolls.Select(r => r.Anchor));
+        Assert.Equal("crown-wins", run.EndedBy);
+    }
+
+    [Fact]
+    public void WereTheLampBroughtBackToTheKindlerWhoMadeItHisArmiesWouldGrowAndTheCrownsHopeFallDayByDay()
+    {
+        // The same war, where the fisherfolk are too late and the Kindler's riders carry the lamp off to him in the
+        // Cinderwaste. Each of the horde's two armies gains 250 men and 10 morale that evening, and from the next day on
+        // everyone on the Crown's side loses 3 hope a day. The Marches made peace with the horde in the bargain, so Margrave
+        // Aldric and Edda Marl, hostile to it until then, lose none.
+        var scenario = With(json => ItemScenario.Replace(
+            ItemScenario.Replace(json, "and sink the Cinder Lamp in the deepest water.", "but the Kindler's riders are away with the Cinder Lamp."),
+            """{ "kind": "destroyItem", "item": "cinder-lamp" }""",
+            """{ "kind": "transferItem", "item": "cinder-lamp", "to": "vosk", "byForce": true }"""));
+        var run = PlayUntil(r => r.Tick == 13, scenario: scenario);
+        var before = run.Armies.ToList();
+
+        run.SimulateTick();
+
+        Assert.Equal([new ItemReturn(13, "cinder-lamp", "vosk")], run.ItemReturns);
+        Assert.Equal(
+            before.Select(a => a.Faction == Cinderhorde ? (a.Id, a.Strength + 250, a.Morale + 10) : (a.Id, a.Strength, a.Morale)),
+            run.Armies.Select(a => (a.Id, a.Strength, a.Morale)));
+        Assert.Contains(
+            "14 Sowing 412: Vosk the Kindler has the Cinder Lamp again, and it burns as on the day it was made.", run.Chronicle.Entries.Select(e => e.Text));
+
+        string[] people = ["isaveth", "dorrin", "tamsin", "wenna", "aldric", "edda", "vosk", "pell"];
+        var hopes = people.Select(p => run.PoolsOf(p).Hope).ToList();
+        run.SimulateTicks(2);
+
+        Assert.Equal("vosk", run.HolderOf("cinder-lamp"));
+        Assert.Equal([6, 6, 6, 6, 0, 0, 0, 0], people.Select((p, i) => hopes[i] - run.PoolsOf(p).Hope));
+    }
+
+    [Fact]
+    public void TheWarIsDecidedForTheCrownTheDayItsArmyTakesTheCinderwasteWithTheLampSunkAndTheAftermathPlaysOut()
+    {
+        // The lamp was sunk the day before. The Vell guard take the Cinderwaste after that day's anchors have rolled, and the
+        // verdict sees it that evening. The Ashen Host come back, are broken, and the Kindler falls, all in the aftermath.
+        var run = PlayUntil(r => r.Verdict is not null);
+
+        Assert.Equal(new Verdict("horde-broken", Crown, Tick: 14), run.Verdict);
+        Assert.Equal((13, 14), (run.ItemDestructions.Single().Tick, run.Captures.Single(c => c.Place == "cinderwaste").Tick));
+        var entry = run.Chronicle.Entries.Single(e => e.Kind == "verdict");
+        Assert.StartsWith("15 Sowing 412: ", entry.Text, StringComparison.Ordinal);
+        Assert.Equal([Vellmark, Sorrin, Cinderhorde, Quillmere], entry.KnownTo);
+        Assert.Equal((CharacterState.Active, false), (run.StateOf("vosk"), run.IsOver));
+
+        while (!run.IsOver)
+        {
+            run.SimulateTick();
+        }
+
+        Assert.Equal(("crown-wins", 18), (run.EndedBy, run.Tick));
+        Assert.Equal(CharacterState.Killed, run.StateOf("vosk"));
+        Assert.Equal(new Verdict("horde-broken", Crown, Tick: 14), run.Verdict);
+    }
+
+    [Fact]
+    public void RaidersTakingVellhavenDecideTheWarForTheHordeAndWhatTheCrownWinsAfterwardsDoesNotChangeIt()
+    {
+        // The same war, where the cinder raiders come over the sea and take the Queen's own town on the fourth day. All that
+        // decides the war for the Crown in the golden run comes about later, as it does there.
+        var run = Run.Complete(WithRaidersAtTheIsles("""{ "kind": "capturePlace", "place": "vellhaven", "weight": 1 }"""), seed: 1);
+
+        Assert.Equal(new Verdict("lighthouse-dark", Ashen, Tick: 3), run.Verdict);
+        Assert.Equal((true, Vellmark, "crown-wins"), (run.IsDestroyed("cinder-lamp"), run.OwnerOf("cinderwaste"), run.EndedBy));
+        Assert.Single(run.Chronicle.Entries, e => e.Kind == "verdict");
+    }
+
+    [Fact]
+    public void WhereNoVerdictConditionHoldsTheWarIsDecidedForTheLastSideStandingOnTheDayItEnds()
+    {
+        // The same war with a lamp only the Cinderwaste's fires can destroy: the Crown never has both the lamp sunk and the
+        // Cinderwaste, so it wins only as the last side standing, and the ending's entry is all there is to tell of it.
+        var run = Run.Complete(WithALampOnlyTheCinderwasteCanDestroy(), seed: 1);
+
+        Assert.Equal(("crown-wins", new Verdict("crown-wins", Crown, run.Tick)), (run.EndedBy, run.Verdict));
+        Assert.DoesNotContain(run.Chronicle.Entries, e => e.Kind == "verdict");
+    }
+
+    [Fact]
+    public void EachCharacterNamesTheirMainFactionAndPellTheLampwrightNone()
+    {
+        // Their factions list no members. Tamsin Reed and Edda Marl travel in one company and name one faction each.
+        Assert.Equal(
+            [(Vellmark, "isaveth dorrin tamsin"), (Sorrin, "aldric edda"), (Cinderhorde, "vosk"), (Quillmere, "wenna")],
+            Scenario.Factions.Select(f => (f.Id, string.Join(' ', f.Members))));
+        Assert.Equal([Vellmark, Sorrin], Scenario.Companies.Single(c => c.Id == "embassy").Members.Select(Scenario.FactionOf));
+        Assert.Null(Scenario.FactionOf("pell"));
+    }
+
+    [Fact]
+    public void TheVellCountryIsGroupedIntoRegionsAndTheSalternIslesOverTheSeaAreItsOneEdgePlace()
+    {
+        var map = Scenario.Map;
+
+        Assert.Equal(
+            [
+                ("the Vell coast", "vellhaven brannock-ford"),
+                ("the Sorrin uplands", "sorrin-keep"),
+                ("the lake country", "quillmere reedmarsh"),
+                ("the burnt lands", "scorchgate cinderwaste"),
+                ("the outer sea", "saltern-isles"),
+            ],
+            map.Regions.Select(r => (r.Name, string.Join(' ', map.Places.Where(p => p.Region == r.Id).Select(p => p.Id)))));
+        Assert.Equal(["saltern-isles"], map.Places.Where(p => p.Edge).Select(p => p.Id));
+    }
+
+    [Fact]
+    public void RaidersHoldingTheSalternIslesNeverOwnThemThoughNoOneDoes()
+    {
+        // The same war, where the cinder raiders are at the isles from the first day instead of the Reedmarsh. They would
+        // own an ordinary place that no one owns at the end of that day.
+        var run = PlayUntil(r => r.Tick == 5, scenario: WithRaidersAtTheIsles("""{ "kind": "holdPlace", "place": "saltern-isles", "weight": 1 }"""));
+
+        Assert.Equal([("cinder-raiders", Ashen, 300)], ArmiesAt(run, "saltern-isles"));
+        Assert.Null(run.OwnerOf("saltern-isles"));
+        Assert.DoesNotContain(run.Captures, c => c.Place == "saltern-isles");
+    }
+
+    [Fact]
+    public void RaidersComeOverTheSeaFromTheSalternIslesAndTakeVellhavenWhileTheQueensGuardIsAway()
+    {
+        // Four days by sea, so the raiders land at the end of the fourth, and the Vell guard marched on Scorchgate on the
+        // second. Vellhaven is an ordinary place, so they take it.
+        var run = PlayUntil(r => r.Captures.Count > 0, scenario: WithRaidersAtTheIsles("""{ "kind": "capturePlace", "place": "vellhaven", "weight": 1 }"""));
+
+        Assert.Equal([new Capture("vellhaven", Vellmark, Cinderhorde, "cinder-raiders", 3)], run.Captures);
+        Assert.Equal([("cinder-raiders", Ashen, 300)], ArmiesAt(run, "vellhaven"));
+    }
+
+    /// <summary>The same war, where the Cinder Lamp can be destroyed only at the Cinderwaste.</summary>
+    private static Core.Scenarios.Scenario WithALampOnlyTheCinderwasteCanDestroy() =>
+        With(json => json.Replace(
+            """{ "kind": "restrictedDestruction", "place": "quillmere" }""",
+            """{ "kind": "restrictedDestruction", "place": "cinderwaste" }""",
+            StringComparison.Ordinal));
+
+    /// <summary>The same war, where the cinder raiders start at the Saltern Isles and strive for <paramref name="goal"/>.</summary>
+    private static Core.Scenarios.Scenario WithRaidersAtTheIsles(string goal) =>
+        With(json => TestScenario.Replace(
+            TestScenario.Replace(json, "\"at\": \"reedmarsh\"", "\"at\": \"saltern-isles\""),
+            """{ "kind": "holdPlace", "place": "reedmarsh", "weight": 1 }""",
+            goal));
 
     /// <summary>The day the Margrave's bargain fires at the golden run's seed.</summary>
     private static int BargainTick() => Play().HostilityChanges[0].Tick;

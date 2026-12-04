@@ -1,0 +1,41 @@
+{
+  "characters": [
+    { "id": "elrond", "name": "Elrond", "faction": "rivendell",
+      "ratings": { "prowess": 8, "stealth": 4, "perception": 9, "leadership": 9, "persuasion": 9 },
+      "pools": { "will": 100, "hope": 75 },
+      "goals": [ { "kind": "holdPlace", "place": "rivendell", "weight": 1 } ] },
+    { "id": "glorfindel", "name": "Glorfindel", "faction": "rivendell",
+      "ratings": { "prowess": 10, "stealth": 6, "perception": 9, "leadership": 9, "persuasion": 7 },
+      "pools": { "will": 100, "hope": 100 },
+      "goals": [ { "kind": "holdPlace", "place": "rivendell", "weight": 1 } ] },
+    { "id": "elladan", "name": "Elladan", "faction": "rivendell",
+      "ratings": { "prowess": 8, "stealth": 7, "perception": 8, "leadership": 7, "persuasion": 5 },
+      "pools": { "will": 95, "hope": 85 },
+      "goals": [ { "kind": "holdPlace", "place": "rivendell", "weight": 1 } ] },
+    { "id": "elrohir", "name": "Elrohir", "faction": "rivendell",
+      "ratings": { "prowess": 8, "stealth": 7, "perception": 8, "leadership": 7, "persuasion": 5 },
+      "pools": { "will": 95, "hope": 85 },
+      "goals": [ { "kind": "holdPlace", "place": "rivendell", "weight": 1 } ] },
+    { "id": "arwen", "name": "Arwen", "faction": "rivendell",
+      "ratings": { "prowess": 3, "stealth": 5, "perception": 7, "leadership": 6, "persuasion": 7 },
+      "pools": { "will": 95, "hope": 80 },
+      "goals": [ { "kind": "holdPlace", "place": "rivendell", "weight": 1 } ] },
+    { "id": "bilbo", "name": "Bilbo", "faction": "rivendell",
+      "ratings": { "prowess": 2, "stealth": 7, "perception": 5, "leadership": 3, "persuasion": 7 },
+      "pools": { "will": 75, "hope": 85 },
+      "goals": [ { "kind": "holdPlace", "place": "rivendell", "weight": 1 } ] },
+    { "id": "gildor", "name": "Gildor Inglorion", "faction": "rivendell",
+      "ratings": { "prowess": 7, "stealth": 7, "perception": 8, "leadership": 7, "persuasion": 7 },
+      "pools": { "will": 95, "hope": 85 },
+      "goals": [ { "kind": "holdPlace", "place": "woodhall", "weight": 1 } ] }
+  ],
+  "companies": [
+    { "id": "elrond", "name": "Elrond", "members": ["elrond"], "at": "rivendell" },
+    { "id": "glorfindel", "name": "Glorfindel", "members": ["glorfindel"], "at": "rivendell" },
+    { "id": "elladan", "name": "Elladan", "members": ["elladan"], "at": "rivendell" },
+    { "id": "elrohir", "name": "Elrohir", "members": ["elrohir"], "at": "rivendell" },
+    { "id": "arwen", "name": "Arwen", "members": ["arwen"], "at": "rivendell" },
+    { "id": "bilbo", "name": "Bilbo", "members": ["bilbo"], "at": "rivendell" },
+    { "id": "gildor", "name": "Gildor Inglorion", "members": ["gildor"], "at": "woodhall" }
+  ]
+}

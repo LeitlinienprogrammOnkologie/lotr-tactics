@@ -8,12 +8,18 @@ namespace LotrTactics.Core.Scenarios;
 /// <code>
 /// {
 ///   "name": "...",
-///   "places": [ { "id": "...", "name": "...", "description": "..." } ],
+///   "regions": [ { "id": "...", "name": "..." } ],
+///   "places": [ { "id": "...", "name": "...", "region": "region-id", "edge": true, "description": "..." } ],
 ///   "routes": [ { "id": "...", "between": ["place-id", "place-id"], "travelDays": 1.5, "terrain": "road", "danger": 0 } ]
 /// }
 /// </code>
 /// A place's description is optional: what the place is, for a viewer to show. Routes are travelled in either direction. Travel days may be fractions and must be more than 0. Terrain is any
 /// name the map chooses, and danger is a number from 0 up.
+/// <para>
+/// Regions are optional, named groups of places (design §5). If the map declares any, every place names exactly one of
+/// them, edge places too, and if it declares none, no place may. An edge place (<c>"edge": true</c>, false if left out)
+/// stands for a land beyond the theatre: an ordinary place, except that no army can capture it.
+/// </para>
 /// </summary>
 public static partial class MapFile
 {
@@ -43,9 +49,9 @@ public static partial class MapFile
         var data = DataFile.Parse(name, json, "map", Context.MapData);
         try
         {
-            var places = data.Places.Select(p => new Place(p.Id, p.Name, p.Description)).ToList();
+            var places = data.Places.Select(p => new Place(p.Id, p.Name, p.Description, p.Region, p.Edge)).ToList();
             var routes = data.Routes.Select((r, i) => ToRoute(r, i)).ToList();
-            return new Map(data.Name, places, routes);
+            return new Map(data.Name, places, routes, [.. (data.Regions ?? []).Select(r => new Region(r.Id, r.Name))]);
         }
         catch (ArgumentException e)
         {
@@ -58,9 +64,12 @@ public static partial class MapFile
             ? new Route(route.Id, route.Between[0], route.Between[1], route.TravelDays, route.Terrain, route.Danger)
             : throw new ArgumentException($"routes[{index}].between must name exactly two places, but names {route.Between.Count}.");
 
-    private sealed record MapData(string Name, IReadOnlyList<PlaceData> Places, IReadOnlyList<RouteData> Routes);
+    private sealed record MapData(
+        string Name, IReadOnlyList<PlaceData> Places, IReadOnlyList<RouteData> Routes, IReadOnlyList<RegionData>? Regions = null);
 
-    private sealed record PlaceData(string Id, string Name, string? Description = null);
+    private sealed record PlaceData(string Id, string Name, string? Description = null, string? Region = null, bool Edge = false);
+
+    private sealed record RegionData(string Id, string Name);
 
     private sealed record RouteData(string Id, IReadOnlyList<string> Between, decimal TravelDays, string Terrain, double Danger);
 

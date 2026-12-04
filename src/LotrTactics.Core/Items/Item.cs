@@ -24,6 +24,12 @@ public sealed record Item(
     public const double DefaultCorruptionPower = 1;
 
     /// <summary>
+    /// The id of the character who made the item, or null if its data names none, as only an item that does something when it
+    /// comes back to them needs to (<see cref="ReturnedToMaker"/>).
+    /// </summary>
+    public string? Maker { get; init; }
+
+    /// <summary>
     /// Whether the item can corrupt its holder: it drains their will, is claimed, or drains their will further when worn.
     /// </summary>
     public bool CanCorrupt => Effects.Any(e => e is Drain or Claim or Worn { ExtraDrain: > 0 });
@@ -88,3 +94,25 @@ public sealed record Lure(double Strength, decimal Range) : ItemEffect
     /// </summary>
     public double PullOn(double will) => Strength * (Pools.Highest - will) / Pools.Highest;
 }
+
+/// <summary>
+/// The item can be destroyed only at <paramref name="Place"/> (design §5, spec "Items"), while its holder is there, and not
+/// even force lifts this. An item has at most one such effect.
+/// </summary>
+public sealed record RestrictedDestruction(string Place) : ItemEffect;
+
+/// <summary>
+/// When the item is destroyed, <paramref name="Characters"/>, who are bound to it, are killed, and each army of
+/// <paramref name="Factions"/> loses <paramref name="MoraleLoss"/> morale (design §5, spec "Items"). No character or
+/// faction is bound to an item twice.
+/// </summary>
+/// <param name="MoraleLoss">How much morale each of the factions' armies loses; 0 if no faction is bound.</param>
+public sealed record Bound(IReadOnlyList<string> Characters, IReadOnlyList<string> Factions, double MoraleLoss) : ItemEffect;
+
+/// <summary>
+/// The first time the item's maker (<see cref="Item.Maker"/>) holds it again, every army of their faction gains
+/// <paramref name="StrengthBy"/> strength and <paramref name="MoraleBy"/> morale (design §5, spec "Items"). And each day they
+/// hold it, the hope of every character on a side hostile to theirs falls by <paramref name="HopeDrainPerDay"/>. Each is 0
+/// if the item does nothing of the kind.
+/// </summary>
+public sealed record ReturnedToMaker(int StrengthBy, double MoraleBy, double HopeDrainPerDay) : ItemEffect;

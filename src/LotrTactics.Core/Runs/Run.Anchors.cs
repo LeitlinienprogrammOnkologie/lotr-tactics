@@ -21,9 +21,12 @@ public sealed partial class Run
     /// Writes an anchor firing, then what came of its effects in order: changes of state, each followed by the items taken
     /// from that character, items changing hands, armies appearing and leaving the run, and effects skipped. All are
     /// known to those who know the anchor fired, who believe an item's new holder has it. An item destroyed or an army
-    /// adjusted has no entry but the anchor's own. A dominated character going free is known, as every freeing is, to
-    /// their faction and their dominator's (<see cref="Write(Freeing)"/>). Then come the wills that failed and the claims made once the effects
-    /// had applied, known, as every will failing is, to the factions of those travelling with the character.
+    /// adjusted has no entry but the anchor's own. Each character and army an item's destruction brings down has one
+    /// (<see cref="Write(BoundKilled, List{string})"/>, <see cref="Write(BoundMoraleLost, List{string})"/>), and so has an
+    /// item back with its maker, after the effects (<see cref="Write(ItemReturned)"/>). A dominated character going free is known, as every freeing is, to
+    /// their faction and their dominator's (<see cref="Write(Freeing)"/>). Then come the wills that failed, the claims made and
+    /// the characters who gave up once the effects had applied, known, as every will failing is, to the factions of those
+    /// travelling with the character.
     /// </summary>
     private void Write(AnchorFiring firing)
     {
@@ -44,7 +47,16 @@ public sealed partial class Run
                 case ItemPassed passed:
                     Write(passed.Transfer, knownTo);
                     break;
-                case WillFailed failed:
+                case BoundKilled killed:
+                    Write(killed, knownTo);
+                    break;
+                case BoundMoraleLost lost:
+                    Write(lost, knownTo);
+                    break;
+                case ItemReturned returned:
+                    Write(returned);
+                    break;
+                case PoolFailed failed:
                     Write(failed.Failure);
                     break;
                 case ArmyAdded added:
