@@ -10,3 +10,9 @@ test("a placeholder shows a character's initials, and a number for an ordinal in
   assert.equal(initials('The eighth Black Rider'), 'R8');
   assert.equal(initials('Lord of the Nazgûl'), 'LN');
 });
+
+test('a king numbered in roman numerals shows the number, as a rider numbered by an ordinal does', () => {
+  assert.equal(initials('Bard II'), 'B2');
+  assert.equal(initials('Brand IV the Bold'), 'B4');
+  assert.equal(initials('King Brand'), 'KB');
+});

@@ -3,23 +3,27 @@
 // characters, each a circle that holds their icon when they have one (portraits.ts) and a placeholder until then.
 //
 // Watching a run: tokens glide along the routes they took through the whole of each day, leaving a trail, with a dashed
-// arrow to where they are making for. The company the viewer follows is ringed, and while a foe is within a few days a
-// red line joins them with the days between. With Follow on, the camera keeps that company in view, and its foe too
-// when it is close; dragging or zooming the map hands the camera back to the person.
+// arrow to where they are making for. The company or army the viewer follows is ringed, and while a foe is within a few
+// days a red line joins them with the days between. With Follow on, the camera keeps it in view, and its foe too when it
+// is close; dragging or zooming the map hands the camera back to the person. Zoomed out, the regions are named.
 //
-// Everything is drawn in screen pixels, so markers and names keep their size at any zoom. A frame loop moves the
-// tokens and the camera; it draws only while something moves.
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+// Everything is drawn in screen pixels, so markers and names keep their size at any zoom, but for the rivers and routes,
+// which are drawn once in the map's own coordinates and moved by one transform, with strokes that keep their width. A
+// frame loop moves the tokens and the camera; it draws only while something moves.
+import { memo, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { NEUTRAL, sideOf } from '../core/sides.ts';
 import type { ArmySnapshot, CharacterSnapshot, CompanySnapshot, PositionSnapshot, RunSnapshot } from '../core/types.ts';
-import { boundsOf, declutter, fit, lerp, lineFrom, pointAlong, ring, subLine, toScreen, zoom, type Point, type View } from './geometry.ts';
-import type { MapData, MapRoute } from './mapData.ts';
+import { boundsOf, declutter, fit, lerp, lineFrom, pointAlong, ring, subLine, toScreen, zoom, type LabelBox, type Point, type View } from './geometry.ts';
+import { regionLabels, showsRegions, type RegionLabel } from './regions.ts';
+import { wayOf } from './terrain.ts';
+import type { MapData } from './mapData.ts';
 import { initials } from './initials.ts';
 import { portraits } from './portraits.ts';
 import { battlePlaces } from './battles.ts';
 import { factionColours, NO_FACTION } from './theme.ts';
-import { daysText, pathBetween, pointOf, sideOfCompany, type Foe } from './travel.ts';
+import { daysText, pathBetween, pointOf, sideOfCompany, type Focus, type Foe } from './travel.ts';
 import { stateText } from '../watch/states.ts';
+import { crowded } from '../watch/factions.ts';
 
 const CHARACTER_RADIUS = 13;
 const PER_ROW = 4;
@@ -80,9 +84,10 @@ export interface MapViewProps {
   snapshot: RunSnapshot | null;
   /** How long tokens take to travel a day's way, in ms. */
   glideMs: number;
-  /** The id of the company the viewer follows, or null. */
-  focus: string | null;
-  onFocus: (company: string) => void;
+  /** The company or army the viewer follows, or null. */
+  focus: Focus | null;
+  /** Follows the company or army the person clicked. */
+  onFocus: (focus: Focus) => void;
   /** Opens the card of the character whose circle the person clicked. */
   onCharacter: (character: string) => void;
   /** The id of the place the person picked, to show what it is, or null. */
@@ -253,9 +258,9 @@ export function MapView({ map, snapshot, glideMs, focus, onFocus, onCharacter, s
     return path === undefined ? fallback : pointAlong(path, progress);
   };
 
-  // Where the camera wants to be: on the followed company, with its foe in the frame too when it is close.
+  // Where the camera wants to be: on the followed company or army, with its foe in the frame too when it is close.
   if (size !== null && fitted !== null && snapshot !== null) {
-    const focused = tokens.find((t) => t.kind === 'company' && t.id === focus);
+    const focused = tokens.find((t) => isFollowed(t, focus));
     if (focused !== undefined) {
       const points = [worldNow(focused.key, focused.at)];
       if (foe !== null && foe.days <= PURSUIT_DAYS) {
@@ -274,6 +279,10 @@ export function MapView({ map, snapshot, glideMs, focus, onFocus, onCharacter, s
       }
     }
   }
+
+  // Zoomed out, the regions are named, and place names give way to them.
+  const labels = useMemo(() => regionLabels(map), [map]);
+  const regions = shown !== null && fitted !== null && showsRegions(shown.k, fitted.k) ? regionsAt(labels, shown) : [];
 
   return (
     <div className="map" ref={box}>
@@ -295,10 +304,12 @@ export function MapView({ map, snapshot, glideMs, focus, onFocus, onCharacter, s
             </marker>
           </defs>
           <rect className="ground" width={size.width} height={size.height} />
-          <Rivers map={map} view={shown} />
-          <Routes routes={map.routes} view={shown} />
+          <g transform={transformOf(shown)}>
+            <Ground map={map} />
+          </g>
+          <Regions regions={regions} />
           <Trails tokens={tokens} day={day} progress={progress} snapshot={snapshot} colours={colours} view={shown} focus={focus} />
-          <Places map={map} snapshot={snapshot} colours={colours} view={shown} tokens={tokens} selected={selectedPlace} onPlace={onPlace} />
+          <Places map={map} snapshot={snapshot} colours={colours} view={shown} tokens={tokens} selected={selectedPlace} onPlace={onPlace} reserved={regions} />
           <Heading tokens={tokens} day={day} progress={progress} map={map} snapshot={snapshot} colours={colours} view={shown} focus={focus} />
           <Pursuit tokens={tokens} worldNow={worldNow} focus={focus} foe={foe} view={shown} />
           <Tokens
@@ -321,7 +332,7 @@ export function MapView({ map, snapshot, glideMs, focus, onFocus, onCharacter, s
           aria-pressed={follow}
           className={follow ? 'on' : undefined}
           onClick={() => onFollow(!follow)}
-          title="Keep the followed company in view, and its foe when it is close"
+          title="Keep the followed company or army in view, and its foe when it is close"
         >
           Follow
         </button>
@@ -390,25 +401,64 @@ const path = (line: readonly Point[], view: View) =>
     return `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`;
   }).join('');
 
-function Rivers({ map, view }: { map: MapData; view: View }) {
+/** A line in map coordinates, for the layer the view's transform places on the screen. */
+const worldPath = (line: readonly Point[]) => line.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x},${y}`).join('');
+
+/**
+ * What never moves on the map, the rivers and the routes, drawn once a map in its own coordinates. The view only moves
+ * and scales the whole layer, so panning, zooming and the camera that follows redraw none of it, and its strokes keep
+ * their width in pixels (styles.css, `vector-effect`). A whole war's map has nearly two thousand rivers and streams.
+ */
+const Ground = memo(function Ground({ map }: { map: MapData }) {
   return (
-    <g className="rivers">
-      {map.rivers.map((river, i) => (
-        <path key={i} d={path(river.line, view)} className={river.name === null ? 'stream' : 'river'}>
-          {river.name !== null && <title>{river.name}</title>}
-        </path>
-      ))}
-    </g>
+    <>
+      <g className="rivers">
+        {map.rivers.map((river, i) => (
+          <path key={i} d={worldPath(river.line)} className={river.name === null ? 'stream' : 'river'}>
+            {river.name !== null && <title>{river.name}</title>}
+          </path>
+        ))}
+      </g>
+      <g className="routes">
+        {map.routes.map((route) => (
+          <path key={route.id} d={worldPath(route.line)} className={`route way-${wayOf(route.terrain)} terrain-${route.terrain}`}>
+            <title>{`${route.terrain}, ${route.travelDays} days`}</title>
+          </path>
+        ))}
+      </g>
+    </>
   );
+});
+
+/** The view as a transform of map coordinates: x · k + tx across, and −y · k + ty down. */
+const transformOf = (view: View) => `matrix(${view.k} 0 0 ${-view.k} ${view.tx} ${view.ty})`;
+
+/** A region's name on screen, and the box it takes up, so place names stay clear of it. */
+interface RegionShown extends LabelBox {
+  name: string;
+  /** Where the name's middle is drawn. */
+  cx: number;
+  cy: number;
 }
 
-function Routes({ routes, view }: { routes: MapRoute[]; view: View }) {
+/** The region names that fit at `view`, the larger regions first. */
+function regionsAt(labels: readonly RegionLabel[], view: View): RegionShown[] {
+  const boxes = labels.map((label) => {
+    const [cx, cy] = toScreen(label.at, view);
+    const width = label.name.length * 10 + 8;
+    return { id: label.id, name: label.name, cx, cy, x: cx - width / 2, y: cy - 10, width, height: 18 };
+  });
+  const fits = declutter(boxes);
+  return boxes.filter((b) => fits.has(b.id));
+}
+
+function Regions({ regions }: { regions: readonly RegionShown[] }) {
   return (
-    <g className="routes">
-      {routes.map((route) => (
-        <path key={route.id} d={path(route.line, view)} className={`route terrain-${route.terrain}`}>
-          <title>{`${route.terrain}, ${route.travelDays} days`}</title>
-        </path>
+    <g className="regions" data-testid="regions">
+      {regions.map((r) => (
+        <text key={r.id} className="region-name" x={r.cx} y={r.cy} data-region={r.id}>
+          {r.name}
+        </text>
       ))}
     </g>
   );
@@ -431,7 +481,7 @@ interface DayProps {
   snapshot: RunSnapshot | null;
   colours: Map<string, string>;
   view: View;
-  focus: string | null;
+  focus: Focus | null;
 }
 
 /** The way each company and army has come, in its colour: solid for the first side declared, dotted for the rest. */
@@ -451,7 +501,7 @@ function Trails({ tokens, day, progress, snapshot, colours, view, focus }: DayPr
 
         const side = token.kind === 'company' ? sideOfCompany(token.company!, snapshot) : snapshot.factions.find((f) => f.id === token.army!.faction)?.side;
         const first = side !== undefined && side === snapshot.sides[0]?.id;
-        const followed = token.kind === 'company' && token.id === focus;
+        const followed = isFollowed(token, focus);
         return (
           <path
             key={token.key}
@@ -488,7 +538,7 @@ function Heading({ tokens, day, progress, map, snapshot, colours, view, focus }:
         const ahead = subLine(lineFrom(route.line, route.between, from), routeDays === 0 ? 0 : daysTravelled / routeDays, 1);
         const today = day.paths.get(token.key);
         const line = today === undefined ? ahead : [...subLine(today, progress, 1), ...ahead];
-        const followed = token.kind === 'company' && token.id === focus;
+        const followed = isFollowed(token, focus);
         return (
           <path
             key={token.key}
@@ -513,7 +563,7 @@ function Pursuit({
 }: {
   tokens: Token[];
   worldNow: (key: string, fallback: Point) => Point;
-  focus: string | null;
+  focus: Focus | null;
   foe: Foe | null;
   view: View;
 }) {
@@ -521,7 +571,7 @@ function Pursuit({
     return null;
   }
 
-  const hunted = tokens.find((t) => t.kind === 'company' && t.id === focus);
+  const hunted = tokens.find((t) => isFollowed(t, focus));
   const hunter = tokens.find((t) => t.kind === foe.kind && t.id === foe.id);
   if (hunted === undefined || hunter === undefined) {
     return null;
@@ -548,6 +598,7 @@ function Places({
   tokens,
   selected,
   onPlace,
+  reserved,
 }: {
   map: MapData;
   snapshot: RunSnapshot | null;
@@ -556,6 +607,8 @@ function Places({
   tokens: Token[];
   selected: string | null;
   onPlace: (place: string) => void;
+  /** Where names already stand, such as the regions', which place names keep clear of. */
+  reserved: readonly LabelBox[];
 }) {
   const states = new Map(snapshot?.places.map((p) => [p.id, p]) ?? []);
   const battles = snapshot === null ? new Set<string>() : battlePlaces(snapshot);
@@ -565,12 +618,13 @@ function Places({
   const weight = (id: string) =>
     (states.get(id)?.fortifications ?? 0) * 2 + (occupied.has(id) ? 3 : 0) + (headed.has(id) ? 2 : 0) + (battles.has(id) ? 10 : 0);
   const byWeight = [...map.places].sort((a, b) => weight(b.id) - weight(a.id));
-  const named = declutter(
-    byWeight.map((p) => {
+  const named = declutter([
+    ...reserved.map((box) => ({ ...box, id: `reserved:${box.id}` })),
+    ...byWeight.map((p) => {
       const [x, y] = toScreen(p.at, view);
       return { id: p.id, x: x + 8, y: y - 20, width: p.name.length * 7 + 4, height: 15 };
     }),
-  );
+  ]);
 
   return (
     <g className="places">
@@ -690,7 +744,7 @@ function Tokens({
   focus,
   onFocus,
   onCharacter,
-}: DayProps & { worldNow: (key: string, fallback: Point) => Point; onFocus: (company: string) => void; onCharacter: (character: string) => void }) {
+}: DayProps & { worldNow: (key: string, fallback: Point) => Point; onFocus: (focus: Focus) => void; onCharacter: (character: string) => void }) {
   if (snapshot === null) {
     return null;
   }
@@ -717,7 +771,7 @@ function Tokens({
         const start = day.paths.has(token.key) ? (before.get(token.key) ?? end) : end;
         const [ox, oy] = lerp(start, end, Math.min(progress * 3, 1));
         const [x, y] = [screen[0] + ox, screen[1] + oy];
-        const followed = token.kind === 'company' && token.id === focus;
+        const followed = isFollowed(token, focus);
         return (
           <g key={token.key} className={followed ? 'followed' : undefined}>
             <line className="tether" x1={screen[0]} y1={screen[1]} x2={x} y2={y} />
@@ -726,19 +780,18 @@ function Tokens({
               className="token"
               style={{ transform: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)` }}
               data-token={token.id}
+              data-kind={token.kind}
               onPointerDown={(event) => {
-                if (token.kind === 'company') {
-                  event.stopPropagation();
-                  onFocus(token.id);
-                  const character = (event.target as Element).closest('[data-character]')?.getAttribute('data-character');
-                  if (character != null) {
-                    onCharacter(character);
-                  }
+                event.stopPropagation();
+                onFocus({ kind: token.kind, id: token.id });
+                const character = (event.target as Element).closest('[data-character]')?.getAttribute('data-character');
+                if (character != null) {
+                  onCharacter(character);
                 }
               }}
             >
               {token.kind === 'army' ? (
-                <ArmyToken army={token.army!} colour={colours.get(token.army!.faction) ?? NO_FACTION} faction={factions.get(token.army!.faction)} />
+                <ArmyToken army={token.army!} colour={colours.get(token.army!.faction) ?? NO_FACTION} faction={factions.get(token.army!.faction)} followed={followed} />
               ) : (
                 <CompanyToken company={token.company!} snapshot={snapshot} characters={characters} colours={colours} factions={factions} followed={followed} />
               )}
@@ -750,13 +803,26 @@ function Tokens({
   );
 }
 
+/** Whether `token` is the company or army the viewer follows. */
+const isFollowed = (token: Pick<Token, 'kind' | 'id'>, focus: Focus | null) => focus !== null && token.kind === focus.kind && token.id === focus.id;
+
 const thousands = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : `${n}`);
 
-function ArmyToken({ army, colour, faction }: { army: ArmySnapshot; colour: string; faction: string | undefined }) {
+function ArmyToken({ army, colour, faction, followed }: { army: ArmySnapshot; colour: string; faction: string | undefined; followed: boolean }) {
   const morale = Math.max(0, Math.min(army.morale, 100)) / 100;
   return (
     <g className="army" data-army={army.id}>
-      <title>{`${army.name} (${faction ?? army.faction}): strength ${army.strength}, morale ${Math.round(army.morale)}`}</title>
+      <title>{`${army.name} (${faction ?? army.faction}): strength ${army.strength}, morale ${Math.round(army.morale)}${followed ? ' (followed)' : '. Click to follow'}`}</title>
+      {followed && (
+        <rect
+          className="army-frame followed"
+          x={-ARMY_WIDTH / 2 - 4}
+          y={-ARMY_HEIGHT / 2 - 4}
+          width={ARMY_WIDTH + 8}
+          height={ARMY_HEIGHT + 14}
+          rx={5}
+        />
+      )}
       <path
         className="banner"
         d={`M${-ARMY_WIDTH / 2},${-ARMY_HEIGHT / 2} h${ARMY_WIDTH} v${ARMY_HEIGHT} l${-ARMY_WIDTH / 2},${-5} l${-ARMY_WIDTH / 2},${5} z`}
@@ -884,9 +950,10 @@ function CharacterToken({
   );
 }
 
+/** The factions' colours over the map, folded away for a run of more factions than the faction panel shows whole. */
 function Legend({ snapshot, colours }: { snapshot: RunSnapshot; colours: Map<string, string> }) {
-  return (
-    <ul className="legend" aria-label="Factions">
+  const list = (
+    <ul className="legend-list" aria-label="Factions">
       {snapshot.factions.map((f) => (
         <li key={f.id}>
           <span className="swatch" style={{ background: colours.get(f.id) }} />
@@ -895,5 +962,15 @@ function Legend({ snapshot, colours }: { snapshot: RunSnapshot; colours: Map<str
         </li>
       ))}
     </ul>
+  );
+  return crowded(snapshot) ? (
+    <details className="legend folded" data-testid="legend">
+      <summary>{snapshot.factions.length} factions</summary>
+      {list}
+    </details>
+  ) : (
+    <div className="legend" data-testid="legend">
+      {list}
+    </div>
   );
 }

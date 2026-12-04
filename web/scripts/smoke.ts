@@ -1,6 +1,7 @@
 // A smoke check of the page in a headless browser: Microsoft Edge or Google Chrome as installed, driven by
-// playwright-core (no browser download). Run `npm run smoke`, which builds the page first. It serves dist/, starts a
-// Road to Rivendell run, plays it at 4× without stopping at turning points, places on Strider joining at Bree while it
+// playwright-core (no browser download). Run `npm run smoke`, which builds the page first. It serves dist/, and checks
+// that the War of the Ring leads the scenario list and is picked first, with the slices and the Ember War after it. It
+// picks the Road to Rivendell, starts a run, plays it at 4× without stopping at turning points, places on Strider joining at Bree while it
 // plays, and waits for the end. It checks that the map drew the scenario's places and the run's tokens, that the
 // hobbits' company moved on it, that the run opened with a card describing Hobbiton, that picking Weathertop describes
 // it, that the portraits were drawn, that the cast lists every character and Frodo's card shows his stats and the Ring,
@@ -35,6 +36,12 @@
 // Scorchgate, the only hinge, alone has any. It places a point against the smoke there, reads both its chances and what a
 // withdrawal would return, takes the point back and places it again. While the run plays, the card for Fate's moment may
 // offer no other anchor. The smoke doesn't come to pass on this seed with or without the point, so the war goes as ever.
+//
+// Then it starts the War of the Ring, seed 1, the whole world: with its positions file the real map, without it one laid
+// out from the travel days. On day 0 it checks that the map drew its places and armies, that region names show when the
+// map is fitted and not up close, that the Galadhrim can be followed, with their strength and morale in the HUD, that the
+// faction panel holds the 21 factions in a third of the page's height, and that the map's legend is folded. Then it
+// follows the hobbits again and plays the opening weeks, to day 28, at 4×, with the page as responsive as before.
 import { chromium, type Browser, type Locator } from 'playwright-core';
 import { preview } from 'vite';
 
@@ -162,6 +169,13 @@ try {
 
   await page.goto(url);
   await page.getByRole('button', { name: 'Start' }).waitFor({ timeout: 30_000 });
+  const offeredInOrder = await page.getByLabel('Scenario').locator('option').evaluateAll((options) => options.map((o) => (o as HTMLOptionElement).value));
+  const pickedFirst = await page.getByLabel('Scenario').inputValue();
+  check(
+    offeredInOrder.join(' ') === 'war-of-the-ring road-to-rivendell helms-deep rohan-and-the-ents the-ember-war' && pickedFirst === 'war-of-the-ring',
+    `the War of the Ring leads the scenario list and is picked first, with the slices and the Ember War after it (${offeredInOrder.join(', ')})`,
+  );
+  await page.getByLabel('Scenario').selectOption('road-to-rivendell');
   await page.getByRole('button', { name: 'Start' }).click();
   await page.getByTestId('status').waitFor();
   await page.locator('[data-token="hobbits"]').waitFor();
@@ -480,6 +494,48 @@ try {
     'asked to, the run played on past its ending, which stands, and nothing ended or decided it again',
   );
   checkResponsive(after);
+
+  // The War of the Ring, seed 1: the whole world on day 0, an army followed, then the opening weeks played at 4×.
+  await startRun('war-of-the-ring', '1', '23 September 3018', 'hobbiton');
+  const warPlaces = await page.locator('[data-place]').count();
+  const warArmies = await page.locator('[data-token][data-kind="army"]').count();
+  const regionsFollowing = await page.locator('[data-region]').count();
+  await page.getByRole('button', { name: 'Fit' }).click();
+  await page.locator('[data-region]').first().waitFor();
+  const regionsFitted = await page.locator('[data-region]').allTextContents();
+  const legendFolded = await page.getByTestId('legend').evaluate((legend) => legend instanceof HTMLDetailsElement && !legend.open);
+  const factionLines = await page.locator('[data-faction]').count();
+  const factionsHeight = (await page.getByTestId('factions').boundingBox())?.height ?? Infinity;
+  const viewportHeight = page.viewportSize()?.height ?? 0;
+  await page.locator('[data-token="galadhrim"]').dispatchEvent('pointerdown');
+  await page.getByTestId('hud-army').waitFor();
+  const armyHud = (await page.getByTestId('hud').innerText()).replace(/\s+/g, ' ').trim();
+  const armyFollowed = await page.locator('[data-token="galadhrim"] .army-frame.followed').count();
+  await page.locator('[data-token="hobbits"]').dispatchEvent('pointerdown');
+  await page.locator('[data-testid="hud"][data-kind="company"]').waitFor();
+  await page.getByRole('button', { name: 'Follow' }).click();
+  console.log(`      The War on day 0: ${warPlaces} places, ${warArmies} armies, regions at Fit: ${regionsFitted.join(', ')}.`);
+  check(warPlaces >= 100 && warArmies >= 20, `the map drew the whole world's places and armies (${warPlaces} places, ${warArmies} armies)`);
+  check(regionsFollowing === 0 && regionsFitted.length >= 5, `region names show when zoomed out, and not up close (${regionsFitted.length} at Fit)`);
+  check(
+    /^The Galadhrim .*Lórien · strength 3,000 · morale \d+/.test(armyHud) && armyFollowed === 1,
+    `an army can be followed as a company can, and the HUD tells its strength and morale (${armyHud})`,
+  );
+  check(
+    factionLines === 21 && factionsHeight <= viewportHeight * 0.35 && legendFolded,
+    `the faction panel holds the War's ${factionLines} factions in ${Math.round(factionsHeight)} px of ${viewportHeight}, and the map's legend is folded`,
+  );
+  const stopAtTurningPoints = page.getByRole('checkbox', { name: 'Stop at turning points' });
+  if (await stopAtTurningPoints.isChecked()) {
+    await stopAtTurningPoints.uncheck();
+  }
+
+  const hobbitsAtDayZero = await hobbitsAt();
+  const firstWeeks = await playUntil(page.getByRole('button', { name: 'Play', exact: true }), /^Day 28 /);
+  await page.getByRole('button', { name: 'Pause' }).click();
+  console.log(`      ${firstWeeks.status}; longest frame gap ${Math.round(firstWeeks.maxFrameGap)} ms.`);
+  check((await hobbitsAt()) !== hobbitsAtDayZero, 'the War played its opening weeks, and the hobbits moved on the map');
+  checkResponsive(firstWeeks);
 } finally {
   await browser.close();
   await server.close();

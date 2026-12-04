@@ -17,13 +17,13 @@ const CARD_ROOM = 4;
 
 /**
  * What a card shows: the anchors about to roll, a day's beat, the war's verdict on the day it came, or the places the
- * followed company came to for the first time that day. `paused` when the clock stopped for it.
+ * followed company or army came to for the first time that day. `paused` when the clock stopped for it.
  */
 export type Card =
   | { kind: 'moment'; anchors: { anchor: string; inDays: number }[]; paused: boolean }
   | { kind: 'beat'; beat: Beat; paused: boolean }
   | { kind: 'verdict'; tick: number; date: string; side: string; text: string; paused: boolean }
-  | { kind: 'arrival'; tick: number; date: string; company: string; places: Pick<MapPlace, 'id' | 'name' | 'description'>[]; paused: boolean };
+  | { kind: 'arrival'; tick: number; date: string; who: string; places: Pick<MapPlace, 'id' | 'name' | 'description'>[]; paused: boolean };
 
 export function CardView({
   card,
@@ -54,9 +54,9 @@ export function CardView({
 
   if (card.kind === 'arrival') {
     return (
-      <div className="card tone-place" role="status" aria-label={`${card.company} come to ${card.places.map((p) => p.name).join(' and ')}`} data-testid="card">
+      <div className="card tone-place" role="status" aria-label={`${card.who} come to ${card.places.map((p) => p.name).join(' and ')}`} data-testid="card">
         <div className="card-kicker">
-          Day {card.tick} · {card.date} · {card.company}
+          Day {card.tick} · {card.date} · {card.who}
         </div>
         {card.places.map((place) => (
           <div key={place.id} className="place-entry">

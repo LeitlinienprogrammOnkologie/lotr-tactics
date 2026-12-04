@@ -7,8 +7,9 @@
 // lookahead is what the run will do unless Fate changes something, and when Fate does, the lookahead is played again
 // from the start. The page learns from it only which anchors are about to roll and how much the coming days matter.
 import { loadCore, type Core, type CoreRun, type ScenarioFiles } from './core.ts';
-import { LOOKAHEAD_DAYS, type Ahead, type Request, type Response } from './protocol.ts';
+import { LOOKAHEAD_DAYS, scenarioPath, type Ahead, type Request, type Response } from './protocol.ts';
 import { nextDayOf, severityOf, type Severity } from '../watch/pacing.ts';
+import { mapData, readPositions } from '../map/mapData.ts';
 
 const origin = self.location.origin;
 const core = loadCore(new URL('/_framework/dotnet.js', origin).href);
@@ -141,7 +142,7 @@ async function handle(request: Request) {
     case 'start': {
       run?.end();
       run = null;
-      const scenario = `/data/scenarios/${request.scenario}.json`;
+      const scenario = scenarioPath(request.scenario);
       const files = await loaded.readScenarioFiles(scenario, read);
       run = loaded.start(scenario, files, request.seed);
       started = { scenario, files, seed: request.seed };
@@ -151,7 +152,7 @@ async function handle(request: Request) {
       playedOn = false;
       const map = loaded.mapOf(scenario, files[scenario]);
       if (map !== null) {
-        post({ kind: 'map', path: map, json: files[map] });
+        post({ kind: 'map', map: mapData(files[map], await readPositions(map)) });
       }
 
       replayLookahead(loaded);

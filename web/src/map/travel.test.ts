@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { CharacterSnapshot, PositionSnapshot, RunSnapshot } from '../core/types.ts';
+import type { ArmySnapshot, CharacterSnapshot, PositionSnapshot, RunSnapshot } from '../core/types.ts';
 import type { Point } from './geometry.ts';
 import type { MapData } from './mapData.ts';
-import { daysBetween, daysText, defaultFocus, nearestFoe, pathBetween, placesPassed, pointOf, sideOfCompany } from './travel.ts';
+import { daysBetween, daysText, defaultFocus, followed, nearestFoe, pathBetween, placesPassed, pointOf, sideOfCompany, type Focus } from './travel.ts';
 
 // a --2 days-- b --4 days-- c, in a straight line east, 10 m a day; and d, 1 day north of b.
 const map: MapData = {
@@ -33,6 +33,8 @@ const on = (route: string, from: string, to: string, daysTravelled: number, rout
   daysTravelled,
   routeDays,
 });
+const company = (id: string): Focus => ({ kind: 'company', id });
+const army = (id: string): Focus => ({ kind: 'army', id });
 const same = (actual: readonly Point[] | null, expected: Point[]) =>
   assert.deepEqual(actual?.map(([x, y]) => [Math.round(x * 1e6) / 1e6, Math.round(y * 1e6) / 1e6]), expected);
 
@@ -102,28 +104,28 @@ const snapshot = (): RunSnapshot => ({
 
 test('the nearest foe is the closest company of the other side by travel days', () => {
   const run = snapshot();
-  const foe = nearestFoe(run.companies[0], run, map);
+  const foe = nearestFoe(company('walkers'), run, map);
   assert.equal(foe?.id, 'near');
   assert.equal(foe?.days, 1);
-  assert.equal(nearestFoe(run.companies[2], run, map)?.id, 'walkers');
+  assert.equal(nearestFoe(company('near'), run, map)?.id, 'walkers');
 });
 
 test("a company's side and its foes follow its faction's side as it changes during the run", () => {
   const run = snapshot();
   const fallenBack = { ...run, factions: run.factions.map((f) => (f.id === 'dark' ? { ...f, side: 'neutral' as const, disposition: 20 } : f)) };
   assert.equal(sideOfCompany(fallenBack.companies[2], fallenBack), 'neutral');
-  assert.equal(nearestFoe(fallenBack.companies[0], fallenBack, map), null);
+  assert.equal(nearestFoe(company('walkers'), fallenBack, map), null);
   const turned = { ...run, factions: run.factions.map((f) => (f.id === 'free' ? { ...f, side: 'evil' as const, disposition: -60 } : f)) };
   assert.equal(sideOfCompany(turned.companies[0], turned), 'evil');
-  assert.equal(nearestFoe(turned.companies[2], turned, map), null);
+  assert.equal(nearestFoe(company('near'), turned, map), null);
 });
 
 test('the viewer follows the biggest company on the first side declared', () => {
-  assert.equal(defaultFocus(snapshot()), 'walkers');
+  assert.deepEqual(defaultFocus(snapshot()), company('walkers'));
   // The same run with the sides declared the other way round: the hunters' side comes first.
   const run = snapshot();
   const reversed = { ...run, sides: [...run.sides].reverse() };
-  assert.equal(defaultFocus(reversed), 'near');
+  assert.deepEqual(defaultFocus(reversed), company('near'));
 });
 
 /** The walkers' realm and the guide's allies, and a horde hostile to both: the hunters. */
@@ -151,15 +153,56 @@ test('a foe is a company or army of a side hostile to the company, and an ally i
     ['crown', 'ashen'],
     ['marches', 'ashen'],
   ]);
-  assert.equal(nearestFoe(allied.companies[0], allied, map)?.id, 'near');
-  assert.equal(nearestFoe(allied.companies[1], allied, map)?.id, 'near');
+  assert.equal(nearestFoe(company('walkers'), allied, map)?.id, 'near');
+  assert.equal(nearestFoe(company('guide'), allied, map)?.id, 'near');
   // The guide's allies make peace with the horde and fall out with the walkers' realm.
   const fallenOut = threeSides([
     ['crown', 'ashen'],
     ['crown', 'marches'],
   ]);
-  assert.equal(nearestFoe(fallenOut.companies[1], fallenOut, map)?.id, 'walkers');
-  assert.equal(nearestFoe(fallenOut.companies[2], fallenOut, map)?.id, 'walkers');
+  assert.equal(nearestFoe(company('guide'), fallenOut, map)?.id, 'walkers');
+  assert.equal(nearestFoe(company('near'), fallenOut, map)?.id, 'walkers');
+});
+
+const host = (id: string, faction: string, position: PositionSnapshot): ArmySnapshot => ({
+  id,
+  name: `The ${id}`,
+  faction,
+  strength: 1000,
+  morale: 80,
+  leader: null,
+  position,
+});
+
+test("an army is followed as a company is: its foe is the nearest company or army of a side hostile to its faction's", () => {
+  // The dark host stands at d, where the far hunters were: the walkers are 3 days off by b, the guide 5, and the free host,
+  // halfway from b to d, half a day.
+  const run = {
+    ...snapshot(),
+    companies: snapshot().companies.filter((c) => c.id !== 'far'),
+    armies: [host('dark-host', 'dark', at('d')), host('free-host', 'free', on('db', 'b', 'd', 0.5, 1))],
+  };
+  assert.deepEqual(nearestFoe(army('dark-host'), run, map), { kind: 'army', id: 'free-host', name: 'The free-host', days: 0.5, position: on('db', 'b', 'd', 0.5, 1) });
+  // The free host's foe is the dark host, as the near hunters, on their way from b to a, are 1.5 days off.
+  assert.deepEqual(nearestFoe(army('free-host'), run, map), { kind: 'army', id: 'dark-host', name: 'The dark-host', days: 0.5, position: at('d') });
+  // Without the free host, the dark host's foe is the walkers.
+  const alone = { ...run, armies: [run.armies[0]] };
+  assert.deepEqual(nearestFoe(army('dark-host'), alone, map), { kind: 'company', id: 'walkers', name: 'The walkers', days: 3, position: at('a') });
+  // And a company's foe may be an army.
+  const closer = { ...run, armies: [host('dark-host', 'dark', on('ab', 'a', 'b', 0.5, 2))] };
+  assert.equal(nearestFoe(company('walkers'), closer, map)?.id, 'dark-host');
+});
+
+test('what the viewer follows is found by its kind, and is gone once an army is lost to the war or a company has no one left', () => {
+  const run = { ...snapshot(), armies: [host('dark-host', 'dark', at('d'))] };
+  assert.deepEqual(followed(army('dark-host'), run), { kind: 'army', id: 'dark-host', name: 'The dark-host', position: at('d'), side: 'evil' });
+  assert.deepEqual(followed(company('guide'), run), { kind: 'company', id: 'guide', name: 'The guide', position: at('c'), side: 'good' });
+  // An army and a company may share an id: the kind tells them apart.
+  assert.equal(followed(army('guide'), run), null);
+  assert.equal(followed(army('lost'), run), null);
+  const emptied = { ...run, companies: run.companies.map((c) => (c.id === 'guide' ? { ...c, members: [] } : c)) };
+  assert.equal(followed(company('guide'), emptied), null);
+  assert.equal(followed(null, run), null);
 });
 
 test('travel days read to the half day, singular for one', () => {
