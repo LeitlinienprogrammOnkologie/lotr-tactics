@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
-using LotrTactics.Tests.Build;
 
 namespace LotrTactics.Tests.WarOfTheRing;
 
@@ -12,7 +11,7 @@ namespace LotrTactics.Tests.WarOfTheRing;
 /// </summary>
 internal static partial class AnchorsList
 {
-    public static string Path { get; } = RepoPaths.At("docs", "war-of-the-ring", "anchors.md");
+    public static string Path => Document.Path;
 
     /// <summary>
     /// The bearers of the ten anchors alike in "The Ring taken", in their order: the row for the first stands for all ten,
@@ -23,7 +22,7 @@ internal static partial class AnchorsList
 
     private const string TenAlike = "the-ring-comes-to-barad-dur-";
 
-    private static readonly string[] Lines = File.ReadAllText(Path).ReplaceLineEndings("\n").Split('\n');
+    private static readonly ReviewDocument Document = new("anchors.md");
 
     /// <summary>
     /// The anchors, by arc in the document's order and in each arc in the order of its tables, the ten alike written out.
@@ -35,31 +34,23 @@ internal static partial class AnchorsList
     /// is, such as "Drain" or "Bound".
     /// </summary>
     public static IReadOnlyDictionary<string, string> Ring { get; } =
-        Lines.SkipWhile(l => l != "## The Ring").Skip(1).TakeWhile(l => !l.StartsWith("## ", StringComparison.Ordinal))
-            .Where(l => l.StartsWith("| ", StringComparison.Ordinal) && !l.StartsWith("| ---", StringComparison.Ordinal))
-            .Skip(1)
-            .Select(l =>
-            {
-                var match = RingRow().Match(l);
-                Assert.True(match.Success, $"'{l}' is a row of the Ring's table that can't be read.");
-                return match;
-            })
+        ReviewDocument.Rows(Document.Section("## The Ring"), "'## The Ring'", RingRow())
             .ToDictionary(m => m.Groups["what"].Value, m => m.Groups["proposed"].Value);
 
     /// <summary>The ids in backticks in <paramref name="text"/>, in order.</summary>
-    public static IReadOnlyList<string> IdsIn(string text) => [.. InBackticks().Matches(text).Select(m => m.Groups["id"].Value)];
+    public static IReadOnlyList<string> IdsIn(string text) => ReviewDocument.Ids(text);
 
     /// <summary>
     /// The numbers in <paramref name="text"/> outside backticks, such as the 30 and the 45 of "`theoden` will +30, hope +45",
     /// without their signs.
     /// </summary>
     public static IReadOnlyList<decimal> NumbersIn(string text) =>
-        [.. Number().Matches(InBackticks().Replace(text, "")).Select(m => decimal.Parse(m.Value, CultureInfo.InvariantCulture))];
+        [.. Number().Matches(ReviewDocument.InBackticks().Replace(text, "")).Select(m => decimal.Parse(m.Value, CultureInfo.InvariantCulture))];
 
     private static List<ListedAnchor> ReadAnchors()
     {
         var anchors = new List<ListedAnchor>();
-        foreach (string arc in Lines.Select(l => ArcHeading().Match(l)).Where(m => m.Success).Select(m => m.Groups["arc"].Value))
+        foreach (string arc in Document.Lines.Select(l => ArcHeading().Match(l)).Where(m => m.Success).Select(m => m.Groups["arc"].Value))
         {
             var glance = Rows($"## Arc: {arc}", "### At a glance", GlanceRow()).ToList();
             var needs = Rows($"## Arc: {arc}", "### What each needs and does", NeedsRow()).ToDictionary(m => m.Groups["id"].Value);
@@ -104,22 +95,10 @@ internal static partial class AnchorsList
     /// <paramref name="row"/> reads. It fails on a row it can't read.
     /// </summary>
     private static IEnumerable<Match> Rows(string section, string table, Regex row) =>
-        Lines.SkipWhile(l => l != section).Skip(1).TakeWhile(l => !l.StartsWith("## ", StringComparison.Ordinal))
-            .SkipWhile(l => l != table).Skip(1).TakeWhile(l => !l.StartsWith('#'))
-            .Where(l => l.StartsWith("| ", StringComparison.Ordinal) && !l.StartsWith("| ---", StringComparison.Ordinal))
-            .Skip(1)
-            .Select(l =>
-            {
-                var match = row.Match(l);
-                Assert.True(match.Success, $"'{l}' is a row under '{section}', '{table}' that can't be read.");
-                return match;
-            });
+        ReviewDocument.Rows(Document.Under(section, table), $"'{section}', '{table}'", row);
 
     [GeneratedRegex(@"^\| (?<what>[^|]+?) \| (?<proposed>[^|]+?) \| [^|]+ \|$")]
     private static partial Regex RingRow();
-
-    [GeneratedRegex(@"`(?<id>[a-z0-9-]+)`")]
-    private static partial Regex InBackticks();
 
     [GeneratedRegex(@"[0-9]+(?:\.[0-9]+)?")]
     private static partial Regex Number();

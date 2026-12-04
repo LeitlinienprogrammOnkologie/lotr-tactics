@@ -65,10 +65,10 @@ public class FateDataTests
     [InlineData("""{ "budget": 12, "odds": { "perPoint": 2, "limit": 4, "early": { "days": 30, "factor": 1e999 }, "withdrawal": { "returns": 0.5 } } }""", "fate.odds.early.factor", "1 or more")]
     [InlineData("""{ "budget": 12, "odds": { "perPoint": 2, "limit": 4, "early": { "days": 30, "factor": 1.5 }, "withdrawal": { "returns": -0.1 } } }""", "fate.odds.withdrawal.returns", "from 0 to 1, but is -0.1")]
     [InlineData("""{ "budget": 12, "odds": { "perPoint": 2, "limit": 4, "early": { "days": 30, "factor": 1.5 }, "withdrawal": { "returns": 1.01 } } }""", "fate.odds.withdrawal.returns", "from 0 to 1, but is 1.01")]
-    [InlineData("""{ "budget": 12, "odds": { "perPoint": 2, "limit": 4, "early": { "days": 30, "factor": 1.5 }, "withdrawal": { } } }""", "returns", "")]
-    [InlineData("""{ "budget": 12, "odds": { "perPoint": 2, "limit": 4, "early": { "days": 30, "factor": 1.5 } } }""", "withdrawal", "")]
-    [InlineData("""{ "budget": 12, "odds": { "perPoint": 2, "limit": 4 } }""", "early", "")]
-    [InlineData("""{ "budget": 12, "costPer10Points": 1, "regenerates": true }""", "regenerates", "")]
+    [InlineData("""{ "budget": 12, "odds": { "perPoint": 2, "limit": 4, "early": { "days": 30, "factor": 1.5 }, "withdrawal": { } } }""", "'returns'", "missing required properties")]
+    [InlineData("""{ "budget": 12, "odds": { "perPoint": 2, "limit": 4, "early": { "days": 30, "factor": 1.5 } } }""", "'withdrawal'", "missing required properties")]
+    [InlineData("""{ "budget": 12, "odds": { "perPoint": 2, "limit": 4 } }""", "'early'", "missing required properties")]
+    [InlineData("""{ "budget": 12, "costPer10Points": 1, "regenerates": true }""", "'regenerates'", "could not be mapped")]
     public void WrongFateRulesAreRejected(string fate, string where, string problem)
     {
         var e = Assert.Throws<ScenarioException>(() => TestScenario.Load(WithFate(fate)));

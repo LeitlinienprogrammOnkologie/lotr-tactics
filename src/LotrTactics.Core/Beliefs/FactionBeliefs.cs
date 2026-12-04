@@ -169,7 +169,7 @@ public sealed class FactionBeliefs
         var learner = new Learner(this);
 
         // Whether it is news matters only to the chronicle's sightings of the day (BeliefList.Learn), and this isn't one.
-        learner.Learn(sighting, newsAgainAfterDays: 1);
+        learner.Learn(sighting, Scenarios.SightingNews.Default.NewsAgainAfterDays);
         return learner.Learned();
     }
 
