@@ -1,11 +1,12 @@
-// The status over the map, always in view, as journey games keep theirs: the day, the company the viewer follows, where
-// it is making for and how far off that is, how near its foe is (a meter that fills as the foe closes), and each of its
-// members, with their portraits, and their will and hope.
+// The status over the map, always in view, as journey games keep theirs: the company or army the viewer follows, where
+// it is making for and how far off that is, how near its foe is (a meter that fills as the foe closes), and for a company
+// each of its members, with their portraits, and their will and hope, or for an army its strength, its morale and its
+// leader.
 import type { RunSnapshot } from '../core/types.ts';
 import type { MapData } from '../map/mapData.ts';
 import { initials } from '../map/initials.ts';
 import { portraits } from '../map/portraits.ts';
-import { daysText, type Foe } from '../map/travel.ts';
+import { daysText, type Followed, type Foe } from '../map/travel.ts';
 import { stateText } from './states.ts';
 
 /** How near a foe has to be for the meter to show anything: this many days or less. */
@@ -14,23 +15,22 @@ const METER_DAYS = 6;
 export function Hud({
   snapshot,
   map,
-  focus,
+  followed,
   foe,
   onCharacter,
 }: {
   snapshot: RunSnapshot;
   map: MapData;
-  focus: string | null;
+  followed: Followed | null;
   foe: Foe | null;
   onCharacter: (character: string) => void;
 }) {
-  const company = snapshot.companies.find((c) => c.id === focus);
-  if (company === undefined) {
+  if (followed === null) {
     return null;
   }
 
   const placeName = (id: string) => map.places.find((p) => p.id === id)?.name ?? id;
-  const { position } = company;
+  const { position } = followed;
   const left = position.kind === 'onRoute' ? position.routeDays - position.daysTravelled : 0;
   const near = daysText(left, '');
   const where =
@@ -39,10 +39,29 @@ export function Hud({
       : `Making for ${placeName(position.to)}, ${near === '' ? 'nearly there' : `${near} away`}`;
   const closeness = foe === null ? 0 : Math.max(0, Math.min(1, 1 - foe.days / METER_DAYS));
   const danger = foe === null || foe.days > 3 ? 'calm' : foe.days > 1 ? 'near' : 'close';
+  const army = followed.kind === 'army' ? snapshot.armies.find((a) => a.id === followed.id) : undefined;
+  const members =
+    followed.kind === 'company'
+      ? (snapshot.companies.find((c) => c.id === followed.id)?.members ?? [])
+      : army?.leader == null
+        ? []
+        : [army.leader];
   return (
-    <div className="hud" data-testid="hud">
-      <div className="hud-company">{company.name}</div>
+    <div className="hud" data-testid="hud" data-kind={followed.kind}>
+      <div className="hud-company">{followed.name}</div>
       <div className="hud-where">{where}</div>
+      {army !== undefined && (
+        <div className="hud-army" data-testid="hud-army">
+          <span>
+            {snapshot.factions.find((f) => f.id === army.faction)?.name ?? army.faction} · strength {army.strength.toLocaleString('en')} · morale{' '}
+            {Math.round(army.morale)}
+          </span>
+          <span className="pool morale" aria-label={`morale ${Math.round(army.morale)}`}>
+            <span style={{ width: `${Math.max(0, Math.min(army.morale, 100))}%` }} />
+          </span>
+          {army.leader === null && <span className="muted">No leader</span>}
+        </div>
+      )}
       <div className={`hud-foe ${danger}`} title="Travel days to the nearest company or army of a side hostile to theirs">
         <span className="hud-label">{foe === null ? 'No foe can reach them' : `${foe.name}: ${daysText(foe.days)}`}</span>
         <span className="meter" aria-hidden="true">
@@ -50,7 +69,7 @@ export function Hud({
         </span>
       </div>
       <ul className="hud-members">
-        {company.members.map((id) => {
+        {members.map((id) => {
           const c = snapshot.characters.find((x) => x.id === id);
           if (c === undefined) {
             return null;
@@ -60,7 +79,7 @@ export function Hud({
             <li
               key={id}
               className={`state-${c.state}`}
-              title={`${c.name}: ${stateText(c, snapshot)}, will ${Math.round(c.will)}, hope ${Math.round(c.hope)}. Click for their card`}
+              title={`${c.name}${army === undefined ? '' : ', who leads them'}: ${stateText(c, snapshot)}, will ${Math.round(c.will)}, hope ${Math.round(c.hope)}. Click for their card`}
               onClick={() => onCharacter(id)}
             >
               {portraits[id] === undefined ? (

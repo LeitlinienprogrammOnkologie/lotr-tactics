@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { CharacterSnapshot, FactionSnapshot, RunSnapshot, SideSnapshot } from '../core/types.ts';
 import { sideText } from '../core/sides.ts';
-import { barPosition, leaderText, leaningOf, marks, sideMarks, signed, theSide, zoneOf } from './factions.ts';
+import { barPosition, crowded, factionGroups, leaderNote, leaderText, leaningOf, marks, sideMarks, signed, theSide, zoneOf } from './factions.ts';
 
 const character = (id: string, name: string, state: CharacterSnapshot['state'] = 'active', dominatedBy: string | null = null): CharacterSnapshot => ({
   id,
@@ -146,4 +146,32 @@ test("a faction's leader is named, with their state when they are not active, an
   assert.equal(leaderText(faction('king'), run), 'Led by The king, dominated by The counsellor');
   assert.equal(leaderText(faction('captive'), run), 'Led by The captive, subdued, held captive');
   assert.equal(leaderText(faction(null), run), 'No leader');
+});
+
+const realm = (id: string, side: string, leader: string | null = null): FactionSnapshot => ({ id, name: `The ${id}`, side, disposition: 0, dispositions: [], leader });
+
+test('a run of more factions than the panel holds whole shows each on a line, grouped by the side it is on in the order the sides are declared, the neutral last', () => {
+  const run = (factions: FactionSnapshot[]): RunSnapshot => ({ ...snapshot([], goodAndEvil, [['good', 'evil']]), factions });
+  const few = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map((id) => realm(id, 'good'));
+  assert.equal(crowded(run(few)), false);
+
+  const many = run([realm('shire', 'good'), realm('bree', 'neutral'), realm('mordor', 'evil'), realm('rohan', 'good'), realm('dunland', 'evil'), ...few.slice(0, 4), realm('woses', 'neutral')]);
+  assert.equal(crowded(many), true);
+  assert.deepEqual(
+    factionGroups(many).map((group) => [group.side?.id ?? 'neutral', group.factions.map((f) => f.id)]),
+    [
+      ['good', ['shire', 'rohan', 'a', 'b', 'c', 'd']],
+      ['evil', ['mordor', 'dunland']],
+      ['neutral', ['bree', 'woses']],
+    ],
+  );
+  // A side no faction is on has no group.
+  assert.deepEqual(factionGroups(run(few)).map((group) => group.side?.id ?? 'neutral'), ['good']);
+});
+
+test("on a faction's line, its leader is told only when they are not active, since that pulls the faction", () => {
+  const run = snapshot([character('king', 'The king', 'subdued', 'counsellor'), character('counsellor', 'The counsellor'), character('heir', 'The heir')]);
+  assert.equal(leaderNote(realm('rohan', 'good', 'heir'), run), null);
+  assert.equal(leaderNote(realm('rohan', 'good', null), run), null);
+  assert.equal(leaderNote(realm('rohan', 'good', 'king'), run), 'Led by The king, dominated by The counsellor');
 });

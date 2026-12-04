@@ -84,6 +84,39 @@ export const theSide = (side: SideSnapshot): string => (/^the /i.test(side.name)
 /** A disposition with its sign: "+80", "0" or "−20". */
 export const signed = (disposition: number) => (disposition > 0 ? `+${disposition}` : disposition < 0 ? `−${-disposition}` : '0');
 
+/**
+ * The most factions the panel shows whole, each with its bars and its leader below its name. A run of more, such as the
+ * War of the Ring's 21, shows each on a line of its own, grouped by side, so the panel leaves room for Fate's.
+ */
+export const SHOWN_WHOLE = 8;
+
+/** Whether the run has more factions than the panel shows whole. */
+export const crowded = (snapshot: Pick<RunSnapshot, 'factions'>): boolean => snapshot.factions.length > SHOWN_WHOLE;
+
+/** The factions on a side, or on none: `side` is undefined for the neutral. */
+export interface FactionGroup {
+  side: SideSnapshot | undefined;
+  factions: FactionSnapshot[];
+}
+
+/**
+ * The factions grouped by the side they are on, in the order the sides are declared and the neutral last, each group in
+ * the order the factions are declared. A side no faction is on has no group.
+ */
+export function factionGroups(snapshot: Pick<RunSnapshot, 'factions' | 'sides'>): FactionGroup[] {
+  const groups: FactionGroup[] = [...snapshot.sides, undefined].map((side) => ({
+    side,
+    factions: snapshot.factions.filter((f) => (side === undefined ? !snapshot.sides.some((s) => s.id === f.side) : f.side === side.id)),
+  }));
+  return groups.filter((group) => group.factions.length > 0);
+}
+
+/** What a faction's line tells of its leader: who they are only when they are not active, since that pulls the faction. */
+export function leaderNote(faction: FactionSnapshot, snapshot: RunSnapshot): string | null {
+  const leader = snapshot.characters.find((c) => c.id === faction.leader);
+  return leader === undefined || leader.state === 'active' ? null : leaderText(faction, snapshot);
+}
+
 /** Who leads `faction` now, with their state when they are not active, such as who dominates them. */
 export function leaderText(faction: FactionSnapshot, snapshot: RunSnapshot): string {
   if (faction.leader === null) {

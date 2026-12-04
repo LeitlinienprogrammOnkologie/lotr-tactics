@@ -1,11 +1,11 @@
 // Publishes the core for the browser (src/LotrTactics.Browser) and copies what the page needs into public/: its
-// _framework folder, the slices' scenario, map, incidents and calendar files from their fixtures in
-// tests/LotrTactics.Tests/Fixtures/, each laid out as data/ is, and the positions files in data/gis/positions/
+// _framework folder, the scenario, map, incidents and calendar files of data/ (the War of the Ring) and of the slices'
+// fixtures in tests/LotrTactics.Tests/Fixtures/, each laid out as data/ is, and the positions files in data/gis/positions/
 // if the map import has written them here. Those hold coordinates derived from ME-GIS, so their copy is gitignored like
 // the originals and the page is never deployed (design §13). The raw layers and the .import.json files are not copied.
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const web = fileURLToPath(new URL('..', import.meta.url));
@@ -23,19 +23,31 @@ rmSync(publicFramework, { recursive: true, force: true });
 // The precompressed .br and .gz copies are for a production server; Vite serves the plain files.
 cpSync(framework, publicFramework, { recursive: true, filter: (source) => !/\.(br|gz)$/.test(source) });
 
-// Each slice's fixture is laid out as data/ is, so the page serves them all merged under /data/, as before they moved.
+// data/ holds the War of the Ring, and each slice's fixture is laid out as data/ is, so the page serves them all merged
+// under /data/, as before they moved. A file two of them hold, such as the Shire Reckoning, must be the same in both.
 const fixtures = join(repo, 'tests', 'LotrTactics.Tests', 'Fixtures');
+const sources = [join(repo, 'data'), ...readdirSync(fixtures).map((slice) => join(fixtures, slice))];
 const publicData = join(web, 'public', 'data');
 rmSync(publicData, { recursive: true, force: true });
-for (const slice of readdirSync(fixtures)) {
+const copiedFrom = new Map<string, string>();
+for (const source of sources) {
   for (const folder of ['scenarios', 'maps', 'calendars', 'incidents']) {
     mkdirSync(join(publicData, folder), { recursive: true });
-    const from = join(fixtures, slice, folder);
+    const from = join(source, folder);
     // With subfolders: a scenario may be a folder of files.
     const files = existsSync(from) ? readdirSync(from, { recursive: true, encoding: 'utf8' }) : [];
     for (const file of files) {
       if (file.endsWith('.json') && !file.endsWith('.import.json')) {
-        cpSync(join(from, file), join(publicData, folder, file));
+        const to = join(publicData, folder, file);
+        const before = copiedFrom.get(to);
+        if (before !== undefined && readFileSync(before, 'utf8') !== readFileSync(join(from, file), 'utf8')) {
+          console.error(`${join(from, file)} and ${before} are both served as /data/${folder}/${file}, but they differ.`);
+          process.exit(1);
+        }
+
+        mkdirSync(dirname(to), { recursive: true });
+        cpSync(join(from, file), to);
+        copiedFrom.set(to, join(from, file));
       }
     }
   }

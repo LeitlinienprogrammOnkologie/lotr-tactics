@@ -1,5 +1,6 @@
-// The viewer's page: start a run of a slice scenario and watch it play, on the map, in its chronicle, in the faction
-// panel and in Fate's panel, where Fate can place or withdraw while it plays. The core runs in a Web Worker (ADR-0004).
+// The viewer's page: start a run of a scenario, the War of the Ring first, and watch it play, on the map, in its
+// chronicle, in the faction panel and in Fate's panel, where Fate can place or withdraw while it plays. The core runs in
+// a Web Worker (ADR-0004).
 //
 // The page keeps the clock (watch/pacing.ts): it asks the worker for one day at a time and holds on each as long as it
 // deserves, longer for a sighting, longer still for a turning point, and longer while a foe is close or the coming days
@@ -10,8 +11,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { scenarios, type Ahead, type Request, type Response, type ScenarioId } from './core/protocol.ts';
 import type { ChronicleEntry, RunSnapshot } from './core/types.ts';
 import { MapView } from './map/MapView.tsx';
-import { mapData, readPositions, type MapData } from './map/mapData.ts';
-import { defaultFocus, nearestFoe, placesPassed } from './map/travel.ts';
+import type { MapData } from './map/mapData.ts';
+import { defaultFocus, followed, nearestFoe, placesPassed, type Focus } from './map/travel.ts';
 import { CardView, endingOf, PlaceCard, Summary, type Card } from './watch/Cards.tsx';
 import { Cast, CharacterCard } from './watch/CharacterCard.tsx';
 import { Chronicle, type Detail } from './watch/Chronicle.tsx';
@@ -34,7 +35,7 @@ const nextSeed = (seed: string) => {
 export function App() {
   const worker = useRef<Worker | null>(null);
   const [ready, setReady] = useState(false);
-  const [scenario, setScenario] = useState<ScenarioId>('road-to-rivendell');
+  const [scenario, setScenario] = useState<ScenarioId>(scenarios[0]);
   const [seed, setSeed] = useState('1');
   const [snapshot, setSnapshot] = useState<RunSnapshot | null>(null);
   const [chronicle, setChronicle] = useState<ChronicleEntry[]>([]);
@@ -46,7 +47,7 @@ export function App() {
   const [stopAtTurns, setStopAtTurns] = useState(true);
   const [detail, setDetail] = useState<Detail>('key');
   const [follow, setFollow] = useState(true);
-  const [focus, setFocus] = useState<string | null>(null);
+  const [focus, setFocus] = useState<Focus | null>(null);
   const [cards, setCards] = useState<Card[]>([]);
   const [daySeverity, setDaySeverity] = useState<Severity>(0);
   const [summaryOpen, setSummaryOpen] = useState(false);
@@ -63,8 +64,7 @@ export function App() {
   const warned = useRef(new Set<string>());
   const visited = useRef(new Set<string>());
   const lastSnapshot = useRef<RunSnapshot | null>(null);
-  // The run's map as soon as the worker sends it, laid out without positions: enough to know its places and routes
-  // before the positions are read.
+  // The run's map as soon as the worker sends it, for the messages that come before the page has drawn it.
   const places = useRef<MapData | null>(null);
   const live = useRef({ playing, stopAtTurns, focus });
   live.current = { playing, stopAtTurns, focus };
@@ -78,25 +78,28 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    /** A card for the places the followed company came to for the first time on the day that led to `after`. */
+    /**
+     * A card for the places the followed company or army came to for the first time on the day that led to `after`, or
+     * where it stands when the run starts.
+     */
     const arrival = (before: RunSnapshot | null, after: RunSnapshot, tick: number, date: string, paused: boolean): Card | null => {
       const map = places.current;
-      const company = after.companies.find((c) => c.id === live.current.focus);
-      if (map === null || company === undefined || company.members.length === 0) {
+      const now = followed(live.current.focus, after);
+      if (map === null || now === null) {
         return null;
       }
 
-      const earlier = before?.companies.find((c) => c.id === company.id);
+      const earlier = before === null ? null : followed(live.current.focus, before);
       const reached =
-        earlier === undefined
-          ? company.position.kind === 'atPlace'
-            ? [company.position.place]
+        earlier === null
+          ? now.position.kind === 'atPlace'
+            ? [now.position.place]
             : []
-          : placesPassed(earlier.position, company.position, map);
+          : placesPassed(earlier.position, now.position, map);
       const fresh = reached.filter((p) => !visited.current.has(p));
       fresh.forEach((p) => visited.current.add(p));
       const described = fresh.flatMap((id) => map.places.filter((p) => p.id === id && p.description !== null));
-      return described.length === 0 ? null : { kind: 'arrival', tick, date, company: company.name, places: described, paused };
+      return described.length === 0 ? null : { kind: 'arrival', tick, date, who: now.name, places: described, paused };
     };
 
     const w = new Worker(new URL('./core/worker.ts', import.meta.url), { type: 'module' });
@@ -166,8 +169,8 @@ export function App() {
           break;
         }
         case 'map':
-          places.current = mapData(response.json, null);
-          void readPositions(response.path).then((positions) => setMap(mapData(response.json, positions)));
+          places.current = response.map;
+          setMap(response.map);
           break;
         case 'error':
           pending.current = false;
@@ -183,7 +186,8 @@ export function App() {
   const over = snapshot?.endedBy != null;
   const next = snapshot === null ? null : nextRequest(snapshot, playsOn);
   const factor = speeds[speed].factor;
-  const focused = snapshot?.companies.find((c) => c.id === focus && c.members.length > 0) ?? null;
+  // The company or army followed, while it is still there to follow.
+  const focused = useMemo(() => (snapshot === null ? null : followed(focus, snapshot)), [snapshot, focus]);
   const foe = useMemo(
     () => (snapshot === null || map === null || focused === null ? null : nearestFoe(focused, snapshot, map)),
     [snapshot, map, focused],
@@ -334,7 +338,7 @@ export function App() {
               map={map}
               snapshot={snapshot}
               glideMs={playing ? glideMs(factor) : 600}
-              focus={focused?.id ?? null}
+              focus={focused}
               onFocus={setFocus}
               onCharacter={setCharacterShown}
               selectedPlace={placeShown}
@@ -344,7 +348,7 @@ export function App() {
               onFollow={setFollow}
             />
           )}
-          {snapshot !== null && map !== null && <Hud snapshot={snapshot} map={map} focus={focused?.id ?? null} foe={foe} onCharacter={setCharacterShown} />}
+          {snapshot !== null && map !== null && <Hud snapshot={snapshot} map={map} followed={focused} foe={foe} onCharacter={setCharacterShown} />}
           <div className="cards">
             {characterShown !== null && snapshot !== null && map !== null && (
               <CharacterCard character={characterShown} snapshot={snapshot} map={map} onClose={() => setCharacterShown(null)} />
