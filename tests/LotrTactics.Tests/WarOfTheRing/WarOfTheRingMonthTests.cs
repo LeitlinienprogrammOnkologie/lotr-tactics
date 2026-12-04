@@ -1,9 +1,11 @@
 using System.Text.RegularExpressions;
 using LotrTactics.Core.Characters;
+using LotrTactics.Core.Chronicles;
 using LotrTactics.Core.Maps;
 using LotrTactics.Core.Runs;
 using LotrTactics.Core.Scenarios;
 using LotrTactics.Tests.Runs;
+using LotrTactics.Tests.Scenarios;
 
 namespace LotrTactics.Tests.WarOfTheRing;
 
@@ -96,6 +98,79 @@ public partial class WarOfTheRingMonthTests
             (f.Id, pulled.GetValueOrDefault(f.Id, f.Dispositions.Toward(WarOfTheRing.FreePeoples))),
             (f.Id, month.Run.DispositionOf(f.Id, WarOfTheRing.FreePeoples))));
     }
+
+    /// <summary>
+    /// The chronicle writes only sightings of a company hostile to the faction that saw it, and of one that stays where it
+    /// was seen only after a week unseen (ticket 32), so friends gathering at Rivendell no longer fill it, and fewer than
+    /// one line in ten is a sighting.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Seeds))]
+    public void TheChronicleTellsOnlyOfEnemiesSeen(ulong seed)
+    {
+        var month = AMonthOf(seed);
+        var entries = month.Run.Chronicle.Entries;
+        var sightings = entries.Where(IsSighting).ToList();
+
+        Assert.All(sightings, sighting =>
+        {
+            var seen = month.Run.Companies.Single(c =>
+                sighting.Text.Contains($" of {c.Name} at ", StringComparison.Ordinal)
+                || sighting.Text.Contains($" of {c.Name} on the way from ", StringComparison.Ordinal));
+            Assert.All(sighting.KnownTo, faction => Assert.True(
+                seen.Members.Any(m => Scenario.Sides.AreHostile(month.Run.SideOf(m), month.Run.SideOfFaction(faction))),
+                $"\"{sighting.Text}\" is known to {faction}, who is no enemy of theirs."));
+        });
+        Assert.True(sightings.Count * 10 < entries.Count, $"{sightings.Count} of the month's {entries.Count} lines are sightings.");
+    }
+
+    /// <summary>
+    /// Without its sighting settings, the War plays the same month: every company is where it would be, everyone is in the
+    /// same state, and every faction believes the same and stands where it would, since a sighting renews beliefs whatever
+    /// the chronicle writes of it. Only the chronicle differs, by the sightings the settings leave out (ticket 32).
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Seeds))]
+    public void WithoutItsSightingSettingsTheMonthPlaysTheSameAndOnlyItsChronicleTellsOfMoreSightings(ulong seed)
+    {
+        var settled = Run.Start(Scenario, seed);
+        var unsettled = Run.Start(WithoutSightingSettings, seed);
+
+        settled.SimulateTicks(AMonth);
+        unsettled.SimulateTicks(AMonth);
+
+        Assert.Equal(Whereabouts(unsettled), Whereabouts(settled));
+        Assert.All(Scenario.Characters, c => Assert.Equal((c.Id, unsettled.StateOf(c.Id)), (c.Id, settled.StateOf(c.Id))));
+        Assert.Equal(unsettled.Beliefs.Count, settled.Beliefs.Count);
+        for (int i = 0; i < settled.Beliefs.Count; i++)
+        {
+            Assert.Equal(unsettled.Beliefs[i].Companies.ToList(), settled.Beliefs[i].Companies.ToList());
+            Assert.Equal(unsettled.Beliefs[i].Characters.ToList(), settled.Beliefs[i].Characters.ToList());
+        }
+
+        Assert.All(Scenario.Factions, f => Assert.Equal(
+            (f.Id, unsettled.SideOfFaction(f.Id), unsettled.DispositionOf(f.Id, WarOfTheRing.FreePeoples)),
+            (f.Id, settled.SideOfFaction(f.Id), settled.DispositionOf(f.Id, WarOfTheRing.FreePeoples))));
+        Assert.Equal(AllBut(IsSighting, unsettled), AllBut(IsSighting, settled));
+        var fewer = settled.Chronicle.Entries.Where(IsSighting).ToList();
+        var more = unsettled.Chronicle.Entries.Where(IsSighting).ToList();
+        Assert.True(fewer.Count < more.Count, $"{fewer.Count} sightings were written with the settings, and {more.Count} without.");
+        Assert.Equal(fewer.Select(e => (e.Tick, e.Text)), more.Select(e => (e.Tick, e.Text)).Where(s => fewer.Any(f => (f.Tick, f.Text) == s)));
+
+        static List<(string, Position, string)> Whereabouts(Run run) =>
+            [.. run.Companies.Select(c => (c.Id, c.Position, string.Join(',', c.Members)))];
+
+        static List<ChronicleEntry> AllBut(Func<ChronicleEntry, bool> leftOut, Run run) =>
+            [.. run.Chronicle.Entries.Where(e => !leftOut(e))];
+    }
+
+    /// <summary>The War's cast and armies with its "detection" as it was before ticket 32, with the reach alone.</summary>
+    private static Scenario WithoutSightingSettings { get; } = WarOfTheRing.CastAndArmiesWith(text => TestScenario.Replace(
+        text,
+        "\"detection\": { \"reach\": 1, \"newsAgainAfterDays\": 7, \"chronicled\": \"hostile\" }",
+        "\"detection\": { \"reach\": 1 }"));
+
+    private static bool IsSighting(ChronicleEntry entry) => entry.Kind is "sightingAtPlace" or "sightingOnRoute";
 
     /// <summary>
     /// Plays a month at <paramref name="seed"/>, and reads from the chronicle the places each company came to, as the

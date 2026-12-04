@@ -62,6 +62,9 @@ public sealed record Scenario(
     /// </summary>
     public decimal DetectionReach { get; init; }
 
+    /// <summary>Which of the sightings of companies the chronicle writes (design §9, §11, §16). All that are news by default.</summary>
+    public SightingNews SightingNews { get; init; } = SightingNews.Default;
+
     /// <summary>How every contest in a run is settled: the logistic curve and its steepness (design §9, §16).</summary>
     public ContestCurve ContestCurve { get; init; } = ContestCurve.Default;
 

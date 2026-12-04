@@ -24,8 +24,9 @@ internal static class WarOfTheRing
     public static Side Shadow { get; } = Scenario.Sides.Declared.Single(s => s.Id == "shadow");
 
     /// <summary>
-    /// The war with its scenario.json's text changed by <paramref name="edit"/>, for a case that needs something the war
-    /// can't give yet, such as an anchor that brings the Ring to Sammath Naur. Every other file is read as it is.
+    /// The War with the text of scenario.json changed by <paramref name="edit"/>, for a case that needs a control, the same
+    /// war with one thing different, or something the war can't give yet, such as an anchor that brings the Ring to Sammath
+    /// Naur. The files it lists, the map and the calendar are read as they are.
     /// </summary>
     public static Scenario With(Func<string, string> edit)
     {
@@ -48,15 +49,21 @@ internal static class WarOfTheRing
     /// </summary>
     public static Scenario CastAndArmies => TheCastAndArmies.Value;
 
-    private static readonly Lazy<Scenario> TheCastAndArmies = new(() =>
+    private static readonly Lazy<Scenario> TheCastAndArmies = new(() => CastAndArmiesWith(text => text));
+
+    /// <summary>
+    /// The war's cast and armies alone (<see cref="CastAndArmies"/>), with the text of scenario.json changed by
+    /// <paramref name="edit"/> as for <see cref="With"/>.
+    /// </summary>
+    public static Scenario CastAndArmiesWith(Func<string, string> edit)
     {
         string scenario = Path.GetFullPath(ScenarioPath);
         string factions = Path.GetFullPath(Path.Combine(Folder, "factions.json"));
         return ScenarioFile.Parse(scenario, file =>
-            Path.GetFullPath(file) == scenario ? WithoutAnchorsOrRing(File.ReadAllText(file))
+            Path.GetFullPath(file) == scenario ? WithoutAnchorsOrRing(edit(File.ReadAllText(file)))
             : Path.GetFullPath(file) == factions ? WithoutBeliefs(File.ReadAllText(file))
             : File.Exists(file) ? File.ReadAllText(file) : null);
-    });
+    }
 
     /// <summary>scenario.json without the files of the Ring and the anchors, and without its verdicts.</summary>
     private static string WithoutAnchorsOrRing(string text)

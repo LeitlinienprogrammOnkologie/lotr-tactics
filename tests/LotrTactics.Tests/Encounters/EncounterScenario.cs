@@ -9,7 +9,8 @@ namespace LotrTactics.Tests.Encounters;
 /// travellers, travels as the company "walkers", with the friend if the test asks for one. The rider, of the hunters,
 /// rides alone as the company "riders". If the test asks for one, the champion, also of the travellers, stands guard as
 /// the company "guard". Everyone starts at Ashford unless the test says otherwise. A goal place of null means no goal,
-/// so that company stays where it is. Ratings the test leaves out are 5.
+/// so that company stays where it is. Ratings the test leaves out are 5. <c>detection</c>, if given, is the scenario's
+/// "detection" (design §9).
 /// </summary>
 /// <remarks>
 /// Unless the test says otherwise, the rider hunts the walker, so the riders fall upon the walkers when they spot them
@@ -47,7 +48,8 @@ internal static class EncounterScenario
         string ridersAt = "ashford",
         int travellersDisposition = 100,
         int huntersDisposition = -100,
-        string ends = "") =>
+        string ends = "",
+        string? detection = null) =>
         $$"""
         {
           "name": "Encounter test",
@@ -83,6 +85,7 @@ internal static class EncounterScenario
             { "id": "riders", "name": "The riders", "members": ["rider"], "at": "{{ridersAt}}" }
             {{(champion is null ? "" : $$""", { "id": "guard", "name": "The guard", "members": ["champion"], "at": "{{guardAt}}" }""")}}
           ],
+          {{(detection is null ? "" : $"\"detection\": {detection},")}}
           "endConditions": [
             {{ends}}
             { "kind": "date", "id": "deadline", "date": "30 October 3018", "template": "{date}: the deadline passes." }
