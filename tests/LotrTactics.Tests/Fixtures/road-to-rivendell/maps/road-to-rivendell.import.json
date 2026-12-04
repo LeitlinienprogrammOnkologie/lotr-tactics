@@ -14,6 +14,7 @@
     "journeys": [
       {
         "travellers": "Frodo, Sam and Pippin, with Merry from Bucklebury Ferry and Strider from Bree",
+        "source": "Appendix B, 23, 26, 28 and 29 September, 6, 13 and 20 October 3018. Woodhall and Crickhollow are dated by the story.",
         "stops": [
           { "place": "hobbiton", "date": "23 September 3018", "event": "Frodo, Sam and Pippin set off from Bag End as night falls, the evening a Black Rider comes asking for Baggins." },
           { "place": "woodhall", "date": "24 September 3018", "event": "Riders on the road; the hobbits spend the night with Gildor's Elves in the woods above Woodhall. Dated by the story, not Appendix B." },

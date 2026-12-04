@@ -114,7 +114,7 @@ internal sealed class ImportFixture : IDisposable
         """;
 
     private static string JourneyJson(string travellers, (string Place, string? Date)[] stops) =>
-        $$"""{ "travellers": "{{travellers}}", "stops": [ {{string.Join(", ", stops.Select(s => s.Date is null
+        $$"""{ "travellers": "{{travellers}}", "source": "The tale of {{travellers}}", "stops": [ {{string.Join(", ", stops.Select(s => s.Date is null
             ? $$"""{ "place": "{{s.Place}}" }"""
             : $$"""{ "place": "{{s.Place}}", "date": "{{s.Date}}", "event": "Something happens at {{s.Place}}." }"""))}} ] }""";
 

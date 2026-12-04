@@ -19,6 +19,7 @@ namespace LotrTactics.MapImport;
 ///     "journeys": [
 ///       {
 ///         "travellers": "Who made the journey",
+///         "source": "Where its dates come from, such as Appendix B, 23 to 29 September 3018",
 ///         "stops": [
 ///           { "place": "place-id", "date": "23 September 3018", "event": "What the books say happened, in our own words." },
 ///           { "place": "place-id" },
@@ -27,7 +28,7 @@ namespace LotrTactics.MapImport;
 ///       }
 ///     ],
 ///     "uncalibrated": [
-///       { "travellers": "...", "stops": [ ... ], "reason": "Why travel days are not calibrated against this journey." }
+///       { "travellers": "...", "source": "...", "stops": [ ... ], "reason": "Why travel days are not calibrated against this journey." }
 ///     ]
 ///   },
 ///   "kmPerDay": { "moor": 10 },
@@ -56,7 +57,8 @@ namespace LotrTactics.MapImport;
 /// terrain over their days there. Every other route, including those after a journey's last date, goes at its
 /// terrain's pace, and kmPerDay gives the pace of a terrain no dated journey crosses. Travel days are to the nearest
 /// tenth of a day; a leg's days add up exactly. A dated journey that would mislead the calibration goes in
-/// "uncalibrated" with its reason, and neither sets nor checks any route's days.
+/// "uncalibrated" with its reason, and neither sets nor checks any route's days. Every journey, calibrated or not, names
+/// the source of its dates, which the tool doesn't read.
 /// </para>
 /// </summary>
 internal sealed record Recipe(
@@ -152,15 +154,18 @@ internal sealed record RecipeCalibration(
     IReadOnlyList<RecipeJourney> Journeys,
     IReadOnlyList<RecipeUncalibratedJourney>? Uncalibrated = null);
 
-/// <summary>One dated journey: who made it, which the tool doesn't read, and its stops in order.</summary>
-internal sealed record RecipeJourney(IReadOnlyList<RecipeStop> Stops, string? Travellers = null);
+/// <summary>
+/// One dated journey: its stops in order, the <see cref="Source"/> its dates come from, and who made it. The tool reads only
+/// the stops, but a recipe must say where each journey's dates come from (spec of milestone 5, "The map").
+/// </summary>
+internal sealed record RecipeJourney(IReadOnlyList<RecipeStop> Stops, string Source, string? Travellers = null);
 
 /// <summary>
 /// A journey the books date that travel days are not calibrated against, kept in the recipe with the
-/// <see cref="Reason"/> it is left out, so that no one adds it later without knowing why. It neither sets nor checks
-/// any route's days.
+/// <see cref="Reason"/> it is left out, so that no one adds it later without knowing why, and like a calibrated one, the
+/// <see cref="Source"/> of its dates. It neither sets nor checks any route's days.
 /// </summary>
-internal sealed record RecipeUncalibratedJourney(IReadOnlyList<RecipeStop> Stops, string Reason, string? Travellers = null);
+internal sealed record RecipeUncalibratedJourney(IReadOnlyList<RecipeStop> Stops, string Reason, string Source, string? Travellers = null);
 
 /// <summary>
 /// A place on the calibrated journey, with the date the books give for it, if any, and what happened there in our

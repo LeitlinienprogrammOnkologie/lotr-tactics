@@ -729,6 +729,7 @@ So Gandalf and Glorfindel can't keep the books' dates on this map by riding. An 
 - Gríma's row is the Fangorn slice's journey as it is, with its travellers, events and reason, rather than the shorter words above.
 - Two reasons are a little longer: the Black Riders' names "places.md, question 2", and Glorfindel's adds that Asfaloth outpaces any walker.
 - Appendix B dates only the attack on Weathertop, on 3 October, not Gandalf leaving it on the 4th, which the recipe's event says.
+- Every journey in the recipe, calibrated or not, names the source of its dates in its `source`, as the import requires (milestone 5's whole-branch review). For the dated journeys it is the Source column above, in fewer words.
 
 ## Appendix B's names that go by another name here
 
